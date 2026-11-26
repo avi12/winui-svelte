@@ -3,6 +3,7 @@ import type { LibuvWake } from "./loop/libuv-wake.ts";
 import { runMessageHooks } from "./message-hooks.ts";
 import type { MessageQueue, MessageSource } from "./loop/message-pump.ts";
 import { dispatchNextMessage } from "./loop/message-pump.ts";
+import { isBun } from "#src/runtime-engine.js";
 import { DynComRawMemory } from "@microsoft/dynwinrt/com/unsafe/raw";
 import { DynWin32, DynWin32Unsafe } from "@microsoft/dynwinrt/win32/unsafe";
 import {
@@ -14,6 +15,7 @@ import {
   wideMemory,
   withMemory
 } from "#src/win32-calls.js";
+import { stat } from "node:fs";
 
 // The window's only flat Win32 calls: the rest is WinUI's own API.
 
@@ -628,6 +630,10 @@ const OBJECT_TYPE_NAME_LENGTH_OFFSET = 0;
 const OBJECT_TYPE_NAME_POINTER_OFFSET = 8;
 const OBJECT_TYPE_INFORMATION = 2;
 const IO_COMPLETION_TYPE = "IoCompletion";
+// Handle values are multiples of four, and the thread's loop is made early, so its port has a low one.
+const HANDLE_STEP = 4;
+const HANDLE_LIMIT = 0x4000;
+const PORT_SEARCH_MILLISECONDS = 100;
 
 function readPointer({ address, scratch, copyMemory }: {
   address: bigint;
@@ -668,14 +674,60 @@ function objectTypeOf({ handle, queryObject }: {
   });
 }
 
+function bindQueryObject() {
+  return bind({
+    dll: "ntdll.dll",
+    entryPoint: "NtQueryObject",
+    parameters: ["pointer", "u32", "pointer", "u32", "pointer"],
+    returnType: "i32"
+  });
+}
+
+function isSignalled(handle: bigint) {
+  return waitForHandle({
+    handle,
+    milliseconds: 0
+  });
+}
+
+// Bun lists no libuv handles and exports no way to its thread's loop, so the
+// port is the one of the process's ports that a file system request signals.
+function findSignalledCompletionPort() {
+  const queryObject = bindQueryObject();
+  const candidates = Array.from({ length: HANDLE_LIMIT / HANDLE_STEP }, (_, i) => BigInt((i + 1) * HANDLE_STEP));
+  const ports = candidates.filter(handle => objectTypeOf({
+    handle,
+    queryObject
+  }) === IO_COMPLETION_TYPE);
+  const signalledBefore = ports.filter(isSignalled);
+  stat(process.execPath, () => undefined);
+  const deadline = performance.now() + PORT_SEARCH_MILLISECONDS;
+  while (performance.now() < deadline) {
+    const answered = ports.find(port => !signalledBefore.includes(port) && isSignalled(port));
+    const isFound = answered !== undefined;
+    if (isFound) {
+      return answered;
+    }
+  }
+
+  // A packet queued before the request leaves the port signalled all along.
+  const isUnambiguous = signalledBefore.length === 1;
+  return isUnambiguous ? signalledBefore[0] : undefined;
+}
+
 /**
- * The I/O completion port of this thread's libuv loop, found through the
+ * The I/O completion port of this thread's libuv loop. Under Node.js it is found through the
  * address of one of its handles that Node's diagnostic report lists (a handle's
  * second pointer is its loop, and the port the first private field after the
  * loop's public ones, libuv 1.x on Windows); undefined when what is found is
- * not such a port. Costs a diagnostic report, about 40 ms.
+ * not such a port. Costs a diagnostic report, about 40 ms. Under Bun it is the
+ * port a file system request signals; undefined when none answers.
  */
 export function findLoopCompletionPort() {
+  if (isBun()) {
+    return findSignalledCompletionPort();
+  }
+
   Object.assign(process.report, {
     excludeNetwork: true,
     excludeEnv: true
@@ -693,12 +745,7 @@ export function findLoopCompletionPort() {
     parameters: ["pointer", "pointer", "u64"],
     returnType: "i32"
   });
-  const queryObject = bind({
-    dll: "ntdll.dll",
-    entryPoint: "NtQueryObject",
-    parameters: ["pointer", "u32", "pointer", "u32", "pointer"],
-    returnType: "i32"
-  });
+  const queryObject = bindQueryObject();
   const scratch = DynComRawMemory.allocate(POINTER_BYTES, POINTER_ALIGNMENT);
   try {
     const loop = readPointer({

@@ -1,3 +1,4 @@
+import { isBun } from "#src/runtime-engine.js";
 import { createNamedEvent, findLoopCompletionPort, isCompletionPortWaitable } from "#src/window/native.js";
 import { createRequire } from "node:module";
 import { Worker } from "node:worker_threads";
@@ -190,8 +191,9 @@ export interface LibuvWake {
   stop(): void;
 }
 
+// Bun lists no active resources, so a timer of its own can only be polled for.
 function idleMillisecondsNow() {
-  return idleMillisecondsFor(process.getActiveResourcesInfo());
+  return isBun() ? TIMER_POLL_MILLISECONDS : idleMillisecondsFor(process.getActiveResourcesInfo());
 }
 
 // The wait reads the port without taking from it, so there is nothing to start or stop.
