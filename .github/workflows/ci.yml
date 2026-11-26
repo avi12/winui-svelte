@@ -28,6 +28,11 @@ jobs:
       - uses: ./.github/actions/restore-windows-sdk
       - run: pnpm lint:full
       - run: pnpm test
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.4.5
+      - name: Test under Bun
+        run: bun scripts/test-bun.ts
       - run: pnpm build
 
   consumer:
@@ -37,6 +42,9 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - uses: pnpm/action-setup@v6
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.4.5
       - uses: actions/setup-node@v7
         with:
           node-version: 24
@@ -65,3 +73,4 @@ jobs:
             if (-not (Test-Path (Join-Path $shipped $library))) { throw "the package ships no $library" }
           }
           node --input-type=module -e "await import('winui-svelte/bootstrap')"
+          bun -e "await import('winui-svelte/bootstrap')"

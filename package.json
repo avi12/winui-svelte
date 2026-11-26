@@ -41,7 +41,8 @@
     "arm64"
   ],
   "engines": {
-    "node": ">=24"
+    "node": ">=24",
+    "bun": ">=1.4.5"
   },
   "exports": {
     ".": {
@@ -710,6 +711,7 @@
     "build": "node --disable-warning=ExperimentalWarning scripts/pack/build.ts",
     "dev": "node --disable-warning=ExperimentalWarning scripts/pack/dev.ts",
     "check": "pnpm check:types && pnpm check:svelte",
+    "test:bun": "pnpm build && bun scripts/test-bun.ts",
     "check:types": "tsrs --noEmit",
     "check:svelte": "svelte-check --tsconfig ./tsconfig.json --fail-on-warnings",
     "check:editor": "node --disable-warning=ExperimentalWarning scripts/editor/check-editor.ts",
