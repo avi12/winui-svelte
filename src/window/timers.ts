@@ -22,27 +22,20 @@ export interface TimerOptions {
 
 function createDispatcherBackend(fire: () => void) {
   const queue = DispatcherQueue.getForCurrentThread();
-  let alarm: ReturnType<typeof queue.createTimer> | undefined;
-
-  function disarm() {
-    alarm?.stop();
-    alarm = undefined;
-  }
+  // One timer for the backend's life: each new one holds two kernel handles until it is collected.
+  const alarm = queue.createTimer();
+  alarm.isRepeating = false;
+  alarm.onTick(() => fire());
 
   return {
     arm(delay: number) {
-      disarm();
-      const timer = queue.createTimer();
-      timer.isRepeating = false;
-      timer.interval = { duration: BigInt(Math.max(1, Math.ceil(delay))) * TICKS_PER_MILLISECOND };
-      timer.onTick(() => {
-        alarm = undefined;
-        fire();
-      });
-      timer.start();
-      alarm = timer;
+      alarm.stop();
+      alarm.interval = { duration: BigInt(Math.max(1, Math.ceil(delay))) * TICKS_PER_MILLISECOND };
+      alarm.start();
     },
-    disarm,
+    disarm() {
+      alarm.stop();
+    },
     enqueue(callback: () => void) {
       queue.tryEnqueue(callback);
     }
