@@ -1,4 +1,4 @@
-import { isSea } from "node:sea";
+import { isSingleExecutableApp } from "#src/runtime-engine.js";
 
 const SPACE = " ";
 const QUOTE = "\"";
@@ -57,7 +57,8 @@ export function commandOf({ executable, nodeFlags, script, appArguments }: {
 
 /**
  * The command that starts this app again, copied from the running process.
- * A single executable application (a Node `node:sea` build) is its own
+ * A single executable application (a Node `node:sea` build, or one `bun build --compile`
+ * made) is its own
  * program: `process.execPath` is the exe, it has no entry script and takes no
  * Node flags, so the command is the exe and the app's arguments.
  *
@@ -68,7 +69,7 @@ export function commandOf({ executable, nodeFlags, script, appArguments }: {
  * @throws {Error} When the process has no entry script and is not a single
  *   executable (an interactive session).
  */
-export function launchCommand({ appArguments, entryScript = process.argv[1], isSingleExecutable = isSea() }: {
+export function launchCommand({ appArguments, entryScript = process.argv[1], isSingleExecutable = isSingleExecutableApp() }: {
   appArguments: readonly string[];
   entryScript?: string | undefined;
   isSingleExecutable?: boolean;
