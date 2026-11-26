@@ -73,7 +73,8 @@ test("getFile reads content, name, type and modification time", () => inFolder(a
   const read = await handle.getFile();
   assert.equal(await read.text(), "{\"a\":1}");
   assert.equal(read.name, "a.json");
-  assert.equal(read.type, "application/json");
+  // The runtime's own Blob words the type: Bun adds a charset to a text one.
+  assert.equal(read.type, new Blob([], { type: "application/json" }).type);
   assert.equal(handle.kind, "file");
   assert.equal(handle.getNativeFile().path, file);
 }));

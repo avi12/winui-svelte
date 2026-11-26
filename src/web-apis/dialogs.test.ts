@@ -243,11 +243,12 @@ test("a dialog with no button text gets an OK close button, and the texts can be
 
 test("uninstalling puts the globals back", () => {
   const before = Object.getOwnPropertyDescriptor(globalThis, "alert");
+  const promptBefore = Object.getOwnPropertyDescriptor(globalThis, "prompt");
   const uninstall = installDialogs({ host: fakeHost() });
   assert.notEqual(Object.getOwnPropertyDescriptor(globalThis, "alert")?.value, before?.value);
   uninstall();
   assert.deepEqual(Object.getOwnPropertyDescriptor(globalThis, "alert"), before);
-  assert.equal(Object.getOwnPropertyDescriptor(globalThis, "prompt"), undefined);
+  assert.deepEqual(Object.getOwnPropertyDescriptor(globalThis, "prompt"), promptBefore);
 });
 
 test("an abort while a dialog waits its turn rejects it, and the others go on", async () => {

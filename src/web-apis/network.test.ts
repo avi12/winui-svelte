@@ -173,6 +173,8 @@ test("the WinUI extras read the connection", () => {
 
 test("uninstall stops listening and takes everything away", () => {
   const fake = fakeSource(WIFI);
+  // Bun's global object listens to events itself; Node.js's does not.
+  const hasOwnListener = "addEventListener" in globalThis;
   const uninstall = installNetwork({
     source: fake.source,
     deliver: immediately
@@ -181,5 +183,5 @@ test("uninstall stops listening and takes everything away", () => {
   assert.equal(fake.stops, 1);
   assert.equal("connection" in navigator, false);
   assert.equal("onLine" in navigator, false);
-  assert.equal("addEventListener" in globalThis, false);
+  assert.equal("addEventListener" in globalThis, hasOwnListener);
 });
