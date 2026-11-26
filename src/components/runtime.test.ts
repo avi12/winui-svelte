@@ -1,11 +1,10 @@
-import { svelteHooks } from "#src/vite/loader.js";
+import { registerSvelte } from "#src/vite/loader.js";
 import assert from "node:assert/strict";
-import { registerHooks } from "node:module";
 import { test } from "node:test";
 
 // observe: state the control gives back and the app only reads.
 
-registerHooks(svelteHooks());
+registerSvelte();
 const { Linker } = await import("./runtime.svelte.ts");
 const { observe } = await import("./observed.ts");
 const { inEffectRoot } = await import("./hand-written/overlay/overlay-test-support.svelte.ts");

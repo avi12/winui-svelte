@@ -1,8 +1,7 @@
 import { registerControls } from "./host.ts";
 import { fakeControls, FakeElement, FakePanel } from "#src/renderer/testing/fake-controls.js";
-import { svelteHooks } from "#src/vite/loader.js";
+import { registerSvelte } from "#src/vite/loader.js";
 import assert from "node:assert/strict";
-import { registerHooks } from "node:module";
 import { test } from "node:test";
 
 // elementSize and elementTheme through a component: the attachments reach the
@@ -24,7 +23,7 @@ const NARROW = {
 } as const;
 
 registerControls(fakeControls);
-registerHooks(svelteHooks());
+registerSvelte();
 const { mountControl } = await import("./mount.svelte.ts");
 const { default: Adaptive } = await import("#src/renderer/testing/Adaptive.fixture.svelte");
 

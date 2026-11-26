@@ -1,9 +1,8 @@
 import { meteredWritable } from "#examples/stores/metered.ts";
 import type { ElementNode, NativeHost } from "#src/renderer/tree/tree.js";
 import { createTreeRenderer, NodeType } from "#src/renderer/tree/tree.js";
-import { svelteHooks } from "#src/vite/loader.js";
+import { registerSvelte } from "#src/vite/loader.js";
 import assert from "node:assert/strict";
-import { registerHooks } from "node:module";
 import { test } from "node:test";
 
 // svelte/store and the $store syntax through the DOM shim on a stock Svelte,
@@ -19,7 +18,7 @@ interface Native {
 
 type Element = ElementNode<Native>;
 
-registerHooks(svelteHooks());
+registerSvelte();
 const { flushSync, unmount } = await import("svelte");
 const { derived, get, readable, writable } = await import("svelte/store");
 const { mountOnTree } = await import("#src/renderer/tree/document.js");

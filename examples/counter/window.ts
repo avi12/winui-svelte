@@ -1,6 +1,5 @@
-import { registerHooks } from "node:module";
 import { MessagePort, workerData } from "node:worker_threads";
-import { svelteHooks } from "winui-svelte/testing";
+import { registerSvelte } from "winui-svelte/testing";
 import { runOnUiThread } from "winui-svelte/thread";
 import { z } from "zod";
 
@@ -21,7 +20,7 @@ function portFrom(data: object) {
 
 await runOnUiThread(async () => {
   // .svelte files run from source, through Node's own loader.
-  registerHooks(svelteHooks());
+  registerSvelte();
   // Registers every WinUI control with the renderer, for the raw tags app.svelte uses.
   await import("winui-svelte/components");
   const { createWindow, runWindow } = await import("winui-svelte/window");

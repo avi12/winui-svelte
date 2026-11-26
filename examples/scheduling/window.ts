@@ -1,6 +1,5 @@
-import { registerHooks } from "node:module";
 import { parentPort, receiveMessageOnPort } from "node:worker_threads";
-import { svelteHooks } from "winui-svelte/testing";
+import { registerSvelte } from "winui-svelte/testing";
 import { runOnUiThread } from "winui-svelte/thread";
 
 // The UI thread of the scheduling experiment: the package's window start
@@ -15,7 +14,7 @@ const MESSAGE_COUNT = 200;
 const TIMER_COUNT = 100;
 
 await runOnUiThread(async () => {
-  registerHooks(svelteHooks());
+  registerSvelte();
   await import("winui-svelte/components");
   const { createWindow, runWindow, startTimer } = await import("winui-svelte/window");
   const { default: probeComponent } = await import("./Probe.svelte");

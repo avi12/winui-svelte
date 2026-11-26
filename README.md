@@ -870,7 +870,7 @@ conditions on `exports`), which your Vite compiles (`winuiSvelte()`)
 | `winui-svelte/window` | `runWindow`, `createWindow`, `startTimer`, `exitApplication`, `systemSettings` |
 | `winui-svelte/thread` | `runOnUiThread`, the first call of the UI thread's worker |
 | `winui-svelte/bootstrap` | `initWindowsAppSdk` (which also makes the process per-monitor DPI aware, and skips the bootstrapper in a packaged app that declares the runtime), `hasPackageIdentity`, `BootstrapMode`, `processDpiAwareness`, for the host's main thread |
-| `winui-svelte/testing` | Node module hooks that run `.svelte` files from source, for tests |
+| `winui-svelte/testing` | Runs `.svelte` files from source under Node.js or Bun, for tests |
 | `winui-svelte/compile`, `/host`, `/keyed-list` | the compiler hook, the renderer, a keyed collection sync |
 | `winui-svelte/element-animation` | `enableElementAnimation` (the Vite plugin calls it for you; Svelte's `transition:` and `animate:` run on WinUI) |
 | `winui-svelte/attached-owners` | `preloadAttachedOwners` (the Vite plugin calls it for a component that names `canvasLeft`, `gridRow` and the like, so a placed control has its place at its first layout; a prop named nowhere needs the call by hand) |

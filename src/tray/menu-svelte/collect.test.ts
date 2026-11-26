@@ -4,15 +4,14 @@ import { NodeType } from "#src/renderer/tree/tree.js";
 import { resolveMenu } from "#src/tray/menu/resolve.js";
 import { MenuItemKind, MenuLevel } from "#src/tray/menu/types.js";
 import type { MenuItem } from "#src/tray/menu/types.js";
-import { svelteHooks } from "#src/vite/loader.js";
+import { registerSvelte } from "#src/vite/loader.js";
 import assert from "node:assert/strict";
-import { registerHooks } from "node:module";
 import { test } from "node:test";
 
 // The markup components through the headless tree: collectMenu gives the
 // model's own items, in the order written, with every prop typed.
 
-registerHooks(svelteHooks());
+registerSvelte();
 const { flushSync } = await import("svelte");
 const { mountOnTree } = await import("#src/renderer/tree/document.js");
 const { default: Markup } = await import("./Markup.fixture.svelte");

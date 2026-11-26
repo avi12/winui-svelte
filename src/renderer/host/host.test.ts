@@ -16,10 +16,9 @@ import {
   FakeTransition,
   FakeTransitionCollection
 } from "#src/renderer/testing/fake-controls.js";
-import { svelteHooks } from "#src/vite/loader.js";
+import { registerSvelte } from "#src/vite/loader.js";
 import { TextWrapping } from "#src/winui.js";
 import assert from "node:assert/strict";
-import { registerHooks } from "node:module";
 import { test } from "node:test";
 
 // The WinUI renderer's host (host.ts) run on stand-in controls: a real
@@ -30,7 +29,7 @@ registerControls(fakeControls);
 setClassHandler((control, value) => {
   Object.assign(control, { className: value });
 });
-registerHooks(svelteHooks());
+registerSvelte();
 const { mountControl } = await import("./mount.svelte.ts");
 const { default: Fixture } = await import("#src/renderer/testing/Host.fixture.svelte");
 const { default: CollectionsFixture } = await import("#src/renderer/testing/Collections.fixture.svelte");

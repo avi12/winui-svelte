@@ -34,7 +34,7 @@ monorepo needs no build step (the repository is a pnpm workspace, see
 | `winui-svelte/dev` | `src/dev/index.ts` | `startDev()`, the dev loop in one call: Windows App SDK, dev server and the window's thread |
 | `winui-svelte/runner` | `src/vite/runner.ts` | `createWindowModuleRunner()`, the window thread's side of the module server |
 | `winui-svelte/compile` | `src/vite/compile.ts` | `compileSvelte()` for bundlers (esbuild) and tests, `WINUI_COMPILE_OPTIONS`, `withElementAnimation()` |
-| `winui-svelte/testing` | `src/vite/loader.ts` | `svelteHooks()`: Node module hooks that run `.svelte` files, with Svelte's runtime read through the package's edits (pure tests) |
+| `winui-svelte/testing` | `src/vite/loader.ts` | `registerSvelte()`: lets Node.js or Bun (started with `--conditions=browser`) run `.svelte` files, with Svelte's runtime read through the package's edits (pure tests); `svelteHooks()` is the Node.js module hooks alone |
 | `winui-svelte/bootstrap` | `src/window/bootstrap.ts` | `initWindowsAppSdk()`, `hasPackageIdentity()`, `processDpiAwareness()`, `BootstrapMode`, `DpiAwareness`; imports nothing of WinRT, safe on the host's main thread |
 | `winui-svelte/thread` | `src/window/thread.ts` | `runOnUiThread()`; imports only dynwinrt, so the apartment comes first |
 | `winui-svelte/window` | `src/window/index.ts` | `runWindow()`, `exitApplication()`, `createWindow()`, `startTimer()`, `systemSettings()`, the picker options (see App services) |
@@ -2945,7 +2945,8 @@ An opt-in subpath: an app that does not import it does not bundle it
   redirects to it
   An app whose windows run in a worker thread passes `entryScript`, the script
   that starts the process, because `process.argv[1]` there is the worker's
-  A single executable application (a Node `node:sea` build, where
+  A single executable application (a Node `node:sea` or a
+  `bun build --compile` build, where
   `process.execPath` is the app's own exe) is relaunched as the exe and
   `arguments`, with no script and no Node flags
 - `restartAfterCrash({ arguments, conditions })` is

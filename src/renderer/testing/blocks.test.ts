@@ -1,15 +1,14 @@
 import type { ProbeElement } from "./tree-probe.ts";
 import { outline, probeRenderer } from "./tree-probe.ts";
 import { NodeType } from "#src/renderer/tree/tree.js";
-import { svelteHooks } from "#src/vite/loader.js";
+import { registerSvelte } from "#src/vite/loader.js";
 import assert from "node:assert/strict";
-import { registerHooks } from "node:module";
 import { test } from "node:test";
 
 // A real component through the tree: {#if} and keyed {#each} anchor on
 // comments, insert before them, and a reorder moves the same nodes.
 
-registerHooks(svelteHooks());
+registerSvelte();
 const { flushSync } = await import("svelte");
 const { mountOnTree } = await import("#src/renderer/tree/document.js");
 const { default: Blocks } = await import("./Blocks.fixture.svelte");

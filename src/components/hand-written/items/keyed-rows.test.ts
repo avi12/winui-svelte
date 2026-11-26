@@ -1,8 +1,7 @@
 import { registerControls } from "#src/renderer/host/host.js";
 import { FakeBorder, FakeButton, fakeControls, FakePanel } from "#src/renderer/testing/fake-controls.js";
-import { svelteHooks } from "#src/vite/loader.js";
+import { registerSvelte } from "#src/vite/loader.js";
 import assert from "node:assert/strict";
-import { registerHooks } from "node:module";
 import { test } from "node:test";
 import type { Snippet } from "svelte";
 
@@ -11,7 +10,7 @@ import type { Snippet } from "svelte";
 // root, not the control the container's presenter held.
 
 registerControls(fakeControls);
-registerHooks(svelteHooks());
+registerSvelte();
 const { mountSnippetRow } = await import("./keyed-rows.svelte.ts");
 // The typings of a .svelte module name only its default export.
 const { rowOf } = await import("./RootSwap.fixture.svelte") as unknown as { rowOf: Snippet<[boolean]> };

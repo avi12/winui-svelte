@@ -1,9 +1,8 @@
 import { registerControls } from "./host.ts";
 import { call, read } from "./reflect.ts";
 import { fakeControls, FakeMotionPanel, Line } from "#src/renderer/testing/fake-controls.js";
-import { svelteHooks } from "#src/vite/loader.js";
+import { registerSvelte } from "#src/vite/loader.js";
 import assert from "node:assert/strict";
-import { registerHooks } from "node:module";
 import { test } from "node:test";
 import { pathToFileURL } from "node:url";
 
@@ -16,7 +15,7 @@ import { pathToFileURL } from "node:url";
 
 registerControls(fakeControls);
 const ANIMATION_MODULE = pathToFileURL(new URL("./element-animation.ts", import.meta.url).pathname.slice(1)).href;
-registerHooks(svelteHooks({ animationRuntime: ANIMATION_MODULE }));
+registerSvelte({ animationRuntime: ANIMATION_MODULE });
 const { enableElementAnimation } = await import("./element-animation.ts");
 const { mountControl } = await import("./mount.svelte.ts");
 const { default: Fixture } = await import("#src/renderer/testing/Transitions.fixture.svelte");

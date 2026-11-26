@@ -1,15 +1,14 @@
 import { registerControls } from "./host.ts";
 import { fakeControls, FakePanel } from "#src/renderer/testing/fake-controls.js";
-import { svelteHooks } from "#src/vite/loader.js";
+import { registerSvelte } from "#src/vite/loader.js";
 import assert from "node:assert/strict";
-import { registerHooks } from "node:module";
 import { test } from "node:test";
 
 // Showing and hiding a block many times leaves nothing behind: the control
 // tree returns to its size.
 
 registerControls(fakeControls);
-registerHooks(svelteHooks());
+registerSvelte();
 const { mountControl } = await import("./mount.svelte.ts");
 const { default: Labeled } = await import("#src/renderer/testing/Labeled.fixture.svelte");
 

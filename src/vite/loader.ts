@@ -2,6 +2,7 @@ import type { CompileOptions } from "./compile.ts";
 import { compileSvelte, isSvelteFile } from "./compile.ts";
 import { isPatchedRuntime, patchSvelteRuntime } from "./runtime-patch.ts";
 import { resolveSvelte } from "./svelte-resolve.ts";
+import { isBun } from "#src/runtime-engine.js";
 import { readFileSync } from "node:fs";
 import type { RegisterHooksOptions } from "node:module";
 import { fileURLToPath } from "node:url";
@@ -44,4 +45,48 @@ export function svelteHooks(options: CompileOptions = {}) {
     }
   };
   return hooks;
+}
+
+function registerBunPlugin(options: CompileOptions) {
+  Bun.plugin({
+    name: "winui-svelte",
+    setup(build) {
+      build.onLoad({ filter: /\.svelte(?:\.[^/\\]*[jt]s)?$/u }, ({ path: filename }) => ({
+        contents: compileSvelte({
+          filename,
+          source: readFileSync(filename, "utf8"),
+          options
+        }),
+        loader: "js"
+      }));
+      build.onLoad({ filter: /[\\/]node_modules[\\/].*svelte[\\/]src[\\/].*\.js$/u }, ({ path: filename }) => {
+        const source = readFileSync(filename, "utf8");
+        const contents = isPatchedRuntime(filename) ? patchSvelteRuntime({
+          filename,
+          source
+        }) : source;
+        return {
+          contents,
+          loader: "js"
+        };
+      });
+    }
+  });
+}
+
+/**
+ * Lets the running process import `.svelte` files from source, under either
+ * runtime: Node.js gets `svelteHooks()` registered, Bun a plugin doing the
+ * same. Call it before the first component is imported. Bun resolves Svelte to
+ * its browser build only when started with `--conditions=browser`.
+ *
+ * @param options - What each component is compiled with (for a test, the module that turns on transitions).
+ */
+export function registerSvelte(options: CompileOptions = {}) {
+  if (isBun()) {
+    registerBunPlugin(options);
+    return;
+  }
+
+  process.getBuiltinModule("node:module").registerHooks(svelteHooks(options));
 }

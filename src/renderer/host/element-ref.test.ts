@@ -1,15 +1,14 @@
 import { registerControls } from "./host.ts";
 import { fakeControls, FakePanel, FakeTextBlock, FakeToggle } from "#src/renderer/testing/fake-controls.js";
-import { svelteHooks } from "#src/vite/loader.js";
+import { registerSvelte } from "#src/vite/loader.js";
 import assert from "node:assert/strict";
-import { registerHooks } from "node:module";
 import { test } from "node:test";
 
 // elementRef through a component: the attachment written on the component
 // reaches its element's control, and the ref follows the element's life.
 
 registerControls(fakeControls);
-registerHooks(svelteHooks());
+registerSvelte();
 const { mountControl } = await import("./mount.svelte.ts");
 const { default: Labeled } = await import("#src/renderer/testing/Labeled.fixture.svelte");
 
