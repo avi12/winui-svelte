@@ -1,3 +1,4 @@
+import { isBun } from "#src/runtime-engine.js";
 import { backgroundEnvironment } from "#src/window/background-mode.js";
 import { spawn, spawnSync } from "node:child_process";
 import { mkdirSync, readdirSync, writeFileSync } from "node:fs";
@@ -13,7 +14,7 @@ import path from "node:path";
 // (a form's first invalid field, a UI Automation call) still activates its
 // window, and a window on another desktop object can never take the
 // foreground from the person at the keyboard. WINUI_SVELTE_TEST_DESKTOP=default
-// opts out. Each file has a timeout. The result is in .verify/test-windows.txt (one line per
+// opts out. Run with `bun scripts/test-windows.ts`, the files run under Bun. Each file has a timeout. The result is in .verify/test-windows.txt (one line per
 // file), the spec output of each file in .verify/test-windows/<name>.log and
 // its JUnit report beside it as <name>.xml. Name files to run only those.
 
@@ -79,23 +80,29 @@ function quoted(argument: string) {
   return `"${argument}"`;
 }
 
-// The node process that runs `file`, started directly or, for a file that
+// The runtime's process that runs `file`, started directly or, for a file that
 // runs on a desktop of its own, through the script that creates the desktop.
-function spawnFile({ file, nodeArguments }: {
+function spawnFile({ file, runtimeArguments }: {
   file: string;
-  nodeArguments: string[];
+  runtimeArguments: string[];
 }) {
   const options = {
     cwd: PACKAGE_ROOT,
-    env: backgroundEnvironment(),
+    // `bun test` would otherwise set NODE_ENV=test, and the windows' bundles would be development ones.
+    env: {
+      ...backgroundEnvironment(),
+      ...isBun() && {
+        NODE_ENV: "production"
+      }
+    },
     stdio: "ignore",
     windowsHide: true
   } as const;
   if (!isOnOwnDesktop(file)) {
-    return spawn(process.execPath, nodeArguments, options);
+    return spawn(process.execPath, runtimeArguments, options);
   }
 
-  const commandLine = [process.execPath, ...nodeArguments].map(quoted).join(" ");
+  const commandLine = [process.execPath, ...runtimeArguments].map(quoted).join(" ");
   return spawn("powershell.exe", [
     "-NoProfile",
     "-ExecutionPolicy",
@@ -107,6 +114,36 @@ function spawnFile({ file, nodeArguments }: {
     "-WorkingDirectory",
     PACKAGE_ROOT
   ], options);
+}
+
+// Bun's runner writes no spec log: its JUnit report is all there is to read.
+function runnerArguments({ file, logPath, reportPath }: {
+  file: string;
+  logPath: string;
+  reportPath: string;
+}) {
+  if (isBun()) {
+    return [
+      "test",
+      "--conditions=browser",
+      `--timeout=${TEST_TIMEOUT_MILLISECONDS}`,
+      "--reporter=junit",
+      `--reporter-outfile=${reportPath}`,
+      `./${file.replaceAll("\\", "/")}`
+    ];
+  }
+
+  return [
+    "--disable-warning=ExperimentalWarning",
+    "--enable-source-maps",
+    "--test",
+    `--test-timeout=${TEST_TIMEOUT_MILLISECONDS}`,
+    "--test-reporter=spec",
+    `--test-reporter-destination=${logPath}`,
+    "--test-reporter=junit",
+    `--test-reporter-destination=${reportPath}`,
+    file
+  ];
 }
 
 function runFile(file: string) {
@@ -121,17 +158,11 @@ function runFile(file: string) {
   }>(resolve => {
     const child = spawnFile({
       file,
-      nodeArguments: [
-        "--disable-warning=ExperimentalWarning",
-        "--enable-source-maps",
-        "--test",
-        `--test-timeout=${TEST_TIMEOUT_MILLISECONDS}`,
-        "--test-reporter=spec",
-        `--test-reporter-destination=${logPath}`,
-        "--test-reporter=junit",
-        `--test-reporter-destination=${reportPath}`,
-        file
-      ]
+      runtimeArguments: runnerArguments({
+        file,
+        logPath,
+        reportPath
+      })
     });
     let isTimedOut = false;
     const timer = setTimeout(() => {
