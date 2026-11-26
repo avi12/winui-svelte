@@ -1,3 +1,4 @@
+import { hostOptions } from "#ide/vscode/host-options.ts";
 import { build } from "esbuild";
 import { spawnSync } from "node:child_process";
 import path from "node:path";
@@ -11,14 +12,8 @@ export function builtVsix(version: string) {
 
 export async function buildExtension() {
   await build({
-    entryPoints: [path.join(EXTENSION_ROOT, "src/extension.ts")],
-    outfile: path.join(EXTENSION_ROOT, "dist/extension.cjs"),
-    bundle: true,
-    platform: "node",
-    format: "cjs",
-    target: "node22",
-    external: ["vscode"],
-    minify: true
+    ...hostOptions,
+    outfile: path.join(EXTENSION_ROOT, "dist/extension.cjs")
   });
   const packed = spawnSync("pnpm", ["dlx", "@vscode/vsce", "package", "--no-dependencies", "--allow-missing-repository"], {
     cwd: EXTENSION_ROOT,

@@ -681,6 +681,7 @@
     "#scripts/*.ts": "./scripts/*.ts",
     "#examples/*.ts": "./examples/*.ts",
     "#examples/*.svelte": "./examples/*.svelte",
+    "#ide/*.ts": "./ide/*.ts",
     "#winui/*": {
       "types": "./dist/bindings/*.d.ts",
       "default": "./dist/bindings/*.js"
