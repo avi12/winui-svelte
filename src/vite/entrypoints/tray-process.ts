@@ -10,11 +10,11 @@ export interface TrayProcessSeams {
   spawn(): number | undefined;
 }
 
-/** The only program the restart ever stops: a stale pid file must not name another one's process. */
-const TRAY_IMAGE_NAME = "node.exe";
+/** The only programs the restart ever stops: a stale pid file must not name another one's process. */
+const TRAY_IMAGE_NAMES: readonly string[] = ["node.exe", "bun.exe"];
 
 /**
- * Stops the tray the last start left (only a Node process, by its pid file),
+ * Stops the tray the last start left (only a Node.js or Bun process, by its pid file),
  * then starts the freshly built one and saves its pid. There is no HMR: a
  * change to the tray is a new process, as with WXT's background script. The
  * icon of a stopped process stays until the shell is next pointed at it.
@@ -23,7 +23,7 @@ const TRAY_IMAGE_NAME = "node.exe";
  */
 export function restartTray(seams: TrayProcessSeams) {
   const stale = seams.readPid();
-  const isStaleTray = stale !== undefined && seams.imageNameOf(stale)?.toLowerCase() === TRAY_IMAGE_NAME;
+  const isStaleTray = stale !== undefined && TRAY_IMAGE_NAMES.includes(seams.imageNameOf(stale)?.toLowerCase() ?? "");
   if (isStaleTray) {
     seams.kill(stale);
   }

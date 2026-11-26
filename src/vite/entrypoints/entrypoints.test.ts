@@ -169,7 +169,16 @@ test("a restart stops the stale tray (a Node process) and saves the new pid", ()
   assert.deepEqual(calls, ["image 7", "kill 7", "spawn", "save 99"]);
 });
 
-test("a restart never kills a pid that is not a Node process or no longer runs", () => {
+test("a restart stops a stale tray that ran under Bun", () => {
+  const { seams, calls } = fakeSeams({
+    stale: 7,
+    imageName: "bun.exe"
+  });
+  restartTray(seams);
+  assert.deepEqual(calls, ["image 7", "kill 7", "spawn", "save 99"]);
+});
+
+test("a restart never kills a pid that is not a JavaScript runtime's or no longer runs", () => {
   for (const imageName of ["chrome.exe", undefined]) {
     const { seams, calls } = fakeSeams({
       stale: 7,
