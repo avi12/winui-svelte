@@ -178,6 +178,10 @@
       }
     }
   },
+  "scripts": {
+    "dev": "node ../../../vscode-svelte/src/cli.ts dev",
+    "install:dev": "node ../../../vscode-svelte/src/cli.ts install"
+  },
   "devDependencies": {
     "winui-svelte-ide": "workspace:*"
   }

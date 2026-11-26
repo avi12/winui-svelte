@@ -160,6 +160,7 @@ export function registerCssPreviews(context: ExtensionContext) {
   refreshAll();
   context.subscriptions.push(
     type,
+    changed,
     window.onDidChangeVisibleTextEditors(refreshAll),
     workspace.onDidChangeTextDocument(change => refresh(change.document)),
     workspace.onDidChangeConfiguration(event => event.affectsConfiguration(Setting.SECTION) && refreshAll()),

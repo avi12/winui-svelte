@@ -85,6 +85,21 @@ The logic of every preview is tested against `ide/css-previews.spec.json`, the
 same file the WebStorm plugin is tested against; the easings, shadow depths,
 materials and unsupported properties come from `winui-ide-data.json`
 
+## Developing
+
+The extension runs under [vscode-svelte](../../../vscode-svelte), checked out
+beside this repository, so an edit of `src` or `ide/shared` applies without a
+reinstall or a window reload
+
+1. Install the packaged `.vsix` once
+2. Run `pnpm --filter winui-svelte-vscode dev` and keep it running
+3. Run `pnpm --filter winui-svelte-vscode install:dev`, then reload the window
+   once; add `--extensions-dir <folder>` for a VS Code that was started with it
+
+The `vscode-svelte` output channel logs each load; a change to what
+`package.json` contributes needs a new `.vsix`, and installing the `.vsix` again
+ends the development setup
+
 ## Commands and settings
 
 | Command | Default key |

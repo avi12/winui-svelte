@@ -113,6 +113,7 @@ export function registerPictureViews(context: ExtensionContext) {
   const type = window.createTextEditorDecorationType({});
   const diagnostics = languages.createDiagnosticCollection("winui-svelte-pictures");
   const cacheFolder = path.join(context.globalStorageUri.fsPath, pictureTables.remote.cacheFolder);
+  let isDisposed = false;
   const remote = createRemotePictures({
     cacheFolder,
     onSettled: refreshAll
@@ -142,6 +143,11 @@ export function registerPictureViews(context: ExtensionContext) {
 
   async function refresh(document: TextDocument) {
     const resolved = await resolve(document);
+    // A fetch or a read can settle after the extension is disposed, when the collection below throws
+    if (isDisposed) {
+      return;
+    }
+
     for (const editor of window.visibleTextEditors.filter(visible => visible.document === document)) {
       editor.setDecorations(
         type, resolved.map(entry => {
@@ -179,6 +185,11 @@ export function registerPictureViews(context: ExtensionContext) {
 
   refreshAll();
   context.subscriptions.push(
+    {
+      dispose() {
+        isDisposed = true;
+      }
+    },
     type,
     diagnostics,
     window.onDidChangeVisibleTextEditors(refreshAll),
