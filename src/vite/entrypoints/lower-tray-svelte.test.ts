@@ -3,7 +3,7 @@ import { lowerTraySvelte } from "./lower-tray-svelte.ts";
 import { MenuItemKind } from "#src/tray/menu/types.js";
 import type { MenuItem } from "#src/tray/menu/types.js";
 import assert from "node:assert/strict";
-import { stripTypeScriptTypes } from "node:module";
+import { stripTypes } from "#src/strip-types.js";
 import { test } from "node:test";
 
 // The markup of a tray.svelte is read as text and lowered to the plain model
@@ -39,7 +39,7 @@ function lower({ markup, instance = "" }: {
 }
 
 function load(markup: string) {
-  const code = stripTypeScriptTypes(lower({ markup }))
+  const code = stripTypes(lower({ markup }))
     .replace(/^import .*$/mu, "")
     .replace(/^export function/mu, "function")
     .replace("export default", "const tray =");

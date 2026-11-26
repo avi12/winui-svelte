@@ -1,5 +1,5 @@
 import { existsSync, readFileSync } from "node:fs";
-import { stripTypeScriptTypes } from "node:module";
+import { stripTypes } from "#src/strip-types.js";
 import path from "node:path";
 import type { Plugin } from "vite";
 import { z } from "zod";
@@ -143,7 +143,7 @@ function originsOf({ file, parse, known }: {
   known.set(file, origins);
   const source = readFileSync(file, "utf8");
   const isTypeScript = file.endsWith(TYPESCRIPT_EXTENSION);
-  const javascript = isTypeScript ? stripTypeScriptTypes(source) : source;
+  const javascript = isTypeScript ? stripTypes(source) : source;
   const program = programSchema.parse(parse(javascript));
   for (const statement of program.body) {
     addStatement({

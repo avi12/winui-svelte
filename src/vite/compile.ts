@@ -2,7 +2,7 @@ import { withAttachedOwners } from "./attached-owners.ts";
 import { describeError, errorOf } from "./diagnostics.ts";
 import { compileSheetModule, scopedMarkup, SheetError } from "#src/css/runtime/sheet-module.js";
 import { loadWinuiCatalogue } from "#src/css/translate/catalogue.js";
-import { stripTypeScriptTypes } from "node:module";
+import { stripTypes } from "#src/strip-types.js";
 import path from "node:path";
 import type { CompileOptions as SvelteCompileOptions } from "svelte/compiler";
 import { compile, compileModule, parse } from "svelte/compiler";
@@ -142,7 +142,7 @@ function compileSource({ filename, source, options }: {
 }) {
   if (RUNES_MODULE.test(filename)) {
     const isTypeScript = filename.endsWith(TYPESCRIPT_RUNES_EXTENSION);
-    const { js } = compileModule(isTypeScript ? stripTypeScriptTypes(source) : source, {
+    const { js } = compileModule(isTypeScript ? stripTypes(source) : source, {
       filename,
       generate: "client"
     });

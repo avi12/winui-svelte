@@ -2,7 +2,7 @@ import { levels } from "./generated/metadata.ts";
 import { WINUI_COMPILE_OPTIONS } from "#src/vite/compile.js";
 import assert from "node:assert/strict";
 import { readdirSync, readFileSync } from "node:fs";
-import { stripTypeScriptTypes } from "node:module";
+import { stripTypes } from "#src/strip-types.js";
 import path from "node:path";
 import { test } from "node:test";
 import { compile, compileModule } from "svelte/compiler";
@@ -46,7 +46,7 @@ test("every level's module compiles", () => {
   });
   assert.equal(files.length, Object.keys(levels).length);
   for (const file of files) {
-    compileModule(stripTypeScriptTypes(readFileSync(file, "utf8")), {
+    compileModule(stripTypes(readFileSync(file, "utf8")), {
       filename: file,
       generate: "client"
     });

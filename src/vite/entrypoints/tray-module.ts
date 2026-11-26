@@ -1,5 +1,5 @@
 import { SVELTE_EXTENSION, traySourceOf } from "./tray-source.ts";
-import { stripTypeScriptTypes } from "node:module";
+import { stripTypes } from "#src/strip-types.js";
 import path from "node:path";
 import type { Plugin } from "vite";
 import { normalizePath } from "vite";
@@ -56,7 +56,7 @@ export function trayModule(file: string) {
       }
 
       const isLoweredFile = isMarkup && id === normalizePath(file);
-      return isLoweredFile ? stripTypeScriptTypes(traySourceOf(file)) : undefined;
+      return isLoweredFile ? stripTypes(traySourceOf(file)) : undefined;
     }
   };
   return plugin;
