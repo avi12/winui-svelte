@@ -88,11 +88,11 @@ function spawnFile({ file, runtimeArguments }: {
 }) {
   const options = {
     cwd: PACKAGE_ROOT,
-    // `bun test` would otherwise set NODE_ENV=test, and the windows' bundles would be development ones.
+    // `bun test` would otherwise set NODE_ENV=test; empty, Vite picks the mode as it does under Node.js.
     env: {
       ...backgroundEnvironment(),
       ...isBun() && {
-        NODE_ENV: "production"
+        NODE_ENV: ""
       }
     },
     stdio: "ignore",

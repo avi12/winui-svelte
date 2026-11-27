@@ -3,7 +3,8 @@ import path from "node:path";
 
 // `bun scripts/test-bun.ts`, after a build: the unit tests and the mount test
 // under Bun. Each file gets a global object of its own, as under Node.js, and
-// NODE_ENV is set since `bun test` would otherwise bundle development builds.
+// NODE_ENV is emptied since `bun test` would otherwise set it, and Vite would
+// then bundle development builds where a build is measured.
 // Name files or folders to run only those.
 
 const PACKAGE_ROOT = path.join(import.meta.dirname, "..");
@@ -21,7 +22,7 @@ const result = spawnSync(process.execPath, [
   cwd: PACKAGE_ROOT,
   env: {
     ...process.env,
-    NODE_ENV: "production"
+    NODE_ENV: ""
   },
   stdio: "inherit"
 });
