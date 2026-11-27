@@ -1,10 +1,12 @@
 import { idleMillisecondsFor, startLibuvWake } from "./libuv-wake.ts";
+import { isBun } from "#src/runtime-engine.js";
 import { findLoopCompletionPort, isCompletionPortWaitable, waitForHandle } from "#src/window/native.js";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs";
 import { test } from "node:test";
 
 const WAIT_MILLISECONDS = 5000;
+const SOON_MILLISECONDS = 40;
 
 // A blocking wait right after the read starts: only the read's own completion can end it early.
 function isWokenByRead(wake: NonNullable<ReturnType<typeof startLibuvWake>>) {
@@ -29,8 +31,12 @@ test("this system's waits can listen to a completion port", () => {
 test("the message wait is given libuv's own port, and a file read ends the wait", async () => {
   const wake = startLibuvWake();
   assert.ok(wake);
-  assert.equal(wake.handle, findLoopCompletionPort());
-  assert.equal(await isWokenByRead(wake), true);
+  try {
+    assert.equal(wake.handle, findLoopCompletionPort());
+    assert.equal(await isWokenByRead(wake), true);
+  } finally {
+    wake.stop();
+  }
 });
 
 test("where a port cannot be waited on, a thread's event ends the wait", async () => {
@@ -40,6 +46,18 @@ test("where a port cannot be waited on, a thread's event ends the wait", async (
   try {
     assert.equal(await isWokenByRead(wake), true);
   } finally {
+    wake.stop();
+  }
+});
+
+test("under Bun the thread sleeps no longer than until the runtime's next timer", { skip: !isBun() }, () => {
+  const wake = startLibuvWake();
+  assert.ok(wake);
+  const timer = setTimeout(() => undefined, SOON_MILLISECONDS);
+  try {
+    assert.ok(wake.idleMilliseconds() <= SOON_MILLISECONDS);
+  } finally {
+    clearTimeout(timer);
     wake.stop();
   }
 });

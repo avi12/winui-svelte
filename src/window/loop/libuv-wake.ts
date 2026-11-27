@@ -1,4 +1,5 @@
 import { isBun } from "#src/runtime-engine.js";
+import { openBunLoop } from "./bun-loop.ts";
 import { createNamedEvent, findLoopCompletionPort, isCompletionPortWaitable } from "#src/window/native.js";
 import { createRequire } from "node:module";
 import { Worker } from "node:worker_threads";
@@ -11,10 +12,10 @@ import { Worker } from "node:worker_threads";
 // cannot be waited on, a helper thread waits on it while the UI thread sleeps,
 // and when something arrives it puts the packet back (libuv reads it on its
 // next turn) and signals an event the message wait includes instead.
-// Timers are the one thing nobody can ask libuv about from outside: a timer
-// Node itself made (a socket timeout) shows in the active resources and keeps
-// a short poll; the timers an app makes go through the scheduler, which the
-// dispatcher drives.
+// The timers an app makes go through the scheduler, which the dispatcher
+// drives. The runtime's own (a socket timeout) are libuv's: Bun's loop says
+// when the next one is due (bun-loop.ts); Node's cannot be asked from outside,
+// but shows in the active resources and keeps a short poll.
 
 const AWAKE = 0;
 const SLEEPING = 1;
@@ -191,23 +192,28 @@ export interface LibuvWake {
   stop(): void;
 }
 
-// Bun lists no active resources, so a timer of its own can only be polled for.
+// Bun lists no active resources, so where its loop cannot be asked, its timers can only be polled for.
 function idleMillisecondsNow() {
   return isBun() ? TIMER_POLL_MILLISECONDS : idleMillisecondsFor(process.getActiveResourcesInfo());
 }
 
+interface Listening {
+  readonly port: bigint;
+  idleMilliseconds(): number;
+}
+
 // The wait reads the port without taking from it, so there is nothing to start or stop.
-function waitOnPort(port: bigint) {
+function waitOnPort({ port, idleMilliseconds }: Listening) {
   return {
     handle: port,
-    idleMilliseconds: idleMillisecondsNow,
+    idleMilliseconds,
     arm() {},
     disarm() {},
     stop() {}
   } satisfies LibuvWake;
 }
 
-function watchFromThread(iocp: bigint) {
+function watchFromThread({ port, idleMilliseconds }: Listening) {
   const event = createNamedEvent({
     name: null,
     isSet: false,
@@ -218,7 +224,7 @@ function watchFromThread(iocp: bigint) {
   const data: WatcherData = {
     moduleRaw: resolve("@microsoft/dynwinrt/com/unsafe/raw"),
     moduleUnsafe: resolve("@microsoft/dynwinrt/win32/unsafe"),
-    iocp,
+    iocp: port,
     event,
     mode,
     states: {
@@ -245,7 +251,7 @@ function watchFromThread(iocp: bigint) {
   worker.unref();
   return {
     handle: event,
-    idleMilliseconds: idleMillisecondsNow,
+    idleMilliseconds,
     arm() {
       Atomics.store(mode, 0, SLEEPING);
       Atomics.notify(mode, 0);
@@ -271,11 +277,27 @@ function watchFromThread(iocp: bigint) {
 export function startLibuvWake({ isPortWaitable = isCompletionPortWaitable }: {
   readonly isPortWaitable?: () => boolean;
 } = {}) {
-  const iocp = findLoopCompletionPort();
-  const isMissing = iocp === undefined;
+  const bunLoop = isBun() ? openBunLoop() : undefined;
+  const port = bunLoop?.port ?? findLoopCompletionPort();
+  const isMissing = port === undefined;
   if (isMissing) {
     return undefined;
   }
 
-  return isPortWaitable() ? waitOnPort(iocp) : watchFromThread(iocp);
+  function dueWithinIdle() {
+    return Math.min(bunLoop?.dueMilliseconds() ?? IDLE_MILLISECONDS, IDLE_MILLISECONDS);
+  }
+
+  const listening = {
+    port,
+    idleMilliseconds: bunLoop === undefined ? idleMillisecondsNow : dueWithinIdle
+  };
+  const wake = isPortWaitable() ? waitOnPort(listening) : watchFromThread(listening);
+  return {
+    ...wake,
+    stop() {
+      wake.stop();
+      bunLoop?.release();
+    }
+  } satisfies LibuvWake;
 }

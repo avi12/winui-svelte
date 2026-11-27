@@ -8,6 +8,35 @@ type TranspilerConstructor = Record<"Transpiler", new (options: {
   transformSync(source: string): string;
 }>;
 
+// The part of `bun:ffi` the package calls.
+interface BunFfiSignature {
+  readonly args: readonly string[];
+  readonly returns: string;
+}
+
+interface BunFfiLibrary<Name extends string> {
+  readonly symbols: Record<Name, (...values: (number | bigint | null)[]) => number | bigint>;
+  close(): void;
+}
+
+interface BunFfi {
+  dlopen<Name extends string>(library: string, symbols: Record<Name, BunFfiSignature>): BunFfiLibrary<Name>;
+  cc<Name extends string>(options: {
+    readonly source: string;
+    readonly symbols: Record<Name, BunFfiSignature>;
+  }): BunFfiLibrary<Name>;
+  ptr(view: Uint8Array): number;
+  readonly read: {
+    u64(address: number, offset: number): bigint;
+  };
+}
+
+declare namespace NodeJS {
+  interface Process {
+    getBuiltinModule(id: "bun:ffi"): BunFfi;
+  }
+}
+
 declare const Bun: TranspilerConstructor & {
   readonly isStandaloneExecutable: boolean;
   plugin(options: {

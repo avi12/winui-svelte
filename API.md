@@ -8279,8 +8279,12 @@ where it does not work a helper thread waits on libuv's port instead, puts each
 packet back and signals an event the wait includes
 An idle window then sleeps up to 250 ms at a time (a safety net for what no
 event announces, such as an unreferenced timer) and uses next to no CPU
-The one thing nobody can ask libuv from outside is when its next timer fires:
-while Node itself holds a timer (a socket timeout) the pump wakes every 16 ms
+Node cannot be asked from outside when libuv's next timer fires: while Node
+itself holds a timer (a socket timeout) the pump wakes every 16 ms
+Bun can be asked, so there the pump sleeps until that timer is due
+(`src/window/loop/bun-loop.ts`, which compiles a few lines of C with Bun's own
+compiler; where it cannot, because the temporary folder's path is not ASCII or
+on a processor without TinyCC, the pump wakes every 16 ms there too)
 The timers an app makes go through the scheduler, which the dispatcher drives
 Measured idle cost, over 20 seconds after a minute of settling, on Windows 11
 (build 26300) with a 32-thread CPU and the Windows App SDK 2.2 build of this
