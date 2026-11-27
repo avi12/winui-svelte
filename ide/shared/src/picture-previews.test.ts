@@ -4,6 +4,7 @@ import {
   bestFrameIndex,
   iconFrames,
   imageSizeOf,
+  inlinePictureSvg,
   pictureCaption,
   singleFrameIcon
 } from "./picture-image.ts";
@@ -249,4 +250,14 @@ test("a fetched picture is named by its first bytes, then its content type, then
       }), found.expected, found.name
     );
   }
+});
+
+test("an inline picture is fitted into a square of the given side, its URI escaped", () => {
+  assert.equal(
+    inlinePictureSvg({
+      dataUri: "data:image/svg+xml,<svg a=\"1&2\"/>",
+      size: 16
+    }),
+    "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"16\" height=\"16\"><image href=\"data:image/svg+xml,&lt;svg a=&quot;1&amp;2&quot;/>\" width=\"16\" height=\"16\"/></svg>"
+  );
 });

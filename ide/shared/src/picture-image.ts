@@ -321,6 +321,18 @@ export function pictureCaption({ name, size, byteSize }: {
 }
 
 /**
+ * A square SVG of the given side that fits the picture of a data URI inside it, for an editor that draws a picture
+ * at its natural size.
+ */
+export function inlinePictureSvg({ dataUri, size }: {
+  dataUri: string;
+  size: number;
+}) {
+  const href = dataUri.replaceAll("&", "&amp;").replaceAll("\"", "&quot;").replaceAll("<", "&lt;");
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}"><image href="${href}" width="${size}" height="${size}"/></svg>`;
+}
+
+/**
  * A grey frame with a cross, drawn for a picture that is not there to show; the hover says why.
  */
 export const PLACEHOLDER_SVG = "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 16 16\"><rect x=\"1.5\" y=\"1.5\" width=\"13\" height=\"13\" fill=\"none\" stroke=\"#888\" stroke-width=\"1.2\"/><path d=\"M4 4l8 8M12 4l-8 8\" stroke=\"#888\" stroke-width=\"1.2\"/></svg>";

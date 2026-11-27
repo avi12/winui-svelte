@@ -1,9 +1,10 @@
-import { pictureCaption, PLACEHOLDER_SVG } from "winui-svelte-ide/picture-image.ts";
+import { inlinePictureSvg, pictureCaption, PLACEHOLDER_SVG } from "winui-svelte-ide/picture-image.ts";
 import { PictureState } from "winui-svelte-ide/picture-load.ts";
 import { createRemotePictures } from "winui-svelte-ide/picture-remote.ts";
 import { backgroundOf, hoverGroup, resolvedPictures } from "winui-svelte-ide/picture-resolve.ts";
 import type { ResolvedPicture } from "winui-svelte-ide/picture-resolve.ts";
 import { pictureTables } from "winui-svelte-ide/picture-spec.ts";
+import { imageUri } from "./image-uri.ts";
 import { Setting, SVELTE_LANGUAGE } from "./ids.ts";
 import path from "node:path";
 import {
@@ -13,7 +14,6 @@ import {
   languages,
   MarkdownString,
   Range,
-  Uri,
   window,
   workspace
 } from "vscode";
@@ -24,7 +24,6 @@ const PICTURES = "picture";
 const REMOTE_PICTURES = "remotePictures";
 const INLINE_GAP = "0 3px 0 0";
 const WARNING_SOURCE = "winui-svelte";
-const PLACEHOLDER = `data:image/svg+xml;base64,${Buffer.from(PLACEHOLDER_SVG).toString("base64")}`;
 
 type Resolved = ResolvedPicture[];
 
@@ -80,25 +79,23 @@ function hoverMarkdown({ resolved, target }: {
   })).join("\n\n");
 }
 
+// VS Code draws `contentIconPath` at the picture's natural size whatever `width` says, so a picture is handed over
+// inside an SVG of the inline size
 function beforeOf(resolved: ResolvedPicture) {
   const { picture, spot } = resolved;
+  const { inlineSize } = pictureTables.limits;
   const isShown = picture.state === PictureState.SHOWN && picture.dataUri !== undefined;
-  const background = backgroundOf(spot.variant);
-  if (isShown) {
-    return {
-      contentIconPath: Uri.parse(picture.dataUri ?? ""),
-      width: `${pictureTables.limits.inlineSize}px`,
-      height: `${pictureTables.limits.inlineSize}px`,
-      margin: INLINE_GAP,
-      ...background === undefined ? {} : { backgroundColor: background }
-    } satisfies ThemableDecorationAttachmentRenderOptions;
-  }
-
+  const background = isShown ? backgroundOf(spot.variant) : undefined;
+  const svg = isShown ? inlinePictureSvg({
+    dataUri: picture.dataUri ?? "",
+    size: inlineSize
+  }) : PLACEHOLDER_SVG;
   return {
-    contentIconPath: Uri.parse(PLACEHOLDER),
-    width: `${pictureTables.limits.inlineSize}px`,
-    height: `${pictureTables.limits.inlineSize}px`,
-    margin: INLINE_GAP
+    contentIconPath: imageUri(svg),
+    width: `${inlineSize}px`,
+    height: `${inlineSize}px`,
+    margin: INLINE_GAP,
+    ...background === undefined ? {} : { backgroundColor: background }
   } satisfies ThemableDecorationAttachmentRenderOptions;
 }
 

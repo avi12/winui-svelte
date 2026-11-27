@@ -3,6 +3,7 @@ import type { MediaEnvironment } from "winui-svelte-ide/css-media.ts";
 import { previewTables } from "winui-svelte-ide/css-preview-tables.ts";
 import { cssPreviewsOf, PreviewFeature } from "winui-svelte-ide/css-previews.ts";
 import type { CssPreview } from "winui-svelte-ide/css-previews.ts";
+import { imageUri } from "./image-uri.ts";
 import { Setting, SVELTE_LANGUAGE } from "./ids.ts";
 import { isWinuiFile } from "winui-svelte-ide/winui-project.ts";
 import {
@@ -12,7 +13,6 @@ import {
   languages,
   MarkdownString,
   Range,
-  Uri,
   window,
   workspace
 } from "vscode";
@@ -68,10 +68,6 @@ async function previewsOf(document: TextDocument) {
     previews
   });
   return previews;
-}
-
-function imageUri(svg: string) {
-  return Uri.parse(`data:image/svg+xml;base64,${Buffer.from(svg).toString("base64")}`);
 }
 
 async function hover({ document, position }: {
