@@ -30,7 +30,7 @@ function startExample(dataFolder: string) {
 }
 
 function savedState(dataFolder: string) {
-  const file = path.join(dataFolder, "node", "window-state", `${STATE_KEY}.json`);
+  const file = path.join(dataFolder, path.basename(process.execPath, path.extname(process.execPath)), "window-state", `${STATE_KEY}.json`);
   return parseWindowState(readFileSync(file, "utf8"));
 }
 
