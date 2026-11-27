@@ -5,6 +5,7 @@ import type { DragEventHandler, Position } from "./drag-event.ts";
 import { fillPackage } from "./package-io.ts";
 import { targetOf } from "./winrt-package.ts";
 import { createCursorReader } from "#src/tray/native.js";
+import { isTearingDown } from "#src/window/teardown.js";
 import { startTimer } from "#src/window/timers.js";
 import type { DataPackage } from "#winui/windows/application-model/data-transfer/DataPackage";
 
@@ -125,7 +126,11 @@ class DragBinding {
       stop();
     }
 
-    this.control.canDrag = false;
+    // WinUI ends the process (0xC0000409) when CanDrag changes after the application has ended.
+    const isApplicationLive = !isTearingDown();
+    if (isApplicationLive) {
+      this.control.canDrag = false;
+    }
   }
 
   notify() {

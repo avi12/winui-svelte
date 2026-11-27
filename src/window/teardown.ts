@@ -8,6 +8,12 @@ import { reportUiError } from "#src/ui-errors.js";
 // these as the application ends, before WinUI is shut down.
 
 const callbacks = new Set<() => void>();
+const teardown = { isRunning: false };
+
+/** Whether the callbacks are running now: the application has ended, and some of WinUI no longer takes changes. */
+export function isTearingDown() {
+  return teardown.isRunning;
+}
 
 /**
  * Registers `callback` to run when the application ends.
@@ -29,6 +35,7 @@ export function onTeardown(callback: () => void) {
 export function runTeardown() {
   const pending = [...callbacks].reverse();
   callbacks.clear();
+  teardown.isRunning = true;
   for (const callback of pending) {
     try {
       callback();
@@ -39,4 +46,6 @@ export function runTeardown() {
       });
     }
   }
+
+  teardown.isRunning = false;
 }
