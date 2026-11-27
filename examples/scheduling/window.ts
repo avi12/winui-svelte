@@ -15,7 +15,13 @@ const TIMER_COUNT = 100;
 
 await runOnUiThread(async () => {
   registerSvelte();
-  await import("winui-svelte/components");
+  // The raw tags Probe.svelte uses name these classes.
+  const { registerControls } = await import("winui-svelte");
+  registerControls({
+    ...await import("winui-svelte/bindings/microsoft/ui/xaml/controls/Button"),
+    ...await import("winui-svelte/bindings/microsoft/ui/xaml/controls/StackPanel"),
+    ...await import("winui-svelte/bindings/microsoft/ui/xaml/controls/TextBlock")
+  });
   const { createWindow, runWindow, startTimer } = await import("winui-svelte/window");
   const { default: probeComponent } = await import("./Probe.svelte");
   const { probe } = await import("./probe-state.svelte.ts");

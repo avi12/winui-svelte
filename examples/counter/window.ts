@@ -21,8 +21,13 @@ function portFrom(data: object) {
 await runOnUiThread(async () => {
   // .svelte files run from source, through Node's own loader.
   registerSvelte();
-  // Registers every WinUI control with the renderer, for the raw tags app.svelte uses.
-  await import("winui-svelte/components");
+  // The raw tags App.svelte and HostButtons.svelte use name these classes.
+  const { registerControls } = await import("winui-svelte");
+  registerControls({
+    ...await import("winui-svelte/bindings/microsoft/ui/xaml/controls/Button"),
+    ...await import("winui-svelte/bindings/microsoft/ui/xaml/controls/StackPanel"),
+    ...await import("winui-svelte/bindings/microsoft/ui/xaml/controls/TextBlock")
+  });
   const { createWindow, runWindow } = await import("winui-svelte/window");
   const { createHostChannel, createMessagePortTransport } = await import("winui-svelte/state");
   const { default: appComponent } = await import("./App.svelte");
