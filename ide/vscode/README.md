@@ -107,6 +107,10 @@ ends the development setup
 | Convert winui-svelte Attributes to CSS in This File | Ctrl+Alt+Shift+K |
 | Convert winui-svelte Attributes to CSS (Explorer) | Ctrl+Alt+Shift+X |
 
+The Explorer key reads the selection through VS Code's Copy Path command, as
+VS Code gives a keybinding no selection; clipboard text is put back afterwards,
+an image or other non-text content of the clipboard is not
+
 `winuiSvelte.destination` picks where a converted prop goes: `styleBlock` (a
 rule in `<style>`) or `styleDirective` (a `style:` directive)
 
