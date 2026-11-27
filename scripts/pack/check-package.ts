@@ -1,3 +1,4 @@
+import { holdOutput } from "#scripts/child-output.ts";
 import { pnpmInvocation } from "#scripts/package-manager.ts";
 import { execFileSync, spawn } from "node:child_process";
 import {
@@ -136,17 +137,15 @@ function runAsync({ args, timeoutMilliseconds }: { args: string[]; timeoutMillis
   const invocation = pnpmInvocationOrThrow(args);
   const child = spawn(invocation.command, invocation.args, { cwd: PACKAGE_ROOT });
   return new Promise<void>((resolve, reject) => {
-    const chunks: Buffer[] = [];
+    const output = holdOutput(child);
     const timer = setTimeout(() => {
       // /T ends the pnpm process tree this step started, and only that tree.
       execFileSync("taskkill", ["/T", "/F", "/PID", String(child.pid)], { stdio: "ignore" });
       reject(new Error(`pnpm ${args.join(" ")} hung for over ${timeoutMilliseconds / MILLISECONDS_PER_MINUTE} minutes and was stopped`));
     }, timeoutMilliseconds);
-    child.stdout.on("data", (chunk: Buffer) => chunks.push(chunk));
-    child.stderr.on("data", (chunk: Buffer) => chunks.push(chunk));
     child.on("close", code => {
       clearTimeout(timer);
-      process.stdout.write(Buffer.concat(chunks));
+      process.stdout.write(output());
 
       const isSuccess = code === 0;
       if (isSuccess) {

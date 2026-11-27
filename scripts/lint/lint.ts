@@ -1,3 +1,4 @@
+import { holdOutput } from "#scripts/child-output.ts";
 import { pnpmInvocation } from "#scripts/package-manager.ts";
 import { spawn } from "node:child_process";
 import { availableParallelism, freemem } from "node:os";
@@ -139,13 +140,11 @@ function runStep(name: string) {
       shell: true
     });
   return new Promise<StepResult>(resolve => {
-    const chunks: Buffer[] = [];
-    child.stdout.on("data", (chunk: Buffer) => chunks.push(chunk));
-    child.stderr.on("data", (chunk: Buffer) => chunks.push(chunk));
+    const output = holdOutput(child);
     child.on("close", code => {
       resolve({
         isOk: code === 0,
-        output: Buffer.concat(chunks).toString("utf8")
+        output: output().toString("utf8")
       });
     });
   });
