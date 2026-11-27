@@ -1,6 +1,7 @@
 import { ExampleProcess, IS_WINDOWS_APP_SDK_RESTORED, numberOf } from "./example-process.ts";
 import { screenAreas } from "./window-pixels.ts";
-import { foregroundWindowHandle } from "#src/window/native.js";
+import { FOREGROUND_QUERY_CALLS } from "#src/win32-foreground.js";
+import { bindDll, withMemory } from "#src/win32-calls.js";
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import { removeFolder } from "./support/remove-folder.ts";
@@ -26,6 +27,22 @@ const NATIVE_LIBRARY = path.join(import.meta.dirname, "..", ".winapp", "bin", pr
 const RUNTIME_KEY = String.raw`HKLM\SOFTWARE\WOW6432Node\Microsoft\EdgeUpdate\Clients\{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}`;
 const NOT_BACKGROUND = { WINUI_SVELTE_BACKGROUND: "0" };
 
+// Whose window is in front, not which: the person at the desktop, or another test, may change that meanwhile.
+function foregroundProcessId() {
+  const user32 = bindDll({
+    dll: "user32.dll",
+    functions: FOREGROUND_QUERY_CALLS
+  });
+  return withMemory({
+    size: Uint32Array.BYTES_PER_ELEMENT,
+    alignment: Uint32Array.BYTES_PER_ELEMENT,
+    use(processId) {
+      user32.threadOf(user32.foreground(), processId);
+      return processId.readU32(0);
+    }
+  });
+}
+
 function isWebViewRuntimeInstalled() {
   try {
     execFileSync("reg", ["query", RUNTIME_KEY], { stdio: "ignore" });
@@ -48,7 +65,6 @@ async function measured({ isHidden }: { isHidden: boolean }) {
     }
   });
   try {
-    const foregroundBefore = foregroundWindowHandle();
     const deadline = Date.now() + TIMEOUT_MILLISECONDS / 2;
     let stats = await example.ask({
       command: {
@@ -82,7 +98,7 @@ async function measured({ isHidden }: { isHidden: boolean }) {
       },
       kind: "stats"
     });
-    assert.equal(foregroundWindowHandle(), foregroundBefore, "opening the window never takes the foreground");
+    assert.notEqual(foregroundProcessId(), example.pid, "opening the window never takes the foreground");
     return result;
   } finally {
     example.kill();
