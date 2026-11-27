@@ -110,6 +110,9 @@ function fakeLink() {
   };
 }
 
+const DELIVERY_MILLISECONDS = 5000;
+const POLL_MILLISECONDS = 10;
+
 test("the first start and every redirect arrive in order as events, and redirects also reach the launch queue", async () => {
   const link = fakeLink();
   const events: ActivationEvent[] = [];
@@ -137,7 +140,12 @@ test("the first start and every redirect arrive in order as events, and redirect
     arguments: ["a\u0000b"],
     workingDirectory: FOLDER
   });
-  await new Promise(resolve => setTimeout(resolve, 100));
+  // The last, invalid one is reported after every earlier event was delivered.
+  const deadline = performance.now() + DELIVERY_MILLISECONDS;
+  while (errors.length === 0 && performance.now() < deadline) {
+    await new Promise(resolve => setTimeout(resolve, POLL_MILLISECONDS));
+  }
+
   assert.deepEqual(events.map(event => [event.kind, event.isRedirect]), [
     [ActivationKind.protocol, false],
     [ActivationKind.file, true],
