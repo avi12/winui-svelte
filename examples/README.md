@@ -13,10 +13,12 @@ consumer does (`winui-svelte`, `winui-svelte/components`, `winui-svelte/state`,
 From the package's folder, after `pnpm build`:
 
 ```sh
-node --disable-warning=ExperimentalWarning --enable-source-maps \
+bun \
   examples/harness/launch.ts examples/gallery/main.ts
 ```
 
+Under Node.js, replace `bun` with
+`node --disable-warning=ExperimentalWarning --enable-source-maps`
 Swap `gallery` for any app below
 The harness serves the app's modules through
 Vite, opens the window and prints what the app reports as JSON lines

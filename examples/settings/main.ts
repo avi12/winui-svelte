@@ -6,7 +6,7 @@ import { mountControl } from "winui-svelte";
 // switch that restyles the whole window, and a window with its own title bar.
 // Run it from the package's folder (see examples/README.md):
 //
-//   node --disable-warning=ExperimentalWarning --enable-source-maps \
+//   bun \
 //     examples/harness/launch.ts examples/settings/main.ts
 export function start(host: ExampleHost) {
   mountControl({

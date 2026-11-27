@@ -8,7 +8,7 @@ import { MessageChannel, Worker } from "node:worker_threads";
 // Runs an example in a real WinUI window, on a worker (the window's thread
 // is the worker's, not the main thread's), its modules served by Vite.
 //
-//   node --disable-warning=ExperimentalWarning --enable-source-maps \
+//   bun \
 //     examples/harness/launch.ts <entry> [--name value ...]
 //
 // <entry> is a module of the package (examples/lists/main.ts) exporting

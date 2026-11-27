@@ -4,7 +4,7 @@ import { startDev } from "winui-svelte/dev";
 // this process owns the state and speaks JSON lines on its pipes, and a saved
 // file updates the open window (test/dev.test.ts checks it).
 //
-//   node main.ts
+//   bun main.ts
 
 process.exitCode = await startDev({
   root: import.meta.dirname,

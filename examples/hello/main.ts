@@ -3,7 +3,7 @@ import { startDev } from "winui-svelte/dev";
 // The host: it opens App.svelte in a window and keeps it live, so a saved
 // file updates the open window.
 //
-//   node main.ts
+//   bun main.ts
 
 const WINDOW_WIDTH = 480;
 const WINDOW_HEIGHT = 320;

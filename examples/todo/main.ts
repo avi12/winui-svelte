@@ -7,7 +7,7 @@ import { mountControl } from "winui-svelte";
 // --file <path> says where the list is saved; run it from the package's
 // folder (see examples/README.md):
 //
-//   node --disable-warning=ExperimentalWarning --enable-source-maps \
+//   bun \
 //     examples/harness/launch.ts examples/todo/main.ts
 export function start(host: ExampleHost) {
   mountControl({

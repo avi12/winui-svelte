@@ -16,9 +16,10 @@ $source = Join-Path $PSScriptRoot 'App.svelte'
 $original = [IO.File]::ReadAllText($source)
 $env:WINUI_SVELTE_BACKGROUND = '1'
 $log = Join-Path $env:TEMP 'winui-svelte-hello.log'
-$node = Start-Process node -WorkingDirectory $packageRoot -WindowStyle Hidden `
+# The executable itself: a package manager's shim would own another pid.
+$bun = & bun -e 'console.log(process.execPath)'
+$app = Start-Process $bun -WorkingDirectory $packageRoot -WindowStyle Hidden `
   -PassThru -RedirectStandardError $log -ArgumentList @(
-    '--disable-warning=ExperimentalWarning', '--enable-source-maps',
     'examples/hello/main.ts')
 $automation = [System.Windows.Automation.AutomationElement]
 $scope = [System.Windows.Automation.TreeScope]::Descendants
@@ -40,7 +41,7 @@ try {
   $hwnd = [IntPtr]::Zero
   for ($i = 0; $i -lt 60 -and $hwnd -eq [IntPtr]::Zero; $i++) {
     Start-Sleep -Milliseconds 500
-    $hwnd = [ExampleWin]::Find([uint32]$node.Id)
+    $hwnd = [ExampleWin]::Find([uint32]$app.Id)
   }
   if ($hwnd -eq [IntPtr]::Zero) { throw 'no window' }
   [ExampleWin]::Hide($hwnd)
@@ -81,5 +82,5 @@ try {
     'the file'
 } finally {
   [IO.File]::WriteAllText($source, $original)
-  Stop-Process -Id $node.Id -Force -ErrorAction SilentlyContinue
+  Stop-Process -Id $app.Id -Force -ErrorAction SilentlyContinue
 }

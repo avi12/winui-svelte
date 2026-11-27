@@ -8,6 +8,7 @@ and coding agents; it is never published to npm (`files` in `package.json` is an
 allowlist, and `pnpm pack --dry-run` must not list it)
 
 # Stack
+- Two runtimes: Node.js and Bun; a difference between them is decided by `isBun()` (`src/runtime-engine.ts`), never by a check of its own; `pnpm test:bun` runs the unit tests under Bun, and CI runs it
 - pnpm only: `packageManager` is pinned, `pnpm-lock.yaml` is committed, every script, CI step and doc uses `pnpm`
   Never `npm` or `yarn`, and never a second lockfile
 - TypeScript, ESM only, `strict` plus `noUncheckedIndexedAccess`, `exactOptionalPropertyTypes`, `noImplicitOverride` and `verbatimModuleSyntax`

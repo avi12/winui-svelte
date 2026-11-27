@@ -27,8 +27,9 @@ bun add winui-svelte
 
 The WinUI bindings, the Windows App SDK bootstrapper and the Vite plugin come
 with it
-The package installs with any of the three; an app runs on Node 24 or newer
-(`node main.ts`), as the [Requirements](#requirements) say
+The package installs with any of the three; an app runs on Bun 1.4.5 or newer
+(`bun main.ts`) or on Node 24 or newer (`node main.ts`), as the
+[Requirements](#requirements) say
 
 ## Using it, at a glance
 
@@ -152,10 +153,40 @@ written with it
 | | |
 | --- | --- |
 | OS | Windows 10 1809 (17763) or newer, Windows 11 |
-| Node | 24 or newer |
+| Runtime | Bun 1.4.5 or newer, or Node 24 or newer ([what differs under Bun](#running-under-bun)) |
 | Windows App SDK runtime | 2.2, installed on the machine. A missing runtime makes `initWindowsAppSdk` throw `WindowsAppRuntimeMissing`; the package does not install it (your app ships the installer and offers it) |
 | Svelte | 5.51.1 to 5.57.3 (the peer range `5.51.1 - 5.57.3` is what `pnpm check:svelte-matrix` proves; the package edits a few spots of Svelte's runtime and says so, naming the file and the release, when one no longer matches) |
 | Vite | 8 (for the dev server and hot reload) |
+
+## Running under Bun
+
+The dev server, hot reload, `buildApp` and the built app run under Bun too,
+with these differences
+
+- A single executable is a stub that loads the built app from the folder
+  beside it, compiled with `--compile-autoload-package-json` so that the native
+  module resolves from that folder's `node_modules`:
+
+  ```ts
+  // stub.ts
+  import path from "node:path";
+  import { pathToFileURL } from "node:url";
+
+  await import(pathToFileURL(path.join(path.dirname(process.execPath), "main.js")).href);
+  ```
+
+  ```sh
+  bun build --compile --compile-autoload-package-json --windows-hide-console     stub.ts --outfile dist-app/app.exe
+  ```
+
+- Code that imports `.svelte` files from source with no dev server calls
+  `registerSvelte()` from `winui-svelte/testing` and starts Bun with
+  `--conditions=browser`
+- The default app data folder is named after the running program, so it is
+  `bun` where Node.js gives `node`; name it (`appDataFolder({ appName })`) in an
+  app that keeps data there; saved window state does not carry over
+- An idle window uses more processor time than under Node.js: the package's
+  idle test measured a median of 4% of one core, against under 2%
 
 ## Editor support
 
@@ -252,7 +283,7 @@ import { startDev } from "winui-svelte/dev";
 // The host: it opens App.svelte in a window and keeps it live, so a saved
 // file updates the open window.
 //
-//   node main.ts
+//   bun main.ts
 
 const WINDOW_WIDTH = 480;
 const WINDOW_HEIGHT = 320;
@@ -281,8 +312,10 @@ API.md](https://github.com/avi12/winui-svelte/blob/main/API.md#dev-loop-winui-sv
 [hosts section](https://github.com/avi12/winui-svelte/blob/main/API.md#hosts-tauri-electron-and-node))
 
 ```sh
-node main.ts
+bun main.ts
 ```
+
+`node main.ts` does the same under Node.js
 
 Edit the text in `App.svelte` and save: the window follows within a moment
 Set `WINUI_SVELTE_BACKGROUND=1` to open the window without taking focus (for
@@ -297,7 +330,7 @@ each one and Svelte's own flush runs
 
 The Quick start serves the window's modules from a Vite dev server, so Vite and
 Svelte's compiler run at every start
-A shipped app runs on plain Node from files built ahead of time:
+A shipped app runs on plain Bun or Node from files built ahead of time:
 `buildApp` (from `winui-svelte/vite`) compiles the components and the
 package's own rune modules, bundles Svelte's browser runtime and the
 package, and writes one self-contained file per entry
@@ -317,7 +350,7 @@ await buildApp({
 ```
 
 ```sh
-node dist-app/main.js
+bun dist-app/main.js
 ```
 
 - The entries are the host's main thread and the UI thread's worker file; each
@@ -328,7 +361,7 @@ node dist-app/main.js
   (`await import("./App.svelte")` inside `runOnUiThread`, after the apartment
   is entered); there is no module runner and no timer for hot updates
 - The output folder is self-contained: `buildApp` writes beside the bundles
-  what the app reads at run time, so `node dist-app/main.js` needs no
+  what the app reads at run time, so `bun dist-app/main.js` needs no
   `node_modules`, no copy of this package and no `@microsoft/dynwinrt` in your
   own dependencies; copy the whole folder to ship, and build on the
   architecture you ship for; a file that is not there is an error that names it

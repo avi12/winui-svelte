@@ -53,6 +53,21 @@ so the published package carries them all and an app installs only
 `winui-svelte`
 Build once before `pnpm check` or the examples
 
+## Bun
+
+The package supports Bun 1.4.5 beside Node.js; `pnpm` stays the package manager
+Everything that differs between the two runtimes asks `isBun()`
+(`src/runtime-engine.ts`)
+
+```powershell
+pnpm test:bun                   # the unit tests and the mount test under Bun
+pnpm build
+bun scripts/test-windows.ts     # the window tests under Bun
+```
+
+Bun's test runner writes no spec log, so a failed window test is read from its
+`.verify/test-windows/<name>.xml`
+
 ## Everyday commands
 
 | Command | What it does |
