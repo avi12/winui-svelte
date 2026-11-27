@@ -1,4 +1,4 @@
-import { ExampleProcess, IS_WINDOWS_APP_SDK_RESTORED, numberOf } from "./example-process.ts";
+import { ExampleProcess, IS_WINDOWS_APP_SDK_RESTORED, reportedNumber } from "./example-process.ts";
 import { screenAreas } from "./window-pixels.ts";
 import { FOREGROUND_QUERY_CALLS } from "#src/win32-foreground.js";
 import { bindDll, withMemory } from "#src/win32-calls.js";
@@ -72,7 +72,7 @@ async function measured({ isHidden }: { isHidden: boolean }) {
       },
       kind: "stats"
     });
-    while (numberOf({
+    while (reportedNumber({
       report: stats,
       field: "beatCount"
     }) === 0 && Date.now() < deadline) {
@@ -130,13 +130,13 @@ test("a parked window is shown, off every display, and its page runs at full spe
   assert.equal(result["isNoActivate"], true, "it is never activated");
   assert.equal(result["visibility"], "visible");
   assert.ok(
-    numberOf({
+    reportedNumber({
       report: result,
       field: "averageGap"
     }) < MAXIMUM_AVERAGE_GAP, "the heartbeat keeps its pace"
   );
   assert.ok(
-    numberOf({
+    reportedNumber({
       report: result,
       field: "framesPerSecond"
     }) > MINIMUM_FRAMES_PER_SECOND, "requestAnimationFrame keeps firing"
@@ -150,7 +150,7 @@ test("a hidden window reports a hidden page (the control)", {
   const result = await measured({ isHidden: true });
   assert.equal(result["visibility"], "hidden");
   assert.ok(
-    numberOf({
+    reportedNumber({
       report: result,
       field: "beatCount"
     }) > 0

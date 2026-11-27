@@ -1,4 +1,4 @@
-import { ExampleProcess, IS_WINDOWS_APP_SDK_RESTORED, numberOf } from "./example-process.ts";
+import { ExampleProcess, IS_WINDOWS_APP_SDK_RESTORED, reportedNumber } from "./example-process.ts";
 import { exportAliases, ExportTarget } from "#scripts/export-aliases.ts";
 import { filesIn } from "#scripts/files-in.ts";
 import { buildApp } from "#src/vite/build.js";
@@ -78,7 +78,7 @@ for (const isMinified of [false, true]) {
         });
         assert.equal(opened["isResourceApplied"], true, "the resources prop was not applied in the built app");
         assert.equal(
-          numberOf({
+          reportedNumber({
             report: opened,
             field: "count"
           }), 0

@@ -1,4 +1,4 @@
-import { ExampleProcess, IS_WINDOWS_APP_SDK_RESTORED, numberOf } from "./example-process.ts";
+import { ExampleProcess, IS_WINDOWS_APP_SDK_RESTORED, reportedNumber } from "./example-process.ts";
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
@@ -84,7 +84,7 @@ test("files, sockets, http, WebSocket, ports, workers and processes complete on 
       const value = String(done["value"]);
       const isMatch = typeof expected === "string" ? value === expected : expected.test(value);
       assert.ok(isMatch, `${name} settled with "${value}"`);
-      const longestGap = numberOf({
+      const longestGap = reportedNumber({
         report: done,
         field: "longestGap"
       });
@@ -115,13 +115,13 @@ test("files, sockets, http, WebSocket, ports, workers and processes complete on 
       },
       kind: "timers"
     });
-    const meanLate = numberOf({
+    const meanLate = reportedNumber({
       report: timers,
       field: "meanLate"
     });
     assert.ok(meanLate < MAXIMUM_MEAN_LATE_MILLISECONDS, `setTimeout(${TIMER_DELAY_MILLISECONDS}) was ${meanLate.toFixed(1)} ms late on average (15 ms without 1 ms ticks)`);
 
-    const first = numberOf({
+    const first = reportedNumber({
       report: await example.ask({
         command: {
           cmd: "stats"
@@ -131,7 +131,7 @@ test("files, sockets, http, WebSocket, ports, workers and processes complete on 
       field: "ticks"
     });
     await pause(SETTLE_MILLISECONDS);
-    const later = numberOf({
+    const later = reportedNumber({
       report: await example.ask({
         command: {
           cmd: "stats"

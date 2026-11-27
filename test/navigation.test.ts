@@ -1,4 +1,4 @@
-import { ExampleProcess, IS_WINDOWS_APP_SDK_RESTORED, numberOf } from "./example-process.ts";
+import { ExampleProcess, IS_WINDOWS_APP_SDK_RESTORED, reportedNumber } from "./example-process.ts";
 import type { Report } from "./example-process.ts";
 import assert from "node:assert/strict";
 import { test } from "node:test";
@@ -32,7 +32,7 @@ test("pages follow the history, the cache keeps what it says and the menu follow
     assert.equal(opened["canGoBack"], false);
     assert.equal(opened["selected"], "home", "the menu shows the first page selected");
     assert.equal(
-      numberOf({
+      reportedNumber({
         report: opened,
         field: "homeCreated"
       }), 1
@@ -49,7 +49,7 @@ test("pages follow the history, the cache keeps what it says and the menu follow
     assert.equal(counter["canGoBack"], true);
     assert.equal(counter["selected"], "counter", "the menu follows a navigation made in code");
     assert.equal(
-      numberOf({
+      reportedNumber({
         report: counter,
         field: "homeDestroyed"
       }), 1, "home is not cached, so it ended when it was left"
@@ -73,7 +73,7 @@ test("pages follow the history, the cache keeps what it says and the menu follow
     });
     assert.equal(pageOf(about), "about");
     assert.equal(
-      numberOf({
+      reportedNumber({
         report: about,
         field: "counterDestroyed"
       }), 0, "the counter page is required, so it stays mounted"
@@ -89,19 +89,19 @@ test("pages follow the history, the cache keeps what it says and the menu follow
     assert.equal(back["selected"], "counter", "the menu follows the back button");
     assert.equal(back["canGoForward"], true);
     assert.equal(
-      numberOf({
+      reportedNumber({
         report: back,
         field: "counterValue"
       }), BUMPS, "the page kept its state"
     );
     assert.equal(
-      numberOf({
+      reportedNumber({
         report: back,
         field: "counterCreated"
       }), 1, "and was not made again"
     );
     assert.equal(
-      numberOf({
+      reportedNumber({
         report: back,
         field: "aboutDestroyed"
       }), 1, "about is not cached, so it ended when it was left"
@@ -116,7 +116,7 @@ test("pages follow the history, the cache keeps what it says and the menu follow
     assert.equal(pageOf(home), "home");
     assert.equal(home["canGoBack"], false);
     assert.equal(
-      numberOf({
+      reportedNumber({
         report: home,
         field: "homeCreated"
       }), 2, "an uncached page is made again when the history returns to it"

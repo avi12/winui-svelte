@@ -1,5 +1,5 @@
 import type { Report } from "./example-process.ts";
-import { ExampleProcess, IS_WINDOWS_APP_SDK_RESTORED, numberOf } from "./example-process.ts";
+import { ExampleProcess, IS_WINDOWS_APP_SDK_RESTORED, reportedNumber } from "./example-process.ts";
 import { post } from "./messages.ts";
 import assert from "node:assert/strict";
 import { test } from "node:test";
@@ -52,10 +52,10 @@ async function focus({ example, id }: {
 }
 
 function textAndSelection(state: Report) {
-  return `${String(state["text"])}|${numberOf({
+  return `${String(state["text"])}|${reportedNumber({
     report: state,
     field: "selectionStart"
-  })}+${numberOf({
+  })}+${reportedNumber({
     report: state,
     field: "selectionLength"
   })}`;
@@ -97,7 +97,7 @@ test("keys reach the controls through the pump: focus order, accelerator, access
         example,
         id: "first"
       });
-      const before = numberOf({
+      const before = reportedNumber({
         report: await stateOf(example),
         field: "clicks"
       });
@@ -106,7 +106,7 @@ test("keys reach the controls through the pump: focus order, accelerator, access
         steps: "key:Space"
       });
       assert.equal(
-        numberOf({
+        reportedNumber({
           report: after,
           field: "clicks"
         }), before + 1
@@ -123,7 +123,7 @@ test("keys reach the controls through the pump: focus order, accelerator, access
         steps: "hold:Ctrl;key:S;release:Ctrl"
       });
       assert.equal(
-        numberOf({
+        reportedNumber({
           report: state,
           field: "saves"
         }), 1
@@ -140,7 +140,7 @@ test("keys reach the controls through the pump: focus order, accelerator, access
         steps: "hold:Alt;syskey:F;sleep:200;release:Alt"
       });
       assert.equal(
-        numberOf({
+        reportedNumber({
           report: state,
           field: "accessInvocations"
         }), 1

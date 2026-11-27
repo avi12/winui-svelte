@@ -1,5 +1,5 @@
 import type { Report } from "./example-process.ts";
-import { ExampleProcess, IS_WINDOWS_APP_SDK_RESTORED, numberOf } from "./example-process.ts";
+import { ExampleProcess, IS_WINDOWS_APP_SDK_RESTORED, reportedNumber } from "./example-process.ts";
 import { windowCapture } from "./window-pixels.ts";
 import assert from "node:assert/strict";
 import { mkdirSync } from "node:fs";
@@ -53,7 +53,7 @@ function rectangleOf({ report, name }: {
 
   const rectangle: Report = reported;
   function field(side: string) {
-    return numberOf({
+    return reportedNumber({
       report: rectangle,
       field: side
     });
@@ -119,7 +119,7 @@ test("the pill is one transparent window whose card grows upward with the corner
       lines: 0
     });
     const bare = await settledInfo(example);
-    const scale = numberOf({
+    const scale = reportedNumber({
       report: bare,
       field: "scale"
     });

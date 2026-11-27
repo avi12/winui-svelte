@@ -1,4 +1,4 @@
-import { ExampleProcess, IS_WINDOWS_APP_SDK_RESTORED, numberOf } from "./example-process.ts";
+import { ExampleProcess, IS_WINDOWS_APP_SDK_RESTORED, reportedNumber } from "./example-process.ts";
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
@@ -29,7 +29,7 @@ for (const view of views) {
         },
         kind: "stats"
       });
-      const shown = numberOf({
+      const shown = reportedNumber({
         report: opened,
         field: "live"
       });
@@ -44,10 +44,10 @@ for (const view of views) {
         kind: "renamed"
       });
       assert.equal(
-        numberOf({
+        reportedNumber({
           report: renamed,
           field: "created"
-        }), numberOf({
+        }), reportedNumber({
           report: opened,
           field: "created"
         })
@@ -61,7 +61,7 @@ for (const view of views) {
         kind: "removed"
       });
       assert.ok(
-        numberOf({
+        reportedNumber({
           report: removed,
           field: "live"
         }) < shown, "the removed item kept its row"
@@ -74,7 +74,7 @@ for (const view of views) {
         kind: "cleared"
       });
       assert.equal(
-        numberOf({
+        reportedNumber({
           report: cleared,
           field: "live"
         }), 0, "rows outlived their items"

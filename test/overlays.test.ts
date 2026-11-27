@@ -1,5 +1,5 @@
 import type { Report } from "./example-process.ts";
-import { ExampleProcess, IS_WINDOWS_APP_SDK_RESTORED, numberOf } from "./example-process.ts";
+import { ExampleProcess, IS_WINDOWS_APP_SDK_RESTORED, reportedNumber } from "./example-process.ts";
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
@@ -71,7 +71,7 @@ function shownOf({ report, name }: {
   report: Report;
   name: string;
 }) {
-  return numberOf({
+  return reportedNumber({
     report,
     field: `${name}Shown`
   });

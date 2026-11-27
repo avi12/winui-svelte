@@ -1,4 +1,4 @@
-import { ExampleProcess, IS_WINDOWS_APP_SDK_RESTORED, numberOf } from "./example-process.ts";
+import { ExampleProcess, IS_WINDOWS_APP_SDK_RESTORED, reportedNumber } from "./example-process.ts";
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
@@ -31,7 +31,7 @@ test("a card glides between the heights its text asks for", {
       kind: "stats"
     });
     return {
-      height: numberOf({
+      height: reportedNumber({
         report,
         field: "height"
       }),

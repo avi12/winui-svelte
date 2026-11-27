@@ -1,4 +1,4 @@
-import { ExampleProcess, IS_WINDOWS_APP_SDK_RESTORED, numberOf } from "./example-process.ts";
+import { ExampleProcess, IS_WINDOWS_APP_SDK_RESTORED, reportedNumber } from "./example-process.ts";
 import { parseWindowState, WindowRestoreState } from "#src/window/window-state.js";
 import assert from "node:assert/strict";
 import { mkdtempSync, readFileSync, rmSync } from "node:fs";
@@ -52,11 +52,11 @@ test("a window with a state key reopens where it was, and keeps its normal bound
       await first.ask({
         command: {
           cmd: "move",
-          x: numberOf({
+          x: reportedNumber({
             report: opened,
             field: "x"
           }) + MOVED_BY,
-          y: numberOf({
+          y: reportedNumber({
             report: opened,
             field: "y"
           }) + MOVED_BY
@@ -83,11 +83,11 @@ test("a window with a state key reopens where it was, and keeps its normal bound
     }
 
     const bounds = {
-      x: numberOf({
+      x: reportedNumber({
         report: expected,
         field: "x"
       }),
-      y: numberOf({
+      y: reportedNumber({
         report: expected,
         field: "y"
       }),

@@ -1,4 +1,4 @@
-import { ExampleProcess, IS_WINDOWS_APP_SDK_RESTORED, numberOf } from "./example-process.ts";
+import { ExampleProcess, IS_WINDOWS_APP_SDK_RESTORED, reportedNumber } from "./example-process.ts";
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
@@ -15,10 +15,10 @@ import { test } from "node:test";
 const TIMEOUT_MILLISECONDS = 300_000;
 
 function measureOf({ report, field }: {
-  report: Parameters<typeof numberOf>[0]["report"];
+  report: Parameters<typeof reportedNumber>[0]["report"];
   field: string;
 }) {
-  return numberOf({
+  return reportedNumber({
     report,
     field
   });

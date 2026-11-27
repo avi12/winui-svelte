@@ -1,4 +1,4 @@
-import { ExampleProcess, IS_WINDOWS_APP_SDK_RESTORED, numberOf } from "./example-process.ts";
+import { ExampleProcess, IS_WINDOWS_APP_SDK_RESTORED, reportedNumber } from "./example-process.ts";
 import { windowPixels } from "./window-pixels.ts";
 import assert from "node:assert/strict";
 import { test } from "node:test";
@@ -52,7 +52,7 @@ test("opening a photo flies its thumbnail to the detail page's hero, and back", 
 }, async () => {
   const example = ExampleProcess.start({ entry: "examples/view-transitions/main.ts" });
   try {
-    const scale = numberOf({
+    const scale = reportedNumber({
       report: await example.ask({
         command: {
           cmd: "stats"
@@ -68,7 +68,7 @@ test("opening a photo flies its thumbnail to the detail page's hero, and back", 
         kind: "transitioned"
       });
       assert.equal(report["isReady"], true, `${command.cmd}: the transition is ready`);
-      const flight = numberOf({
+      const flight = reportedNumber({
         report,
         field: "flightMilliseconds"
       });

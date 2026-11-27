@@ -1,5 +1,5 @@
 import type { Report } from "./example-process.ts";
-import { ExampleProcess, IS_WINDOWS_APP_SDK_RESTORED, numberOf } from "./example-process.ts";
+import { ExampleProcess, IS_WINDOWS_APP_SDK_RESTORED, reportedNumber } from "./example-process.ts";
 import type { Json } from "#src/messaging/json.js";
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
@@ -26,19 +26,19 @@ function recordOf(value: Json | undefined) {
 function boundsOf(report: Report) {
   const bounds = recordOf(report["bounds"]);
   return {
-    x: numberOf({
+    x: reportedNumber({
       report: bounds,
       field: "x"
     }),
-    y: numberOf({
+    y: reportedNumber({
       report: bounds,
       field: "y"
     }),
-    width: numberOf({
+    width: reportedNumber({
       report: bounds,
       field: "width"
     }),
-    height: numberOf({
+    height: reportedNumber({
       report: bounds,
       field: "height"
     })
@@ -69,18 +69,18 @@ test("a bare Window with a title bar opens with no control registered by hand", 
       kind: "info"
     });
     assert.equal(opened["isOpen"], true);
-    const elementHeight = numberOf({
+    const elementHeight = reportedNumber({
       report: opened,
       field: "elementHeight"
     });
-    const desiredHeight = numberOf({
+    const desiredHeight = reportedNumber({
       report: opened,
       field: "desiredHeight"
     });
     assert.ok(desiredHeight > 0, "the content asks for a height");
     assert.ok(desiredHeight < elementHeight, "a stretched element is as tall as its space; desiredHeight is what its content asks for");
     assert.equal(
-      numberOf({
+      reportedNumber({
         report: opened,
         field: "rowCount"
       }), ROWS_WITH_TITLE_BAR, "the title bar row and the content row"
@@ -277,7 +277,7 @@ test("a window follows its content's height with its bottom-right corner pinned"
     const geometry = recordOf(moved["geometry"]);
     assert.equal(
       Math.round(
-        boundsOf(moved).x / numberOf({
+        boundsOf(moved).x / reportedNumber({
           report: geometry,
           field: "devicePixelRatio"
         })

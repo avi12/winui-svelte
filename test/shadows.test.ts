@@ -1,4 +1,4 @@
-import { ExampleProcess, IS_WINDOWS_APP_SDK_RESTORED, numberOf } from "./example-process.ts";
+import { ExampleProcess, IS_WINDOWS_APP_SDK_RESTORED, reportedNumber } from "./example-process.ts";
 import { windowPixels } from "./window-pixels.ts";
 import assert from "node:assert/strict";
 import { existsSync } from "node:fs";
@@ -46,7 +46,7 @@ test("box-shadow with a colour, an offset, a blur and a spread is drawn by Compo
 }, async () => {
   const example = ExampleProcess.start({ entry: "examples/shadows/main.ts" });
   try {
-    const scale = numberOf({
+    const scale = reportedNumber({
       report: await example.ask({
         command: {
           cmd: "stats"

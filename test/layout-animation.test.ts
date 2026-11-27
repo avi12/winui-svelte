@@ -1,4 +1,4 @@
-import { ExampleProcess, IS_WINDOWS_APP_SDK_RESTORED, numberOf } from "./example-process.ts";
+import { ExampleProcess, IS_WINDOWS_APP_SDK_RESTORED, reportedNumber } from "./example-process.ts";
 import { windowPixels } from "./window-pixels.ts";
 import assert from "node:assert/strict";
 import { test } from "node:test";
@@ -49,7 +49,7 @@ test("a stack slides its children to their new places, and style:translate moves
 }, async () => {
   const example = ExampleProcess.start({ entry: "examples/layout-animation/main.ts" });
   try {
-    const scale = numberOf({
+    const scale = reportedNumber({
       report: await example.ask({
         command: {
           cmd: "stats"

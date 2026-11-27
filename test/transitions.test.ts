@@ -1,4 +1,4 @@
-import { ExampleProcess, IS_WINDOWS_APP_SDK_RESTORED, numberOf } from "./example-process.ts";
+import { ExampleProcess, IS_WINDOWS_APP_SDK_RESTORED, reportedNumber } from "./example-process.ts";
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
@@ -29,7 +29,7 @@ test("a card flies in, and leaves its panel only once it has flown out", {
       },
       kind: "stats"
     });
-    const titleOnly = numberOf({
+    const titleOnly = reportedNumber({
       report: before,
       field: "children"
     });
@@ -48,13 +48,13 @@ test("a card flies in, and leaves its panel only once it has flown out", {
       kind: "stats"
     });
     assert.equal(
-      numberOf({
+      reportedNumber({
         report: shown,
         field: "children"
       }), titleOnly + 1
     );
     assert.equal(
-      numberOf({
+      reportedNumber({
         report: shown,
         field: "opacity"
       }), 1, "the intro ended on the card's own opacity"
@@ -74,12 +74,12 @@ test("a card flies in, and leaves its panel only once it has flown out", {
       kind: "stats"
     });
     assert.equal(
-      numberOf({
+      reportedNumber({
         report: leaving,
         field: "children"
       }), titleOnly + 1, "still in the panel half way through its outro"
     );
-    const opacity = numberOf({
+    const opacity = reportedNumber({
       report: leaving,
       field: "opacity"
     });
@@ -93,7 +93,7 @@ test("a card flies in, and leaves its panel only once it has flown out", {
       kind: "stats"
     });
     assert.equal(
-      numberOf({
+      reportedNumber({
         report: gone,
         field: "children"
       }), titleOnly, "gone once the outro ended"

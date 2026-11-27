@@ -1,4 +1,4 @@
-import { ExampleProcess, IS_WINDOWS_APP_SDK_RESTORED, numberOf } from "./example-process.ts";
+import { ExampleProcess, IS_WINDOWS_APP_SDK_RESTORED, reportedNumber } from "./example-process.ts";
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
@@ -38,7 +38,7 @@ test("settings cards have the toolkit's size, name themselves for UI Automation 
     const measured = report[field];
     const isRecord = typeof measured === "object" && measured !== null && !Array.isArray(measured);
     assert.ok(isRecord, `${field} was measured`);
-    return numberOf({
+    return reportedNumber({
       report: measured,
       field: "height"
     });

@@ -1,4 +1,4 @@
-import { ExampleProcess, IS_WINDOWS_APP_SDK_RESTORED, numberOf } from "./example-process.ts";
+import { ExampleProcess, IS_WINDOWS_APP_SDK_RESTORED, reportedNumber } from "./example-process.ts";
 import type { Report } from "./example-process.ts";
 import assert from "node:assert/strict";
 import { test } from "node:test";
@@ -26,18 +26,18 @@ test("a list of 1000 rows keeps a screenful of rows, recycles them and ends none
       kind: "stats"
     });
     assert.equal(
-      numberOf({
+      reportedNumber({
         report: opened,
         field: "rows"
       }), ROW_COUNT
     );
-    const shown = numberOf({
+    const shown = reportedNumber({
       report: opened,
       field: "live"
     });
     assert.ok(shown > 5 && shown < MOST_CONTAINERS, `${shown} rows shown of ${ROW_COUNT}`);
     assert.equal(
-      numberOf({
+      reportedNumber({
         report: opened,
         field: "destroyed"
       }), 0
@@ -50,22 +50,22 @@ test("a list of 1000 rows keeps a screenful of rows, recycles them and ends none
       },
       kind: "scrolled"
     });
-    const afterScroll = numberOf({
+    const afterScroll = reportedNumber({
       report: scrolled,
       field: "live"
     });
     assert.ok(afterScroll < MOST_CONTAINERS, `${afterScroll} rows alive after scrolling to the end`);
     assert.ok(
-      numberOf({
+      reportedNumber({
         report: scrolled,
         field: "destroyed"
       }) > 0, "no row was ended by the scroll"
     );
     assert.equal(
-      numberOf({
+      reportedNumber({
         report: scrolled,
         field: "created"
-      }) - numberOf({
+      }) - reportedNumber({
         report: scrolled,
         field: "destroyed"
       }), afterScroll
@@ -79,7 +79,7 @@ test("a list of 1000 rows keeps a screenful of rows, recycles them and ends none
       kind: "scrolled"
     });
     assert.ok(
-      numberOf({
+      reportedNumber({
         report: back,
         field: "live"
       }) < MOST_CONTAINERS, "rows piled up scrolling back"
@@ -101,19 +101,19 @@ test("a list of 1000 rows keeps a screenful of rows, recycles them and ends none
       kind: "renamed"
     });
     assert.equal(
-      numberOf({
+      reportedNumber({
         report: renamed,
         field: "created"
-      }), numberOf({
+      }), reportedNumber({
         report: before,
         field: "created"
       })
     );
     assert.equal(
-      numberOf({
+      reportedNumber({
         report: renamed,
         field: "destroyed"
-      }), numberOf({
+      }), reportedNumber({
         report: before,
         field: "destroyed"
       })
@@ -130,13 +130,13 @@ test("a list of 1000 rows keeps a screenful of rows, recycles them and ends none
     });
     assert.deepEqual(moved["first"], ["row-0", "row-1", "row-3", "row-2", "row-4"]);
     assert.equal(
-      numberOf({
+      reportedNumber({
         report: moved,
         field: "reorders"
       }), 1
     );
     assert.equal(
-      numberOf({
+      reportedNumber({
         report: moved,
         field: "rows"
       }), ROW_COUNT
@@ -151,14 +151,14 @@ test("a list of 1000 rows keeps a screenful of rows, recycles them and ends none
       kind: "removed"
     });
     assert.equal(
-      numberOf({
+      reportedNumber({
         report: removed,
         field: "rows"
       }), ROW_COUNT - 1
     );
     assert.deepEqual(removed["first"], ["row-0", "row-3", "row-2", "row-4", "row-5"]);
     assert.ok(
-      numberOf({
+      reportedNumber({
         report: removed,
         field: "live"
       }) < MOST_CONTAINERS
@@ -171,13 +171,13 @@ test("a list of 1000 rows keeps a screenful of rows, recycles them and ends none
       kind: "cleared"
     });
     assert.equal(
-      numberOf({
+      reportedNumber({
         report: cleared,
         field: "rows"
       }), 0
     );
     assert.equal(
-      numberOf({
+      reportedNumber({
         report: cleared,
         field: "live"
       }), 0, "rows outlived their items"
@@ -205,7 +205,7 @@ test("a grid view of 1000 items realizes only the ones it shows", {
       },
       kind: "stats"
     });
-    const shown = numberOf({
+    const shown = reportedNumber({
       report: opened,
       field: "live"
     });
@@ -324,7 +324,7 @@ test("a grouped list uses WinUI's own groups: headers that stick, no header amon
       kind: "stats"
     });
     assert.equal(
-      numberOf({
+      reportedNumber({
         report: opened,
         field: "controlItems"
       }), 25
@@ -362,7 +362,7 @@ test("a grouped list uses WinUI's own groups: headers that stick, no header amon
       kind: "prepended"
     });
     assert.equal(
-      numberOf({
+      reportedNumber({
         report: prepended,
         field: "controlItems"
       }), 26
@@ -396,7 +396,7 @@ test("a grouped list uses WinUI's own groups: headers that stick, no header amon
       kind: "dropped"
     });
     assert.equal(
-      numberOf({
+      reportedNumber({
         report: dropped,
         field: "controlItems"
       }), 16

@@ -199,7 +199,7 @@ export function processorMilliseconds(pid: number) {
   return Number.parseFloat(output);
 }
 
-export function numberOf({ report, field }: {
+export function reportedNumber({ report, field }: {
   report: Report;
   field: string;
 }) {

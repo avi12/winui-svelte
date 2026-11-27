@@ -1,5 +1,5 @@
 import type { Report } from "./example-process.ts";
-import { numberOf } from "./example-process.ts";
+import { reportedNumber } from "./example-process.ts";
 import type { Rectangle } from "./window-pixels.ts";
 import type { ChildProcessByStdio } from "node:child_process";
 import { spawn, spawnSync } from "node:child_process";
@@ -102,7 +102,7 @@ export function boundsOf(report: Report) {
 
   const record: Report = bounds;
   function side(name: string) {
-    return numberOf({
+    return reportedNumber({
       report: record,
       field: name
     });

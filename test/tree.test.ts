@@ -1,4 +1,4 @@
-import { ExampleProcess, IS_WINDOWS_APP_SDK_RESTORED, numberOf } from "./example-process.ts";
+import { ExampleProcess, IS_WINDOWS_APP_SDK_RESTORED, reportedNumber } from "./example-process.ts";
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
@@ -28,7 +28,7 @@ test("a tree makes nodes for what is open, keeps the expanded keys and follows t
     });
     assert.deepEqual(opened["tree"], ["node-0?", "node-1?", "node-2?"]);
     assert.equal(
-      numberOf({
+      reportedNumber({
         report: opened,
         field: "live"
       }), ROOT_COUNT
@@ -45,7 +45,7 @@ test("a tree makes nodes for what is open, keeps the expanded keys and follows t
     assert.deepEqual(expanded["tree"], ["node-0+", "  node-0-0?", "  node-0-1?", "node-1?", "node-2?"]);
     assert.deepEqual(expanded["expandedKeys"], ["node-0"]);
     assert.equal(
-      numberOf({
+      reportedNumber({
         report: expanded,
         field: "live"
       }), ROOT_COUNT + 2
@@ -62,7 +62,7 @@ test("a tree makes nodes for what is open, keeps the expanded keys and follows t
     assert.deepEqual(opening["tree"], ["node-0+", "  node-0-0?", "  node-0-1+", "    node-0-1-0", "    node-0-1-1", "node-1?", "node-2?"]);
 
     // A rename reaches the row without a new one; a new child is a new row and a new node.
-    const before = numberOf({
+    const before = reportedNumber({
       report: opening,
       field: "created"
     });
@@ -75,7 +75,7 @@ test("a tree makes nodes for what is open, keeps the expanded keys and follows t
       kind: "renamed"
     });
     assert.equal(
-      numberOf({
+      reportedNumber({
         report: renamed,
         field: "created"
       }), before
@@ -90,7 +90,7 @@ test("a tree makes nodes for what is open, keeps the expanded keys and follows t
     });
     assert.deepEqual(added["tree"], ["node-0+", "  node-0-0?", "  node-0-1+", "    node-0-1-0", "    node-0-1-1", "  node-0-new", "node-1?", "node-2?"]);
     assert.equal(
-      numberOf({
+      reportedNumber({
         report: added,
         field: "created"
       }), before + 1
@@ -106,7 +106,7 @@ test("a tree makes nodes for what is open, keeps the expanded keys and follows t
     });
     assert.deepEqual(removed["tree"], ["node-0+", "  node-0-0?", "  node-0-new", "node-1?", "node-2?"]);
     assert.equal(
-      numberOf({
+      reportedNumber({
         report: removed,
         field: "live"
       }), ROOT_COUNT + 2
@@ -134,7 +134,7 @@ test("a tree makes nodes for what is open, keeps the expanded keys and follows t
     });
     assert.deepEqual(collapsed["expandedKeys"], ["node-0-1"]);
     assert.equal(
-      numberOf({
+      reportedNumber({
         report: collapsed,
         field: "live"
       }), ROOT_COUNT
@@ -266,7 +266,7 @@ test("a tree of 2000 roots makes a row for the ones it shows only", {
       },
       kind: "stats"
     });
-    const shown = numberOf({
+    const shown = reportedNumber({
       report: opened,
       field: "live"
     });

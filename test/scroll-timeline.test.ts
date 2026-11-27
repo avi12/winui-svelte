@@ -1,4 +1,4 @@
-import { ExampleProcess, IS_WINDOWS_APP_SDK_RESTORED, numberOf } from "./example-process.ts";
+import { ExampleProcess, IS_WINDOWS_APP_SDK_RESTORED, reportedNumber } from "./example-process.ts";
 import { windowPixels } from "./window-pixels.ts";
 import assert from "node:assert/strict";
 import { test } from "node:test";
@@ -34,7 +34,7 @@ test("a header linked to a scroll timeline fades and moves in step with the scro
 }, async () => {
   const example = ExampleProcess.start({ entry: "examples/scroll-timeline/main.ts" });
   try {
-    const scale = numberOf({
+    const scale = reportedNumber({
       report: await example.ask({
         command: {
           cmd: "stats"

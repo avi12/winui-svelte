@@ -1,4 +1,4 @@
-import { ExampleProcess, IS_WINDOWS_APP_SDK_RESTORED, numberOf } from "./example-process.ts";
+import { ExampleProcess, IS_WINDOWS_APP_SDK_RESTORED, reportedNumber } from "./example-process.ts";
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
@@ -28,7 +28,7 @@ test("the window follows the system settings and reports its size and theme", {
     assert.match(String(stats["accent"]), HEX_COLOR, "the accent is text a color prop takes");
     assert.equal(stats["swatch"], stats["accent"], "the brush WinUI holds is the system accent");
     assert.ok(
-      numberOf({
+      reportedNumber({
         report: stats,
         field: "textScaleFactor"
       }) >= 1, "the text scale is 100% or more"
@@ -36,20 +36,20 @@ test("the window follows the system settings and reports its size and theme", {
     assert.equal(typeof stats["isAnimationEnabled"], "boolean");
     assert.equal(typeof stats["isHighContrast"], "boolean");
     assert.ok(
-      numberOf({
+      reportedNumber({
         report: stats,
         field: "width"
       }) > 0, "the page was laid out and its width read"
     );
     assert.ok(
-      numberOf({
+      reportedNumber({
         report: stats,
         field: "height"
       }) > 0, "the page was laid out and its height read"
     );
     assert.ok(
       [ELEMENT_THEME_LIGHT, ELEMENT_THEME_DARK].includes(
-        numberOf({
+        reportedNumber({
           report: stats,
           field: "theme"
         })

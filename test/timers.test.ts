@@ -1,4 +1,4 @@
-import { ExampleProcess, IS_WINDOWS_APP_SDK_RESTORED, numberOf } from "./example-process.ts";
+import { ExampleProcess, IS_WINDOWS_APP_SDK_RESTORED, reportedNumber } from "./example-process.ts";
 import assert from "node:assert/strict";
 import { createServer } from "node:http";
 import { test } from "node:test";
@@ -49,15 +49,15 @@ test("setInterval, setTimeout and fetch run on the UI thread", {
       },
       kind: "stats"
     });
-    const ticks = numberOf({
+    const ticks = reportedNumber({
       report: later,
       field: "ticks"
     });
     assert.ok(
-      ticks - numberOf({
+      ticks - reportedNumber({
         report: first,
         field: "ticks"
-      }) >= MINIMUM_TICKS, `the interval ticked ${ticks - numberOf({
+      }) >= MINIMUM_TICKS, `the interval ticked ${ticks - reportedNumber({
         report: first,
         field: "ticks"
       })} times in ${SETTLE_MILLISECONDS} ms`
@@ -71,7 +71,7 @@ test("setInterval, setTimeout and fetch run on the UI thread", {
       },
       kind: "waited"
     });
-    const elapsed = numberOf({
+    const elapsed = reportedNumber({
       report: waited,
       field: "elapsed"
     });

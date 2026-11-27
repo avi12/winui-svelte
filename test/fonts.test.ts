@@ -1,4 +1,4 @@
-import { ExampleProcess, IS_WINDOWS_APP_SDK_RESTORED, numberOf } from "./example-process.ts";
+import { ExampleProcess, IS_WINDOWS_APP_SDK_RESTORED, reportedNumber } from "./example-process.ts";
 import assert from "node:assert/strict";
 import { copyFileSync, mkdirSync, mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -43,11 +43,11 @@ async function widthsOf(flags: string[]) {
       kind: "stats"
     });
     return {
-      custom: numberOf({
+      custom: reportedNumber({
         report,
         field: "custom"
       }),
-      fallback: numberOf({
+      fallback: reportedNumber({
         report,
         field: "fallback"
       })

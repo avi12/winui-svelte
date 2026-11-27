@@ -1,4 +1,4 @@
-import { ExampleProcess, IS_WINDOWS_APP_SDK_RESTORED, numberOf } from "./example-process.ts";
+import { ExampleProcess, IS_WINDOWS_APP_SDK_RESTORED, reportedNumber } from "./example-process.ts";
 import { virtualScreen } from "#src/window/native.js";
 import assert from "node:assert/strict";
 import { test } from "node:test";
@@ -26,7 +26,7 @@ test("a window opens as its props say, follows them, and reports what happens to
       },
       kind: "info"
     });
-    const scale = numberOf({
+    const scale = reportedNumber({
       report: opened,
       field: "scale"
     });
@@ -35,33 +35,33 @@ test("a window opens as its props say, follows them, and reports what happens to
     assert.equal(opened["backdrop"], "acrylic");
     assert.equal(opened["isMaximizable"], false);
     assert.equal(
-      numberOf({
+      reportedNumber({
         report: opened,
         field: "width"
       }), Math.round(OPENED_WIDTH * scale)
     );
     assert.equal(
-      numberOf({
+      reportedNumber({
         report: opened,
         field: "height"
       }), Math.round(OPENED_HEIGHT * scale)
     );
     assert.equal(
-      numberOf({
+      reportedNumber({
         report: opened,
         field: "minimumWidth"
       }), Math.round(MINIMUM_WIDTH * scale)
     );
-    const rightEdge = numberOf({
+    const rightEdge = reportedNumber({
       report: opened,
       field: "x"
-    }) + numberOf({
+    }) + reportedNumber({
       report: opened,
       field: "width"
     });
     assert.ok(rightEdge <= virtualScreen().left, "the window opened left of every display");
     assert.equal(
-      numberOf({
+      reportedNumber({
         report: opened,
         field: "activations"
       }), 0, "activate={false} opens without taking focus"
@@ -188,7 +188,7 @@ test("a window opens as its props say, follows them, and reports what happens to
     });
     assert.equal(windowed["presentation"], "Overlapped");
     assert.equal(
-      numberOf({
+      reportedNumber({
         report: windowed,
         field: "minimumWidth"
       }), Math.round(MINIMUM_WIDTH * scale), "back to windowed, the size limits are set again"
@@ -211,7 +211,7 @@ test("a window opens as its props say, follows them, and reports what happens to
       kind: "width"
     });
     assert.equal(
-      numberOf({
+      reportedNumber({
         report: widened,
         field: "width"
       }), Math.round(WIDENED_TO * scale), "a new width prop resizes the window"
@@ -225,13 +225,13 @@ test("a window opens as its props say, follows them, and reports what happens to
       kind: "moved"
     });
     assert.equal(
-      numberOf({
+      reportedNumber({
         report: moved,
         field: "x"
       }), -7000
     );
     assert.ok(
-      numberOf({
+      reportedNumber({
         report: moved,
         field: "boundsReports"
       }) >= 2, "onBoundsChanged heard the resize and the move"
@@ -259,7 +259,7 @@ test("a window opens as its props say, follows them, and reports what happens to
     });
     assert.equal(guarded["isClosed"], false, "createWindow's onclosing returning true keeps the window open");
     assert.equal(
-      numberOf({
+      reportedNumber({
         report: guarded,
         field: "closeRequests"
       }), 1, "createWindow's onclosing is asked when the window is closed"
@@ -279,13 +279,13 @@ test("a window opens as its props say, follows them, and reports what happens to
       kind: "closeTried"
     });
     assert.equal(
-      numberOf({
+      reportedNumber({
         report: refused,
         field: "closeRequests"
       }), 1, "onClosing is asked when the window is closed"
     );
     assert.equal(
-      numberOf({
+      reportedNumber({
         report: refused,
         field: "closes"
       }), 0, "onClosing returning true keeps the window open"

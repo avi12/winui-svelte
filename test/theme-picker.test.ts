@@ -1,4 +1,4 @@
-import { ExampleProcess, IS_WINDOWS_APP_SDK_RESTORED, numberOf } from "./example-process.ts";
+import { ExampleProcess, IS_WINDOWS_APP_SDK_RESTORED, reportedNumber } from "./example-process.ts";
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
@@ -32,13 +32,13 @@ test("a ComboBox keeps its selection when the items under it are reordered", {
     });
     assert.equal(after["order"], "gamma,alpha,beta,delta");
     assert.equal(
-      numberOf({
+      reportedNumber({
         report: after,
         field: "selectedIndex"
       }), 0
     );
     assert.equal(
-      numberOf({
+      reportedNumber({
         report: after,
         field: "changes"
       }), 0, "the items moving was taken for the user picking"

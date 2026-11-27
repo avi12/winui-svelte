@@ -1,4 +1,4 @@
-import { ExampleProcess, IS_WINDOWS_APP_SDK_RESTORED, numberOf } from "./example-process.ts";
+import { ExampleProcess, IS_WINDOWS_APP_SDK_RESTORED, reportedNumber } from "./example-process.ts";
 import { windowPixels } from "./window-pixels.ts";
 import assert from "node:assert/strict";
 import { existsSync } from "node:fs";
@@ -49,7 +49,7 @@ test("filter, backdrop-filter, mix-blend-mode, mask-image and clip-path change w
 }, async () => {
   const example = ExampleProcess.start({ entry: "examples/effects/main.ts" });
   try {
-    const scale = numberOf({
+    const scale = reportedNumber({
       report: await example.ask({
         command: {
           cmd: "stats"
@@ -286,7 +286,7 @@ test("the blur transition blurs the element for real, and draw measures a path",
 }, async () => {
   const example = ExampleProcess.start({ entry: "examples/effects/main.ts" });
   try {
-    const scale = numberOf({
+    const scale = reportedNumber({
       report: await example.ask({
         command: {
           cmd: "stats"
