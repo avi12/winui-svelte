@@ -3,7 +3,8 @@ import { screenAreas } from "./window-pixels.ts";
 import { foregroundWindowHandle } from "#src/window/native.js";
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
-import { existsSync, mkdtempSync, rmSync } from "node:fs";
+import { removeFolder } from "./support/remove-folder.ts";
+import { existsSync, mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { test } from "node:test";
@@ -85,11 +86,7 @@ async function measured({ isHidden }: { isHidden: boolean }) {
     return result;
   } finally {
     example.kill();
-    rmSync(userDataFolder, {
-      force: true,
-      maxRetries: 5,
-      recursive: true
-    });
+    await removeFolder(userDataFolder);
   }
 }
 
