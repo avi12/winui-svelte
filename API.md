@@ -5010,46 +5010,39 @@ const all = await commands.getAll();
 
 ## Translation (`winui-svelte/i18n`)
 
-App-level translation on Intl, for any Windows app: message catalogs, named
-parameters, plurals, a locale fallback chain and formatters
-Not the `chrome.i18n` clone (that reads `_locales` folders); it shares that
-module's locale fallback and right-to-left detection
+App-level translation: message catalogs, `{name}` parameters, plural variants
+and a locale fallback
+Not the `chrome.i18n` clone (that reads `_locales` folders); for numbers and
+dates use Intl directly
 
 ```svelte
 <script lang="ts">
   import { createI18n } from "winui-svelte/i18n";
 
   const i18n = createI18n({
-    fallbackLocale: "en",
     messages: {
-      en: { items: "{count, plural, =0 {No items} one {# item} other {# items}}" },
-      he: { items: "{count, plural, one {# פריט} other {# פריטים}}" }
+      en: { "items.one": "{count} item", "items.other": "{count} items" },
+      he: { "items.one": "{count} פריט", "items.other": "{count} פריטים" }
     }
   });
 </script>
 
 <stack-panel flowDirection={i18n.flowDirection}>
   <text-block text={i18n.t("items", { count: 3 })} />
-  <text-block text={i18n.format.number(1234.5)} />
 </stack-panel>
 ```
 
-- `createI18n({ locale, fallbackLocale, messages })`: `locale` defaults to the
-  system's (from Intl); `messages` is locale, then key, then template, checked
-  with a schema (a malformed catalog throws)
-- `i18n.locale`: read or assign; every binding that read `t`, `format`,
-  `direction` or `flowDirection` updates
-- `i18n.t(key, params)`: `{name}` is a parameter,
-  `{n, plural, =0 {none} one {# item} other {# items}}` picks a branch with
-  `Intl.PluralRules` (`#` is the formatted count); a missing key gives the key
-- fallback: the exact locale (`fr-CA`), its language (`fr`), then
-  `fallbackLocale`
-- `i18n.direction` is `"ltr"` or `"rtl"`; `i18n.flowDirection` is
-  `"LeftToRight"` or `"RightToLeft"`, for the `flowDirection` prop;
-  `flowDirectionOf(direction)` maps a direction alone
-- `i18n.format.number`, `date`, `relativeTime({ value, unit })` and `list`: Intl
-  formatters bound to the current locale
-- `i18n.locales`: the locales that have messages
+- `createI18n({ locale, messages })`: `locale` defaults to the system's;
+  `messages` is locale, then key, then template, checked with a schema (a
+  malformed catalog throws)
+- `i18n.locale`: read or assign; every binding that read `t` or
+  `flowDirection` updates
+- `i18n.t(key, params)`: `{name}` is a parameter; when `params.count` is a
+  number the key `key.one`, `key.other` and so on, chosen by
+  `Intl.PluralRules`, is used if it exists
+- fallback: the exact locale (`fr-CA`), then its language (`fr`), then the key
+- `i18n.flowDirection` is `"LeftToRight"` or `"RightToLeft"`, for the
+  `flowDirection` prop
 
 ## Chrome i18n (`winui-svelte/chrome/i18n`)
 
