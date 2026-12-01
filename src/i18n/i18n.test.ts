@@ -120,3 +120,42 @@ test("the system locale is the default", () => {
   const i18n = createI18n({ messages });
   assert.equal(i18n.locale, new Intl.DateTimeFormat().resolvedOptions().locale);
 });
+
+test("loads a _locales folder lazily, with $1, placeholders and the manifest default", () => {
+  const read: string[] = [];
+  const files = new Map([
+    ["app/manifest.json", "{\"default_locale\": \"en\"}"],
+    ["app/_locales/en/messages.json", JSON.stringify({
+      greet: {
+        message: "Hi $1, $COUNT$ items, $$",
+        placeholders: {
+          count: {
+            content: "$2"
+          }
+        }
+      },
+      only: {
+        message: "English only"
+      }
+    })],
+    ["app/_locales/fr_CA/messages.json", JSON.stringify({
+      greet: {
+        message: "Salut $1"
+      }
+    })]
+  ]);
+  const i18n = createI18n({
+    locale: "fr-CA",
+    folder: "app/_locales",
+    readText(file) {
+      read.push(file);
+      return files.get(file.replaceAll("\\", "/"));
+    }
+  });
+  assert.equal(i18n.t("greet", ["Ann", "3"]), "Salut Ann");
+  assert.equal(i18n.t("only"), "English only");
+  assert.equal(i18n.has("nope"), false);
+  i18n.locale = "en";
+  assert.equal(i18n.t("greet", ["Ann", "3"]), "Hi Ann, 3 items, $");
+  assert.ok(!read.some(file => file.includes("de")));
+});

@@ -1,31 +1,11 @@
-import { detectLanguage } from "./detect-language.ts";
-import { formatMessage } from "./message-format.ts";
-import { parseDefaultLocale, parseMessages } from "./messages-schema.ts";
-import type { LocaleMessage } from "./messages-schema.ts";
-import { isRightToLeft, localeChain, systemLocale } from "#src/i18n/locale.js";
+import { createI18n } from "#src/i18n/i18n.svelte.js";
+import { detectLanguage } from "#src/i18n/detect-language.js";
+import { isRightToLeft, systemLocale } from "#src/i18n/locale.js";
 import { resolveIdentity } from "#src/chrome/runtime/identity.js";
-import { readFileSync } from "node:fs";
 import path from "node:path";
 
 const MAX_SUBSTITUTIONS = 9;
 const FALLBACK_LANGUAGE = "en-US";
-
-function readTextIfPresent(file: string) {
-  try {
-    return readFileSync(file, "utf8");
-  } catch (error) {
-    const isMissing = error instanceof Error && "code" in error && error.code === "ENOENT";
-    if (isMissing) {
-      return undefined;
-    }
-
-    throw error;
-  }
-}
-
-function systemLanguage() {
-  return systemLocale() || FALLBACK_LANGUAGE;
-}
 
 function folderName(languageTag: string) {
   return languageTag.replaceAll("-", "_");
@@ -73,15 +53,12 @@ export class ChromeI18n {
   readonly languages: readonly string[];
 
   private readonly options: ChromeI18nOptions;
-  private readonly readText: (file: string) => string | undefined;
-  private readonly catalogs = new Map<string, ReadonlyMap<string, LocaleMessage> | undefined>();
   private rootFolder: string | undefined;
-  private chain: readonly string[] | undefined;
+  private translator: ReturnType<typeof createI18n> | undefined;
 
   constructor(options: ChromeI18nOptions = {}) {
     this.options = options;
-    this.readText = options.readText ?? readTextIfPresent;
-    this.uiLanguage = options.uiLanguage ?? systemLanguage();
+    this.uiLanguage = options.uiLanguage ?? (systemLocale() || FALLBACK_LANGUAGE);
     this.languages = options.acceptLanguages ?? [this.uiLanguage];
   }
 
@@ -105,18 +82,8 @@ export class ChromeI18n {
       return "";
     }
 
-    for (const locale of this.localeChain()) {
-      const entry = this.catalog(locale)?.get(messageName.toLowerCase());
-      const isFound = entry !== undefined;
-      if (isFound) {
-        return formatMessage({
-          entry,
-          substitutions: values
-        });
-      }
-    }
-
-    return "";
+    const translator = this.translate();
+    return translator.has(messageName) ? translator.t(messageName, values) : "";
   }
 
   /**
@@ -152,33 +119,16 @@ export class ChromeI18n {
     return this.rootFolder;
   }
 
-  private defaultLocale() {
-    const isGiven = this.options.defaultLocale !== undefined;
-    if (isGiven) {
-      return this.options.defaultLocale;
-    }
-
-    const manifest = this.readText(path.join(this.root(), "manifest.json"));
-    return manifest === undefined ? undefined : parseDefaultLocale(manifest);
-  }
-
-  private localeChain() {
-    this.chain ??= localeChain({
+  private translate() {
+    const root = this.root();
+    this.translator ??= createI18n({
       locale: this.uiLanguage,
-      defaultLocale: this.defaultLocale()
-    }).map(folderName);
-    return this.chain;
-  }
-
-  private catalog(locale: string) {
-    const isLoaded = this.catalogs.has(locale);
-    if (!isLoaded) {
-      const folder = this.options.localesFolder ?? path.join(this.root(), "_locales");
-      const text = this.readText(path.join(folder, locale, "messages.json"));
-      this.catalogs.set(locale, text === undefined ? undefined : parseMessages(text));
-    }
-
-    return this.catalogs.get(locale);
+      defaultLocale: this.options.defaultLocale,
+      folder: this.options.localesFolder ?? path.join(root, "_locales"),
+      manifest: path.join(root, "manifest.json"),
+      readText: this.options.readText
+    });
+    return this.translator;
   }
 
   private predefined(name: string) {

@@ -5012,8 +5012,8 @@ const all = await commands.getAll();
 
 App-level translation: message catalogs, `{name}` parameters, plural variants
 and a locale fallback
-Not the `chrome.i18n` clone (that reads `_locales` folders); for numbers and
-dates use Intl directly
+`chrome.i18n` is a thin adapter over it; for numbers and dates use Intl
+directly
 
 ```svelte
 <script lang="ts">
@@ -5032,13 +5032,18 @@ dates use Intl directly
 </stack-panel>
 ```
 
-- `createI18n({ locale, defaultLocale, messages })`: `locale` defaults to the
-  system's, `defaultLocale` to the first catalog;
+- `createI18n({ locale, defaultLocale, messages, folder })`: `locale` defaults
+  to the system's, `defaultLocale` to the `default_locale` of the
+  `manifest.json` beside `folder`, else the first inline catalog; `folder` is a
+  `_locales` folder of `<locale>/messages.json` files (Chrome's format, read
+  once per locale when first needed), used with or instead of `messages`;
   `messages` is locale, then key, then template, checked with a schema (a
   malformed catalog throws)
 - `i18n.locale`: read or assign; every binding that read `t` or
   `flowDirection` updates
-- `i18n.t(key, params)`: `{name}` is a parameter; when `params.count` is a
+- `i18n.has(key)`: whether any locale in the chain has the key
+- `i18n.t(key, params)`: a string or an array fills `$1` to `$9`, `$$` and
+  `$name$` as in `messages.json`; a record fills `{name}`; when `params.count` is a
   number the key `key.one`, `key.other` and so on, chosen by
   `Intl.PluralRules`, is used if it exists
 - fallback, key by key: the exact locale (`fr-CA`), its language (`fr`), the
