@@ -5032,7 +5032,8 @@ dates use Intl directly
 </stack-panel>
 ```
 
-- `createI18n({ locale, messages })`: `locale` defaults to the system's;
+- `createI18n({ locale, defaultLocale, messages })`: `locale` defaults to the
+  system's, `defaultLocale` to the first catalog;
   `messages` is locale, then key, then template, checked with a schema (a
   malformed catalog throws)
 - `i18n.locale`: read or assign; every binding that read `t` or
@@ -5040,7 +5041,9 @@ dates use Intl directly
 - `i18n.t(key, params)`: `{name}` is a parameter; when `params.count` is a
   number the key `key.one`, `key.other` and so on, chosen by
   `Intl.PluralRules`, is used if it exists
-- fallback: the exact locale (`fr-CA`), then its language (`fr`), then the key
+- fallback, key by key: the exact locale (`fr-CA`), its language (`fr`), the
+  `defaultLocale`, then the key; a locale with no catalog resolves the same way
+  and assigning `locale` at run time switches it
 - `i18n.flowDirection` is `"LeftToRight"` or `"RightToLeft"`, for the
   `flowDirection` prop
 

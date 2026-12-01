@@ -1,8 +1,8 @@
 import { detectLanguage } from "./detect-language.ts";
-import { folderName, isRightToLeft, localeChain } from "./locale-chain.ts";
 import { formatMessage } from "./message-format.ts";
 import { parseDefaultLocale, parseMessages } from "./messages-schema.ts";
 import type { LocaleMessage } from "./messages-schema.ts";
+import { isRightToLeft, localeChain, systemLocale } from "#src/i18n/locale.js";
 import { resolveIdentity } from "#src/chrome/runtime/identity.js";
 import { readFileSync } from "node:fs";
 import path from "node:path";
@@ -24,7 +24,11 @@ function readTextIfPresent(file: string) {
 }
 
 function systemLanguage() {
-  return new Intl.DateTimeFormat().resolvedOptions().locale || FALLBACK_LANGUAGE;
+  return systemLocale() || FALLBACK_LANGUAGE;
+}
+
+function folderName(languageTag: string) {
+  return languageTag.replaceAll("-", "_");
 }
 
 /** What `new ChromeI18n` takes; every part has a real default. */
@@ -160,9 +164,9 @@ export class ChromeI18n {
 
   private localeChain() {
     this.chain ??= localeChain({
-      uiLanguage: this.uiLanguage,
+      locale: this.uiLanguage,
       defaultLocale: this.defaultLocale()
-    });
+    }).map(folderName);
     return this.chain;
   }
 

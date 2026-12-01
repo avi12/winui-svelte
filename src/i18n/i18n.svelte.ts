@@ -1,4 +1,4 @@
-import { isRightToLeft, localeChain } from "#src/chrome/i18n/locale-chain.js";
+import { isRightToLeft, localeChain, systemLocale } from "./locale.ts";
 import { z } from "zod";
 
 const catalogsSchema = z.record(z.string().min(1), z.record(z.string().min(1), z.string()));
@@ -8,6 +8,9 @@ const PARAMETER = /\{(\w+)\}/gu;
 export interface I18nOptions {
   /** The starting locale; the system's when omitted. */
   readonly locale?: string;
+
+  /** The locale whose text fills what the chosen locale lacks; the first catalog by default. */
+  readonly defaultLocale?: string;
 
   /** Templates by locale, then key; a key may have plural variants (`items.one`, `items.other`). */
   readonly messages: Readonly<Record<string, Readonly<Record<string, string>>>>;
@@ -20,8 +23,9 @@ export interface I18nOptions {
  * `t(key, params)` fills `{name}` from `params`. When `params.count` is a
  * number, the variant `key.<category>` chosen by `Intl.PluralRules` (`one`,
  * `other` and so on) is used if it exists. A key missing from the locale is
- * looked up in its language (`fr-CA`, then `fr`), then the key itself is
- * returned.
+ * looked up in its language (`fr-CA`, then `fr`), then in `defaultLocale`,
+ * then the key itself is returned. A locale with no catalog, the system's
+ * included, resolves the same way. Assigning `locale` switches at run time.
  *
  * `flowDirection` is the `flowDirection` value of a control for the locale.
  *
@@ -29,9 +33,9 @@ export interface I18nOptions {
  * @returns The reactive translator.
  * @throws {Error} When `messages` is not a catalog.
  */
-export function createI18n({ locale, messages }: I18nOptions) {
+export function createI18n({ locale, defaultLocale, messages }: I18nOptions) {
   const catalogs = new Map(Object.entries(catalogsSchema.parse(messages)));
-  let current = $state(locale ?? new Intl.DateTimeFormat().resolvedOptions().locale);
+  let current = $state(locale ?? systemLocale());
   return {
     get locale() {
       return current;
@@ -46,9 +50,9 @@ export function createI18n({ locale, messages }: I18nOptions) {
       const { count } = params;
       const variant = typeof count === "number" ? `${key}.${new Intl.PluralRules(current).select(count)}` : key;
       const chain = localeChain({
-        uiLanguage: current,
-        defaultLocale: undefined
-      }).map(tag => catalogs.get(tag.replaceAll("_", "-")));
+        locale: current,
+        defaultLocale: defaultLocale ?? catalogs.keys().next().value
+      }).map(tag => catalogs.get(tag));
       const template = chain.map(entries => entries?.[variant] ?? entries?.[key]).find(text => text !== undefined);
       return template === undefined ? key : template.replace(PARAMETER, (match, name: string) => String(params[name] ?? match));
     }

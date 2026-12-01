@@ -53,7 +53,34 @@ test("falls back from the region to the language, then to the key", () => {
   });
   assert.equal(i18n.t("hello", { name: "A" }), "Salut, A");
   assert.equal(i18n.t("items", { count: 2 }), "2 articles");
-  assert.equal(i18n.t("onlyEnglish"), "onlyEnglish");
+  assert.equal(i18n.t("onlyEnglish"), "English only");
+  assert.equal(i18n.t("missing"), "missing");
+});
+
+test("a locale without a catalog resolves to the default locale", () => {
+  const i18n = createI18n({
+    locale: "ja-JP",
+    defaultLocale: "fr",
+    messages
+  });
+  assert.equal(i18n.t("hello", { name: "A" }), "Bonjour, A");
+  const first = createI18n({
+    locale: "ja",
+    messages
+  });
+  assert.equal(first.t("hello", { name: "A" }), "Hello, A");
+});
+
+test("assigning an unknown locale at run time falls back and re-renders", () => {
+  const i18n = createI18n({
+    locale: "fr",
+    messages
+  });
+  const tracked = track(() => i18n.t("hello", { name: "A" }));
+  i18n.locale = "ja";
+  flushSync();
+  assert.deepEqual(tracked.values, ["Bonjour, A", "Hello, A"]);
+  tracked.stop();
 });
 
 test("flow direction follows the locale", () => {

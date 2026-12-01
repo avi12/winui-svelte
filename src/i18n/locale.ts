@@ -1,29 +1,27 @@
 const RIGHT_TO_LEFT = new Set(["ar", "ckb", "dv", "fa", "he", "ps", "sd", "ug", "ur", "yi"]);
 
 /**
- * The folder name Chrome gives a locale: `en-US` is `en_US`.
+ * The system's locale, from Intl.
  *
- * @param languageTag - A BCP 47 tag.
- * @returns The `_locales` folder name.
+ * @returns A BCP 47 tag such as `en-US`.
  */
-export function folderName(languageTag: string) {
-  return languageTag.replaceAll("-", "_");
+export function systemLocale() {
+  return new Intl.DateTimeFormat().resolvedOptions().locale;
 }
 
 /**
  * The locales to try, most specific first: the exact locale, its language,
- * then the manifest's default locale.
+ * then the default locale.
  *
- * @param options - The UI language and the default locale.
- * @returns Locale folder names without repeats.
+ * @param options - The locale and the default locale.
+ * @returns BCP 47 tags (`-` or `_` as given) without repeats.
  */
-export function localeChain({ uiLanguage, defaultLocale }: {
-  uiLanguage: string;
+export function localeChain({ locale, defaultLocale }: {
+  locale: string;
   defaultLocale: string | undefined;
 }) {
-  const exact = folderName(uiLanguage);
-  const language = exact.split("_")[0] ?? exact;
-  const chain = new Set([exact, language]);
+  const language = locale.split(/[-_]/u)[0] ?? locale;
+  const chain = new Set([locale, language]);
   const hasDefault = defaultLocale !== undefined;
   if (hasDefault) {
     chain.add(defaultLocale);
