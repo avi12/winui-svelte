@@ -5008,6 +5008,49 @@ const all = await commands.getAll();
 - `src/chrome/commands/chrome-commands.test.ts` runs it over a fake registrar,
   so no real hotkey is registered
 
+## Translation (`winui-svelte/i18n`)
+
+App-level translation on Intl, for any Windows app: message catalogs, named
+parameters, plurals, a locale fallback chain and formatters
+Not the `chrome.i18n` clone (that reads `_locales` folders); it shares that
+module's locale fallback and right-to-left detection
+
+```svelte
+<script lang="ts">
+  import { createI18n } from "winui-svelte/i18n";
+
+  const i18n = createI18n({
+    fallbackLocale: "en",
+    messages: {
+      en: { items: "{count, plural, =0 {No items} one {# item} other {# items}}" },
+      he: { items: "{count, plural, one {# פריט} other {# פריטים}}" }
+    }
+  });
+</script>
+
+<stack-panel flowDirection={i18n.flowDirection}>
+  <text-block text={i18n.t("items", { count: 3 })} />
+  <text-block text={i18n.format.number(1234.5)} />
+</stack-panel>
+```
+
+- `createI18n({ locale, fallbackLocale, messages })`: `locale` defaults to the
+  system's (from Intl); `messages` is locale, then key, then template, checked
+  with a schema (a malformed catalog throws)
+- `i18n.locale`: read or assign; every binding that read `t`, `format`,
+  `direction` or `flowDirection` updates
+- `i18n.t(key, params)`: `{name}` is a parameter,
+  `{n, plural, =0 {none} one {# item} other {# items}}` picks a branch with
+  `Intl.PluralRules` (`#` is the formatted count); a missing key gives the key
+- fallback: the exact locale (`fr-CA`), its language (`fr`), then
+  `fallbackLocale`
+- `i18n.direction` is `"ltr"` or `"rtl"`; `i18n.flowDirection` is
+  `"LeftToRight"` or `"RightToLeft"`, for the `flowDirection` prop;
+  `flowDirectionOf(direction)` maps a direction alone
+- `i18n.format.number`, `date`, `relativeTime({ value, unit })` and `list`: Intl
+  formatters bound to the current locale
+- `i18n.locales`: the locales that have messages
+
 ## Chrome i18n (`winui-svelte/chrome/i18n`)
 
 `chrome.i18n` for a native app: `getMessage` is synchronous, over the
