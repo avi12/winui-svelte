@@ -7416,6 +7416,31 @@ for (const finding of auditAccessibility(content)) {
   `announce` through a UI Automation event handler, and the gallery page
   "Live regions and the audit" shows both
 
+### Headless audit (`winui-svelte/accessibility/audit/headless`)
+
+`auditComponent({ component, props })` audits a Svelte component with no
+window: it mounts the component on an in-memory tree, reads each control's
+props as the facts a screen reader would get and runs the rules
+It never shows a window, so it is safe in a unit test or an agent run
+
+```ts
+import { auditComponent } from "winui-svelte/accessibility/audit/headless";
+import Form from "./Form.svelte";
+
+const findings = auditComponent({ component: Form, props: {} });
+```
+
+- Runs headlessly: `unnamed-button`, `unlabeled-input`,
+  `duplicate-access-key`, `unreachable-by-keyboard`, and `zero-size-focusable`
+  when `width` or `height` is set to 0 as a prop
+- Needs a real window (`auditAccessibility`): `low-contrast-text` (resolved
+  brushes), and every size that layout decides
+- The name comes from `automationName`, `label`, `header`, `content`, `text`,
+  `placeholderText` or the element's own text; the control type comes from the
+  class's place in the WinUI hierarchy, read from the generated metadata
+- A component that draws only with WinUI's own tags is audited exactly; a
+  template inside a control (a `ComboBox` item template) is not expanded
+
 ## Forms (`winui-svelte/forms`)
 
 Opt-in: nothing in the core imports it, so an app that does not use it does
