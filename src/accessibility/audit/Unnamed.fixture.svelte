@@ -5,14 +5,16 @@
   }
 
   const props: Props = $props();
+  const saveName = { automationName: "Save" };
+  const noName = {};
 </script>
 
 <stack-panel>
   {#if props.isFixed}
     <text-box header="Email"></text-box>
-    <button automationName="Save"><font-icon glyph="Save"></font-icon></button>
+    <button {...saveName}><font-icon glyph="Save"></font-icon></button>
   {:else}
     <text-box></text-box>
-    <button><font-icon glyph="Save"></font-icon></button>
+    <button {...noName}><font-icon glyph="Save"></font-icon></button>
   {/if}
 </stack-panel>
