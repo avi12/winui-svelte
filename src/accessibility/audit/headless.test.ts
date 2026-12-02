@@ -26,3 +26,25 @@ test("the fixed form passes", () => {
   });
   assert.deepEqual(findings, []);
 });
+
+const { default: Components } = await import("./Components.fixture.svelte");
+
+test("an unnamed generated Button and TextBox are found", () => {
+  const findings = auditComponent({
+    component: Components,
+    props: {
+      isFixed: false
+    }
+  });
+  assert.deepEqual(findings.map(finding => finding.ruleId), ["unlabeled-input", "unnamed-button"]);
+});
+
+test("a generated Button with automationName and a TextBox with placeholderText pass", () => {
+  const findings = auditComponent({
+    component: Components,
+    props: {
+      isFixed: true
+    }
+  });
+  assert.deepEqual(findings, []);
+});

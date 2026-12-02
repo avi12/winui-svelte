@@ -7438,6 +7438,12 @@ const findings = auditComponent({ component: Form, props: {} });
 - The name comes from `automationName`, `label`, `header`, `content`, `text`,
   `placeholderText` or the element's own text; the control type comes from the
   class's place in the WinUI hierarchy, read from the generated metadata
+- A component built from the generated components (`Button`, `TextBox`) is
+  audited too: their props (`automationName`, `label`, `header`, `content`,
+  `placeholderText`, `automationId`, `automationLabeledBy`, `accessKey`,
+  `isTabStop`, `isEnabled`) are read from a stand-in for the native control, and
+  the control type comes from the generated class (`Button`, `TextBox` as an
+  input); a prop that needs a live control (an enum, a brush) is ignored
 - A component that draws only with WinUI's own tags is audited exactly; a
   template inside a control (a `ComboBox` item template) is not expanded
 

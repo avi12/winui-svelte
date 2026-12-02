@@ -1,8 +1,10 @@
-import { unmount } from "svelte";
+import { flushSync, unmount } from "svelte";
 import type { Component } from "svelte";
 import { auditTree } from "./audit-tree.ts";
 import type { AuditHost } from "./audit-tree.ts";
+import { attachedOwners } from "#src/components/generated/attached/owners.js";
 import { levels } from "#src/components/generated/metadata.js";
+import { stubAttachedOwners } from "#src/components/runtime.svelte.js";
 import { mountOnTree } from "#src/renderer/tree/document.js";
 import { createTreeRenderer, ElementNode, NodeType } from "#src/renderer/tree/tree.js";
 import type { NativeHost, TreeNode } from "#src/renderer/tree/tree.js";
@@ -30,8 +32,66 @@ const CONTROL_TYPES = new Map([
   ["TextBlock", "Text"]
 ]);
 
-const noNativeHost: NativeHost<null> = {
-  create: () => null,
+// A generated component writes its props to the native control it is handed;
+// here that control is a plain object, and the attached properties (the
+// automation name, id and labeled-by) are recorded where WinUI would get them.
+interface FakeNative {
+  readonly control: Record<string, unknown>;
+}
+
+const AUTOMATION_OWNER = "AutomationProperties";
+const AUTOMATION_SETTERS = new Map([
+  ["automationName", "setName"],
+  ["automationId", "setAutomationId"],
+  ["automationLabeledBy", "setLabeledBy"]
+]);
+
+const recorded = new WeakMap<object, Map<string, unknown>>();
+
+function recordingClass(owner: string) {
+  return new Proxy({}, {
+    get: (_target, member) => (control: object, value: unknown) => {
+      const values = recorded.get(control) ?? new Map<string, unknown>();
+      values.set(`${owner}.${String(member)}`, value);
+      recorded.set(control, values);
+    }
+  });
+}
+
+// The module of an owner exports the class (`Grid`) and the enums its
+// properties take; only the class is recorded, the enums stay empty.
+function recordingModule(owner: string) {
+  const owned = recordingClass(owner);
+  return new Proxy({}, {
+    get: (_target, member) => member === owner ? owned : {}
+  });
+}
+
+const recordingModules = Object.fromEntries(
+  Object.keys(attachedOwners).map(owner => [owner, recordingModule(owner)])
+);
+
+const EVENT_SUBSCRIBER = /^on[A-Z]/;
+
+// Reads a property written to it back, and takes any event subscription
+// (`onClick(handler)`) as one that never fires.
+function fakeControl() {
+  const written: Record<string, unknown> = {};
+  return new Proxy(written, {
+    get(target, member) {
+      if (typeof member !== "string") {
+        return undefined;
+      }
+
+      return EVENT_SUBSCRIBER.test(member) ? () => () => {} : target[member];
+    }
+  });
+}
+
+const noNativeHost: NativeHost<FakeNative> = {
+  create: () => ({
+    control: fakeControl()
+  }),
   setAttribute() {},
   removeAttribute() {},
   removed() {},
@@ -44,7 +104,7 @@ const renderer = createTreeRenderer(noNativeHost);
 
 const classByTag = new Map(Object.entries(levels).map(([className, level]) => [level.tag, className]));
 
-type Node = ElementNode<null>;
+type Node = ElementNode<FakeNative>;
 
 function controlTypeOf(className: string) {
   let current: string | null = className;
@@ -61,7 +121,7 @@ function controlTypeOf(className: string) {
 }
 
 function textOf(element: Node) {
-  const pending: TreeNode<null>[] = [element];
+  const pending: TreeNode<FakeNative>[] = [element];
   let text = "";
   while (pending.length > 0) {
     const node = pending.shift();
@@ -89,7 +149,15 @@ function attributeOf({ element, key }: {
     }
   }
 
-  return undefined;
+  // A generated component sets the prop on its control instead.
+  const { control } = element.native;
+  const setter = AUTOMATION_SETTERS.get(key);
+  const isAttached = setter !== undefined;
+  if (isAttached) {
+    return recorded.get(control)?.get(`${AUTOMATION_OWNER}.${setter}`);
+  }
+
+  return control[key];
 }
 
 function stringOf({ element, key }: {
@@ -160,7 +228,7 @@ function describe(element: Node) {
     hasAccelerator: attributeOf({
        element,
        key: "keyboardAccelerators"
-    }) !== undefined,
+    }) !== undefined || element.children.some(child => child instanceof ElementNode && child.attributes.get("name") === "keyboardAccelerators"),
     width: sizeOf({
        element,
        key: "width"
@@ -198,14 +266,18 @@ export function auditComponent<Props extends object>({ component, props }: {
   props: Props;
 }) {
   const target = renderer.createFragment();
+  const restoreOwners = stubAttachedOwners(recordingModules);
   const mounted = mountOnTree({
     component,
     props,
     renderer,
     target
   });
+  flushSync();
+  restoreOwners();
   const root = renderer.createElement("window-root");
-  for (const child of target.children) {
+  // A copy: inserting a child moves it out of the fragment being walked.
+  for (const child of target.children.slice()) {
     renderer.insert(root, child, null);
   }
 
