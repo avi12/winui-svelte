@@ -34,6 +34,33 @@ function isKeyOf<Target extends object>(target: Target, key: PropertyKey): key i
 }
 
 const loadedOwners: Partial<AttachedModules> = {};
+let stubOwners: Partial<Record<keyof AttachedModules, object>> | null = null;
+
+function isOwnerModule<Name extends keyof AttachedModules>(_value: object): _value is AttachedModules[Name] {
+  return true;
+}
+
+function ownerNamed<Name extends keyof AttachedModules>(name: Name) {
+  const stub = stubOwners?.[name];
+  const isStubbed = stub !== undefined && isOwnerModule<Name>(stub);
+  return isStubbed ? stub : loadedOwners[name];
+}
+
+/**
+ * Writes every attached property through these modules instead of the loaded
+ * ones, until the returned function is called: a headless audit records them
+ * where a window would hand them to WinUI.
+ *
+ * @param modules - A module for each owner a component may name (one missing keeps its loaded module).
+ * @returns The function that puts the loaded modules back.
+ */
+export function stubAttachedOwners(modules: Partial<Record<keyof AttachedModules, object>>) {
+  const previous = stubOwners;
+  stubOwners = modules;
+  return () => {
+    stubOwners = previous;
+  };
+}
 
 /**
  * Records the module an attached owner's properties are written through.
@@ -285,7 +312,7 @@ export class Linker {
       props,
       key,
       apply(value) {
-        const loaded = loadedOwners[owner];
+        const loaded = ownerNamed(owner);
         const isLoaded = loaded !== undefined;
         if (!isLoaded) {
           throw new Error(`${String(key)} needs the ${owner} module: name the prop in a .svelte file, or await preloadAttachedOwners(["${owner}"])`);
