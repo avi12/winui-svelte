@@ -64,6 +64,10 @@
       "types": "./dist/accessibility/audit/index.d.ts",
       "default": "./dist/accessibility/audit/index.js"
     },
+    "./accessibility/audit/headless": {
+      "types": "./dist/accessibility/audit/headless.d.ts",
+      "default": "./dist/accessibility/audit/headless.js"
+    },
     "./automation": {
       "types": "./dist/automation/index.d.ts",
       "default": "./dist/automation/index.js"
