@@ -1,0 +1,71 @@
+/** The swap handle the rewritten module talks to (`runtime.ts`). */
+export const SWAP = "__winuiSwap";
+/** The local name `beginSwap` is imported under. */
+export const BEGIN_SWAP = "__winuiBeginSwap";
+/** The local that holds an anonymous default export. */
+export const DEFAULT_LOCAL = "__winuiDefault";
+/** The key a default export is swapped under. */
+export const DEFAULT_KEY = "default";
+/**
+ * A pattern's values are kept under its names, which cannot clash with a
+ * binding's name.
+ */
+export const PATTERN_KEY_PREFIX = "#";
+
+/**
+ * Quotes text as a JavaScript string literal.
+ * @param text The text to quote.
+ */
+export function quoted(text: string) {
+  return JSON.stringify(text);
+}
+
+/**
+ * The code that makes a function or class a stable forwarder.
+ * @param options The key, the value's code and whether it is a class.
+ */
+export function forwardCall({ key, value, isClass }: {
+  key: string;
+  value: string;
+  isClass: boolean;
+}) {
+  return `${SWAP}.forward({ key: ${quoted(key)}, value: ${value}, shouldPatchInstances: ${isClass} })`;
+}
+
+/**
+ * Wrapped in a property so that an anonymous function or class keeps its
+ * name (`f.name === "f"`), as it would assigned to the binding directly.
+ * @param options The binding's name and the value's code.
+ */
+export function namedValue({ name, value }: {
+  name: string;
+  value: string;
+}) {
+  return `({ ${quoted(name)}: ${value} })[${quoted(name)}]`;
+}
+
+/**
+ * The code that takes the previous evaluation's value when its signature
+ * still matches, and evaluates `value` otherwise.
+ * @param options The key, the initialiser's signature and its code.
+ */
+export function keptCall({ key, signature, value }: {
+  key: string;
+  signature: string;
+  value: string;
+}) {
+  const quotedKey = quoted(key);
+  const check = `${SWAP}.has({ key: ${quotedKey}, signature: ${quoted(signature)} })`;
+  return `${check} ? ${SWAP}.take(${quotedKey}) : ${value}`;
+}
+
+/**
+ * The code that holds a value for the next evaluation.
+ * @param options The key and the value's code.
+ */
+export function heldValue({ key, value }: {
+  key: string;
+  value: string;
+}) {
+  return `${SWAP}.hold({ key: ${quoted(key)}, value: ${value} })`;
+}

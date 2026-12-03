@@ -1,3 +1,6 @@
+import { BEGIN_SWAP, DEFAULT_KEY, DEFAULT_LOCAL, forwardCall, heldValue, keptCall, namedValue, PATTERN_KEY_PREFIX, quoted, SWAP } from "./emit.ts";
+import type { Declarator, SyntaxNode } from "./syntax.ts";
+import { fingerprint, hasPrivateMembers, identifierNames, isFunctionLike, isMadeByCall } from "./syntax.ts";
 import MagicString from "magic-string";
 import type { ESTree } from "vite";
 
@@ -28,137 +31,13 @@ export interface HotSwapSource {
   runtimeImport: string;
 }
 
-const SWAP = "__winuiSwap";
-const BEGIN_SWAP = "__winuiBeginSwap";
-const DEFAULT_LOCAL = "__winuiDefault";
-const DEFAULT_KEY = "default";
-// A pattern's values are kept under its names, which cannot clash with a
-// binding's name.
-const PATTERN_KEY_PREFIX = "#";
 const OWN_HOT_HANDLING = /import\.meta\.hot\.(?:accept|acceptExports|decline)\b/u;
-const FNV_OFFSET = 0x81_1c_9d_c5;
-const FNV_PRIME = 0x01_00_01_93;
-const HEXADECIMAL = 16;
 
 const DeclarationKind = {
   CONST: "const",
   LET: "let",
   VAR: "var"
 } as const;
-
-interface SyntaxNode {
-  readonly type: string;
-  readonly start: number;
-  readonly end: number;
-  readonly name?: unknown;
-}
-
-type Declarator = ESTree.VariableDeclarator;
-
-function isSyntaxNode(value: unknown): value is SyntaxNode {
-  return typeof value === "object" && value !== null && "type" in value && typeof value.type === "string";
-}
-
-function childrenOf(node: SyntaxNode) {
-  const children: SyntaxNode[] = [];
-  for (const value of Object.values(node)) {
-    const candidates: unknown[] = Array.isArray(value) ? value : [value];
-    children.push(...candidates.filter(isSyntaxNode));
-  }
-
-  return children;
-}
-
-function descendantsOf(node: SyntaxNode) {
-  const found: SyntaxNode[] = [];
-  const pending = [node];
-  for (let current = pending.pop(); current !== undefined; current = pending.pop()) {
-    found.push(current);
-    pending.push(...childrenOf(current));
-  }
-
-  return found;
-}
-
-function identifierNames(node: SyntaxNode) {
-  const names = new Set<string>();
-  for (const { type, name } of descendantsOf(node)) {
-    const isIdentifier = type === "Identifier" && typeof name === "string";
-    if (isIdentifier) {
-      names.add(name);
-    }
-  }
-
-  return names;
-}
-
-// FNV-1a: a short, stable fingerprint of an initialiser's source.
-function fingerprint(text: string) {
-  let hash = FNV_OFFSET;
-  for (let i = 0; i < text.length; i++) {
-    hash = Math.imul(hash ^ text.charCodeAt(i), FNV_PRIME) >>> 0;
-  }
-
-  return hash.toString(HEXADECIMAL);
-}
-
-function isFunctionLike(node: SyntaxNode | null) {
-  const type = node?.type;
-  return type === "ArrowFunctionExpression" || type === "FunctionExpression" || type === "ClassExpression";
-}
-
-// What makes a value worth keeping: an emitter, a store, a Map, a timer.
-function isMadeByCall(node: ESTree.Expression | null) {
-  if (node === null) {
-    return false;
-  }
-
-  const isCall = node.type === "CallExpression" || node.type === "NewExpression";
-  const isOptionalCall = node.type === "ChainExpression" && node.expression.type === "CallExpression";
-  return isCall || isOptionalCall;
-}
-
-function hasPrivateMembers(node: SyntaxNode) {
-  return descendantsOf(node).some(candidate => candidate.type === "PrivateIdentifier");
-}
-
-function quoted(text: string) {
-  return JSON.stringify(text);
-}
-
-function forwardCall({ key, value, isClass }: {
-  key: string;
-  value: string;
-  isClass: boolean;
-}) {
-  return `${SWAP}.forward({ key: ${quoted(key)}, value: ${value}, shouldPatchInstances: ${isClass} })`;
-}
-
-// Wrapped in a property so that an anonymous function or class keeps its
-// name (`f.name === "f"`), as it would assigned to the binding directly.
-function namedValue({ name, value }: {
-  name: string;
-  value: string;
-}) {
-  return `({ ${quoted(name)}: ${value} })[${quoted(name)}]`;
-}
-
-function keptCall({ key, signature, value }: {
-  key: string;
-  signature: string;
-  value: string;
-}) {
-  const quotedKey = quoted(key);
-  const check = `${SWAP}.has({ key: ${quotedKey}, signature: ${quoted(signature)} })`;
-  return `${check} ? ${SWAP}.take(${quotedKey}) : ${value}`;
-}
-
-function heldValue({ key, value }: {
-  key: string;
-  value: string;
-}) {
-  return `${SWAP}.hold({ key: ${quoted(key)}, value: ${value} })`;
-}
 
 class ModuleRewrite {
   private readonly output: MagicString;
