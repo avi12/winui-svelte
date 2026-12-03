@@ -14,10 +14,12 @@ const BYTES_PER_PIXEL = 4;
 // committed, so a small camera costs only its own frames.
 const MAX_FRAME_BYTES = 3840 * 2160 * BYTES_PER_PIXEL;
 
-/** What a camera worker is started with: pass both to `new Worker(entry, start)`. */
+/** What a camera worker is started with: `new Worker(entry, start)` takes it as its options. */
 export interface CameraWorkerStart {
   readonly workerData: CameraWorkerData;
-  readonly transferList: readonly MessagePort[];
+
+  // Mutable, as `WorkerOptions` declares it, so the start is handed over as it is
+  readonly transferList: MessagePort[];
 }
 
 /** Starts a camera worker: a thread whose entry calls `runCameraWorker`, given `start`. */
@@ -38,9 +40,8 @@ export function spawnCameraWorker(start: CameraWorkerStart) {
     run: "runCameraWorker"
   });
   return new Worker(source, {
-    eval: true,
-    workerData: start.workerData,
-    transferList: [...start.transferList]
+    ...start,
+    eval: true
   });
 }
 
