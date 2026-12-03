@@ -1,0 +1,69 @@
+import { handlesOwnUpdates, rewriteForHotSwap } from "./transform.ts";
+import path from "node:path";
+import type { Plugin } from "vite";
+
+/**
+ * The dev server's hot swap for plain modules: every JavaScript or TypeScript
+ * module of the app (not a Svelte component, which Svelte's own HMR swaps, and
+ * not a dependency) is rewritten by `transform.ts` to take its updates in
+ * place, so a saved file never needs the window restarted. Serve only, and
+ * only in the window's module environment.
+ */
+const HOT_SWAP_PLUGIN_NAME = "winui-svelte:hot-swap";
+
+// After TypeScript is stripped and before Vite's import analysis, which
+// reads the `import.meta.hot.accept()` the rewrite adds.
+const LATE = "post";
+const SERVE_COMMAND = "serve";
+const scriptModule = /\.[cm]?[jt]sx?$/u;
+const svelteModule = /\.svelte(?:\.[jt]s)?$/u;
+const NODE_MODULES_SEGMENT = "/node_modules/";
+const VIRTUAL_PREFIX = "\0";
+const QUERY_MARK = "?";
+// The runtime module sits beside this file, compiled to .js in dist.
+const RUNTIME_FILE = path.join(import.meta.dirname, `runtime${path.extname(import.meta.filename)}`);
+// The package's own code (src from source, dist once built): its modules are
+// not the app's, and the runtime must not rewrite itself.
+const PACKAGE_CODE_FOLDER = path.join(import.meta.dirname, "..", "..");
+
+function isInside({ file, folder }: {
+  file: string;
+  folder: string;
+}) {
+  const relative = path.relative(folder, file);
+  return !relative.startsWith("..") && !path.isAbsolute(relative);
+}
+
+function isSwappable(id: string) {
+  const isSpecial = id.startsWith(VIRTUAL_PREFIX) || id.includes(QUERY_MARK);
+  const isAppScript = scriptModule.test(id) && !svelteModule.test(id) && !id.includes(NODE_MODULES_SEGMENT);
+  return !isSpecial && isAppScript && !isInside({
+    file: path.resolve(id),
+    folder: PACKAGE_CODE_FOLDER
+  });
+}
+
+/** The hot swap plugin for the module environment named `environment`. */
+export function hotSwap(environment: string) {
+  const runtimeImport = RUNTIME_FILE.replaceAll(path.sep, "/");
+  const plugin: Plugin = {
+    name: HOT_SWAP_PLUGIN_NAME,
+    apply: SERVE_COMMAND,
+    enforce: LATE,
+    applyToEnvironment: candidate => candidate.name === environment,
+    transform(code, id) {
+      const isRewritten = isSwappable(id) && !handlesOwnUpdates(code);
+      if (!isRewritten) {
+        return null;
+      }
+
+      return rewriteForHotSwap({
+        code,
+        program: this.parse(code),
+        id,
+        runtimeImport
+      });
+    }
+  };
+  return plugin;
+}

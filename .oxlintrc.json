@@ -459,6 +459,22 @@
     },
     {
       "files": [
+        "src/vite/hot-swap/runtime.ts",
+        "src/vite/hot-swap/swapping-runner.ts"
+      ],
+      "rules": {
+        "no-restricted-globals": "off",
+        "house/house-syntax": "off"
+      }
+    },
+    {
+      "files": ["src/vite/hot-swap/swapping-runner.ts"],
+      "rules": {
+        "house/positional-parameters": "off"
+      }
+    },
+    {
+      "files": [
         "src/state/test-support/**",
         "src/devices/test-support/**",
         "src/barcode/test-support/**",
