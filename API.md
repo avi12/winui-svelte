@@ -682,9 +682,85 @@ function buildApp(options: {
 
 // winui-svelte/runner: the window thread's side. Hot updates arrive as messages
 // on the port, which the window's loop delivers; one that cannot be applied is
-// reported and the window goes on.
+// reported and the window goes on. No update is dropped and the window's entry
+// never runs again (see "Hot swap" below).
 function createWindowModuleRunner(port: MessagePort): { runner: ModuleRunner };
+
+// Sent after each applied update to import.meta.hot.on listeners.
+const SWAPPED_EVENT = "winui:swapped";
+interface SwappedEvent {
+  files: string[];                         // absolute paths of the files that evaluated again
+}
 ```
+
+### Hot swap
+
+Under the dev server every change applies in place, so a window never needs a
+restart while you work
+`winuiSvelte()` brings it; nothing to configure
+
+- Svelte components swap with Svelte's own HMR
+  A new version that throws while it mounts (a template saved before its
+  import, a class WinUI cannot apply) is taken down and the version on screen
+  stays; the failure is reported with its file and line, and the next good
+  save swaps as usual, so a run of broken saves never blanks the window
+- Every other JavaScript or TypeScript module of the app (not `node_modules`,
+  not the package itself, not a `.svelte.ts` runes module) is rewritten by the
+  `winui-svelte:hot-swap` plugin (serve only, the `winui` environment only) to
+  accept its own updates:
+  - its top-level functions and classes, exported or not, declared or held by
+    a `const`, become stable forwarders: the identity an importer holds never
+    changes, and every call, including one from an older module's closure or a
+    stored callback, runs the newest code
+  - a class forwarder constructs the newest class; its statics read and write
+    the newest class; `instanceof` holds for objects any version made; objects
+    made earlier get the new methods and accessors (unless the class has
+    `#private` members, whose brand a new method could not read); static
+    fields evaluate again
+  - top-level `let` and `var` bindings, and `const` bindings made by a call or
+    `new` (an emitter, a store, a `Map`), keep their value through
+    `import.meta.hot.data`, as long as the initialiser's source, and that of
+    the module's variables it reads, is unchanged; edit the initialiser and it
+    runs again
+  - literals, functions and arrow initialisers evaluate again, so editing a
+    constant table takes effect, also for importers that imported it earlier
+    (every older exports object is re-pointed to the newest evaluation)
+  - `export default`, `export { a as b }` and `export const` are handled;
+    `export * from` and `export { x } from` pass through untouched
+  - a module that handles its own updates (`import.meta.hot.accept`,
+    `acceptExports` or `decline`) is left as it is
+- A swap whose new code throws while evaluating is rolled back: the old code
+  keeps running, and the line printed is `file:line:column: message`
+- A change no module accepts (Vite's full reload) evaluates the changed file
+  again in place; its importers read the new exports, and a file that cannot
+  swap is named with the reason
+- Top-level side effects run again on each swap; undo them with
+  `import.meta.hot.dispose`:
+
+```ts
+const timer = setInterval(poll, POLL_MILLISECONDS);
+import.meta.hot?.dispose(() => clearInterval(timer));
+```
+
+Limits: a forwarder reaches every call by name, but not a closure an object
+already holds
+An object a factory made before the swap keeps its inner closures (and the
+older module's `let` bindings they read) until it is made again; rebuild such
+objects in the app's composition root when the runner says a swap applied:
+
+```ts
+import.meta.hot?.on("winui:swapped", ({ files }) => {
+  controller.dispose();
+  controller = buildController();
+});
+```
+
+Keep mutable module state in an object made by a call (it is kept and
+shared) rather than in a `let` an old closure writes; a `const` made by a call
+whose source did not change is kept even when a module it imports changed
+the value it was made from (edit it, or rebuild it on `winui:swapped`); a
+module with top-level `await` sees its own older functions after its first
+`await` until it finishes evaluating
 
 Svelte is a published release (peer range `5.51.1 - 5.57.3`), compiled with its own
 compiler and run on its own client runtime
