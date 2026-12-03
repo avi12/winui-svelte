@@ -733,6 +733,7 @@
     "check:webstorm-plugin": "node --disable-warning=ExperimentalWarning scripts/editor/check-webstorm-plugin.ts",
     "check:svelte-matrix": "node --disable-warning=ExperimentalWarning scripts/svelte-matrix/check.ts",
     "check:package": "node --disable-warning=ExperimentalWarning scripts/pack/check-package.ts",
+    "check:bindings": "node --disable-warning=ExperimentalWarning scripts/pack/check-bindings.ts",
     "fallow": "fallow",
     "fallow:audit": "fallow audit --base HEAD",
     "fetch:glyphs": "node --disable-warning=ExperimentalWarning scripts/codegen/fetch-glyphs.ts",

@@ -22,7 +22,9 @@ runs:
         path: |
           .winapp
           ~/.nuget/packages
-        key: winapp-${{ hashFiles('winapp.yaml', '.winapp-inputs.json', 'scripts/bindings/**') }}
+        # scripts/codegen/tables.ts names the classes after-winapp generates bindings for: a class added
+        # there must miss the cache (0.0.20 shipped without one a stale cache lacked)
+        key: winapp-${{ hashFiles('winapp.yaml', '.winapp-inputs.json', 'scripts/bindings/**', 'scripts/codegen/tables.ts') }}
     - name: Restore the SDK and generate the bindings
       if: steps.cache.outputs.cache-hit != 'true'
       shell: pwsh

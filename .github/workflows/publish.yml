@@ -32,6 +32,8 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - uses: ./.github/actions/restore-windows-sdk
       - run: pnpm build
+      # A binding the built code imports but the build lacks ships a broken package (0.0.20)
+      - run: pnpm check:bindings
       - name: The release tag must match package.json
         shell: pwsh
         env:
