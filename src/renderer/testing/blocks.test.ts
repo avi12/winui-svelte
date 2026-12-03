@@ -1,7 +1,7 @@
 import type { ProbeElement } from "./tree-probe.ts";
 import { outline, probeRenderer } from "./tree-probe.ts";
 import { NodeType } from "#src/renderer/tree/tree.js";
-import { registerSvelte } from "#src/vite/loader.js";
+import { registerSvelte } from "#src/vite/runtime/loader.js";
 import assert from "node:assert/strict";
 import { test } from "node:test";
 

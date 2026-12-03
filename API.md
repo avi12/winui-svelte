@@ -32,9 +32,9 @@ monorepo needs no build step (the repository is a pnpm workspace, see
 | `winui-svelte/messaging/page` | `src/messaging/page.ts` | `createPageTransport()`: the web page's end of the link, no WinUI import, safe for a browser bundle |
 | `winui-svelte/vite` | `src/vite/index.ts` | `winuiSvelte()` Vite plugin, `startModuleServer()`, `buildApp()` (the production bundle), compile-error formatting |
 | `winui-svelte/dev` | `src/dev/index.ts` | `startDev()`, the dev loop in one call: Windows App SDK, dev server and the window's thread |
-| `winui-svelte/runner` | `src/vite/runner.ts` | `createWindowModuleRunner()`, the window thread's side of the module server |
-| `winui-svelte/compile` | `src/vite/compile.ts` | `compileSvelte()` for bundlers (esbuild) and tests, `WINUI_COMPILE_OPTIONS`, `withElementAnimation()` |
-| `winui-svelte/testing` | `src/vite/loader.ts` | `registerSvelte()`: lets Node.js or Bun (started with `--conditions=browser`) run `.svelte` files, with Svelte's runtime read through the package's edits (pure tests); `svelteHooks()` is the Node.js module hooks alone |
+| `winui-svelte/runner` | `src/vite/dev/runner.ts` | `createWindowModuleRunner()`, the window thread's side of the module server |
+| `winui-svelte/compile` | `src/vite/compile/compile.ts` | `compileSvelte()` for bundlers (esbuild) and tests, `WINUI_COMPILE_OPTIONS`, `withElementAnimation()` |
+| `winui-svelte/testing` | `src/vite/runtime/loader.ts` | `registerSvelte()`: lets Node.js or Bun (started with `--conditions=browser`) run `.svelte` files, with Svelte's runtime read through the package's edits (pure tests); `svelteHooks()` is the Node.js module hooks alone |
 | `winui-svelte/bootstrap` | `src/window/bootstrap.ts` | `initWindowsAppSdk()`, `hasPackageIdentity()`, `processDpiAwareness()`, `BootstrapMode`, `DpiAwareness`; imports nothing of WinRT, safe on the host's main thread |
 | `winui-svelte/thread` | `src/window/thread.ts` | `runOnUiThread()`; imports only dynwinrt, so the apartment comes first |
 | `winui-svelte/window` | `src/window/index.ts` | `runWindow()`, `exitApplication()`, `createWindow()`, `startTimer()`, `systemSettings()`, the picker options (see App services) |

@@ -1,5 +1,5 @@
 import { exportAliases, ExportTarget } from "#scripts/export-aliases.ts";
-import { winuiSvelte } from "#src/vite/plugin.js";
+import { winuiSvelte } from "#src/vite/plugins/plugin.js";
 import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";

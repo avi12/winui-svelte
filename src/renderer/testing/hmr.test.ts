@@ -1,6 +1,6 @@
 import { outline, probeRenderer } from "./tree-probe.ts";
-import { registerSvelte } from "#src/vite/loader.js";
-import { HOT_UPDATE_FAILED, patchSvelteRuntime } from "#src/vite/runtime-patch.js";
+import { registerSvelte } from "#src/vite/runtime/loader.js";
+import { HOT_UPDATE_FAILED, patchSvelteRuntime } from "#src/vite/runtime/runtime-patch.js";
 import path from "node:path";
 import assert from "node:assert/strict";
 import { test } from "node:test";

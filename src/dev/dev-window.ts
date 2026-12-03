@@ -1,6 +1,6 @@
 import type { Json } from "#src/messaging/json.js";
 import type * as StateModule from "#src/state/index.js";
-import { createWindowModuleRunner } from "#src/vite/runner.js";
+import { createWindowModuleRunner } from "#src/vite/dev/runner.js";
 import type { WindowOptions } from "#src/window/create-window.js";
 import type * as WindowModule from "#src/window/index.js";
 import { runOnUiThread } from "#src/window/thread.js";

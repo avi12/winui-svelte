@@ -1,5 +1,5 @@
-import { createWindowModuleRunner, LOG_EVENT, SWAPPED_EVENT } from "#src/vite/runner.js";
-import { startModuleServer } from "#src/vite/server.js";
+import { createWindowModuleRunner, LOG_EVENT, SWAPPED_EVENT } from "#src/vite/dev/runner.js";
+import { startModuleServer } from "#src/vite/dev/server.js";
 import assert from "node:assert/strict";
 import { mkdtempSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";

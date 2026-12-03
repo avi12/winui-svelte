@@ -4,7 +4,7 @@ import { NodeType } from "#src/renderer/tree/tree.js";
 import { resolveMenu } from "#src/tray/menu/resolve.js";
 import { MenuItemKind, MenuLevel } from "#src/tray/menu/types.js";
 import type { MenuItem } from "#src/tray/menu/types.js";
-import { registerSvelte } from "#src/vite/loader.js";
+import { registerSvelte } from "#src/vite/runtime/loader.js";
 import assert from "node:assert/strict";
 import { test } from "node:test";
 

@@ -1,5 +1,5 @@
 import { SVELTE_MATRIX } from "./matrix.ts";
-import { SVELTE_ROOT_ENV } from "#src/vite/svelte-resolve.js";
+import { SVELTE_ROOT_ENV } from "#src/vite/runtime/svelte-resolve.js";
 import { spawnSync } from "node:child_process";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";

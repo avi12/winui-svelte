@@ -2,7 +2,7 @@ import { NavigationCacheMode, NavigationMode } from "./navigation-stack.ts";
 import type { NavigatedEvent, NavigatorHandle, PageSlot } from "./navigator-host.svelte.ts";
 import { registerControls } from "#src/renderer/host/host.js";
 import { fakeControls, FakePanel, FakeTextBlock } from "#src/renderer/testing/fake-controls.js";
-import { registerSvelte } from "#src/vite/loader.js";
+import { registerSvelte } from "#src/vite/runtime/loader.js";
 import assert from "node:assert/strict";
 import { test } from "node:test";
 

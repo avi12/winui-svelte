@@ -379,16 +379,16 @@
       "default": "./dist/vite/index.js"
     },
     "./runner": {
-      "types": "./dist/vite/runner.d.ts",
-      "default": "./dist/vite/runner.js"
+      "types": "./dist/vite/dev/runner.d.ts",
+      "default": "./dist/vite/dev/runner.js"
     },
     "./compile": {
-      "types": "./dist/vite/compile.d.ts",
-      "default": "./dist/vite/compile.js"
+      "types": "./dist/vite/compile/compile.d.ts",
+      "default": "./dist/vite/compile/compile.js"
     },
     "./testing": {
-      "types": "./dist/vite/loader.d.ts",
-      "default": "./dist/vite/loader.js"
+      "types": "./dist/vite/runtime/loader.d.ts",
+      "default": "./dist/vite/runtime/loader.js"
     },
     "./bootstrap": {
       "types": "./dist/window/bootstrap.d.ts",

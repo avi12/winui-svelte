@@ -2,7 +2,7 @@ import type { DevWindowChrome, DevWindowData } from "./dev-window.ts";
 import type { Json } from "#src/messaging/json.js";
 import type { Transport } from "#src/state/host.js";
 import { createStdioTransport, reserveStdout } from "#src/state/host.js";
-import { startModuleServer } from "#src/vite/server.js";
+import { startModuleServer } from "#src/vite/dev/server.js";
 import { initWindowsAppSdk } from "#src/window/bootstrap.js";
 import path from "node:path";
 import { pathToFileURL } from "node:url";

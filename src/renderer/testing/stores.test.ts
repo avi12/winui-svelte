@@ -1,7 +1,7 @@
 import { meteredWritable } from "#examples/stores/metered.ts";
 import type { ElementNode, NativeHost } from "#src/renderer/tree/tree.js";
 import { createTreeRenderer, NodeType } from "#src/renderer/tree/tree.js";
-import { registerSvelte } from "#src/vite/loader.js";
+import { registerSvelte } from "#src/vite/runtime/loader.js";
 import assert from "node:assert/strict";
 import { test } from "node:test";
 

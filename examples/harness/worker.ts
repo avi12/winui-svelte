@@ -1,5 +1,5 @@
 import type { RunExample } from "./run-example.ts";
-import { createWindowModuleRunner } from "#src/vite/runner.js";
+import { createWindowModuleRunner } from "#src/vite/dev/runner.js";
 import { runOnUiThread } from "#src/window/thread.js";
 import { MessagePort, workerData } from "node:worker_threads";
 import { z } from "zod";

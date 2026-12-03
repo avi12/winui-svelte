@@ -1,8 +1,8 @@
 import { buildTray } from "./entrypoints/build-tray.ts";
 import { discoverEntrypoints, Entrypoint, ENTRYPOINTS_FOLDER } from "./entrypoints/discover.ts";
-import { NATIVE_MODULE } from "./externals.ts";
-import { windowConfig, winuiSvelte } from "./plugin.ts";
-import { writeRuntimeKit } from "./runtime-kit.ts";
+import { NATIVE_MODULE } from "./plugins/externals.ts";
+import { windowConfig, winuiSvelte } from "./plugins/plugin.ts";
+import { writeRuntimeKit } from "./runtime/runtime-kit.ts";
 import path from "node:path";
 import type { InlineConfig } from "vite";
 import { build, mergeConfig } from "vite";

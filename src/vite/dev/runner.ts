@@ -1,6 +1,6 @@
-import { describeError, errorOf } from "./diagnostics.ts";
-import { HOT_UPDATE_FAILED } from "./runtime-patch.ts";
-import { locationOf, SwappableEvaluator, SwappingModuleRunner } from "./hot-swap/swapping-runner.ts";
+import { describeError, errorOf } from "#src/vite/compile/diagnostics.js";
+import { HOT_UPDATE_FAILED } from "#src/vite/runtime/runtime-patch.js";
+import { locationOf, SwappableEvaluator, SwappingModuleRunner } from "#src/vite/hot-swap/swapping-runner.js";
 import type { Json } from "#src/messaging/json.js";
 import { format } from "node:util";
 import type { MessagePort } from "node:worker_threads";

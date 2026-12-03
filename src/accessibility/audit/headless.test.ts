@@ -1,4 +1,4 @@
-import { registerSvelte } from "#src/vite/loader.js";
+import { registerSvelte } from "#src/vite/runtime/loader.js";
 import assert from "node:assert/strict";
 import { test } from "node:test";
 

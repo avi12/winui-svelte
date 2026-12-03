@@ -1,6 +1,6 @@
-import { compileSvelte } from "./compile.ts";
+import { compileSvelte } from "#src/vite/compile/compile.js";
 import { WINDOW_ENVIRONMENT, windowConfig, winuiPluginOptions, winuiSvelte } from "./plugin.ts";
-import { patchSvelteRuntime } from "./runtime-patch.ts";
+import { patchSvelteRuntime } from "#src/vite/runtime/runtime-patch.js";
 import assert from "node:assert/strict";
 import path from "node:path";
 import { test } from "node:test";

@@ -1,5 +1,5 @@
 import { levels } from "./generated/metadata.ts";
-import { WINUI_COMPILE_OPTIONS } from "#src/vite/compile.js";
+import { WINUI_COMPILE_OPTIONS } from "#src/vite/compile/compile.js";
 import assert from "node:assert/strict";
 import { readdirSync, readFileSync } from "node:fs";
 import { stripTypes } from "#src/strip-types.js";

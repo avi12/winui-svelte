@@ -1,5 +1,5 @@
-import type { CompileOptions } from "./compile.ts";
-import { compileSvelte, isSvelteFile } from "./compile.ts";
+import type { CompileOptions } from "#src/vite/compile/compile.js";
+import { compileSvelte, isSvelteFile } from "#src/vite/compile/compile.js";
 import { isPatchedRuntime, patchSvelteRuntime } from "./runtime-patch.ts";
 import { resolveSvelte } from "./svelte-resolve.ts";
 import { isBun } from "#src/runtime-engine.js";

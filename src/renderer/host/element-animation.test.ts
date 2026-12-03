@@ -1,7 +1,7 @@
 import { registerControls } from "./host.ts";
 import { call, read } from "./reflect.ts";
 import { fakeControls, FakeMotionPanel, Line } from "#src/renderer/testing/fake-controls.js";
-import { registerSvelte } from "#src/vite/loader.js";
+import { registerSvelte } from "#src/vite/runtime/loader.js";
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { pathToFileURL } from "node:url";

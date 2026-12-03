@@ -1,5 +1,5 @@
-import { describeError, errorOf } from "./diagnostics.ts";
-import { WINDOW_ENVIRONMENT, winuiSvelte } from "./plugin.ts";
+import { describeError, errorOf } from "#src/vite/compile/diagnostics.js";
+import { WINDOW_ENVIRONMENT, winuiSvelte } from "#src/vite/plugins/plugin.js";
 import { LOG_EVENT } from "./runner.ts";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
@@ -39,13 +39,13 @@ export interface ModuleServerOptions {
 // components'), which Node must load itself. Without an extension: from
 // source they are .ts, from the published package .js.
 const packageBindingsSites = [
-  path.join(import.meta.dirname, "..", "winui"),
-  path.join(import.meta.dirname, "..", "components", "generated", "bindings")
+  path.join(import.meta.dirname, "..", "..", "winui"),
+  path.join(import.meta.dirname, "..", "..", "components", "generated", "bindings")
 ];
 // The bindings the package ships (copied there by the build), which are
 // CommonJS that Node loads itself. From source and from the published package
-// alike, dist/bindings sits two folders above this file.
-const BUNDLED_BINDINGS_FOLDER = path.join(import.meta.dirname, "..", "..", "dist", "bindings");
+// alike, dist/bindings sits three folders above this file.
+const BUNDLED_BINDINGS_FOLDER = path.join(import.meta.dirname, "..", "..", "..", "dist", "bindings");
 // Folders under the root that hold no source the window loads (build output,
 // the restored Windows App SDK, git worktrees of other branches, whether in
 // .worktrees or in the .claude folder an agent session makes). The watcher

@@ -1,4 +1,4 @@
-import { resolveSvelte } from "#src/vite/svelte-resolve.js";
+import { resolveSvelte } from "#src/vite/runtime/svelte-resolve.js";
 import { registerHooks } from "node:module";
 
 // Loaded with --import, before any test: the tests import the Svelte compiler

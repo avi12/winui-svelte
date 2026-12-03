@@ -3,7 +3,7 @@ import { extractTrayManifests } from "./extract-tray.ts";
 import { TRAY_VIRTUAL_ID, trayModule } from "./tray-module.ts";
 import { traySourceOf } from "./tray-source.ts";
 import { TRAY_BUNDLE_FILE, TRAY_MANIFEST_FILE, trayManifestFileOf } from "#src/tray/tray-manifest.js";
-import { hasSideEffects, NATIVE_MODULE } from "#src/vite/externals.js";
+import { hasSideEffects, NATIVE_MODULE } from "#src/vite/plugins/externals.js";
 import { copyFileSync, mkdirSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import type { InlineConfig } from "vite";

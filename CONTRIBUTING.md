@@ -548,7 +548,7 @@ It adds no compiler
 option: components compile with Svelte's own compiler, and the tree draws as a
 DOM (`src/renderer/tree/dom.ts`, `document.ts`)
 A few spots of Svelte's
-client runtime are read with edits (`src/vite/runtime-patch.ts`); each edit is
+client runtime are read with edits (`src/vite/runtime/runtime-patch.ts`); each edit is
 an anchor matched by its tokens (whitespace may differ), and a Svelte release
 that moves one makes the plugin and `svelteHooks()` throw, naming the file and
 the release
@@ -561,7 +561,7 @@ Cold start of `examples/hello` (the window is up) went from about 9 s to
 about 3 s, and a saved edit shows in about 0.25 s with the window's state kept
 - A named import from `winui-svelte/components` is rewritten, in `serve`
   only, to imports of the modules that declare the names
-  (`src/vite/barrel.ts`); the window then fetches the controls it uses, not
+  (`src/vite/plugins/barrel.ts`); the window then fetches the controls it uses, not
   all six hundred
   A new barrel the package exports goes in `BARRELS`
 - A `<style>` is translated once per content: the validator and the sheet

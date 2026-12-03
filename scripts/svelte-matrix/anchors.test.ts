@@ -1,4 +1,4 @@
-import { patchedRuntimeFiles, patchSvelteRuntime } from "#src/vite/runtime-patch.js";
+import { patchedRuntimeFiles, patchSvelteRuntime } from "#src/vite/runtime/runtime-patch.js";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import path from "node:path";
