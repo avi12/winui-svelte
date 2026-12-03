@@ -1,6 +1,7 @@
 import { outline, probeRenderer } from "./tree-probe.ts";
 import { registerSvelte } from "#src/vite/loader.js";
-import { HOT_UPDATE_FAILED } from "#src/vite/runtime-patch.js";
+import { HOT_UPDATE_FAILED, patchSvelteRuntime } from "#src/vite/runtime-patch.js";
+import path from "node:path";
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import type { Component } from "svelte";
@@ -37,6 +38,16 @@ function swapIn({ wrapper, next }: {
 }) {
   hmrRecordSchema.parse(Object.getOwnPropertyDescriptor(wrapper, HMR)?.value).update(hmr(next));
 }
+
+test("an hmr.js of a shape the package does not know runs unedited, with a warning", () => {
+  const source = "export function hmr(fn) { return fn; }\n";
+  const filename = path.join("node_modules", "svelte", "src", "internal", "client", "dev", "hmr.js");
+  const patched = patchSvelteRuntime({
+    filename,
+    source
+  });
+  assert.equal(patched, source);
+});
 
 test("a component that fails to mount on a hot update keeps the one on screen, and the next save applies", async () => {
   const reports: unknown[] = [];

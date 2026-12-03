@@ -20,11 +20,41 @@ interface Edit {
   readonly to: string;
   /** The edit is for releases that still have the anchor; a release without it needs none. */
   readonly isOptional?: boolean;
+  /** The same spot as older releases wrote it, with its own edit; the first anchor found is edited. */
+  readonly older?: readonly Omit<Edit, "older">[];
 }
+
+// The shape of the edit the source has, newest first.
+function shapeIn({ edit, source }: {
+  edit: Edit;
+  source: string;
+}) {
+  return [edit, ...edit.older ?? []].find(shape => anchorOf(shape.from).test(source));
+}
+
+// A component's new version mounts inside a try: a throw is kept for after
+// the branch (see the hmr.js patch below), and the instance is cleared only
+// once the new version has mounted.
+const GUARDED_MOUNT = [
+  "var result;",
+  "try {",
+  "\tresult = new.target ? new component(anchor, props) : component(anchor, props);",
+  "} catch (error) {",
+  "\tfailure = error;",
+  "\tif (ran) set_should_intro(true);",
+  "\treturn;",
+  "}",
+  "for (var k in instance) delete instance[k];"
+].join("\n\t\t\t\t");
 
 interface FilePatch {
   readonly file: string;
   readonly edits: readonly Edit[];
+  /**
+   * A convenience rather than what the renderer needs: a release whose file
+   * lacks an anchor runs unedited, with a warning, instead of failing.
+   */
+  readonly isBestEffort?: boolean;
 }
 
 /**
@@ -138,21 +168,30 @@ const patches: readonly FilePatch[] = [
           "// @ts-expect-error",
           "new.target ? new component(anchor, props) : component(anchor, props);"
         ].join("\n"),
-        to: [
-          "var result;",
-          "try {",
-          "\tresult = new.target ? new component(anchor, props) : component(anchor, props);",
-          "} catch (error) {",
-          "\tfailure = error;",
-          "\tif (ran) set_should_intro(true);",
-          "\treturn;",
-          "}",
-          "for (var k in instance) delete instance[k];"
-        ].join("\n\t\t\t\t")
+        to: GUARDED_MOUNT,
+        // Before 5.54 the result went straight to defineProperties.
+        older: [
+          {
+            from: [
+              "Object.defineProperties(",
+              "instance,",
+              "Object.getOwnPropertyDescriptors(",
+              "// @ts-expect-error",
+              "new.target ? new component(anchor, props) : component(anchor, props)",
+              ")",
+              ");"
+            ].join("\n"),
+            to: `${GUARDED_MOUNT}\n\t\t\t\tif (result) Object.defineProperties(instance, Object.getOwnPropertyDescriptors(result));`
+          }
+        ]
       },
       {
-        from: "/** @type {Effect} */ (active_effect).nodes = effect.nodes;",
+        // The end of the branch, before the code that forwards its nodes
+        // (which Svelte rewrote in 5.57) reads `effect`.
+        from: "if (ran) set_should_intro(true);\n});",
         to: [
+          "if (ran) set_should_intro(true);",
+          "});",
           "if (failure !== null) {",
           "\tdestroy_effect(next_effect);",
           "\tif (!previous_effect) throw failure;",
@@ -164,11 +203,11 @@ const patches: readonly FilePatch[] = [
           "\treturn;",
           "}",
           "if (previous_effect) destroy_effect(previous_effect);",
-          "effect = next_effect;",
-          "/** @type {Effect} */ (active_effect).nodes = effect.nodes;"
+          "effect = next_effect;"
         ].join("\n\t\t\t")
       }
-    ]
+    ],
+    isBestEffort: true
   }
 ];
 
@@ -225,20 +264,30 @@ export function patchSvelteRuntime({ filename, source }: {
     return source;
   }
 
+  const isUnknownShape = patch.edits.some(edit => shapeIn({
+    edit,
+    source
+  }) === undefined);
+  if (patch.isBestEffort === true && isUnknownShape) {
+    process.emitWarning(`winui-svelte: Svelte ${versionOf(filename)}'s src/${patch.file} has a shape the package does not know; a component whose hot update fails to mount is not kept on screen`);
+    return source;
+  }
+
   let patched = source;
-  for (const { from, to, isOptional } of patch.edits) {
-    const anchor = anchorOf(from);
-    const isAnchorMissing = !anchor.test(patched);
-    const isSkipped = isAnchorMissing && isOptional;
-    if (isSkipped) {
+  for (const edit of patch.edits) {
+    const shape = shapeIn({
+      edit,
+      source: patched
+    });
+    if (shape === undefined && edit.isOptional === true) {
       continue;
     }
 
-    if (isAnchorMissing) {
-      throw new Error(`winui-svelte cannot read Svelte ${versionOf(filename)}: src/${patch.file} no longer has "${from.replaceAll(/\s+/gu, " ")}". This Svelte release is outside the range the package is checked against (see "Svelte versions" in CONTRIBUTING.md); install one inside the peer range, or add the release to the matrix.`);
+    if (shape === undefined) {
+      throw new Error(`winui-svelte cannot read Svelte ${versionOf(filename)}: src/${patch.file} no longer has "${edit.from.replaceAll(/\s+/gu, " ")}". This Svelte release is outside the range the package is checked against (see "Svelte versions" in CONTRIBUTING.md); install one inside the peer range, or add the release to the matrix.`);
     }
 
-    patched = patched.replace(anchor, () => to);
+    patched = patched.replace(anchorOf(shape.from), () => shape.to);
   }
 
   return patched;
