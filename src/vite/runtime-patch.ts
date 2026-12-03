@@ -27,6 +27,13 @@ interface FilePatch {
   readonly edits: readonly Edit[];
 }
 
+/**
+ * The global (`Symbol.for` of this name) a component's failed hot update is
+ * reported to, when one is set (the window's module runner sets it); without
+ * it the report is an unhandled rejection.
+ */
+export const HOT_UPDATE_FAILED = "winui-svelte.hot-update-failed";
+
 const patches: readonly FilePatch[] = [
   {
     file: "reactivity/media-query.js",
@@ -99,6 +106,67 @@ const patches: readonly FilePatch[] = [
       {
         from: "function handle(evt) {\n\t\t\t\t\tcurrent[key].call(this, evt);",
         to: "function handle(...args) {\n\t\t\t\t\tcurrent[key].apply(this, args);"
+      }
+    ]
+  },
+  // A hot update mounts the new version beside the one on screen and removes
+  // the old one only once the new one has mounted: a version that throws
+  // while mounting (a name the template uses before its import is saved, a
+  // class WinUI cannot apply) is taken down, the old one stays, the failure is
+  // reported with where it threw, and the next good save swaps as usual.
+  {
+    file: "internal/client/dev/hmr.js",
+    edits: [
+      {
+        from: "if (component === (component = get(current))) {",
+        to: "var previous_component = component;\n\t\t\tif (component === (component = get(current))) {"
+      },
+      {
+        from: [
+          "if (effect) {",
+          "// @ts-ignore",
+          "for (var k in instance) delete instance[k];",
+          "destroy_effect(effect);",
+          "}",
+          "effect = branch(() => {"
+        ].join("\n"),
+        to: "var previous_effect = effect;\n\t\t\tvar failure = null;\n\t\t\tvar next_effect = branch(() => {"
+      },
+      {
+        from: [
+          "var result =",
+          "// @ts-expect-error",
+          "new.target ? new component(anchor, props) : component(anchor, props);"
+        ].join("\n"),
+        to: [
+          "var result;",
+          "try {",
+          "\tresult = new.target ? new component(anchor, props) : component(anchor, props);",
+          "} catch (error) {",
+          "\tfailure = error;",
+          "\tif (ran) set_should_intro(true);",
+          "\treturn;",
+          "}",
+          "for (var k in instance) delete instance[k];"
+        ].join("\n\t\t\t\t")
+      },
+      {
+        from: "/** @type {Effect} */ (active_effect).nodes = effect.nodes;",
+        to: [
+          "if (failure !== null) {",
+          "\tdestroy_effect(next_effect);",
+          "\tif (!previous_effect) throw failure;",
+          "\tcomponent = previous_component;",
+          "\tvar report = new Error(`${wrapper[FILENAME] ?? 'a component'}: the new version could not mount, so the one on screen stays until the next save\\n${failure?.stack ?? failure}`);",
+          "\treport.stack = report.message;",
+          `\tvar report_failure = globalThis[Symbol.for(${JSON.stringify(HOT_UPDATE_FAILED)})];`,
+          "\tif (typeof report_failure === 'function') report_failure(report); else Promise.reject(report);",
+          "\treturn;",
+          "}",
+          "if (previous_effect) destroy_effect(previous_effect);",
+          "effect = next_effect;",
+          "/** @type {Effect} */ (active_effect).nodes = effect.nodes;"
+        ].join("\n\t\t\t")
       }
     ]
   }
