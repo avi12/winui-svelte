@@ -3,10 +3,11 @@
 // sheet imports when it has one.
 
 import type { CursorHost } from "./translate/cursor-properties.ts";
-import { cursorGroups as groupsWith } from "./translate/cursor-properties.ts";
+import { DragCursor, cursorGroups as groupsWith } from "./translate/cursor-properties.ts";
 import { read, write } from "#src/renderer/host/reflect.js";
 import { projectAs } from "#winui/lifetime";
 import { InputCursor } from "#winui/microsoft/ui/input/InputCursor";
+import { InputDesktopResourceCursor } from "#winui/microsoft/ui/input/InputDesktopResourceCursor";
 import { InputSystemCursor } from "#winui/microsoft/ui/input/InputSystemCursor";
 import { InputSystemCursorShape } from "#winui/microsoft/ui/input/InputSystemCursorShape";
 import { IUIElementProtected } from "#winui/microsoft/ui/xaml/IUIElementProtected";
@@ -18,6 +19,36 @@ const PROTECTED_CURSOR = "protectedCursor";
 // The class wrapper keeps its native value here; the interface is cast from that.
 const NATIVE_OBJECT = "_obj";
 
+// Windows' cursor schemes have no copy or link pointer: these are the drag
+// cursors of DoDragDrop, resources of ole32.dll (1 no drop; 2 move, 3 copy,
+// 4 link drawn on the white arrow of the default scheme; 5 to 7 the same on a
+// black arrow). ole32 is loaded in every WinUI process, which CreateFromModule
+// needs: a module mapped only as a resource file (edgehtml.dll's CSS cursors,
+// tried) gives no cursor.
+const DRAG_CURSOR_MODULE = "ole32.dll";
+const COPY_CURSOR_RESOURCE = 3;
+const LINK_CURSOR_RESOURCE = 4;
+const DRAG_CURSOR_RESOURCES = new Map<string, number>([
+  [DragCursor.COPY, COPY_CURSOR_RESOURCE],
+  [DragCursor.LINK, LINK_CURSOR_RESOURCE]
+]);
+
+function madeCursor(name: string) {
+  const resource = DRAG_CURSOR_RESOURCES.get(name);
+  const isResource = resource !== undefined;
+  if (isResource) {
+    return projectAs(InputDesktopResourceCursor.createFromModule(DRAG_CURSOR_MODULE, resource), InputCursor);
+  }
+
+  const shape = Object.entries(InputSystemCursorShape).find(([shapeName]) => shapeName === name)?.[1];
+  const isUnknown = shape === undefined;
+  if (isUnknown) {
+    throw new RangeError(`${name} is not an InputSystemCursorShape or a DragCursor`);
+  }
+
+  return projectAs(InputSystemCursor.create(shape), InputCursor);
+}
+
 const cursors = new Map<string, InputCursor>();
 function cursorOf(name: string) {
   const known = cursors.get(name);
@@ -26,13 +57,7 @@ function cursorOf(name: string) {
     return known;
   }
 
-  const shape = Object.entries(InputSystemCursorShape).find(([shapeName]) => shapeName === name)?.[1];
-  const isUnknown = shape === undefined;
-  if (isUnknown) {
-    throw new RangeError(`${name} is not an InputSystemCursorShape`);
-  }
-
-  const made = projectAs(InputSystemCursor.create(shape), InputCursor);
+  const made = madeCursor(name);
   cursors.set(name, made);
   return made;
 }

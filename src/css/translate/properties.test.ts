@@ -616,6 +616,17 @@ test("cursor names a shape WinUI has, and refuses what it has not", () => {
     declarations: "cursor: not-allowed"
   });
   assert.deepEqual(known.writes, [["cursor", "UniversalNo"]]);
+  const copy = lower({
+    elementType: null,
+    declarations: "cursor: copy"
+  });
+  assert.deepEqual(copy.errors, []);
+  assert.deepEqual(copy.writes, [["cursor", "DragCopy"]]);
+  const alias = lower({
+    elementType: null,
+    declarations: "cursor: alias"
+  });
+  assert.deepEqual(alias.writes, [["cursor", "DragLink"]]);
   const unknown = lower({
     elementType: null,
     declarations: "cursor: zoom-in"
