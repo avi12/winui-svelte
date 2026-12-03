@@ -766,7 +766,7 @@
   },
   "peerDependencies": {
     "stylelint": ">=16",
-    "svelte": "5.51.1 - 5.57.3",
+    "svelte": "5.51.1 - 5.58.0",
     "vite": "8.x"
   },
   "peerDependenciesMeta": {

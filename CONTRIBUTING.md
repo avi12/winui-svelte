@@ -542,7 +542,7 @@ the plugin's own tests (`ide/webstorm/gradlew test`, run with the same
 ## The Svelte build
 
 winui-svelte runs on a published Svelte (the `svelte` devDependency is the one
-the package is developed on, and the peer range `5.51.1 - 5.57.3` is the span
+the package is developed on, and the peer range `5.51.1 - 5.58.0` is the span
 the matrix below proves)
 It adds no compiler
 option: components compile with Svelte's own compiler, and the tree draws as a

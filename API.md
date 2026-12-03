@@ -762,7 +762,7 @@ the value it was made from (edit it, or rebuild it on `winui:swapped`); a
 module with top-level `await` sees its own older functions after its first
 `await` until it finishes evaluating
 
-Svelte is a published release (peer range `5.51.1 - 5.57.3`), compiled with its own
+Svelte is a published release (peer range `5.51.1 - 5.58.0`), compiled with its own
 compiler and run on its own client runtime
 The package owns the rest: the
 tree's nodes are shaped like DOM nodes (`src/renderer/tree/dom.ts`), and
