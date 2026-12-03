@@ -1,5 +1,5 @@
 import { DataTransfer } from "./data-transfer.ts";
-import { allowedOperationsOf, effectOf } from "./drag-effects.ts";
+import { allowedOperationsOf, effectOf, requestedOperationOf } from "./drag-effects.ts";
 import { DragEvent } from "./drag-event.ts";
 import type { DragEventHandler, Position } from "./drag-event.ts";
 import { fillPackage } from "./package-io.ts";
@@ -196,6 +196,7 @@ class DragBinding {
         transfer,
         target: targetOf(args.data)
       });
+      args.data.requestedOperation = requestedOperationOf(transfer.effectAllowed);
       this.startTicking(transfer);
     } finally {
       deferral.complete();

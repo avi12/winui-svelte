@@ -856,6 +856,9 @@ in C#, but that is a language rule, and the property sits on the
 `IUIElementProtected` interface of every element, which the binding reaches by
 QueryInterface from outside; the value is an `InputSystemCursor` made by
 `InputSystemCursor.Create`
+`copy` and `alias` have no `InputSystemCursorShape`: they are the drag
+cursors Windows shows while a drag carries a drop, the resources 3 and 4 (drawn on the white arrow) of
+`ole32.dll`, made by `InputDesktopResourceCursor.CreateFromModule`
 
 | Keywords | Shape |
 |---|---|
@@ -864,6 +867,8 @@ QueryInterface from outside; the value is an `InputSystemCursor` made by
 | `text`, `vertical-text` | IBeam |
 | `wait`, `progress` | Wait |
 | `help` | Help |
+| `copy` | the drag copy cursor (an arrow with a plus) |
+| `alias` | the drag link cursor (an arrow with a shortcut mark) |
 | `not-allowed`, `no-drop` | UniversalNo |
 | `crosshair`, `cell` | Cross |
 | `move`, `all-scroll` | SizeAll |
@@ -1536,7 +1541,7 @@ Declarations like these fail the build with it:
 | `position`, `top`, `left`, `right`, `bottom`, `inset` in a style attribute | they are read from a component's `<style>` block (see Position); `right`, `bottom` and `position: sticky` have no WinUI counterpart |
 | `filter`, `backdrop-filter`, `mix-blend-mode`, `mask`, `mask-image` in a style attribute | they are read from a component's `<style>` block, which opts the window into `winui-svelte/css/filter` (see Filters, blends and masks); `url()` filters, `mask-position`, `mask-size`, `mask-repeat` and `mask-mode` have no counterpart |
 | `clip-path` as `rect()`, `xywh()` or `url()` | `inset()`, `circle()`, `ellipse()`, `polygon()` and `path()` have one (see Clip shapes) |
-| `cursor` as a `url()` image, `none`, `copy`, `alias`, `zoom-in` and `zoom-out` | WinUI's cursors are the sixteen system shapes of `InputSystemCursorShape`; the other keywords have one (see Cursor) |
+| `cursor` as a `url()` image, `none`, `zoom-in` and `zoom-out` | WinUI's cursors are the sixteen system shapes of `InputSystemCursorShape` and the cursor resources of a loaded module; the other keywords have one of those (see Cursor) |
 | `view-transition-class`, `view-transition-name: auto` and `match-element` | a connected animation flies a picture no rule can match, found by a name the app gives (see View transitions) |
 | `animation` without its module | see Animations |
 | `animation-timeline` on a width, a color or a keyword, `timeline-scope`, `animation-timing-function` other than `linear` on a scroll-linked animation | Composition drives opacity, translate, scale and rotate from a scroll position, straight (see Scroll-driven animation) |

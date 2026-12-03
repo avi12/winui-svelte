@@ -2,22 +2,33 @@ import { enumMap } from "./property-kit.ts";
 import type { GroupInput, PropertyGroup } from "./property-kit.ts";
 
 // `cursor`: the pointer shape over an element, as the ProtectedCursor of its
-// UIElement (an InputSystemCursor). A WinUI element has no public Cursor
-// property; the protected one is reached through IUIElementProtected.
+// UIElement (an InputSystemCursor, or for the drag cursors an
+// InputDesktopResourceCursor). A WinUI element has no public Cursor property;
+// the protected one is reached through IUIElementProtected.
 
 const CURSOR = "cursor";
 const CURSOR_TARGET = "cursor";
 
+/**
+ * The cursors Windows shows while a drag carries a drop (OLE's `DoDragDrop`),
+ * which no `InputSystemCursorShape` has: the arrow with a plus, and the arrow
+ * with a shortcut mark.
+ */
+export const DragCursor = {
+  COPY: "DragCopy",
+  LINK: "DragLink"
+} as const;
+
 /** What a window does to an element's pointer shape: the seam of the write handler, so it runs under `node --test`. */
 export interface CursorHost {
-  /** Shows the shape (an `InputSystemCursorShape` name) over the control, or the default for null. */
+  /** Shows the shape (an `InputSystemCursorShape` name or a `DragCursor`) over the control, or the default for null. */
   setCursor(input: {
     control: object;
     shape: string | null;
   }): void;
 }
 
-/** The `cursor` keywords, as the InputSystemCursorShape WinUI shows for each. */
+/** The `cursor` keywords, as the InputSystemCursorShape (or the `DragCursor`) WinUI shows for each. */
 const CURSOR_SHAPES = enumMap([
   ["auto", "Arrow"],
   ["default", "Arrow"],
@@ -30,6 +41,8 @@ const CURSOR_SHAPES = enumMap([
   ["wait", "Wait"],
   ["progress", "Wait"],
   ["help", "Help"],
+  ["copy", DragCursor.COPY],
+  ["alias", DragCursor.LINK],
   ["not-allowed", "UniversalNo"],
   ["no-drop", "UniversalNo"],
   ["crosshair", "Cross"],
@@ -53,7 +66,7 @@ const CURSOR_SHAPES = enumMap([
 ]);
 
 // A `url(...)` image has no WinUI counterpart, nor have the keywords left out of
-// CURSOR_SHAPES (`none`, `copy`, `alias`, `zoom-in`, `zoom-out`): they are errors.
+// CURSOR_SHAPES (`none`, `zoom-in`, `zoom-out`): they are errors.
 function lowerCursor(input: GroupInput) {
   const reader = input.reading(CURSOR);
   const word = reader.single();

@@ -428,7 +428,7 @@ export const lateClasses = [
   {
     winmd: "Microsoft.UI.winmd",
     namespace: "Microsoft.UI.Input",
-    classes: ["InputSystemCursor", "InputKeyboardSource"]
+    classes: ["InputSystemCursor", "InputDesktopResourceCursor", "InputKeyboardSource"]
   },
   {
     winmd: COMPONENT_WINMD,
