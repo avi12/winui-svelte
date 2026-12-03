@@ -5621,6 +5621,13 @@ yet
 and `onDragStart` / `onDrag` / `onDragEnd`
 Drag out to Explorer works with `files` (paths become `StorageFile` and
 `StorageFolder`)
+An `effectAllowed` that limits the effects (`copy`, `link`, `copyLink` and so
+on) is also the package's `RequestedOperation`, its preferred effect: Explorer
+honours that, not `AllowedOperations`, so `effectAllowed: "copy"` copies a
+folder (without it a drag within one drive moved it) and the drag's label says
+"Copy" over Explorer as over a browser
+`cursor: copy` on the element shows the drag copy pointer before the drag
+starts (see the CSS API)
 
 `filePicker(options)`: a click on the element opens `pickFiles` over its
 window and calls `onPick` with the files; not called on cancel

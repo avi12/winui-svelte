@@ -92,6 +92,22 @@ export function allowedOperationsOf(effectAllowed: EffectAllowedName) {
 }
 
 /**
+ * The operation a drag's package asks for (`DataPackage.RequestedOperation`):
+ * the preferred one the source allows, or none when it allows everything. A
+ * WinUI drag offers Explorer every operation whatever `AllowedOperations` says,
+ * and Explorer, told nothing, moves a folder dragged within one drive (the
+ * source is gone) and labels the drag "Move"; the request is what it honours.
+ *
+ * @param effectAllowed - What the source allows.
+ * @returns The `DataPackageOperation` to request.
+ */
+export function requestedOperationOf(effectAllowed: EffectAllowedName) {
+  const allowed = allowedOperationsOf(effectAllowed);
+  const isAnything = allowed === ALL_OPERATIONS;
+  return isAnything ? DataPackageOperation.None : operationOf(effectOf(allowed));
+}
+
+/**
  * The effect WinUI's operation flags stand for: the preferred one among them.
  *
  * @param operation - The `DataPackageOperation` flags.
