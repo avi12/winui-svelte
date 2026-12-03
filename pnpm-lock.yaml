@@ -14,6 +14,9 @@ importers:
       '@microsoft/dynwinrt':
         specifier: 0.1.0-preview.23
         version: 0.1.0-preview.23
+      magic-string:
+        specifier: ^0.30.21
+        version: 0.30.21
       zod:
         specifier: ^4.6.7
         version: 4.6.7
