@@ -1175,6 +1175,7 @@ export type {
   RecordingState
 } from "./media-recorder.ts";
 export { BlobEvent, installMediaRecorder, MediaRecorder, MediaRecorderErrorEvent } from "./media-recorder.ts";
+export { CropTarget, ImageCapture } from "./screen-capture.ts";
 export type { CameraFrames } from "#src/web-apis/camera/camera-frames.js";
 export { runCameraWorker } from "#src/web-apis/camera/camera-worker-job.js";
 export type { CameraWorkerStart, SpawnCameraWorker } from "#src/web-apis/camera/camera-worker.js";

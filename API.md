@@ -6832,8 +6832,10 @@ switches (`DeviceAccessInformation`); `installMediaRecorder()` defines
 `MediaRecorder` and `BlobEvent`
 
 - The classes are `MediaDevices`, `MediaStream`, `MediaStreamTrack`,
-  `MediaDeviceInfo`, `OverconstrainedError`, `MediaRecorder`, `BlobEvent` and
-  `MediaRecorderErrorEvent`; `CAMERA_AXES` lists the names of a camera's axes
+  `MediaDeviceInfo`, `OverconstrainedError`, `ImageCapture`, `CropTarget`,
+  `MediaRecorder`, `BlobEvent` and `MediaRecorderErrorEvent`, exported as well
+  as installed, so code typed without the DOM library can name them;
+  `CAMERA_AXES` lists the names of a camera's axes
 - `enumerateDevices()` lists inputs and outputs; until the camera or
   microphone may be used it lists one blank entry per kind, as browsers do
 - `getUserMedia({ audio, video })` opens one `MediaCapture` for the camera and
