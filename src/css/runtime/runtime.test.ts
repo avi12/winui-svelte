@@ -676,6 +676,30 @@ test("a scaled element pivots about its centre and follows its size", () => {
   assert.equal(target.handlers.has("SizeChanged"), false);
 });
 
+test("a control resource that reads a themed custom property follows the element's theme live", () => {
+  registerPropertyGroups(resourceGroups());
+  registerStyleSheet(
+    sheet({
+      id: "share.svelte",
+      css: ":root { --share: #d3e3fd }\n@media (prefers-color-scheme: dark) { :root { --share: #a8c7fa } }\n.share { --button-background: var(--share) }"
+    })
+  );
+  const target = control({ actualTheme: 1 });
+  const element = styledElement({
+    control: target,
+    elementType: "button"
+  });
+  element.setClasses("share");
+  const [xaml = ""] = target.resources;
+  assert.match(xaml, /x:Key="Light">\s*<SolidColorBrush x:Key="ButtonBackground" Color="#D3E3FD"\/>/u);
+  assert.match(xaml, /x:Key="Dark">\s*<SolidColorBrush x:Key="ButtonBackground" Color="#A8C7FA"\/>/u);
+
+  target.properties["actualTheme"] = 2;
+  target.handlers.get("ActualThemeChanged")?.();
+  assert.deepEqual(target.resources, [xaml], "WinUI's theme dictionaries pick the dark brush; the resources stay put");
+  element.dispose();
+});
+
 test("a custom property on a class is a resource of the elements that have it", () => {
   registerPropertyGroups(resourceGroups());
   registerStyleSheet(

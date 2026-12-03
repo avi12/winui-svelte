@@ -229,6 +229,33 @@ test("a custom property can be var() of another one the sheet declares, in a cla
   assert.match(root.sheet.resourcesXaml ?? "", /<Color x:Key="Tone">#22D3EE<\/Color>/u);
 });
 
+test("a control resource that reads a themed custom property gets each theme's value", () => {
+  const { sheet, diagnostics } = translate({
+    css: ":root { --share: #d3e3fd; --on-share: #041e49 }\n@media (prefers-color-scheme: dark) { :root { --share: #a8c7fa } }\n.a { --button-background: var(--share); --button-foreground: var(--on-share); --button-background-pointer-over: var(--share) }"
+  });
+  assert.deepEqual(diagnostics, []);
+  const xaml = sheet.rules[0]?.resourcesXaml ?? "";
+  const themes = Object.fromEntries([...xaml.matchAll(/<ResourceDictionary x:Key="(\w+)">([^]*?)<\/ResourceDictionary>/gu)].map(([, key = "", body = ""]) => [key, body]));
+  assert.deepEqual(Object.keys(themes), ["Light", "Dark", "HighContrast"]);
+  for (const key of ["ButtonBackground", "ButtonBackgroundPointerOver"]) {
+    assert.match(themes["Light"] ?? "", new RegExp(`x:Key="${key}" Color="#D3E3FD"`, "u"));
+    assert.match(themes["Dark"] ?? "", new RegExp(`x:Key="${key}" Color="#A8C7FA"`, "u"));
+    assert.match(themes["HighContrast"] ?? "", new RegExp(`x:Key="${key}" Color="#D3E3FD"`, "u"));
+  }
+
+  assert.match(themes["Dark"] ?? "", /x:Key="ButtonForeground" Color="#041E49"/u);
+});
+
+test("a :root custom property that reads a themed one gets each theme's value", () => {
+  const { sheet, diagnostics } = translate({
+    css: ":root { --base: #111111; --tone: var(--base) }\n@media (prefers-color-scheme: dark) { :root { --base: #eeeeee } }"
+  });
+  assert.deepEqual(diagnostics, []);
+  const xaml = sheet.resourcesXaml ?? "";
+  assert.match(xaml, /x:Key="Light">[^]*?<Color x:Key="Tone">#111111<\/Color>/u);
+  assert.match(xaml, /x:Key="Dark">[^]*?<Color x:Key="Tone">#EEEEEE<\/Color>/u);
+});
+
 test("a custom property can be var() of a Color resource WinUI defines, and follows the theme", () => {
   const { sheet, diagnostics } = translate({ css: ".a { --accent-fill-color-default: var(--system-accent-color) }" });
   assert.deepEqual(diagnostics, []);

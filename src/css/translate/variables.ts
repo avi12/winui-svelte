@@ -13,6 +13,8 @@ export interface Variable {
   scheme: ColorScheme;
 }
 
+const THEMES = [ColorScheme.LIGHT, ColorScheme.DARK, ColorScheme.HIGH_CONTRAST];
+
 /** A resource a custom property defines, with the kind WinUI gives it. */
 export interface VariableEntry extends ResourceEntry {
   kind: ResourceKind;
@@ -194,6 +196,28 @@ function colorValueOf({ text, catalogue }: {
 const MAXIMUM_REFERENCE_DEPTH = 8;
 
 /**
+ * The value each custom property has in `scheme`: its default one, replaced by
+ * the one written for that scheme. A default property that reads a themed one
+ * so resolves per theme, rather than to whichever the sheet declared last.
+ */
+function valuesIn({ declared, scheme }: {
+  declared: readonly Variable[];
+  scheme: ColorScheme;
+}) {
+  const values = new Map<string, string>();
+  for (const pass of [ColorScheme.DEFAULT, scheme]) {
+    for (const variable of declared) {
+      const isInPass = variable.scheme === pass;
+      if (isInPass) {
+        values.set(variable.name, variable.value);
+      }
+    }
+  }
+
+  return values;
+}
+
+/**
  * A value that is `var(--name)` of a custom property the sheet declares, as
  * that property's own value (and so on, up to a few levels); any other value
  * as it is. A reference to a WinUI resource is left for the entries to make a
@@ -228,23 +252,39 @@ function resolveDeclaredReference({ value, declared }: {
 export function variableEntries({ variable, catalogue, declared, reportProblem }: {
   variable: Variable;
   catalogue: ResourceCatalogue;
-  /** The custom properties the sheet declares, by name and value: `var()` of one stands for its value. */
-  declared: ReadonlyMap<string, string>;
+  /** The custom properties the sheet declares, with their schemes: `var()` of one stands for its value in the same theme. */
+  declared: readonly Variable[];
   reportProblem(message: string): void;
 }) {
   const name = resourceNameOf(variable.name);
-  return entriesForKey({
+  const key = catalogue.keyOf(name) ?? name;
+  const valueIn = new Map([...THEMES, variable.scheme].map(scheme => [scheme, resolveDeclaredReference({
+    value: variable.value,
+    declared: valuesIn({
+      declared,
+      scheme
+    })
+  })] as const));
+  const isThemed = variable.scheme === ColorScheme.DEFAULT && new Set(THEMES.map(scheme => valueIn.get(scheme))).size > 1;
+  const schemes = isThemed ? THEMES : [variable.scheme];
+  const reported = new Set<string>();
+  return schemes.flatMap(scheme => entriesForKey({
     variable: {
       ...variable,
-      value: resolveDeclaredReference({
-        value: variable.value,
-        declared
-      })
+      scheme,
+      value: valueIn.get(scheme) ?? variable.value
     },
-    key: catalogue.keyOf(name) ?? name,
+    key,
     catalogue,
-    reportProblem
-  });
+    reportProblem(message) {
+      const isNew = !reported.has(message);
+      reported.add(message);
+
+      if (isNew) {
+        reportProblem(message);
+      }
+    }
+  }));
 }
 
 /**
@@ -317,7 +357,6 @@ export function aliasEntries({ entries, catalogue }: {
   } satisfies ResourceEntry))).filter(alias => !own.has(`${alias.scheme}:${alias.key}`));
 }
 
-const THEMES = [ColorScheme.LIGHT, ColorScheme.DARK, ColorScheme.HIGH_CONTRAST];
 
 // A key's xaml per scheme: a later entry of the same scheme and key replaces an earlier one.
 function xamlByScheme(entries: readonly ResourceEntry[]) {

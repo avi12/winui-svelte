@@ -234,23 +234,20 @@ function dictionaryWithAliases({ entries, catalogue }: {
 
 // Name to value of the custom properties declared so far, a later one winning:
 // what `var(--name)` in another custom property stands for.
-function declaredValues(variables: readonly Pick<Variable, "name" | "value">[]) {
-  return new Map(variables.map(variable => [variable.name, variable.value] as const));
-}
-
 // The resources a rule's custom properties define on each element it matches.
 function scopedResources({ translator, customProperties, scheme }: {
   translator: Translator;
   customProperties: Declaration[];
   scheme: ColorScheme;
 }) {
-  const declared = declaredValues([
+  const declared = [
     ...translator.variables,
     ...customProperties.map(custom => ({
       name: custom.property,
-      value: custom.value
+      value: custom.value,
+      scheme
     }))
-  ]);
+  ];
   const entries = customProperties.flatMap(custom => variableEntries({
     variable: {
       name: custom.property,
@@ -962,11 +959,10 @@ function foldStaticCalc(translator: Translator) {
 }
 
 function buildVariableResources(translator: Translator) {
-  const declared = declaredValues(translator.variables);
   const entries = translator.variables.flatMap(variable => variableEntries({
     variable,
     catalogue: translator.input.resources,
-    declared,
+    declared: translator.variables,
     reportProblem: message => reportDeclarationProblem({
       translator,
       at: variable.at,
