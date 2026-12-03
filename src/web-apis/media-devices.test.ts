@@ -15,6 +15,7 @@ const {
   OverconstrainedError
 } = await import("./media-devices.ts");
 const { installPermissions } = await import("./permissions.ts");
+const { ImageCapture } = await import("./screen-capture.ts");
 
 type Backend = NonNullable<Parameters<typeof installMediaDevices>[0]>["backend"];
 type Request = Parameters<NonNullable<Backend>["open"]>[0];
@@ -83,6 +84,13 @@ interface FakeOptions {
   readonly surface?: Awaited<ReturnType<NonNullable<Backend>["pickDisplay"]>>;
 }
 
+// Two pixels, red then blue, RGBA
+const CAMERA_FRAME = {
+  width: 2,
+  height: 1,
+  pixels: new Uint8Array([255, 0, 0, 255, 0, 0, 255, 255])
+};
+
 function fakeBackend({
   access = {
     camera: "granted",
@@ -123,6 +131,14 @@ function fakeBackend({
 
       return Promise.resolve({
         native: undefined,
+        // A camera's first read is empty, as Windows' is until the reader starts
+        frames: request.videoDeviceId === undefined ? undefined : {
+          readFrame() {
+            calls.push("readFrame");
+            const isFirst = calls.filter(call => call === "readFrame").length === 1;
+            return Promise.resolve(isFirst ? undefined : CAMERA_FRAME);
+          }
+        },
         camera: {
           brightness: axis,
           contrast: axis,
@@ -275,7 +291,8 @@ test("video and audio come from one capture: default camera, 640 by 480", async 
           frameRate: 30
         },
         sharingMode: "shared",
-        profileId: undefined
+        profileId: undefined,
+        captureThread: "worker"
       }]);
       const [video] = stream.getVideoTracks();
       assert.equal(video?.label, "Front camera");
@@ -609,6 +626,50 @@ test("the WinUI extras: sharing mode, camera axes and the MediaStream constructo
       mixed.onremovetrack = () => events.push("removed");
       mixed.removeTrack(video);
       assert.deepEqual(events, ["removed"]);
+    }
+  });
+});
+
+test("the capture opens on a worker thread unless the caller asks for its own", async () => {
+  const fake = fakeBackend();
+  await withDevices({
+    fake,
+    async run() {
+      await devicesOf().getUserMedia({ video: true });
+      await devicesOf().getUserMedia({
+        video: true,
+        captureThread: "caller"
+      });
+      assert.deepEqual(fake.opens.map(request => request.captureThread), ["worker", "caller"]);
+    }
+  });
+});
+
+test("grabFrame on a camera track waits for the first frame and gives its pixels", async () => {
+  const fake = fakeBackend();
+  await withDevices({
+    fake,
+    async run() {
+      const stream = await devicesOf().getUserMedia({ video: true });
+      const [video] = stream.getVideoTracks();
+      assert.ok(video);
+      const bitmap = await new ImageCapture(video).grabFrame();
+      assert.deepEqual([bitmap.width, bitmap.height], [CAMERA_FRAME.width, CAMERA_FRAME.height]);
+      assert.equal(fake.calls.filter(call => call === "readFrame").length, 2);
+      video.stop();
+      await assert.rejects(new ImageCapture(video).grabFrame(), { name: "InvalidStateError" });
+    }
+  });
+});
+
+test("grabFrame on a microphone-only track is refused as not a video track", async () => {
+  await withDevices({
+    fake: fakeBackend(),
+    async run() {
+      const stream = await devicesOf().getUserMedia({ audio: true });
+      const [audio] = stream.getAudioTracks();
+      assert.ok(audio);
+      assert.throws(() => new ImageCapture(audio), TypeError);
     }
   });
 });

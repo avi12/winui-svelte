@@ -6868,6 +6868,37 @@ switches (`DeviceAccessInformation`); `installMediaRecorder()` defines
 - Tests give `installMediaDevices({ backend })` and
   `installMediaRecorder({ backend })` a stand-in, so they need no camera
 
+#### Camera thread and frames
+
+Windows opens a `MediaCapture` only in a multithreaded apartment, and WinUI's
+UI thread is a single-threaded one, where opening fails with `0x8001010E`;
+`getUserMedia({ captureThread })` (WinUI-only) says which thread holds it
+
+- `"worker"` (the default): a worker thread of its own, so `getUserMedia`
+  works from the UI thread; the track gives frames, formats and the
+  microphone's mute, but not `track.camera` or `stream.mediaCapture`, which
+  stay on that thread
+- `"caller"`: the thread that calls `getUserMedia`, which must be a
+  multithreaded one; everything, the axes and the `MediaCapture` included
+- `new ImageCapture(track).grabFrame()` gives a camera track's newest picture
+  as an `ImageBitmap` (RGBA), waiting for the camera's first frame;
+  `track.cameraFrames` is what it reads through
+- The worker's messages are a ProtocolMap over a `MessagePort`, and its frames
+  arrive through a shared buffer, not copied into a message
+- An app that bundles its code, so the library's worker module is not beside
+  the library, starts a worker whose entry calls `runCameraWorker()`, and
+  hands it over: `installMediaDevices({ spawnCameraWorker: start => new
+  Worker(entryUrl, start) })`
+
+```ts
+import { installMediaDevices } from "winui-svelte/web-apis/media-devices";
+
+installMediaDevices();
+const stream = await navigator.mediaDevices.getUserMedia({ video: true });
+const [track] = stream.getVideoTracks();
+const bitmap = await new ImageCapture(track).grabFrame();
+```
+
 #### Screen capture (`getDisplayMedia`, `ImageCapture`, `cropTo`)
 
 `installMediaDevices()` also defines `ImageCapture` and `CropTarget`; a track

@@ -9,6 +9,8 @@ import type { PermissionStateName } from "./permissions.ts";
 import { PermissionStateName as PermissionState, registerPermission } from "./permissions.ts";
 import { CropTarget, DisplayCapture, framesPerSecondOf, ImageCapture } from "./screen-capture.ts";
 import type { DisplayVideoConstraints } from "./screen-capture.ts";
+import type { CameraFrames } from "#src/web-apis/camera/camera-frames.js";
+import type { SpawnCameraWorker } from "#src/web-apis/camera/camera-worker.js";
 import type { FrameSource } from "#src/capture/frame.js";
 import type { ResolvedMonitor } from "#src/capture/monitors.js";
 import { parseMonitor } from "#src/capture/schema.js";
@@ -81,6 +83,9 @@ export interface OpenedCapture {
   /** The `MediaCapture` underneath; absent in a fake. */
   readonly native: MediaCapture | undefined;
   readonly camera: CameraControls | undefined;
+
+  /** The camera's pictures, for `ImageCapture.grabFrame`; absent without a camera. */
+  readonly frames: CameraFrames | undefined;
   setVideoMode(mode: VideoMode): Promise<void>;
   setAudioMuted(isMuted: boolean): void;
   onFailed(callback: () => void): () => void;
@@ -94,6 +99,7 @@ export interface OpenRequest {
   readonly videoMode: VideoMode | undefined;
   readonly sharingMode: SharingMode;
   readonly profileId: string | undefined;
+  readonly captureThread: CaptureThread;
 }
 
 /** The screen or window the user picked. */
@@ -136,10 +142,26 @@ export interface MediaDevicesBackend {
 /** Whether other apps may use the camera while this one does; WinUI-only. */
 export type SharingMode = "shared" | "exclusive";
 
+/**
+ * Which thread holds the `MediaCapture`; WinUI-only. Windows opens one only
+ * in a multithreaded apartment, and WinUI's UI thread is a single-threaded
+ * one, where opening fails.
+ *
+ * - `worker` (the default): a thread of its own, so it opens from any thread;
+ *   the track gives frames, formats and mute, but not `camera` (the axes) or
+ *   `MediaStream.mediaCapture`
+ * - `caller`: the thread that calls `getUserMedia`, which must be a
+ *   multithreaded one; everything, the axes and the `MediaCapture` included
+ */
+export type CaptureThread = "worker" | "caller";
+
 /** What Windows adds to the standard `MediaStreamConstraints`; a browser ignores every member. */
 export interface MediaStreamConstraintExtras {
   /** `exclusive` takes the device for this app alone; `shared` (the default) lets others read it. */
   readonly sharingMode?: SharingMode;
+
+  /** Where the `MediaCapture` lives; `worker` by default. */
+  readonly captureThread?: CaptureThread;
 }
 
 /** The standard `MediaStreamConstraints`, with the extras. */
@@ -383,6 +405,11 @@ export class MediaStreamTrack extends HandlerEventTarget {
   /** What a screen track delivers frames through; WinUI-only, absent on a camera and a microphone. */
   get displayCapture() {
     return this.source.display;
+  }
+
+  /** What a camera track delivers frames through; WinUI-only, absent on a microphone and a screen. */
+  get cameraFrames() {
+    return this.kind === "video" ? this.source.capture?.frames : undefined;
   }
 
   /**
@@ -810,7 +837,8 @@ export class MediaDevices extends HandlerEventTarget {
       videoDeviceId: video?.device.id,
       videoMode: video?.mode,
       sharingMode: constraints.sharingMode ?? "shared",
-      profileId: trackConstraintsOf(constraints.video).profileId
+      profileId: trackConstraintsOf(constraints.video).profileId,
+      captureThread: constraints.captureThread ?? "worker"
     });
     this.isCaptureOpened = true;
     const stream = new MediaStream();
@@ -1062,6 +1090,14 @@ function rankedDevicesOrNone({ devices, constraints }: {
 export interface MediaDevicesInstallOptions {
   /** Stands in for the Windows capture classes; the tests give one. */
   readonly backend?: MediaDevicesBackend;
+
+  /**
+   * How to start the thread `captureThread: "worker"` opens the camera on.
+   * The library spawns its own; an app that bundles its code, so the
+   * library's worker module is not beside it, starts a worker whose entry
+   * calls `runCameraWorker`: `start => new Worker(entryUrl, start)`.
+   */
+  readonly spawnCameraWorker?: SpawnCameraWorker;
 }
 
 /**
@@ -1074,7 +1110,7 @@ export interface MediaDevicesInstallOptions {
  * @returns The function that takes them away again.
  */
 export function installMediaDevices(options: MediaDevicesInstallOptions = {}) {
-  const backend = options.backend ?? windowsMediaDevicesBackend();
+  const backend = options.backend ?? windowsMediaDevicesBackend({ spawnCameraWorker: options.spawnCameraWorker });
   const uninstalls = [
     defineNavigatorProperty({
       name: "mediaDevices",
@@ -1139,3 +1175,6 @@ export type {
   RecordingState
 } from "./media-recorder.ts";
 export { BlobEvent, installMediaRecorder, MediaRecorder, MediaRecorderErrorEvent } from "./media-recorder.ts";
+export type { CameraFrames } from "#src/web-apis/camera/camera-frames.js";
+export { runCameraWorker } from "#src/web-apis/camera/camera-worker-job.js";
+export type { CameraWorkerStart, SpawnCameraWorker } from "#src/web-apis/camera/camera-worker.js";

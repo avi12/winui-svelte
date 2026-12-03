@@ -9,6 +9,7 @@ import type { Rectangle } from "#src/capture/region.js";
 import { fitWithin, wholeOf } from "#src/capture/region.js";
 import { clampedFramesPerSecond, parseRegion } from "#src/capture/schema.js";
 import { ImageData } from "#src/win2d/context-2d/image-data.js";
+import type { CameraFrames } from "#src/web-apis/camera/camera-frames.js";
 
 // The Screen Capture, Region Capture and Image Capture parts of the web that a
 // display track needs: `track.cropTo(CropTarget)`, `new ImageCapture(track)`
@@ -192,10 +193,36 @@ export class DisplayCapture {
   }
 }
 
+// A camera's first frame comes a moment after it starts; until then each read
+// comes back empty, and is asked again this often
+const CAMERA_POLL_MILLISECONDS = 30;
+
+async function cameraBitmapOf(frames: CameraFrames) {
+  const deadline = performance.now() + FIRST_FRAME_TIMEOUT_MILLISECONDS;
+  let frame = await frames.readFrame();
+  while (frame === undefined) {
+    const isLate = performance.now() > deadline;
+    if (isLate) {
+      throw domException({
+        name: DomErrorName.INVALID_STATE,
+        message: "Windows delivered no frame of the camera"
+      });
+    }
+
+    await new Promise<void>(resolve => {
+      setTimeout(resolve, CAMERA_POLL_MILLISECONDS);
+    });
+    frame = await frames.readFrame();
+  }
+
+  const pixels = new Uint8ClampedArray(frame.pixels.buffer, frame.pixels.byteOffset, frame.pixels.byteLength);
+  return new ImageBitmap(new ImageData(pixels, frame.width));
+}
+
 /**
- * The standard `ImageCapture`, for a display track: `grabFrame()` gives the
- * track's picture now, as an `ImageBitmap`. `takePhoto`, `getPhotoCapabilities`
- * and `getPhotoSettings` are not here.
+ * The standard `ImageCapture`, for a display or camera track: `grabFrame()`
+ * gives the track's picture now, as an `ImageBitmap`. `takePhoto`,
+ * `getPhotoCapabilities` and `getPhotoSettings` are not here.
  */
 export class ImageCapture {
   readonly track: MediaStreamTrack;
@@ -219,9 +246,9 @@ export class ImageCapture {
    * One frame of the track.
    *
    * @returns An `ImageBitmap`; close it when done.
-   * @throws {DOMException} `InvalidStateError` for a track that has ended;
-   *     `NotSupportedError` for a track that is not a screen (a camera's
-   *     frames are not delivered)
+   * @throws {DOMException} `InvalidStateError` for a track that has ended,
+   *     or when Windows delivers no frame in time; `NotSupportedError` for a
+   *     track that is neither a screen nor a camera
    */
   grabFrame() {
     const isEnded = this.track.readyState !== "live";
@@ -234,18 +261,21 @@ export class ImageCapture {
       );
     }
 
-    const frame = this.track.displayCapture?.grabFrame();
-    const isScreen = frame !== undefined;
-    if (!isScreen) {
-      return Promise.reject(
-        domException({
-          name: DomErrorName.NOT_SUPPORTED,
-          message: "Only the frames of a screen track are delivered"
-        })
-      );
+    const { displayCapture, cameraFrames } = this.track;
+    if (displayCapture !== undefined) {
+      return displayCapture.grabFrame();
     }
 
-    return frame;
+    if (cameraFrames !== undefined) {
+      return cameraBitmapOf(cameraFrames);
+    }
+
+    return Promise.reject(
+      domException({
+        name: DomErrorName.NOT_SUPPORTED,
+        message: "Only the frames of a screen or a camera track are delivered"
+      })
+    );
   }
 
   get [Symbol.toStringTag]() {
