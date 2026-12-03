@@ -1,6 +1,7 @@
 import { UiaTimeout } from "./client.ts";
 import type { WindowText } from "./text.ts";
 import type { UiaTargetSpec, UiaWorkerRequest, UiaWorkerResponse } from "./worker-job.ts";
+import { workerSourceOf } from "#src/worker-source.js";
 import { Worker } from "node:worker_threads";
 
 const DEFAULT_HARD_MILLISECONDS = 1500;
@@ -43,9 +44,11 @@ export interface UiaWorker {
 }
 
 function spawnNative() {
-  const extension = import.meta.url.endsWith(".ts") ? "ts" : "js";
-  const moduleUrl = new URL(`./worker-job.${extension}`, import.meta.url).href;
-  const source = `import(${JSON.stringify(moduleUrl)}).then(module => module.runUiaWorker())`;
+  const source = workerSourceOf({
+    base: import.meta.url,
+    module: "./worker-job",
+    run: "runUiaWorker"
+  });
   return new Worker(source, { eval: true }) as unknown as UiaWorkerHandle;
 }
 
