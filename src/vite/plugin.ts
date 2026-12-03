@@ -2,6 +2,7 @@ import { barrelImports } from "./barrel.ts";
 import { WINUI_COMPILE_OPTIONS } from "./compile.ts";
 import { trayDevelopmentPlugin } from "./entrypoints/tray-dev-plugin.ts";
 import { hasSideEffects } from "./externals.ts";
+import { hotSwap } from "./hot-swap/plugin.ts";
 import { svelteCompiler } from "./svelte-plugin.ts";
 import { winuiCss } from "#src/css/vite.js";
 import type { CompileOptions } from "svelte/compiler";
@@ -96,5 +97,12 @@ export function winuiSvelte() {
     compilerOptions: compile,
     onError: "report-when-serving"
   });
-  return [environment, ...svelteCompiler(compile), css, barrelImports(), trayDevelopmentPlugin()];
+  return [
+    environment,
+    ...svelteCompiler(compile),
+    css,
+    barrelImports(),
+    trayDevelopmentPlugin(),
+    hotSwap(WINDOW_ENVIRONMENT)
+  ];
 }

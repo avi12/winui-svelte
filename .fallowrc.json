@@ -23,6 +23,8 @@
     "src/css/index.ts",
     "src/vite/index.ts",
     "src/vite/runner.ts",
+    // Imported by path from the modules the hot swap rewrites.
+    "src/vite/hot-swap/runtime.ts",
     "src/vite/compile.ts",
     "src/vite/loader.ts",
     "src/automation/index.ts",
@@ -321,7 +323,9 @@
     "onUpdated",
     "onRemoved",
     "onEnumerationCompleted",
-    "onStopped"
+    "onStopped",
+    // The hot swap's evaluator overrides the one Vite's module runner calls.
+    "runInlinedModule"
   ],
   "ignoreExports": [
     {

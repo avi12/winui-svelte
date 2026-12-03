@@ -1,0 +1,305 @@
+import { createWindowModuleRunner, LOG_EVENT, SWAPPED_EVENT } from "#src/vite/runner.js";
+import { startModuleServer } from "#src/vite/server.js";
+import assert from "node:assert/strict";
+import { mkdtempSync, realpathSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import path from "node:path";
+import { after, before, test } from "node:test";
+import { MessageChannel } from "node:worker_threads";
+import { z } from "zod";
+
+// A real dev server and module runner over a MessagePort, as the window has
+// them: a module is imported, its file rewritten, and the test waits for the
+// runner to say the swap applied (or failed).
+
+const SWAP_DEADLINE_MILLISECONDS = 15_000;
+// The watcher sees a file written in the same instant it started watching
+// as part of its first scan, not as a change.
+const WATCH_SETTLE_MILLISECONDS = 500;
+
+const logSchema = z.object({
+  type: z.literal("custom"),
+  event: z.literal(LOG_EVENT),
+  data: z.string()
+});
+const swappedSchema = z.object({
+  files: z.array(z.string())
+});
+
+let root = "";
+let channel = new MessageChannel();
+let server: Awaited<ReturnType<typeof startModuleServer>> | null = null;
+let runner: ReturnType<typeof createWindowModuleRunner>["runner"] | null = null;
+const logLines: string[] = [];
+
+function fileOf(name: string) {
+  return path.join(root, name);
+}
+
+function write({ name, code }: {
+  name: string;
+  code: string;
+}) {
+  writeFileSync(fileOf(name), code);
+}
+
+function activeRunner() {
+  assert.ok(runner !== null);
+  return runner;
+}
+
+async function load<TModule>(name: string) {
+  return activeRunner().import<TModule>(fileOf(name));
+}
+
+function nextSwap() {
+  const { hmrClient } = activeRunner();
+  assert.ok(hmrClient !== undefined);
+  return new Promise<string[]>((resolve, reject) => {
+    const timer = setTimeout(() => reject(new Error("no swap arrived")), SWAP_DEADLINE_MILLISECONDS);
+    hmrClient.customListenersMap.set(SWAPPED_EVENT, [
+      (data: unknown) => {
+        clearTimeout(timer);
+        resolve(swappedSchema.parse(data).files);
+      }
+    ]);
+  });
+}
+
+async function edit({ name, code }: {
+  name: string;
+  code: string;
+}) {
+  const swapped = nextSwap();
+  write({
+    name,
+    code
+  });
+  return swapped;
+}
+
+function nextLog(pattern: RegExp) {
+  return new Promise<string>((resolve, reject) => {
+    const timer = setTimeout(() => reject(new Error(`no log line matched ${pattern}`)), SWAP_DEADLINE_MILLISECONDS);
+    const poll = setInterval(() => {
+      const line = logLines.find(candidate => pattern.test(candidate));
+      if (line !== undefined) {
+        clearInterval(poll);
+        clearTimeout(timer);
+        resolve(line);
+      }
+    }, WATCH_SETTLE_MILLISECONDS / 10);
+  });
+}
+
+const COUNTER_V1 = `export let count = 0;
+export const registry = new Map<string, number>();
+export const LIMIT: number = 1;
+export function increment() {
+  count += LIMIT;
+  registry.set("count", count);
+  return count;
+}
+export const describe = () => \`v1 \${count}\`;
+`;
+
+const COUNTER_V2 = COUNTER_V1.replace("LIMIT: number = 1", "LIMIT: number = 10").replace("`v1", "`v2");
+
+const USES = `import { describe } from "./counter.ts";
+export const held = { describe };
+export function describeLater() {
+  return describe();
+}
+`;
+
+const SHAPE_V1 = `export class Shape {
+  static kind = "v1";
+  area() {
+    return 1;
+  }
+}
+`;
+
+const GREET_V1 = `export default function () {
+  return "hello";
+}
+`;
+
+const FRAGILE_V1 = `export function value() {
+  return 1;
+}
+`;
+
+// It handles its own updates (it declines them), so the hot swap leaves it as
+// it is, and with no importer to accept it, a change is a full reload.
+const PLAIN_V1 = `// import.meta.hot.decline() is the module's own business
+export const value = 1;
+`;
+
+before(async () => {
+  root = realpathSync.native(mkdtempSync(path.join(tmpdir(), "winui-hot-swap-")));
+  write({
+    name: "counter.ts",
+    code: COUNTER_V1
+  });
+  write({
+    name: "uses.ts",
+    code: USES
+  });
+  write({
+    name: "shape.ts",
+    code: SHAPE_V1
+  });
+  write({
+    name: "greet.ts",
+    code: GREET_V1
+  });
+  write({
+    name: "fragile.ts",
+    code: FRAGILE_V1
+  });
+  write({
+    name: "plain.ts",
+    code: PLAIN_V1
+  });
+  channel = new MessageChannel();
+  channel.port1.on("message", (message: unknown) => {
+    const line = logSchema.safeParse(message);
+    if (line.success) {
+      logLines.push(line.data.data);
+    }
+  });
+  server = await startModuleServer({
+    root,
+    port: channel.port1
+  });
+  runner = createWindowModuleRunner(channel.port2).runner;
+  await new Promise(resolve => setTimeout(resolve, WATCH_SETTLE_MILLISECONDS));
+});
+
+after(async () => {
+  await runner?.close();
+  await server?.close();
+  channel.port1.close();
+  channel.port2.close();
+  rmSync(root, {
+    recursive: true,
+    force: true
+  });
+});
+
+interface Counter {
+  count: number;
+  registry: Map<string, number>;
+  LIMIT: number;
+  increment: () => number;
+  describe: () => string;
+}
+
+interface Uses {
+  held: { describe: () => string };
+  describeLater: () => string;
+}
+
+test("a function keeps its identity, an old importer runs the new code, state survives and literals update", async () => {
+  const counter = await load<Counter>("counter.ts");
+  const uses = await load<Uses>("uses.ts");
+  const { describe, registry } = counter;
+  counter.increment();
+  counter.increment();
+  assert.equal(uses.describeLater(), "v1 2");
+
+  const files = await edit({
+    name: "counter.ts",
+    code: COUNTER_V2
+  });
+  assert.deepEqual(files, [fileOf("counter.ts")]);
+
+  // The importer did not evaluate again, and holds what it imported.
+  assert.equal(uses.held.describe, describe);
+  assert.equal(counter.describe, describe);
+  assert.equal(uses.describeLater(), "v2 2");
+  assert.equal(describe(), "v2 2");
+  // `let` and the `const` made by a call keep their values; the literal is the new one.
+  assert.equal(counter.count, 2);
+  assert.equal(counter.registry, registry);
+  assert.equal(registry.get("count"), 2);
+  assert.equal(counter.LIMIT, 10);
+  assert.equal(counter.increment(), 12);
+});
+
+interface ShapeClass {
+  readonly kind: string;
+  new (): {
+    area: () => number;
+  };
+}
+
+// The module's export is named as the class is.
+type ShapeModule = Record<"Shape", ShapeClass>;
+
+test("a class swaps: one identity, new instances and old ones run the new methods, instanceof and statics hold", async () => {
+  const shapes = await load<ShapeModule>("shape.ts");
+  const shape = shapes.Shape;
+  const old = new shape();
+  assert.equal(old.area(), 1);
+
+  await edit({
+    name: "shape.ts",
+    code: SHAPE_V1.replace("return 1", "return 2").replace("\"v1\"", "\"v2\"")
+  });
+
+  assert.equal(shapes.Shape, shape);
+  assert.equal(new shape().area(), 2);
+  assert.equal(old.area(), 2);
+  assert.ok(old instanceof shape);
+  assert.ok(new shape() instanceof shape);
+  assert.equal(shape.kind, "v2");
+});
+
+test("a default export swaps behind the same identity", async () => {
+  const greet = await load<{ default: () => string }>("greet.ts");
+  const greeting = greet.default;
+  assert.equal(greeting(), "hello");
+  assert.equal(greeting.name, "default");
+
+  await edit({
+    name: "greet.ts",
+    code: GREET_V1.replace("hello", "hi")
+  });
+
+  assert.equal(greet.default, greeting);
+  assert.equal(greeting(), "hi");
+});
+
+test("a swap whose new code throws keeps the old code and says where it threw", async () => {
+  const fragile = await load<{ value: () => number }>("fragile.ts");
+  const { value } = fragile;
+  assert.equal(value(), 1);
+
+  write({
+    name: "fragile.ts",
+    code: `${FRAGILE_V1.replace("return 1", "return 2")}throw new Error("broken on purpose");\n`
+  });
+  const line = await nextLog(/broken on purpose/u);
+
+  assert.match(line, /fragile\.ts:4:\d+: broken on purpose/u);
+  assert.match(line, /not applied/u);
+  // Past the microtask the rollback runs in.
+  await new Promise(resolve => setImmediate(resolve));
+  assert.equal(value(), 1);
+  assert.equal(fragile.value, value);
+});
+
+test("a change no module accepts evaluates again in place, never through the entry", async () => {
+  const plain = await load<{ value: number }>("plain.ts");
+  assert.equal(plain.value, 1);
+
+  const files = await edit({
+    name: "plain.ts",
+    code: PLAIN_V1.replace("= 1", "= 2")
+  });
+
+  assert.deepEqual(files, [fileOf("plain.ts")]);
+  assert.equal(plain.value, 2);
+});

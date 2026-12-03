@@ -1,10 +1,12 @@
 import { describeError, errorOf } from "./diagnostics.ts";
+import { HOT_UPDATE_FAILED } from "./runtime-patch.ts";
+import { locationOf, SwappableEvaluator, SwappingModuleRunner } from "./hot-swap/swapping-runner.ts";
 import type { Json } from "#src/messaging/json.js";
 import { format } from "node:util";
 import type { MessagePort } from "node:worker_threads";
 import type { HotPayload } from "vite";
 import type { HMRLogger, ModuleRunnerTransport } from "vite/module-runner";
-import { createNodeImportMeta, ESModulesEvaluator, ModuleRunner } from "vite/module-runner";
+import { createNodeImportMeta } from "vite/module-runner";
 
 /**
  * The window thread's side of `server.ts`: a module runner that loads the
@@ -13,9 +15,20 @@ import { createNodeImportMeta, ESModulesEvaluator, ModuleRunner } from "vite/mod
  * The server's replies and hot updates arrive as 'message' events on the
  * port, which the window's loop (`runWindow`) delivers between WinUI's
  * messages, so nothing has to poll for them.
+ *
+ * No update is dropped and the window's entry never runs again: a module the
+ * hot swap rewrote (`hot-swap/plugin.ts`) takes its own updates, and a change
+ * no module accepts (Vite's full reload) re-imports the changed file in place.
+ * After each applied update the runner sends `winui:swapped` to the app's
+ * `import.meta.hot.on` listeners.
  */
 export interface WindowModuleRunner {
-  readonly runner: ModuleRunner;
+  readonly runner: SwappingModuleRunner;
+}
+
+/** What `winui:swapped` carries: the files that evaluated again, as absolute paths. */
+export interface SwappedEvent {
+  files: string[];
 }
 
 /**
@@ -27,21 +40,41 @@ export interface WindowModuleRunner {
  */
 export const LOG_EVENT = "winui:log";
 
+/**
+ * The custom HMR event sent after each applied update, with the files that
+ * evaluated again (`SwappedEvent`): an app's composition root listens with
+ * `import.meta.hot.on("winui:swapped", ...)` to rebuild the objects whose
+ * closures still hold the older code.
+ */
+export const SWAPPED_EVENT = "winui:swapped";
+
+declare module "vite/types/customEvent.d.ts" {
+  interface CustomEventMap {
+    [SWAPPED_EVENT]: SwappedEvent;
+  }
+}
+
 // The module server always answers, so an invoke waits without a deadline.
 const NO_TIMEOUT = 0;
 const FULL_RELOAD = "full-reload";
+const AFTER_UPDATE_EVENT = "vite:afterUpdate";
 
 function isHotPayload(value: HotPayload | Json): value is HotPayload {
   return typeof value === "object" && value !== null && "type" in value;
 }
 
-function restartNotice(file: string | undefined) {
-  return `${file ?? "a module"} changed and no component takes it in place; restart the window to see it`;
+function posixPath(file: string) {
+  return file.replaceAll("\\", "/");
 }
 
 /** Creates the module runner for the window thread, over the port the dev server holds the other end of. */
 export function createWindowModuleRunner(port: MessagePort) {
   let handle: ((payload: HotPayload) => void) | null = null;
+  let reloads = Promise.resolve();
+  const swapped = new Set<string>();
+  // A failed swap is reported once, here, with where it threw; Vite's own
+  // "failed to reload" lines for it are left out.
+  const reported = new WeakSet<Error>();
 
   // An error is described by where it is (a compile error's file and line),
   // not dumped with everything it carries.
@@ -69,16 +102,56 @@ export function createWindowModuleRunner(port: MessagePort) {
     }
   }
 
+  function notifySwapped() {
+    if (swapped.size === 0) {
+      return;
+    }
+
+    const files = [...swapped];
+    swapped.clear();
+    handleSafely({
+      type: "custom",
+      event: SWAPPED_EVENT,
+      data: { files } satisfies SwappedEvent
+    });
+  }
+
+  function reportReload(triggeredBy: string | undefined) {
+    log(`${triggeredBy ?? "a module"}: Vite asked for a full reload, which would start the window again; nothing was swapped, so restart the window to see it`);
+  }
+
+  // A change no module accepts: the changed file evaluates again in place
+  // (its importers see the new exports), instead of the window's entry.
+  async function reloadInPlace(triggeredBy: string | undefined) {
+    if (triggeredBy === undefined) {
+      reportReload(triggeredBy);
+      return;
+    }
+
+    const nodes = [...runner.evaluatedModules.getModulesByFile(posixPath(triggeredBy)) ?? []];
+    for (const node of nodes) {
+      runner.evaluatedModules.invalidateModule(node);
+      try {
+        await runner.import(node.url);
+      } catch (error) {
+        const isReported = error instanceof Error && reported.has(error);
+        if (!isReported) {
+          log(`${triggeredBy} could not be swapped in place:`, errorOf(error));
+        }
+      }
+    }
+
+    notifySwapped();
+  }
+
   function deliver(message: HotPayload | Json) {
     if (!isHotPayload(message)) {
       return;
     }
 
-    // A change no module accepts would rerun the window's entry, which
-    // starts a second window: the developer restarts it instead.
     const isFullReload = message.type === FULL_RELOAD;
     if (isFullReload) {
-      log(restartNotice(message.triggeredBy));
+      reloads = reloads.then(() => reloadInPlace(message.triggeredBy)).catch((error: unknown) => reportFailure(errorOf(error)));
       return;
     }
 
@@ -86,9 +159,19 @@ export function createWindowModuleRunner(port: MessagePort) {
   }
 
   process.on("unhandledRejection", error => reportFailure(errorOf(error)));
+  // A component whose new version could not mount (`runtime-patch.ts`): the
+  // one on screen stays, and the report says where the new one threw.
+  Object.assign(globalThis, {
+    [Symbol.for(HOT_UPDATE_FAILED)]: (report: unknown) => log(errorOf(report))
+  });
   const logger: HMRLogger = {
     debug: log,
-    error: log
+    error(message) {
+      const isReported = message instanceof Error && reported.has(message);
+      if (!isReported) {
+        log(message);
+      }
+    }
   };
   const transport: ModuleRunnerTransport = {
     connect({ onMessage }) {
@@ -100,12 +183,45 @@ export function createWindowModuleRunner(port: MessagePort) {
     },
     timeout: NO_TIMEOUT
   };
-  const runner = new ModuleRunner({
-    transport,
-    createImportMeta: createNodeImportMeta,
-    hmr: {
-      logger
+  const runner = new SwappingModuleRunner({
+    options: {
+      transport,
+      createImportMeta: createNodeImportMeta,
+      hmr: {
+        logger
+      }
+    },
+    evaluator: new SwappableEvaluator(),
+    listener: {
+      onSwapped(file) {
+        swapped.add(file);
+      },
+      onFailed({ file, error }) {
+        const failure = errorOf(error);
+        reported.add(failure);
+        const location = locationOf({
+          file,
+          error: failure
+        });
+        log(`${location}: ${failure.message}\nthe swap was not applied; the window goes on with the code it had`);
+      }
     }
-  }, new ESModulesEvaluator());
+  });
+  const { hmrClient } = runner;
+  if (hmrClient !== undefined) {
+    // Vite's own line after a failed update repeats what onFailed said.
+    Object.assign(hmrClient, {
+      warnFailedUpdate(error: Error, failedPath: string | string[]) {
+        if (!reported.has(error)) {
+          log(`${String(failedPath)} could not be swapped:`, error);
+        }
+      }
+    });
+    hmrClient.customListenersMap.set(AFTER_UPDATE_EVENT, [
+      ...hmrClient.customListenersMap.get(AFTER_UPDATE_EVENT) ?? [],
+      notifySwapped
+    ]);
+  }
+
   return { runner } satisfies WindowModuleRunner;
 }

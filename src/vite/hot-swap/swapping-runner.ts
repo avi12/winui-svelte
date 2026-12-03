@@ -1,0 +1,171 @@
+import path from "node:path";
+import type { ModuleRunnerContext } from "vite/module-runner";
+import {
+  ESModulesEvaluator,
+  EvaluatedModules,
+  ModuleRunner,
+  ssrDynamicImportKey,
+  ssrExportAllKey,
+  ssrExportNameKey,
+  ssrImportKey,
+  ssrImportMetaKey,
+  ssrModuleExportsKey
+} from "vite/module-runner";
+
+/**
+ * The module runner's half of the hot swap. When a module evaluates again
+ * (a hot update, or a change no module accepted, which `runner.ts` re-imports
+ * in place), its importers still hold the exports object of the evaluation
+ * they imported: each older exports object is re-pointed to the new
+ * evaluation's bindings, so an importer reads the module's newest values.
+ * A Svelte component is left out: its HMR keeps its own identity.
+ */
+type ModuleNode = Parameters<EvaluatedModules["invalidateModule"]>[0];
+
+/** What the runner is told of each re-evaluation, applied or not. */
+export interface SwapListener {
+  onSwapped: (file: string) => void;
+  onFailed: (failure: {
+    file: string;
+    error: unknown;
+  }) => void;
+}
+
+const COMPONENT_EXTENSION = ".svelte";
+// The stack frame of the module's own code: `file:line:column`.
+const framePosition = /:(\d+):(\d+)\)?$/u;
+
+type ModuleBody = (...context: unknown[]) => Promise<void>;
+type ModuleBodyConstructor = new (...source: string[]) => ModuleBody;
+
+// The constructor of async functions is not a global; Vite's evaluator reads
+// it the same way.
+const AsyncFunction: ModuleBodyConstructor = Object.getPrototypeOf(async () => {
+  // Only its constructor is read.
+}).constructor;
+const CONTEXT_KEYS = [
+  ssrModuleExportsKey,
+  ssrImportMetaKey,
+  ssrImportKey,
+  ssrDynamicImportKey,
+  ssrExportAllKey,
+  ssrExportNameKey
+] as const;
+
+/**
+ * Vite's own evaluator, without the `Object.seal` it ends with: a sealed
+ * exports object could not be re-pointed when the module swaps.
+ */
+export class SwappableEvaluator extends ESModulesEvaluator {
+  override async runInlinedModule(context: ModuleRunnerContext, code: string) {
+    const body = new AsyncFunction(...CONTEXT_KEYS, `"use strict";\n${code}`);
+    await body(...CONTEXT_KEYS.map(key => context[key]));
+  }
+}
+
+class SwappingModules extends EvaluatedModules {
+  // Every exports object a module had, by module id: importers of each
+  // evaluation hold their own.
+  readonly history = new Map<string, object[]>();
+
+  override invalidateModule(node: ModuleNode) {
+    const exports: unknown = node.exports;
+    const hasExports = typeof exports === "object" && exports !== null;
+    if (hasExports) {
+      const previous = this.history.get(node.id) ?? [];
+      previous.push(exports);
+      this.history.set(node.id, previous);
+    }
+
+    super.invalidateModule(node);
+  }
+}
+
+function repoint({ stale, current }: {
+  stale: object;
+  current: object;
+}) {
+  for (const key of Reflect.ownKeys(stale)) {
+    const isGone = key !== Symbol.toStringTag && !Reflect.has(current, key);
+    if (isGone) {
+      Reflect.deleteProperty(stale, key);
+    }
+  }
+
+  for (const key of Reflect.ownKeys(current)) {
+    const descriptor = Reflect.getOwnPropertyDescriptor(current, key);
+    const isExport = key !== Symbol.toStringTag && descriptor !== undefined;
+    if (isExport) {
+      Reflect.defineProperty(stale, key, descriptor);
+    }
+  }
+}
+
+/** Where in `file` an error was thrown, as `file:line:column`, from its stack. */
+export function locationOf({ file, error }: {
+  file: string;
+  error: unknown;
+}) {
+  const stack = error instanceof Error ? error.stack ?? "" : "";
+  const name = path.basename(file);
+  const frame = stack.split("\n").find(line => line.includes(name) && framePosition.test(line));
+  const position = frame === undefined ? null : framePosition.exec(frame);
+  if (position === null) {
+    return file;
+  }
+
+  return `${path.normalize(file)}:${position[1]}:${position[2]}`;
+}
+
+/** A module runner whose modules swap in place (see the top of this file). */
+export class SwappingModuleRunner extends ModuleRunner {
+  private readonly listener: SwapListener;
+  private readonly swappingModules: SwappingModules;
+
+  constructor({ options, evaluator, listener }: {
+    options: Omit<ConstructorParameters<typeof ModuleRunner>[0], "evaluatedModules">;
+    evaluator: ConstructorParameters<typeof ModuleRunner>[1];
+    listener: SwapListener;
+  }) {
+    const evaluatedModules = new SwappingModules();
+    super({
+      ...options,
+      evaluatedModules
+    }, evaluator);
+    this.listener = listener;
+    this.swappingModules = evaluatedModules;
+  }
+
+  protected override async directRequest(url: string, mod: ModuleNode, callstack: string[]) {
+    const previous = this.swappingModules.history.get(mod.id) ?? [];
+    const isSwap = previous.length > 0 && mod.meta !== undefined && !("externalize" in mod.meta);
+    if (!isSwap) {
+      return super.directRequest(url, mod, callstack);
+    }
+
+    const file = path.normalize(mod.file);
+    let exports: unknown;
+    try {
+      exports = await super.directRequest(url, mod, callstack);
+    } catch (error) {
+      this.listener.onFailed({
+        file,
+        error
+      });
+      throw error;
+    }
+
+    const isComponent = mod.file.endsWith(COMPONENT_EXTENSION);
+    if (typeof exports === "object" && exports !== null && !isComponent) {
+      for (const stale of previous) {
+        repoint({
+          stale,
+          current: exports
+        });
+      }
+    }
+
+    this.listener.onSwapped(file);
+    return exports;
+  }
+}
