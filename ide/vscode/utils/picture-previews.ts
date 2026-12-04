@@ -4,8 +4,10 @@ import { createRemotePictures } from "winui-svelte-ide/picture-remote.ts";
 import { backgroundOf, hoverGroup, resolvedPictures } from "winui-svelte-ide/picture-resolve.ts";
 import type { ResolvedPicture } from "winui-svelte-ide/picture-resolve.ts";
 import { pictureTables } from "winui-svelte-ide/picture-spec.ts";
+import { documentCache } from "./document-cache.ts";
 import { imageUri } from "./image-uri.ts";
 import { Setting, SVELTE_LANGUAGE } from "./ids.ts";
+import { editorsOf, scopedRefresh } from "./scoped-refresh.ts";
 import path from "node:path";
 import {
   Diagnostic,
@@ -26,11 +28,6 @@ const INLINE_GAP = "0 3px 0 0";
 const WARNING_SOURCE = "winui-svelte";
 
 type Resolved = ResolvedPicture[];
-
-const cache = new Map<string, {
-  version: number;
-  resolved: Resolved;
-}>();
 
 function configuration() {
   return workspace.getConfiguration(Setting.SECTION);
@@ -99,6 +96,33 @@ function beforeOf(resolved: ResolvedPicture) {
   } satisfies ThemableDecorationAttachmentRenderOptions;
 }
 
+function pictureDecorations({ document, resolved }: {
+  document: TextDocument;
+  resolved: Resolved;
+}) {
+  return resolved.map(entry => {
+    const position = document.positionAt(entry.spot.start);
+    return {
+      range: new Range(position, position),
+      renderOptions: {
+        before: beforeOf(entry)
+      }
+    };
+  });
+}
+
+function missingWarnings({ document, resolved }: {
+  document: TextDocument;
+  resolved: Resolved;
+}) {
+  return resolved.filter(entry => entry.picture.state === PictureState.MISSING).map(entry => {
+    const range = new Range(document.positionAt(entry.spot.start), document.positionAt(entry.spot.end));
+    const diagnostic = new Diagnostic(range, `Picture file not found: ${entry.picture.name}`, DiagnosticSeverity.Warning);
+    diagnostic.source = WARNING_SOURCE;
+    return diagnostic;
+  });
+}
+
 /**
  * The picture previews: the picture beside the path of every prop, option and object key the library types as a
  * picture (found in the shared IDE data), a larger hover with the name, size and, for an .ico, its frames, the light
@@ -110,91 +134,53 @@ export function registerPictureViews(context: ExtensionContext) {
   const type = window.createTextEditorDecorationType({});
   const diagnostics = languages.createDiagnosticCollection("winui-svelte-pictures");
   const cacheFolder = path.join(context.globalStorageUri.fsPath, pictureTables.remote.cacheFolder);
-  let isDisposed = false;
   const remote = createRemotePictures({
     cacheFolder,
     onSettled: refreshAll
   });
+  const pictureCache = documentCache(async document => isEnabled() ? resolvedPictures({
+    text: document.getText(),
+    file: document.uri.fsPath,
+    isRemoteEnabled: isRemoteEnabled(),
+    remote,
+    isMarkup: true
+  }) : []);
+  const { refresh, refreshVisible } = scopedRefresh({
+    context,
+    compute: pictureCache.get,
+    apply({ document, result }) {
+      const decorations = pictureDecorations({
+        document,
+        resolved: result
+      });
+      for (const editor of editorsOf(document)) {
+        editor.setDecorations(type, decorations);
+      }
 
-  async function resolve(document: TextDocument) {
-    const key = document.uri.toString();
-    const cached = cache.get(key);
-    const isFresh = cached?.version === document.version;
-    if (isFresh) {
-      return cached.resolved;
-    }
-
-    const resolved = isEnabled() ? await resolvedPictures({
-      text: document.getText(),
-      file: document.uri.fsPath,
-      isRemoteEnabled: isRemoteEnabled(),
-      remote,
-      isMarkup: true
-    }) : [];
-    cache.set(key, {
-      version: document.version,
-      resolved
-    });
-    return resolved;
-  }
-
-  async function refresh(document: TextDocument) {
-    const resolved = await resolve(document);
-    // A fetch or a read can settle after the extension is disposed, when the collection below throws
-    if (isDisposed) {
-      return;
-    }
-
-    for (const editor of window.visibleTextEditors.filter(visible => visible.document === document)) {
-      editor.setDecorations(
-        type, resolved.map(entry => {
-          const position = document.positionAt(entry.spot.start);
-          return {
-            range: new Range(position, position),
-            renderOptions: {
-              before: beforeOf(entry)
-            }
-          };
+      diagnostics.set(
+        document.uri, missingWarnings({
+          document,
+          resolved: result
         })
       );
     }
-
-    diagnostics.set(
-      document.uri, resolved.filter(entry => entry.picture.state === PictureState.MISSING).map(entry => {
-        const range = new Range(document.positionAt(entry.spot.start), document.positionAt(entry.spot.end));
-        const diagnostic = new Diagnostic(range, `Picture file not found: ${entry.picture.name}`, DiagnosticSeverity.Warning);
-        diagnostic.source = WARNING_SOURCE;
-        return diagnostic;
-      })
-    );
-  }
-
-  function refreshQuietly(document: TextDocument) {
-    refresh(document).catch(error => window.showErrorMessage(String(error)));
-  }
+  });
 
   function refreshAll() {
-    cache.clear();
-    for (const editor of window.visibleTextEditors) {
-      refreshQuietly(editor.document);
-    }
+    pictureCache.clear();
+    refreshVisible();
   }
 
   refreshAll();
   context.subscriptions.push(
-    {
-      dispose() {
-        isDisposed = true;
-      }
-    },
     type,
     diagnostics,
     window.onDidChangeVisibleTextEditors(refreshAll),
-    workspace.onDidChangeTextDocument(change => refreshQuietly(change.document)),
+    workspace.onDidChangeTextDocument(change => refresh(change.document)),
     workspace.onDidChangeConfiguration(event => event.affectsConfiguration(Setting.SECTION) && refreshAll()),
     languages.registerHoverProvider(SVELTE, {
       async provideHover(document, position) {
-        const resolved = await resolve(document);
+        const resolved = await pictureCache.get(document);
         const offset = document.offsetAt(position);
         const found = resolved.find(entry => entry.spot.start <= offset && offset <= entry.spot.end);
         const hasNoPicture = found === undefined;

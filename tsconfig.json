@@ -27,6 +27,11 @@
     "forceConsistentCasingInFileNames": true,
     "isolatedModules": true,
     "skipLibCheck": true,
+    "paths": {
+      "@/*": [
+        "./ide/vscode/*"
+      ]
+    },
     "types": [
       "node"
     ]

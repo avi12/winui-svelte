@@ -21,7 +21,7 @@ async function main() {
       }
     }
   });
-  const isBuilt = values["skip-build"] || await buildExtension();
+  const isBuilt = values["skip-build"] || buildExtension();
   if (!isBuilt) {
     console.error("The VS Code extension did not build.");
     process.exitCode = 1;

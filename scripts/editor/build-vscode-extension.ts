@@ -7,4 +7,4 @@
 // `pnpm gen:components`), so the two editors offer the same names.
 import { buildExtension } from "#scripts/editor/vscode/extension-build.ts";
 
-process.exitCode = await buildExtension() ? 0 : 1;
+process.exitCode = buildExtension() ? 0 : 1;

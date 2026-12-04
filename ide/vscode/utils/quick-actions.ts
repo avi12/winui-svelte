@@ -1,6 +1,7 @@
 import { conversionsOfDocument, convertedDocument, editTo } from "./convert-document.ts";
 import { titleOf } from "winui-svelte-ide/css-rewrite.ts";
 import { Command, SVELTE_LANGUAGE } from "./ids.ts";
+import { scopedRefresh } from "./scoped-refresh.ts";
 import { applyEdits } from "winui-svelte-ide/text-edit.ts";
 import {
   CodeAction,
@@ -9,7 +10,6 @@ import {
   DiagnosticSeverity,
   languages,
   Range,
-  window,
   workspace
 } from "vscode";
 import type { ExtensionContext, TextDocument } from "vscode";
@@ -28,33 +28,29 @@ function rangeOf({ document, start, end }: {
   return new Range(document.positionAt(start), document.positionAt(end));
 }
 
-async function refreshDiagnostics({ document, collection }: {
-  document: TextDocument;
-  collection: ReturnType<typeof languages.createDiagnosticCollection>;
-}) {
+// The hint on each prop that has a CSS counterpart; a document that is not Svelte is skipped
+async function counterpartHints(document: TextDocument) {
   const isSvelte = document.languageId === SVELTE.language;
   if (!isSvelte) {
-    return;
+    return undefined;
   }
 
   const conversions = await conversionsOfDocument(document);
-  collection.set(
-    document.uri, conversions.map(conversion => {
-      const { attribute } = conversion;
-      const diagnostic = new Diagnostic(
-        rangeOf({
-          document,
-          start: attribute.start,
-          end: attribute.end
-        }),
-        `${attribute.name} has a CSS counterpart`,
-        DiagnosticSeverity.Hint
-      );
-      diagnostic.source = DIAGNOSTIC_SOURCE;
-      diagnostic.code = DIAGNOSTIC_CODE;
-      return diagnostic;
-    })
-  );
+  return conversions.map(conversion => {
+    const { attribute } = conversion;
+    const diagnostic = new Diagnostic(
+      rangeOf({
+        document,
+        start: attribute.start,
+        end: attribute.end
+      }),
+      `${attribute.name} has a CSS counterpart`,
+      DiagnosticSeverity.Hint
+    );
+    diagnostic.source = DIAGNOSTIC_SOURCE;
+    diagnostic.code = DIAGNOSTIC_CODE;
+    return diagnostic;
+  });
 }
 
 async function provideCodeActions({ document, range }: {
@@ -105,12 +101,13 @@ async function provideCodeActions({ document, range }: {
  */
 export function registerQuickActions(context: ExtensionContext) {
   const collection = languages.createDiagnosticCollection(DIAGNOSTIC_SOURCE);
-  function refresh(document: TextDocument) {
-    refreshDiagnostics({
-      document,
-      collection
-    }).catch(error => window.showErrorMessage(String(error)));
-  }
+  const { refresh } = scopedRefresh({
+    context,
+    compute: counterpartHints,
+    apply({ document, result }) {
+      collection.set(document.uri, result);
+    }
+  });
 
   for (const document of workspace.textDocuments) {
     refresh(document);

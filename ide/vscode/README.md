@@ -88,17 +88,25 @@ materials and unsupported properties come from `winui-ide-data.json`
 ## Developing
 
 The extension runs under [vscode-svelte](../../../vscode-svelte), checked out
-beside this repository, so an edit of `src` or `ide/shared` applies without a
-reinstall or a window reload
+beside this repository and linked as a development dependency (`link:`), so
+`pnpm install` puts its `vscode-svelte` command in place: the installed copy
+runs `lib` and `ide/shared` through the repository's Vite inside VS Code, so an
+edit applies without a reinstall or a window reload, and no dev server runs
 
 1. Install the packaged `.vsix` once
-2. Run `pnpm --filter winui-svelte-vscode dev` and keep it running
-3. Run `pnpm --filter winui-svelte-vscode install:dev`, then reload the window
+2. Run `pnpm --filter winui-svelte-vscode install:dev`, then reload the window
    once; add `--extensions-dir <folder>` for a VS Code that was started with it
 
-The `vscode-svelte` output channel logs each load; a change to what
-`package.json` contributes needs a new `.vsix`, and installing the `.vsix` again
-ends the development setup
+An edit swaps in the edited module and the modules that import it, then restarts
+their features: what the previous version of each registered is disposed, and the
+icons, swatches, previews, hints and warnings of the visible editors are drawn
+again at once; an edit that fails to load leaves the running version up
+
+Each file in `entrypoints` starts one feature from `lib`, in development and in
+the release build (`vscode-svelte build`), so an edit restarts only the features
+that import the edited module; the `vscode-svelte` output channel logs each swap
+with the modules it re-ran; a change to what `package.json` contributes needs a
+new `.vsix`, and installing the `.vsix` again ends the development setup
 
 ## Commands and settings
 

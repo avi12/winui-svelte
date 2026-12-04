@@ -1,4 +1,5 @@
-src/**
+utils/**
+entrypoints/**
 .gitignore
 out/**
 *.ts

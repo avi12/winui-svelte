@@ -215,6 +215,12 @@
   },
   "overrides": [
     {
+      "files": ["ide/vscode/entrypoints/*.ts"],
+      "rules": {
+        "no-restricted-exports": "off"
+      }
+    },
+    {
       "files": [
         "**/*.test.ts",
         "test/**/*.ts"
@@ -355,7 +361,7 @@
         "src/win32-calls.ts",
         "src/win32-icons.ts",
         "src/tray/standalone/native.test.ts",
-        "ide/vscode/src/**/*.ts",
+        "ide/vscode/utils/**/*.ts",
         "ide/shared/src/**/*.ts"
       ],
       "rules": {
@@ -370,7 +376,7 @@
         "src/win2d/context-2d/canvas-element.ts",
         "src/web-apis/*.ts",
         "examples/interaction/InteractionApp.svelte",
-        "ide/vscode/src/convert-commands.ts",
+        "ide/vscode/utils/convert-commands.ts",
         "scripts/codegen/binding-list.ts",
         "src/app/activation/protocol-handlers.ts",
         "src/app/notification-source.ts",

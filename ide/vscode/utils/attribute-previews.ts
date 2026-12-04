@@ -1,13 +1,9 @@
 import { entriesOf } from "winui-svelte-ide/completions.ts";
-import { registerConvertCommands } from "./convert-commands.ts";
 import { cssColorOf } from "winui-svelte-ide/css-color.ts";
-import { registerCssPreviews } from "./css-preview-hints.ts";
 import { codePointOf } from "winui-svelte-ide/glyph-table.ts";
 import { SVELTE_LANGUAGE } from "./ids.ts";
-import { registerPictureViews } from "./picture-previews.ts";
 import { GLYPH_FONT_STYLE } from "winui-svelte-ide/preview.ts";
-import { registerQuickActions } from "./quick-actions.ts";
-import { registerResourceHints } from "./resource-hints.ts";
+import { editorsOf, scopedRefresh } from "./scoped-refresh.ts";
 import { previewOfSpot } from "winui-svelte-ide/spot-preview.ts";
 import { spotAt, SpotKind, spotsOf } from "winui-svelte-ide/spots.ts";
 import type { Spot } from "winui-svelte-ide/spots.ts";
@@ -122,6 +118,19 @@ function documentationOf(entry: {
   return entry.markdown === undefined ? undefined : new MarkdownString(entry.markdown);
 }
 
+// Skips a document no editor shows: only a visible editor carries the icons and swatches
+async function shownSpots(document: TextDocument) {
+  const isHidden = editorsOf(document).length === 0;
+  if (isHidden) {
+    return undefined;
+  }
+
+  return spotsOf({
+    text: document.getText(),
+    file: document.uri.fsPath
+  });
+}
+
 async function completionItems({ document, position }: {
   document: TextDocument;
   position: Position;
@@ -157,55 +166,31 @@ async function completionItems({ document, position }: {
   });
 }
 /**
- * Starts the extension: the icon and color beside their values, and for glyphs, colors and font families the
+ * The attribute previews: the icon and color beside their values, and for glyphs, colors and font families the
  * hover preview and the completion with the preview beside each option.
  */
-export function activate(context: ExtensionContext) {
+export function registerAttributePreviews(context: ExtensionContext) {
   const glyphType = window.createTextEditorDecorationType({});
   const colorType = window.createTextEditorDecorationType({});
-
-  async function decorate(document: TextDocument) {
-    const editor = window.visibleTextEditors.find(visible => visible.document === document);
-    const hasNoEditor = editor === undefined;
-    if (hasNoEditor) {
-      return;
-    }
-
-    const spots = await spotsOf({
-      text: document.getText(),
-      file: document.uri.fsPath
-    });
-    editor.setDecorations(
-      glyphType,
-      spots.filter(spot => spot.kind === SpotKind.GLYPH).flatMap(spot => glyphDecoration({
+  const { refresh, refreshVisible } = scopedRefresh({
+    context,
+    compute: shownSpots,
+    apply({ document, result: spots }) {
+      const glyphs = spots.filter(spot => spot.kind === SpotKind.GLYPH).flatMap(spot => glyphDecoration({
         document,
         spot
-      }))
-    );
-    editor.setDecorations(
-      colorType,
-      spots.filter(spot => spot.kind === SpotKind.COLOR).flatMap(spot => colorDecoration({
+      }));
+      const colors = spots.filter(spot => spot.kind === SpotKind.COLOR).flatMap(spot => colorDecoration({
         document,
         spot
-      }))
-    );
-  }
-
-  function refresh(document: TextDocument) {
-    decorate(document).catch(error => window.showErrorMessage(String(error)));
-  }
-
-  function refreshVisible() {
-    for (const editor of window.visibleTextEditors) {
-      refresh(editor.document);
+      }));
+      for (const editor of editorsOf(document)) {
+        editor.setDecorations(glyphType, glyphs);
+        editor.setDecorations(colorType, colors);
+      }
     }
-  }
+  });
 
-  registerQuickActions(context);
-  registerConvertCommands(context);
-  registerResourceHints(context);
-  registerCssPreviews(context);
-  registerPictureViews(context);
   refreshVisible();
   context.subscriptions.push(
     glyphType,

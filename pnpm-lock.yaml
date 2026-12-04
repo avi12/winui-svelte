@@ -119,6 +119,9 @@ importers:
 
   ide/vscode:
     devDependencies:
+      vscode-svelte:
+        specifier: link:../../../vscode-svelte
+        version: link:../../../vscode-svelte
       winui-svelte-ide:
         specifier: workspace:*
         version: link:../shared

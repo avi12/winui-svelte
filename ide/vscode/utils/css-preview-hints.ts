@@ -3,8 +3,10 @@ import type { MediaEnvironment } from "winui-svelte-ide/css-media.ts";
 import { previewTables } from "winui-svelte-ide/css-preview-tables.ts";
 import { cssPreviewsOf, PreviewFeature } from "winui-svelte-ide/css-previews.ts";
 import type { CssPreview } from "winui-svelte-ide/css-previews.ts";
+import { documentCache } from "./document-cache.ts";
 import { imageUri } from "./image-uri.ts";
 import { Setting, SVELTE_LANGUAGE } from "./ids.ts";
+import { editorsOf, scopedRefresh } from "./scoped-refresh.ts";
 import { isWinuiFile } from "winui-svelte-ide/winui-project.ts";
 import {
   EventEmitter,
@@ -43,39 +45,23 @@ function assumedEnvironment() {
   } satisfies MediaEnvironment;
 }
 
-const cache = new Map<string, {
-  version: number;
-  previews: CssPreview[];
-}>();
-
 async function previewsOf(document: TextDocument) {
-  const key = document.uri.toString();
-  const cached = cache.get(key);
-  const isFresh = cached?.version === document.version;
-  if (isFresh) {
-    return cached.previews;
-  }
-
   const isWinui = await isWinuiFile(document.uri.fsPath);
-  const previews = isWinui ? cssPreviewsOf({
+  return isWinui ? cssPreviewsOf({
     text: document.getText(),
     features: enabledFeatures(),
     environment: assumedEnvironment(),
     tables
   }) : [];
-  cache.set(key, {
-    version: document.version,
-    previews
-  });
-  return previews;
 }
 
-async function hover({ document, position }: {
+function hover({ document, position, previews }: {
   document: TextDocument;
   position: Position;
+  previews: CssPreview[];
 }) {
   const offset = document.offsetAt(position);
-  const here = (await previewsOf(document)).filter(preview => preview.start <= offset && offset <= preview.end);
+  const here = previews.filter(preview => preview.start <= offset && offset <= preview.end);
   const [first] = here;
   const hasNoFirst = first === undefined;
   if (hasNoFirst) {
@@ -86,8 +72,11 @@ async function hover({ document, position }: {
   return new Hover(markdown, new Range(document.positionAt(first.start), document.positionAt(first.end)));
 }
 
-async function hints(document: TextDocument) {
-  return (await previewsOf(document)).flatMap(preview => {
+function hints({ document, previews }: {
+  document: TextDocument;
+  previews: CssPreview[];
+}) {
+  return previews.flatMap(preview => {
     const { hint } = preview;
     const hasNoHint = hint === undefined;
     if (hasNoHint) {
@@ -101,12 +90,11 @@ async function hints(document: TextDocument) {
   });
 }
 
-async function decorate({ document, type }: {
+function inlineDecorations({ document, previews }: {
   document: TextDocument;
-  type: ReturnType<typeof window.createTextEditorDecorationType>;
+  previews: CssPreview[];
 }) {
-  const previews = await previewsOf(document);
-  const options = previews.flatMap(preview => {
+  return previews.flatMap(preview => {
     const { inline } = preview;
     const hasNoInline = inline === undefined;
     if (hasNoInline) {
@@ -124,9 +112,6 @@ async function decorate({ document, type }: {
       }
     }];
   });
-  for (const editor of window.visibleTextEditors.filter(visible => visible.document === document)) {
-    editor.setDecorations(type, options);
-  }
 }
 
 /**
@@ -138,19 +123,25 @@ async function decorate({ document, type }: {
 export function registerCssPreviews(context: ExtensionContext) {
   const type = window.createTextEditorDecorationType({});
   const changed = new EventEmitter<void>();
-  function refresh(document: TextDocument) {
-    decorate({
-      document,
-      type
-    }).catch(error => window.showErrorMessage(String(error)));
-  }
+  const previewCache = documentCache(previewsOf);
+  const { refresh, refreshVisible } = scopedRefresh({
+    context,
+    compute: previewCache.get,
+    apply({ document, result }) {
+      const options = inlineDecorations({
+        document,
+        previews: result
+      });
+      for (const editor of editorsOf(document)) {
+        editor.setDecorations(type, options);
+      }
+    }
+  });
 
   function refreshAll() {
-    cache.clear();
+    previewCache.clear();
     changed.fire();
-    for (const editor of window.visibleTextEditors) {
-      refresh(editor.document);
-    }
+    refreshVisible();
   }
 
   refreshAll();
@@ -161,14 +152,18 @@ export function registerCssPreviews(context: ExtensionContext) {
     workspace.onDidChangeTextDocument(change => refresh(change.document)),
     workspace.onDidChangeConfiguration(event => event.affectsConfiguration(Setting.SECTION) && refreshAll()),
     languages.registerHoverProvider(SVELTE, {
-      provideHover: (document, position) => hover({
+      provideHover: async (document, position) => hover({
         document,
-        position
+        position,
+        previews: await previewCache.get(document)
       })
     }),
     languages.registerInlayHintsProvider(SVELTE, {
       onDidChangeInlayHints: changed.event,
-      provideInlayHints: document => hints(document)
+      provideInlayHints: async document => hints({
+        document,
+        previews: await previewCache.get(document)
+      })
     })
   );
 }

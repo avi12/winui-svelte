@@ -6,7 +6,7 @@
   "author": "Avi",
   "publisher": "Avi",
   "license": "Apache-2.0",
-  "icon": "images/icon.png",
+  "icon": "assets/icon.png",
   "homepage": "https://github.com/avi12/winui-svelte/tree/main/ide/vscode#readme",
   "repository": {
     "type": "git",
@@ -179,10 +179,11 @@
     }
   },
   "scripts": {
-    "dev": "node ../../../vscode-svelte/src/cli.ts dev",
-    "install:dev": "node ../../../vscode-svelte/src/cli.ts install"
+    "build": "vscode-svelte build",
+    "install:dev": "vscode-svelte install"
   },
   "devDependencies": {
+    "vscode-svelte": "link:../../../vscode-svelte",
     "winui-svelte-ide": "workspace:*"
   }
 }
