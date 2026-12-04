@@ -73,11 +73,9 @@ export function linkBlock(
     control,
     tables: { horizontalTextAlignment: TextAlignment, lineStackingStrategy: LineStackingStrategy, textAlignment: TextAlignment }
   });
-  link.property({
+  link.converted({
     props,
-    key: "margin",
-    apply(value) {
-      control.margin = thicknessOf(value);
-    }
+    control,
+    converters: { margin: thicknessOf }
   });
 }

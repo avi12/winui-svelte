@@ -34,12 +34,10 @@ export function linkHyperlinkButton(
   link: Linker
 ) {
   linkButtonBase(control, props, bound, link);
-  link.property({
+  link.converted({
     props,
-    key: "navigateUri",
-    apply(value) {
-      control.navigateUri = uriOf(value);
-    }
+    control,
+    converters: { navigateUri: uriOf }
   });
 }
 

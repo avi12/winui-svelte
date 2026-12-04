@@ -46,6 +46,9 @@ interface Converter {
   // The conversion also takes the control and the prop's name (a Style prop
   // finds the element it styles by them).
   isOwned?: boolean;
+  // The conversion boxes into an IReference, which the property takes but does
+  // not read back as, so it is written by assignment.
+  isBoxed?: boolean;
 }
 
 const DURATION: Converter = {
@@ -139,24 +142,29 @@ const converters = new Map<PropertyKind, Converter>([
   [PropertyKind.NULLABLE_TIME_SPAN, {
     convert: "nullableTimeSpanOf",
     inputType: "NullableTimeSpanInput",
+    isBoxed: true,
     readBack: "nullableTimeSpanInputOf"
   }],
   [PropertyKind.NULLABLE_DATE_TIME, {
     convert: "nullableDateTimeOf",
     inputType: "NullableDateInput",
+    isBoxed: true,
     readBack: "nullableDateInputOf"
   }],
   [PropertyKind.NULLABLE_POINT, {
     convert: "nullablePointOf",
-    inputType: "NullablePointInput"
+    inputType: "NullablePointInput",
+    isBoxed: true
   }],
   [PropertyKind.NULLABLE_RECT, {
     convert: "nullableRectOf",
-    inputType: "NullableRectInput"
+    inputType: "NullableRectInput",
+    isBoxed: true
   }],
   [PropertyKind.NULLABLE_COLOR, {
     convert: "nullableColorOf",
-    inputType: "NullableColorInput"
+    inputType: "NullableColorInput",
+    isBoxed: true
   }],
   [PropertyKind.THICKNESS, {
     convert: "thicknessOf",
@@ -200,11 +208,13 @@ const converters = new Map<PropertyKind, Converter>([
   }],
   [PropertyKind.NULLABLE_BOOLEAN, {
     convert: "nullableBooleanOf",
-    inputType: "NullableBooleanInput"
+    inputType: "NullableBooleanInput",
+    isBoxed: true
   }],
   [PropertyKind.NULLABLE_DOUBLE, {
     convert: "nullableDoubleOf",
-    inputType: "NullableDoubleInput"
+    inputType: "NullableDoubleInput",
+    isBoxed: true
   }],
   [PropertyKind.OBJECT, {
     convert: "objectOf",
@@ -719,6 +729,15 @@ function isPlainProperty(property: PropertyModel) {
   return !property.isContent && valueExpression(property) === "value";
 }
 
+// The converter a property is written through, when it reads only the value:
+// not an enum's table, and not one that also needs the control.
+function plainConverterOf(property: PropertyModel) {
+  const converter = converterOf(property);
+  const isUnconvertible = property.isContent || enumInputTypes.has(property.kind) || converter?.isOwned === true
+    || converter?.isBoxed === true;
+  return isUnconvertible ? null : converter?.convert ?? null;
+}
+
 function emitProperty({ property, level, imports, isSlot }: {
   property: PropertyModel;
   level: ClassModel;
@@ -730,7 +749,8 @@ function emitProperty({ property, level, imports, isSlot }: {
   const method = property.isContent ? "contentProperty" : "property";
   const isPlain = isPlainProperty(property);
   const isEnum = enumInputTypes.has(property.kind) && !property.isContent;
-  const isGrouped = isPlain || isEnum;
+  const converter = plainConverterOf(property);
+  const isGrouped = isPlain || isEnum || converter !== null;
   return {
     member: [
       ...memberDocLines({
@@ -747,6 +767,7 @@ function emitProperty({ property, level, imports, isSlot }: {
     ].join("\n"),
     plainKey: isPlain ? property.key : null,
     enumTable: isEnum ? `${property.key}: ${enumName(property)}` : null,
+    converterEntry: converter === null ? null : `${property.key}: ${converter}`,
     body: isGrouped ? [] : [
       `  link.${method}({`,
       "    props,",
@@ -1068,9 +1089,18 @@ function emitPropertyBody({ level, imports }: {
     `    tables: { ${enumTables.join(", ")} }`,
     "  });"
   ] : [];
+  const converters = properties.flatMap(entry => entry.converterEntry === null ? [] : [entry.converterEntry]);
+  const hasConverters = converters.length > 0;
+  const converted = hasConverters ? [
+    "  link.converted({",
+    "    props,",
+    "    control,",
+    `    converters: { ${converters.join(", ")} }`,
+    "  });"
+  ] : [];
   return {
     members: [...attached, ...properties].map(entry => entry.member),
-    body: [...plain, ...enums, ...attachedBody(attached), ...properties.flatMap(entry => entry.body)]
+    body: [...plain, ...enums, ...converted, ...attachedBody(attached), ...properties.flatMap(entry => entry.body)]
   };
 }
 

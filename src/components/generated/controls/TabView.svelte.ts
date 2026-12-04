@@ -245,54 +245,10 @@ export function linkTabView(
     control,
     tables: { closeButtonOverlayMode: TabViewCloseButtonOverlayMode, tabWidthMode: TabViewWidthMode }
   });
-  link.property({
+  link.converted({
     props,
-    key: "addTabButtonCommandParameter",
-    apply(value) {
-      control.addTabButtonCommandParameter = objectOf(value);
-    }
-  });
-  link.property({
-    props,
-    key: "tabItemsSource",
-    apply(value) {
-      control.tabItemsSource = collectionOf(value);
-    }
-  });
-  link.property({
-    props,
-    key: "tabItemTemplate",
-    apply(value) {
-      control.tabItemTemplate = dataTemplateOf(value);
-    }
-  });
-  link.property({
-    props,
-    key: "tabStripFooter",
-    apply(value) {
-      control.tabStripFooter = objectOf(value);
-    }
-  });
-  link.property({
-    props,
-    key: "tabStripFooterTemplate",
-    apply(value) {
-      control.tabStripFooterTemplate = dataTemplateOf(value);
-    }
-  });
-  link.property({
-    props,
-    key: "tabStripHeader",
-    apply(value) {
-      control.tabStripHeader = objectOf(value);
-    }
-  });
-  link.property({
-    props,
-    key: "tabStripHeaderTemplate",
-    apply(value) {
-      control.tabStripHeaderTemplate = dataTemplateOf(value);
-    }
+    control,
+    converters: { addTabButtonCommandParameter: objectOf, tabItemsSource: collectionOf, tabItemTemplate: dataTemplateOf, tabStripFooter: objectOf, tabStripFooterTemplate: dataTemplateOf, tabStripHeader: objectOf, tabStripHeaderTemplate: dataTemplateOf }
   });
   link.bindable({
     bound,

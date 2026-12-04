@@ -58,11 +58,9 @@ export function linkPanel(
     control,
     keys: ["backgroundTransition"]
   });
-  link.property({
+  link.converted({
     props,
-    key: "background",
-    apply(value) {
-      control.background = brushOf(value);
-    }
+    control,
+    converters: { background: brushOf }
   });
 }

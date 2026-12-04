@@ -82,19 +82,10 @@ export function linkTreeViewItem(
     control,
     keys: ["collapsedGlyph", "expandedGlyph", "glyphOpacity", "glyphSize", "hasUnrealizedChildren", "isExpanded"]
   });
-  link.property({
+  link.converted({
     props,
-    key: "glyphBrush",
-    apply(value) {
-      control.glyphBrush = brushOf(value);
-    }
-  });
-  link.property({
-    props,
-    key: "itemsSource",
-    apply(value) {
-      control.itemsSource = collectionOf(value);
-    }
+    control,
+    converters: { glyphBrush: brushOf, itemsSource: collectionOf }
   });
 }
 

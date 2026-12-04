@@ -42,19 +42,10 @@ export function linkLinearGradientBrush(
   link: Linker
 ) {
   linkGradientBrush(control, props, bound, link);
-  link.property({
+  link.converted({
     props,
-    key: "endPoint",
-    apply(value) {
-      control.endPoint = pointOf(value);
-    }
-  });
-  link.property({
-    props,
-    key: "startPoint",
-    apply(value) {
-      control.startPoint = pointOf(value);
-    }
+    control,
+    converters: { endPoint: pointOf, startPoint: pointOf }
   });
 }
 

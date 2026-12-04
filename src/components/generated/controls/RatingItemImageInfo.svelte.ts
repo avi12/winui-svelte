@@ -63,47 +63,10 @@ export function linkRatingItemImageInfo(
   link: Linker
 ) {
   linkRatingItemInfo(control, props, bound, link);
-  link.property({
+  link.converted({
     props,
-    key: "disabledImage",
-    apply(value) {
-      control.disabledImage = imageSourceOf(value);
-    }
-  });
-  link.property({
-    props,
-    key: "image",
-    apply(value) {
-      control.image = imageSourceOf(value);
-    }
-  });
-  link.property({
-    props,
-    key: "placeholderImage",
-    apply(value) {
-      control.placeholderImage = imageSourceOf(value);
-    }
-  });
-  link.property({
-    props,
-    key: "pointerOverImage",
-    apply(value) {
-      control.pointerOverImage = imageSourceOf(value);
-    }
-  });
-  link.property({
-    props,
-    key: "pointerOverPlaceholderImage",
-    apply(value) {
-      control.pointerOverPlaceholderImage = imageSourceOf(value);
-    }
-  });
-  link.property({
-    props,
-    key: "unsetImage",
-    apply(value) {
-      control.unsetImage = imageSourceOf(value);
-    }
+    control,
+    converters: { disabledImage: imageSourceOf, image: imageSourceOf, placeholderImage: imageSourceOf, pointerOverImage: imageSourceOf, pointerOverPlaceholderImage: imageSourceOf, unsetImage: imageSourceOf }
   });
 }
 

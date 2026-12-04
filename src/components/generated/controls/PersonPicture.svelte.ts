@@ -92,19 +92,10 @@ export function linkPersonPicture(
     control,
     keys: ["badgeGlyph", "badgeNumber", "badgeText", "contact", "displayName", "initials", "isGroup", "preferSmallImage"]
   });
-  link.property({
+  link.converted({
     props,
-    key: "badgeImageSource",
-    apply(value) {
-      control.badgeImageSource = imageSourceOf(value);
-    }
-  });
-  link.property({
-    props,
-    key: "profilePicture",
-    apply(value) {
-      control.profilePicture = imageSourceOf(value);
-    }
+    control,
+    converters: { badgeImageSource: imageSourceOf, profilePicture: imageSourceOf }
   });
 }
 

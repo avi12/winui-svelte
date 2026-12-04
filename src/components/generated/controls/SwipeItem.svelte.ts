@@ -102,26 +102,10 @@ export function linkSwipeItem(
     control,
     tables: { behaviorOnInvoked: SwipeBehaviorOnInvoked }
   });
-  link.property({
+  link.converted({
     props,
-    key: "background",
-    apply(value) {
-      control.background = brushOf(value);
-    }
-  });
-  link.property({
-    props,
-    key: "commandParameter",
-    apply(value) {
-      control.commandParameter = objectOf(value);
-    }
-  });
-  link.property({
-    props,
-    key: "foreground",
-    apply(value) {
-      control.foreground = brushOf(value);
-    }
+    control,
+    converters: { background: brushOf, commandParameter: objectOf, foreground: brushOf }
   });
 
   link.events({

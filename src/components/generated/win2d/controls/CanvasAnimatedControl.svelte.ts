@@ -117,19 +117,10 @@ export function linkCanvasAnimatedControl(
     control,
     keys: ["customDevice", "dpiScale", "forceSoftwareRenderer", "isFixedTimeStep", "paused", "syncInterval", "useSharedDevice"]
   });
-  link.property({
+  link.converted({
     props,
-    key: "clearColor",
-    apply(value) {
-      control.clearColor = colorOf(value);
-    }
-  });
-  link.property({
-    props,
-    key: "targetElapsedTime",
-    apply(value) {
-      control.targetElapsedTime = timeSpanOf(value);
-    }
+    control,
+    converters: { clearColor: colorOf, targetElapsedTime: timeSpanOf }
   });
 
   link.events({

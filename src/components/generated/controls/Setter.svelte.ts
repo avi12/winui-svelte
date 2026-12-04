@@ -34,12 +34,10 @@ export function linkSetter(
   link: Linker
 ) {
   linkSetterBase(control, props, bound, link);
-  link.property({
+  link.converted({
     props,
-    key: "value",
-    apply(value) {
-      control.value = objectOf(value);
-    }
+    control,
+    converters: { value: objectOf }
   });
 }
 

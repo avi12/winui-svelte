@@ -45,12 +45,10 @@ export function linkDoubleKeyFrame(
     control,
     keys: ["value"]
   });
-  link.property({
+  link.converted({
     props,
-    key: "keyTime",
-    apply(value) {
-      control.keyTime = keyTimeOf(value);
-    }
+    control,
+    converters: { keyTime: keyTimeOf }
   });
   link.property({
     props,

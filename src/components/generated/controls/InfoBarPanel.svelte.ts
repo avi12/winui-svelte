@@ -38,19 +38,10 @@ export function linkInfoBarPanel(
   link: Linker
 ) {
   linkPanel(control, props, bound, link);
-  link.property({
+  link.converted({
     props,
-    key: "horizontalOrientationPadding",
-    apply(value) {
-      control.horizontalOrientationPadding = thicknessOf(value);
-    }
-  });
-  link.property({
-    props,
-    key: "verticalOrientationPadding",
-    apply(value) {
-      control.verticalOrientationPadding = thicknessOf(value);
-    }
+    control,
+    converters: { horizontalOrientationPadding: thicknessOf, verticalOrientationPadding: thicknessOf }
   });
 }
 

@@ -102,12 +102,10 @@ export function linkBitmapImage(
     control,
     tables: { createOptions: BitmapCreateOptions, decodePixelType: DecodePixelType }
   });
-  link.property({
+  link.converted({
     props,
-    key: "uriSource",
-    apply(value) {
-      control.uriSource = uriOf(value);
-    }
+    control,
+    converters: { uriSource: uriOf }
   });
 
   link.events({

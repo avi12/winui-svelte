@@ -97,19 +97,10 @@ export function linkRadialGradientBrush(
     control,
     tables: { interpolationSpace: CompositionColorSpace, mappingMode: BrushMappingMode, spreadMethod: GradientSpreadMethod }
   });
-  link.property({
+  link.converted({
     props,
-    key: "center",
-    apply(value) {
-      control.center = pointOf(value);
-    }
-  });
-  link.property({
-    props,
-    key: "gradientOrigin",
-    apply(value) {
-      control.gradientOrigin = pointOf(value);
-    }
+    control,
+    converters: { center: pointOf, gradientOrigin: pointOf }
   });
 }
 

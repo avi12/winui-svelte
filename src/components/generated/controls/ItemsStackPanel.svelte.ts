@@ -75,12 +75,10 @@ export function linkItemsStackPanel(
     control,
     tables: { groupHeaderPlacement: GroupHeaderPlacement, itemsUpdatingScrollMode: ItemsUpdatingScrollMode, orientation: Orientation }
   });
-  link.property({
+  link.converted({
     props,
-    key: "groupPadding",
-    apply(value) {
-      control.groupPadding = thicknessOf(value);
-    }
+    control,
+    converters: { groupPadding: thicknessOf }
   });
 }
 

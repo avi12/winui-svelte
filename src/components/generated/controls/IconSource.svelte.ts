@@ -37,12 +37,10 @@ export function linkIconSource(
   _bound: IconSourceBound,
   link: Linker
 ) {
-  link.property({
+  link.converted({
     props,
-    key: "foreground",
-    apply(value) {
-      control.foreground = brushOf(value);
-    }
+    control,
+    converters: { foreground: brushOf }
   });
   link.property({
     props,

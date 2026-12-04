@@ -63,12 +63,10 @@ export function linkSvgImageSource(
     control,
     keys: ["rasterizePixelHeight", "rasterizePixelWidth"]
   });
-  link.property({
+  link.converted({
     props,
-    key: "uriSource",
-    apply(value) {
-      control.uriSource = uriOf(value);
-    }
+    control,
+    converters: { uriSource: uriOf }
   });
 
   link.events({

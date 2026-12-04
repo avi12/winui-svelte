@@ -37,12 +37,10 @@ export function linkTickBar(
   link: Linker
 ) {
   linkFrameworkElement(control, props, bound, link);
-  link.property({
+  link.converted({
     props,
-    key: "fill",
-    apply(value) {
-      control.fill = brushOf(value);
-    }
+    control,
+    converters: { fill: brushOf }
   });
 }
 

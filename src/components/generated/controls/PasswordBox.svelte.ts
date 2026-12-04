@@ -160,33 +160,10 @@ export function linkPasswordBox(
     control,
     tables: { passwordRevealMode: PasswordRevealMode, textReadingOrder: TextReadingOrder }
   });
-  link.property({
+  link.converted({
     props,
-    key: "description",
-    apply(value) {
-      control.description = objectOf(value);
-    }
-  });
-  link.property({
-    props,
-    key: "header",
-    apply(value) {
-      control.header = objectOf(value);
-    }
-  });
-  link.property({
-    props,
-    key: "headerTemplate",
-    apply(value) {
-      control.headerTemplate = dataTemplateOf(value);
-    }
-  });
-  link.property({
-    props,
-    key: "inputScope",
-    apply(value) {
-      control.inputScope = inputScopeOf(value);
-    }
+    control,
+    converters: { description: objectOf, header: objectOf, headerTemplate: dataTemplateOf, inputScope: inputScopeOf }
   });
   link.bindable({
     bound,

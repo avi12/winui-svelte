@@ -56,12 +56,10 @@ export function linkSplitButton(
     control,
     keys: ["command", "flyout"]
   });
-  link.property({
+  link.converted({
     props,
-    key: "commandParameter",
-    apply(value) {
-      control.commandParameter = objectOf(value);
-    }
+    control,
+    converters: { commandParameter: objectOf }
   });
 
   link.events({

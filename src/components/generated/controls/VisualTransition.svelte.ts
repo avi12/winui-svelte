@@ -70,12 +70,10 @@ export function linkVisualTransition(
     control,
     keys: ["from", "generatedEasingFunction", "to"]
   });
-  link.property({
+  link.converted({
     props,
-    key: "generatedDuration",
-    apply(value) {
-      control.generatedDuration = durationOf(value);
-    }
+    control,
+    converters: { generatedDuration: durationOf }
   });
   link.contentProperty({
     props,

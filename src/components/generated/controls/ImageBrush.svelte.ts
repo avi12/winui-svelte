@@ -47,12 +47,10 @@ export function linkImageBrush(
   link: Linker
 ) {
   linkTileBrush(control, props, bound, link);
-  link.property({
+  link.converted({
     props,
-    key: "imageSource",
-    apply(value) {
-      control.imageSource = imageSourceOf(value);
-    }
+    control,
+    converters: { imageSource: imageSourceOf }
   });
 
   link.events({

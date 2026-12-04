@@ -142,32 +142,16 @@ export function linkInfoBar(
     control,
     tables: { severity: InfoBarSeverity }
   });
-  link.property({
+  link.converted({
     props,
-    key: "closeButtonCommandParameter",
-    apply(value) {
-      control.closeButtonCommandParameter = objectOf(value);
-    }
+    control,
+    converters: { closeButtonCommandParameter: objectOf, content: objectOf, contentTemplate: dataTemplateOf }
   });
   link.property({
     props,
     key: "closeButtonStyle",
     apply(value) {
       control.closeButtonStyle = styleOf({ input: value, owner: control, property: "closeButtonStyle" });
-    }
-  });
-  link.property({
-    props,
-    key: "content",
-    apply(value) {
-      control.content = objectOf(value);
-    }
-  });
-  link.property({
-    props,
-    key: "contentTemplate",
-    apply(value) {
-      control.contentTemplate = dataTemplateOf(value);
     }
   });
   link.bindable({

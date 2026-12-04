@@ -50,26 +50,10 @@ export function linkBezierSegment(
   link: Linker
 ) {
   linkPathSegment(control, props, bound, link);
-  link.property({
+  link.converted({
     props,
-    key: "point1",
-    apply(value) {
-      control.point1 = pointOf(value);
-    }
-  });
-  link.property({
-    props,
-    key: "point2",
-    apply(value) {
-      control.point2 = pointOf(value);
-    }
-  });
-  link.property({
-    props,
-    key: "point3",
-    apply(value) {
-      control.point3 = pointOf(value);
-    }
+    control,
+    converters: { point1: pointOf, point2: pointOf, point3: pointOf }
   });
 }
 

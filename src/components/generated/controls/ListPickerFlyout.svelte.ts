@@ -99,33 +99,10 @@ export function linkListPickerFlyout(
     control,
     tables: { selectionMode: ListPickerFlyoutSelectionMode }
   });
-  link.property({
+  link.converted({
     props,
-    key: "itemsSource",
-    apply(value) {
-      control.itemsSource = collectionOf(value);
-    }
-  });
-  link.property({
-    props,
-    key: "itemTemplate",
-    apply(value) {
-      control.itemTemplate = dataTemplateOf(value);
-    }
-  });
-  link.property({
-    props,
-    key: "selectedItem",
-    apply(value) {
-      control.selectedItem = objectOf(value);
-    }
-  });
-  link.property({
-    props,
-    key: "selectedValue",
-    apply(value) {
-      control.selectedValue = objectOf(value);
-    }
+    control,
+    converters: { itemsSource: collectionOf, itemTemplate: dataTemplateOf, selectedItem: objectOf, selectedValue: objectOf }
   });
 
   link.events({

@@ -138,12 +138,10 @@ export function linkHyperlink(
     control,
     tables: { elementSoundMode: ElementSoundMode, underlineStyle: UnderlineStyle, xYFocusDownNavigationStrategy: XYFocusNavigationStrategy, xYFocusLeftNavigationStrategy: XYFocusNavigationStrategy, xYFocusRightNavigationStrategy: XYFocusNavigationStrategy, xYFocusUpNavigationStrategy: XYFocusNavigationStrategy }
   });
-  link.property({
+  link.converted({
     props,
-    key: "navigateUri",
-    apply(value) {
-      control.navigateUri = uriOf(value);
-    }
+    control,
+    converters: { navigateUri: uriOf }
   });
 
   link.events({

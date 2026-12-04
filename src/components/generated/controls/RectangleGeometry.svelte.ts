@@ -34,12 +34,10 @@ export function linkRectangleGeometry(
   link: Linker
 ) {
   linkGeometry(control, props, bound, link);
-  link.property({
+  link.converted({
     props,
-    key: "rect",
-    apply(value) {
-      control.rect = rectOf(value);
-    }
+    control,
+    converters: { rect: rectOf }
   });
 }
 

@@ -333,46 +333,16 @@ export function linkNavigationView(
     control,
     tables: { isBackButtonVisible: NavigationViewBackButtonVisible, overflowLabelMode: NavigationViewOverflowLabelMode, paneDisplayMode: NavigationViewPaneDisplayMode, selectionFollowsFocus: NavigationViewSelectionFollowsFocus, shoulderNavigationEnabled: NavigationViewShoulderNavigationEnabled }
   });
-  link.property({
+  link.converted({
     props,
-    key: "footerMenuItemsSource",
-    apply(value) {
-      control.footerMenuItemsSource = collectionOf(value);
-    }
-  });
-  link.property({
-    props,
-    key: "header",
-    apply(value) {
-      control.header = objectOf(value);
-    }
-  });
-  link.property({
-    props,
-    key: "headerTemplate",
-    apply(value) {
-      control.headerTemplate = dataTemplateOf(value);
-    }
+    control,
+    converters: { footerMenuItemsSource: collectionOf, header: objectOf, headerTemplate: dataTemplateOf, menuItemsSource: collectionOf, menuItemTemplate: dataTemplateOf }
   });
   link.property({
     props,
     key: "menuItemContainerStyle",
     apply(value) {
       control.menuItemContainerStyle = styleOf({ input: value, owner: control, property: "menuItemContainerStyle" });
-    }
-  });
-  link.property({
-    props,
-    key: "menuItemsSource",
-    apply(value) {
-      control.menuItemsSource = collectionOf(value);
-    }
-  });
-  link.property({
-    props,
-    key: "menuItemTemplate",
-    apply(value) {
-      control.menuItemTemplate = dataTemplateOf(value);
     }
   });
   link.property({

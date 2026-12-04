@@ -61,12 +61,10 @@ export function linkButtonBase(
     control,
     tables: { clickMode: ClickMode }
   });
-  link.property({
+  link.converted({
     props,
-    key: "commandParameter",
-    apply(value) {
-      control.commandParameter = objectOf(value);
-    }
+    control,
+    converters: { commandParameter: objectOf }
   });
 
   link.events({

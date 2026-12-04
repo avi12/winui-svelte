@@ -35,12 +35,10 @@ export function linkPath(
   link: Linker
 ) {
   linkShape(control, props, bound, link);
-  link.property({
+  link.converted({
     props,
-    key: "data",
-    apply(value) {
-      control.data = geometryOf(value);
-    }
+    control,
+    converters: { data: geometryOf }
   });
 }
 

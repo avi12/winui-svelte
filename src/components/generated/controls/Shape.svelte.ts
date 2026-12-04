@@ -122,25 +122,9 @@ export function linkShape(
     control,
     tables: { stretch: Stretch, strokeDashCap: PenLineCap, strokeEndLineCap: PenLineCap, strokeLineJoin: PenLineJoin, strokeStartLineCap: PenLineCap }
   });
-  link.property({
+  link.converted({
     props,
-    key: "fill",
-    apply(value) {
-      control.fill = brushOf(value);
-    }
-  });
-  link.property({
-    props,
-    key: "stroke",
-    apply(value) {
-      control.stroke = brushOf(value);
-    }
-  });
-  link.property({
-    props,
-    key: "strokeDashArray",
-    apply(value) {
-      control.strokeDashArray = doubleCollectionOf(value);
-    }
+    control,
+    converters: { fill: brushOf, stroke: brushOf, strokeDashArray: doubleCollectionOf }
   });
 }

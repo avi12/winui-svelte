@@ -64,19 +64,10 @@ export function linkTabViewItem(
     control,
     keys: ["iconSource", "isClosable"]
   });
-  link.property({
+  link.converted({
     props,
-    key: "header",
-    apply(value) {
-      control.header = objectOf(value);
-    }
-  });
-  link.property({
-    props,
-    key: "headerTemplate",
-    apply(value) {
-      control.headerTemplate = dataTemplateOf(value);
-    }
+    control,
+    converters: { header: objectOf, headerTemplate: dataTemplateOf }
   });
 
   link.events({

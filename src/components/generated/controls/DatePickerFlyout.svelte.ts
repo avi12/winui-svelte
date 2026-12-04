@@ -103,26 +103,10 @@ export function linkDatePickerFlyout(
     control,
     keys: ["calendarIdentifier", "dayFormat", "dayVisible", "monthFormat", "monthVisible", "yearFormat", "yearVisible"]
   });
-  link.property({
+  link.converted({
     props,
-    key: "date",
-    apply(value) {
-      control.date = dateTimeOf(value);
-    }
-  });
-  link.property({
-    props,
-    key: "maxYear",
-    apply(value) {
-      control.maxYear = dateTimeOf(value);
-    }
-  });
-  link.property({
-    props,
-    key: "minYear",
-    apply(value) {
-      control.minYear = dateTimeOf(value);
-    }
+    control,
+    converters: { date: dateTimeOf, maxYear: dateTimeOf, minYear: dateTimeOf }
   });
 
   link.events({

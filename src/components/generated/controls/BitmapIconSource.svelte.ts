@@ -45,12 +45,10 @@ export function linkBitmapIconSource(
     control,
     keys: ["showAsMonochrome"]
   });
-  link.property({
+  link.converted({
     props,
-    key: "uriSource",
-    apply(value) {
-      control.uriSource = uriOf(value);
-    }
+    control,
+    converters: { uriSource: uriOf }
   });
 }
 

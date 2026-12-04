@@ -300,40 +300,10 @@ export function linkTextBox(
     control,
     tables: { characterCasing: CharacterCasing, desiredCandidateWindowAlignment: CandidateWindowAlignment, horizontalTextAlignment: TextAlignment, textAlignment: TextAlignment, textReadingOrder: TextReadingOrder, textWrapping: TextWrapping }
   });
-  link.property({
+  link.converted({
     props,
-    key: "description",
-    apply(value) {
-      control.description = objectOf(value);
-    }
-  });
-  link.property({
-    props,
-    key: "header",
-    apply(value) {
-      control.header = objectOf(value);
-    }
-  });
-  link.property({
-    props,
-    key: "headerTemplate",
-    apply(value) {
-      control.headerTemplate = dataTemplateOf(value);
-    }
-  });
-  link.property({
-    props,
-    key: "inputScope",
-    apply(value) {
-      control.inputScope = inputScopeOf(value);
-    }
-  });
-  link.property({
-    props,
-    key: "placeholderForeground",
-    apply(value) {
-      control.placeholderForeground = brushOf(value);
-    }
+    control,
+    converters: { description: objectOf, header: objectOf, headerTemplate: dataTemplateOf, inputScope: inputScopeOf, placeholderForeground: brushOf }
   });
   link.bindable({
     bound,

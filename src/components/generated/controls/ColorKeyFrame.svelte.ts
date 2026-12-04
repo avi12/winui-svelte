@@ -42,19 +42,10 @@ export function linkColorKeyFrame(
   _bound: ColorKeyFrameBound,
   link: Linker
 ) {
-  link.property({
+  link.converted({
     props,
-    key: "keyTime",
-    apply(value) {
-      control.keyTime = keyTimeOf(value);
-    }
-  });
-  link.property({
-    props,
-    key: "value",
-    apply(value) {
-      control.value = colorOf(value);
-    }
+    control,
+    converters: { keyTime: keyTimeOf, value: colorOf }
   });
   link.property({
     props,

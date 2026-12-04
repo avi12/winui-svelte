@@ -87,40 +87,10 @@ export function linkItemsPresenter(
   link: Linker
 ) {
   linkFrameworkElement(control, props, bound, link);
-  link.property({
+  link.converted({
     props,
-    key: "footer",
-    apply(value) {
-      control.footer = objectOf(value);
-    }
-  });
-  link.property({
-    props,
-    key: "footerTemplate",
-    apply(value) {
-      control.footerTemplate = dataTemplateOf(value);
-    }
-  });
-  link.property({
-    props,
-    key: "header",
-    apply(value) {
-      control.header = objectOf(value);
-    }
-  });
-  link.property({
-    props,
-    key: "headerTemplate",
-    apply(value) {
-      control.headerTemplate = dataTemplateOf(value);
-    }
-  });
-  link.property({
-    props,
-    key: "padding",
-    apply(value) {
-      control.padding = thicknessOf(value);
-    }
+    control,
+    converters: { footer: objectOf, footerTemplate: dataTemplateOf, header: objectOf, headerTemplate: dataTemplateOf, padding: thicknessOf }
   });
 
   link.events({

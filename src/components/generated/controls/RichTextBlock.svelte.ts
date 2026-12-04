@@ -291,33 +291,10 @@ export function linkRichTextBlock(
     control,
     tables: { fontStretch: FontStretch, fontStyle: FontStyle, horizontalTextAlignment: TextAlignment, lineStackingStrategy: LineStackingStrategy, opticalMarginAlignment: OpticalMarginAlignment, textAlignment: TextAlignment, textDecorations: TextDecorations, textLineBounds: TextLineBounds, textReadingOrder: TextReadingOrder, textTrimming: TextTrimming, textWrapping: TextWrapping }
   });
-  link.property({
+  link.converted({
     props,
-    key: "fontFamily",
-    apply(value) {
-      control.fontFamily = fontFamilyOf(value);
-    }
-  });
-  link.property({
-    props,
-    key: "fontWeight",
-    apply(value) {
-      control.fontWeight = fontWeightOf(value);
-    }
-  });
-  link.property({
-    props,
-    key: "foreground",
-    apply(value) {
-      control.foreground = brushOf(value);
-    }
-  });
-  link.property({
-    props,
-    key: "padding",
-    apply(value) {
-      control.padding = thicknessOf(value);
-    }
+    control,
+    converters: { fontFamily: fontFamilyOf, fontWeight: fontWeightOf, foreground: brushOf, padding: thicknessOf }
   });
   observe({
     link,

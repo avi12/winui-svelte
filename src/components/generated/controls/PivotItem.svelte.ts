@@ -33,12 +33,10 @@ export function linkPivotItem(
   link: Linker
 ) {
   linkContentControl(control, props, bound, link);
-  link.property({
+  link.converted({
     props,
-    key: "header",
-    apply(value) {
-      control.header = objectOf(value);
-    }
+    control,
+    converters: { header: objectOf }
   });
 }
 

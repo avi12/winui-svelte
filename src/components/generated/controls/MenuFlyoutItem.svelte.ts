@@ -75,12 +75,10 @@ export function linkMenuFlyoutItem(
     control,
     keys: ["command", "icon", "keyboardAcceleratorTextOverride"]
   });
-  link.property({
+  link.converted({
     props,
-    key: "commandParameter",
-    apply(value) {
-      control.commandParameter = objectOf(value);
-    }
+    control,
+    converters: { commandParameter: objectOf }
   });
   link.contentProperty({
     props,

@@ -289,6 +289,11 @@ export function linkFrameworkElement(
     control,
     tables: { flowDirection: FlowDirection, horizontalAlignment: HorizontalAlignment, requestedTheme: ElementTheme, verticalAlignment: VerticalAlignment }
   });
+  link.converted({
+    props,
+    control,
+    converters: { dataContext: objectOf, focusVisualMargin: thicknessOf, focusVisualPrimaryBrush: brushOf, focusVisualPrimaryThickness: thicknessOf, focusVisualSecondaryBrush: brushOf, focusVisualSecondaryThickness: thicknessOf, margin: thicknessOf, resources: resourcesOf, tag: objectOf }
+  });
   link.attached({
     props,
     owner: "Grid",
@@ -305,69 +310,6 @@ export function linkFrameworkElement(
       gridColumnSpan({ Grid }, value) {
         Grid.setColumnSpan(control, value);
       }
-    }
-  });
-  link.property({
-    props,
-    key: "dataContext",
-    apply(value) {
-      control.dataContext = objectOf(value);
-    }
-  });
-  link.property({
-    props,
-    key: "focusVisualMargin",
-    apply(value) {
-      control.focusVisualMargin = thicknessOf(value);
-    }
-  });
-  link.property({
-    props,
-    key: "focusVisualPrimaryBrush",
-    apply(value) {
-      control.focusVisualPrimaryBrush = brushOf(value);
-    }
-  });
-  link.property({
-    props,
-    key: "focusVisualPrimaryThickness",
-    apply(value) {
-      control.focusVisualPrimaryThickness = thicknessOf(value);
-    }
-  });
-  link.property({
-    props,
-    key: "focusVisualSecondaryBrush",
-    apply(value) {
-      control.focusVisualSecondaryBrush = brushOf(value);
-    }
-  });
-  link.property({
-    props,
-    key: "focusVisualSecondaryThickness",
-    apply(value) {
-      control.focusVisualSecondaryThickness = thicknessOf(value);
-    }
-  });
-  link.property({
-    props,
-    key: "margin",
-    apply(value) {
-      control.margin = thicknessOf(value);
-    }
-  });
-  link.property({
-    props,
-    key: "resources",
-    apply(value) {
-      control.resources = resourcesOf(value);
-    }
-  });
-  link.property({
-    props,
-    key: "tag",
-    apply(value) {
-      control.tag = objectOf(value);
     }
   });
 

@@ -99,26 +99,10 @@ export function linkFontIcon(
     control,
     tables: { fontStyle: FontStyle }
   });
-  link.property({
+  link.converted({
     props,
-    key: "fontFamily",
-    apply(value) {
-      control.fontFamily = fontFamilyOf(value);
-    }
-  });
-  link.property({
-    props,
-    key: "fontWeight",
-    apply(value) {
-      control.fontWeight = fontWeightOf(value);
-    }
-  });
-  link.property({
-    props,
-    key: "glyph",
-    apply(value) {
-      control.glyph = glyphOf(value);
-    }
+    control,
+    converters: { fontFamily: fontFamilyOf, fontWeight: fontWeightOf, glyph: glyphOf }
   });
 }
 

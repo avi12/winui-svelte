@@ -155,54 +155,10 @@ export function linkPivot(
     control,
     tables: { headerFocusVisualPlacement: PivotHeaderFocusVisualPlacement }
   });
-  link.property({
+  link.converted({
     props,
-    key: "headerTemplate",
-    apply(value) {
-      control.headerTemplate = dataTemplateOf(value);
-    }
-  });
-  link.property({
-    props,
-    key: "leftHeader",
-    apply(value) {
-      control.leftHeader = objectOf(value);
-    }
-  });
-  link.property({
-    props,
-    key: "leftHeaderTemplate",
-    apply(value) {
-      control.leftHeaderTemplate = dataTemplateOf(value);
-    }
-  });
-  link.property({
-    props,
-    key: "rightHeader",
-    apply(value) {
-      control.rightHeader = objectOf(value);
-    }
-  });
-  link.property({
-    props,
-    key: "rightHeaderTemplate",
-    apply(value) {
-      control.rightHeaderTemplate = dataTemplateOf(value);
-    }
-  });
-  link.property({
-    props,
-    key: "title",
-    apply(value) {
-      control.title = objectOf(value);
-    }
-  });
-  link.property({
-    props,
-    key: "titleTemplate",
-    apply(value) {
-      control.titleTemplate = dataTemplateOf(value);
-    }
+    control,
+    converters: { headerTemplate: dataTemplateOf, leftHeader: objectOf, leftHeaderTemplate: dataTemplateOf, rightHeader: objectOf, rightHeaderTemplate: dataTemplateOf, title: objectOf, titleTemplate: dataTemplateOf }
   });
   link.bindable({
     bound,

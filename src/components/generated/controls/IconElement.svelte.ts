@@ -35,11 +35,9 @@ export function linkIconElement(
   link: Linker
 ) {
   linkFrameworkElement(control, props, bound, link);
-  link.property({
+  link.converted({
     props,
-    key: "foreground",
-    apply(value) {
-      control.foreground = brushOf(value);
-    }
+    control,
+    converters: { foreground: brushOf }
   });
 }

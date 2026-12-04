@@ -34,12 +34,10 @@ export function linkMatrixTransform(
   link: Linker
 ) {
   linkTransform(control, props, bound, link);
-  link.property({
+  link.converted({
     props,
-    key: "matrix",
-    apply(value) {
-      control.matrix = matrixOf(value);
-    }
+    control,
+    converters: { matrix: matrixOf }
   });
 }
 

@@ -75,12 +75,10 @@ export function linkCanvasControl(
     control,
     keys: ["customDevice", "dpiScale", "forceSoftwareRenderer", "useSharedDevice"]
   });
-  link.property({
+  link.converted({
     props,
-    key: "clearColor",
-    apply(value) {
-      control.clearColor = colorOf(value);
-    }
+    control,
+    converters: { clearColor: colorOf }
   });
 
   link.events({

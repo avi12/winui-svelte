@@ -29,12 +29,10 @@ export function linkSystemBackdropElement(
     control,
     keys: ["systemBackdrop"]
   });
-  link.property({
+  link.converted({
     props,
-    key: "cornerRadius",
-    apply(value) {
-      control.cornerRadius = cornerRadiusOf(value);
-    }
+    control,
+    converters: { cornerRadius: cornerRadiusOf }
   });
 }
 

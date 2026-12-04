@@ -64,18 +64,16 @@ export function linkContentControl(
     control,
     keys: ["contentTemplateSelector"]
   });
+  link.converted({
+    props,
+    control,
+    converters: { contentTemplate: dataTemplateOf }
+  });
   link.contentProperty({
     props,
     key: "content",
     apply(value) {
       control.content = objectOf(value);
-    }
-  });
-  link.property({
-    props,
-    key: "contentTemplate",
-    apply(value) {
-      control.contentTemplate = dataTemplateOf(value);
     }
   });
 }

@@ -73,19 +73,10 @@ export function linkImage(
     control,
     tables: { stretch: Stretch }
   });
-  link.property({
+  link.converted({
     props,
-    key: "nineGrid",
-    apply(value) {
-      control.nineGrid = thicknessOf(value);
-    }
-  });
-  link.property({
-    props,
-    key: "source",
-    apply(value) {
-      control.source = imageSourceOf(value);
-    }
+    control,
+    converters: { nineGrid: thicknessOf, source: imageSourceOf }
   });
 
   link.events({

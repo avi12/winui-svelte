@@ -44,19 +44,10 @@ export function linkBreadcrumbBar(
   link: Linker
 ) {
   linkControl(control, props, bound, link);
-  link.property({
+  link.converted({
     props,
-    key: "itemsSource",
-    apply(value) {
-      control.itemsSource = collectionOf(value);
-    }
-  });
-  link.property({
-    props,
-    key: "itemTemplate",
-    apply(value) {
-      control.itemTemplate = objectOf(value);
-    }
+    control,
+    converters: { itemsSource: collectionOf, itemTemplate: objectOf }
   });
 
   link.events({

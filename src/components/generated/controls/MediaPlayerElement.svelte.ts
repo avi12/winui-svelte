@@ -84,19 +84,10 @@ export function linkMediaPlayerElement(
     control,
     tables: { stretch: Stretch }
   });
-  link.property({
+  link.converted({
     props,
-    key: "posterSource",
-    apply(value) {
-      control.posterSource = imageSourceOf(value);
-    }
-  });
-  link.property({
-    props,
-    key: "source",
-    apply(value) {
-      control.source = mediaPlaybackSourceOf(value);
-    }
+    control,
+    converters: { posterSource: imageSourceOf, source: mediaPlaybackSourceOf }
   });
 }
 

@@ -71,7 +71,7 @@ test("a value prop is declared as its input type and written through its convert
   assert.match(text, /date\?: DateInput \| undefined;/u);
   assert.match(text, /duration\?: DurationInput;/u);
   assert.match(text, /control\.date = dateTimeOf\(value\);/u);
-  assert.match(text, /control\.duration = durationOf\(value\);/u);
+  assert.match(text, /converters: \{.*\bduration: durationOf\b/u);
 });
 
 test("a nullable value prop is written through its own converter", () => {
@@ -110,9 +110,9 @@ test("an items source takes an array and makes it a collection", () => {
     ])
   );
   assert.match(text, /itemsSource\?: CollectionInput;/u);
-  assert.match(text, /control\.itemsSource = collectionOf\(value\);/u);
+  assert.match(text, /converters: \{.*\bitemsSource: collectionOf\b/u);
   assert.match(text, /content\?: ObjectInput;/u);
-  assert.match(text, /control\.content = objectOf\(value\);/u);
+  assert.match(text, /converters: \{.*\bcontent: objectOf\b/u);
 });
 
 test("a template prop takes XAML text or the template and is written through its converter", () => {
@@ -139,9 +139,9 @@ test("a template prop takes XAML text or the template and is written through its
   assert.match(text, /template\?: ControlTemplateInput;/u);
   assert.match(text, /headerTemplate\?: DataTemplateInput;/u);
   assert.match(text, /itemsPanel\?: ItemsPanelTemplateInput;/u);
-  assert.match(text, /control\.template = controlTemplateOf\(value\);/u);
-  assert.match(text, /control\.headerTemplate = dataTemplateOf\(value\);/u);
-  assert.match(text, /control\.itemsPanel = itemsPanelTemplateOf\(value\);/u);
+  assert.match(text, /converters: \{.*\btemplate: controlTemplateOf\b/u);
+  assert.match(text, /converters: \{.*\bheaderTemplate: dataTemplateOf\b/u);
+  assert.match(text, /converters: \{.*\bitemsPanel: itemsPanelTemplateOf\b/u);
 });
 
 test("a Style prop is converted with the control and its own name, which say what it styles", () => {
@@ -178,10 +178,10 @@ test("a resources prop takes a record or a ResourceDictionary", () => {
     ])
   );
   assert.match(text, /resources\?: ResourcesInput;/u);
-  assert.match(text, /control\.resources = resourcesOf\(value\);/u);
+  assert.match(text, /converters: \{.*\bresources: resourcesOf\b/u);
 });
 
-test("props that are written as given are linked from one list of names, the others each by a function", () => {
+test("props that are written as given are linked from one list of names, the converted ones from one table", () => {
   const text = emitLevel(
     pickerWith([
       property({
@@ -204,5 +204,5 @@ test("props that are written as given are linked from one list of names, the oth
   );
   assert.match(text, /link\.plain\(\{\n {4}props,\n {4}control,\n {4}keys: \["header", "isEnabled"\]\n {2}\}\);/u);
   assert.doesNotMatch(text, /key: "header"/u);
-  assert.match(text, /key: "duration",\n {4}apply\(value\) \{\n {6}control\.duration = durationOf\(value\);/u);
+  assert.match(text, /link\.converted\(\{\n {4}props,\n {4}control,\n {4}converters: \{ duration: durationOf \}\n {2}\}\);/u);
 });

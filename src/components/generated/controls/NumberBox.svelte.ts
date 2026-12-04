@@ -160,26 +160,10 @@ export function linkNumberBox(
     control,
     tables: { spinButtonPlacementMode: NumberBoxSpinButtonPlacementMode, textReadingOrder: TextReadingOrder, validationMode: NumberBoxValidationMode }
   });
-  link.property({
+  link.converted({
     props,
-    key: "description",
-    apply(value) {
-      control.description = objectOf(value);
-    }
-  });
-  link.property({
-    props,
-    key: "header",
-    apply(value) {
-      control.header = objectOf(value);
-    }
-  });
-  link.property({
-    props,
-    key: "headerTemplate",
-    apply(value) {
-      control.headerTemplate = dataTemplateOf(value);
-    }
+    control,
+    converters: { description: objectOf, header: objectOf, headerTemplate: dataTemplateOf }
   });
   link.bindable({
     bound,

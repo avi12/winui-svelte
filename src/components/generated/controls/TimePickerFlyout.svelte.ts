@@ -55,12 +55,10 @@ export function linkTimePickerFlyout(
     control,
     keys: ["clockIdentifier", "minuteIncrement"]
   });
-  link.property({
+  link.converted({
     props,
-    key: "time",
-    apply(value) {
-      control.time = timeSpanOf(value);
-    }
+    control,
+    converters: { time: timeSpanOf }
   });
 
   link.events({

@@ -34,12 +34,10 @@ export function linkLineSegment(
   link: Linker
 ) {
   linkPathSegment(control, props, bound, link);
-  link.property({
+  link.converted({
     props,
-    key: "point",
-    apply(value) {
-      control.point = pointOf(value);
-    }
+    control,
+    converters: { point: pointOf }
   });
 }
 

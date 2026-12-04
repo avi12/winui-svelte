@@ -80,12 +80,10 @@ export function linkNavigationViewItem(
     control,
     keys: ["hasUnrealizedChildren", "icon", "infoBadge", "isChildSelected", "isExpanded", "selectsOnInvoked"]
   });
-  link.property({
+  link.converted({
     props,
-    key: "menuItemsSource",
-    apply(value) {
-      control.menuItemsSource = collectionOf(value);
-    }
+    control,
+    converters: { menuItemsSource: collectionOf }
   });
 }
 

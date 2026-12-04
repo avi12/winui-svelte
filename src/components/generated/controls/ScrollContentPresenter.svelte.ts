@@ -61,12 +61,10 @@ export function linkScrollContentPresenter(
     control,
     keys: ["canContentRenderOutsideBounds", "canHorizontallyScroll", "canVerticallyScroll", "sizesContentToTemplatedParent"]
   });
-  link.property({
+  link.converted({
     props,
-    key: "scrollOwner",
-    apply(value) {
-      control.scrollOwner = objectOf(value);
-    }
+    control,
+    converters: { scrollOwner: objectOf }
   });
 }
 

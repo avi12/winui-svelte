@@ -77,12 +77,10 @@ export function linkAnimatedVisualPlayer(
     control,
     tables: { animationOptimization: PlayerAnimationOptimization, stretch: Stretch }
   });
-  link.property({
+  link.converted({
     props,
-    key: "fallbackContent",
-    apply(value) {
-      control.fallbackContent = dataTemplateOf(value);
-    }
+    control,
+    converters: { fallbackContent: dataTemplateOf }
   });
 }
 

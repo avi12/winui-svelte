@@ -55,12 +55,10 @@ export function linkEllipseGeometry(
     control,
     keys: ["radiusX", "radiusY"]
   });
-  link.property({
+  link.converted({
     props,
-    key: "center",
-    apply(value) {
-      control.center = pointOf(value);
-    }
+    control,
+    converters: { center: pointOf }
   });
 }
 

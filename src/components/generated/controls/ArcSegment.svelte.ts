@@ -71,19 +71,10 @@ export function linkArcSegment(
     control,
     tables: { sweepDirection: SweepDirection }
   });
-  link.property({
+  link.converted({
     props,
-    key: "point",
-    apply(value) {
-      control.point = pointOf(value);
-    }
-  });
-  link.property({
-    props,
-    key: "size",
-    apply(value) {
-      control.size = sizeOf(value);
-    }
+    control,
+    converters: { point: pointOf, size: sizeOf }
   });
 }
 

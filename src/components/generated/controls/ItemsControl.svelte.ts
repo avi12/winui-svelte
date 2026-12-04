@@ -108,32 +108,16 @@ export function linkItemsControl(
     control,
     keys: ["displayMemberPath", "groupStyleSelector", "itemContainerStyleSelector", "itemTemplateSelector"]
   });
+  link.converted({
+    props,
+    control,
+    converters: { itemsPanel: itemsPanelTemplateOf, itemsSource: collectionOf, itemTemplate: dataTemplateOf }
+  });
   link.property({
     props,
     key: "itemContainerStyle",
     apply(value) {
       control.itemContainerStyle = styleOf({ input: value, owner: control, property: "itemContainerStyle" });
-    }
-  });
-  link.property({
-    props,
-    key: "itemsPanel",
-    apply(value) {
-      control.itemsPanel = itemsPanelTemplateOf(value);
-    }
-  });
-  link.property({
-    props,
-    key: "itemsSource",
-    apply(value) {
-      control.itemsSource = collectionOf(value);
-    }
-  });
-  link.property({
-    props,
-    key: "itemTemplate",
-    apply(value) {
-      control.itemTemplate = dataTemplateOf(value);
     }
   });
 }

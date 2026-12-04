@@ -219,12 +219,10 @@ export function linkScrollPresenter(
     control,
     tables: { contentOrientation: ScrollingContentOrientation, horizontalScrollChainMode: ScrollingChainMode, horizontalScrollMode: ScrollingScrollMode, horizontalScrollRailMode: ScrollingRailMode, ignoredInputKinds: ScrollingInputKinds, verticalScrollChainMode: ScrollingChainMode, verticalScrollMode: ScrollingScrollMode, verticalScrollRailMode: ScrollingRailMode, zoomChainMode: ScrollingChainMode, zoomMode: ScrollingZoomMode }
   });
-  link.property({
+  link.converted({
     props,
-    key: "background",
-    apply(value) {
-      control.background = brushOf(value);
-    }
+    control,
+    converters: { background: brushOf }
   });
   observe({
     link,

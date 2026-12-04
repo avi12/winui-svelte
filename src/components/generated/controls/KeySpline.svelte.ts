@@ -44,19 +44,10 @@ export function linkKeySpline(
   _bound: KeySplineBound,
   link: Linker
 ) {
-  link.property({
+  link.converted({
     props,
-    key: "controlPoint1",
-    apply(value) {
-      control.controlPoint1 = pointOf(value);
-    }
-  });
-  link.property({
-    props,
-    key: "controlPoint2",
-    apply(value) {
-      control.controlPoint2 = pointOf(value);
-    }
+    control,
+    converters: { controlPoint1: pointOf, controlPoint2: pointOf }
   });
   link.property({
     props,

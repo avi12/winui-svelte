@@ -168,32 +168,16 @@ export function linkDatePicker(
     control,
     tables: { lightDismissOverlayMode: LightDismissOverlayMode, orientation: Orientation }
   });
+  link.converted({
+    props,
+    control,
+    converters: { headerTemplate: dataTemplateOf, maxYear: dateTimeOf, minYear: dateTimeOf }
+  });
   link.contentProperty({
     props,
     key: "header",
     apply(value) {
       control.header = objectOf(value);
-    }
-  });
-  link.property({
-    props,
-    key: "headerTemplate",
-    apply(value) {
-      control.headerTemplate = dataTemplateOf(value);
-    }
-  });
-  link.property({
-    props,
-    key: "maxYear",
-    apply(value) {
-      control.maxYear = dateTimeOf(value);
-    }
-  });
-  link.property({
-    props,
-    key: "minYear",
-    apply(value) {
-      control.minYear = dateTimeOf(value);
     }
   });
   link.bindable({

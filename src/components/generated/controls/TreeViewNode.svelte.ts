@@ -52,12 +52,10 @@ export function linkTreeViewNode(
     control,
     keys: ["hasUnrealizedChildren", "isExpanded"]
   });
-  link.property({
+  link.converted({
     props,
-    key: "content",
-    apply(value) {
-      control.content = objectOf(value);
-    }
+    control,
+    converters: { content: objectOf }
   });
   link.property({
     props,

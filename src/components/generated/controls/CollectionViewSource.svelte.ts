@@ -51,12 +51,10 @@ export function linkCollectionViewSource(
     control,
     keys: ["isSourceGrouped", "itemsPath"]
   });
-  link.property({
+  link.converted({
     props,
-    key: "source",
-    apply(value) {
-      control.source = objectOf(value);
-    }
+    control,
+    converters: { source: objectOf }
   });
   link.property({
     props,

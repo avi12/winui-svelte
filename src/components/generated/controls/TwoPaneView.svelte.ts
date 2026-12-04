@@ -114,19 +114,10 @@ export function linkTwoPaneView(
     control,
     tables: { panePriority: TwoPaneViewPriority, tallModeConfiguration: TwoPaneViewTallModeConfiguration, wideModeConfiguration: TwoPaneViewWideModeConfiguration }
   });
-  link.property({
+  link.converted({
     props,
-    key: "pane1Length",
-    apply(value) {
-      control.pane1Length = gridLengthOf(value);
-    }
-  });
-  link.property({
-    props,
-    key: "pane2Length",
-    apply(value) {
-      control.pane2Length = gridLengthOf(value);
-    }
+    control,
+    converters: { pane1Length: gridLengthOf, pane2Length: gridLengthOf }
   });
   observe({
     link,

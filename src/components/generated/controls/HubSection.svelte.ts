@@ -66,25 +66,16 @@ export function linkHubSection(
     control,
     keys: ["isHeaderInteractive"]
   });
+  link.converted({
+    props,
+    control,
+    converters: { header: objectOf, headerTemplate: dataTemplateOf }
+  });
   link.contentProperty({
     props,
     key: "contentTemplate",
     apply(value) {
       control.contentTemplate = dataTemplateOf(value);
-    }
-  });
-  link.property({
-    props,
-    key: "header",
-    apply(value) {
-      control.header = objectOf(value);
-    }
-  });
-  link.property({
-    props,
-    key: "headerTemplate",
-    apply(value) {
-      control.headerTemplate = dataTemplateOf(value);
     }
   });
 }

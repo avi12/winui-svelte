@@ -190,25 +190,16 @@ export function linkContentDialog(
     control,
     tables: { defaultButton: ContentDialogButton }
   });
-  link.property({
+  link.converted({
     props,
-    key: "closeButtonCommandParameter",
-    apply(value) {
-      control.closeButtonCommandParameter = objectOf(value);
-    }
+    control,
+    converters: { closeButtonCommandParameter: objectOf, primaryButtonCommandParameter: objectOf, secondaryButtonCommandParameter: objectOf, title: objectOf, titleTemplate: dataTemplateOf }
   });
   link.property({
     props,
     key: "closeButtonStyle",
     apply(value) {
       control.closeButtonStyle = styleOf({ input: value, owner: control, property: "closeButtonStyle" });
-    }
-  });
-  link.property({
-    props,
-    key: "primaryButtonCommandParameter",
-    apply(value) {
-      control.primaryButtonCommandParameter = objectOf(value);
     }
   });
   link.property({
@@ -220,30 +211,9 @@ export function linkContentDialog(
   });
   link.property({
     props,
-    key: "secondaryButtonCommandParameter",
-    apply(value) {
-      control.secondaryButtonCommandParameter = objectOf(value);
-    }
-  });
-  link.property({
-    props,
     key: "secondaryButtonStyle",
     apply(value) {
       control.secondaryButtonStyle = styleOf({ input: value, owner: control, property: "secondaryButtonStyle" });
-    }
-  });
-  link.property({
-    props,
-    key: "title",
-    apply(value) {
-      control.title = objectOf(value);
-    }
-  });
-  link.property({
-    props,
-    key: "titleTemplate",
-    apply(value) {
-      control.titleTemplate = dataTemplateOf(value);
     }
   });
 

@@ -92,12 +92,10 @@ export function linkItemsView(
     control,
     tables: { selectionMode: ItemsViewSelectionMode }
   });
-  link.property({
+  link.converted({
     props,
-    key: "itemsSource",
-    apply(value) {
-      control.itemsSource = collectionOf(value);
-    }
+    control,
+    converters: { itemsSource: collectionOf }
   });
 
   link.events({

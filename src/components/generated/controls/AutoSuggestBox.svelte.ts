@@ -128,19 +128,10 @@ export function linkAutoSuggestBox(
     control,
     tables: { lightDismissOverlayMode: LightDismissOverlayMode }
   });
-  link.property({
+  link.converted({
     props,
-    key: "description",
-    apply(value) {
-      control.description = objectOf(value);
-    }
-  });
-  link.property({
-    props,
-    key: "header",
-    apply(value) {
-      control.header = objectOf(value);
-    }
+    control,
+    converters: { description: objectOf, header: objectOf }
   });
   link.property({
     props,

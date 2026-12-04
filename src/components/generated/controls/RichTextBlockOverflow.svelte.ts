@@ -66,12 +66,10 @@ export function linkRichTextBlockOverflow(
     control,
     keys: ["maxLines", "overflowContentTarget"]
   });
-  link.property({
+  link.converted({
     props,
-    key: "padding",
-    apply(value) {
-      control.padding = thicknessOf(value);
-    }
+    control,
+    converters: { padding: thicknessOf }
   });
   observe({
     link,

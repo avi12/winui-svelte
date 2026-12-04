@@ -99,33 +99,10 @@ export function linkGrid(
     control,
     tables: { backgroundSizing: BackgroundSizing }
   });
-  link.property({
+  link.converted({
     props,
-    key: "borderBrush",
-    apply(value) {
-      control.borderBrush = brushOf(value);
-    }
-  });
-  link.property({
-    props,
-    key: "borderThickness",
-    apply(value) {
-      control.borderThickness = thicknessOf(value);
-    }
-  });
-  link.property({
-    props,
-    key: "cornerRadius",
-    apply(value) {
-      control.cornerRadius = cornerRadiusOf(value);
-    }
-  });
-  link.property({
-    props,
-    key: "padding",
-    apply(value) {
-      control.padding = thicknessOf(value);
-    }
+    control,
+    converters: { borderBrush: brushOf, borderThickness: thicknessOf, cornerRadius: cornerRadiusOf, padding: thicknessOf }
   });
 }
 

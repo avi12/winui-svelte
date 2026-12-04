@@ -161,32 +161,16 @@ export function linkTreeView(
     control,
     tables: { selectionMode: TreeViewSelectionMode }
   });
+  link.converted({
+    props,
+    control,
+    converters: { itemsSource: collectionOf, itemTemplate: dataTemplateOf, selectedItem: objectOf }
+  });
   link.property({
     props,
     key: "itemContainerStyle",
     apply(value) {
       control.itemContainerStyle = styleOf({ input: value, owner: control, property: "itemContainerStyle" });
-    }
-  });
-  link.property({
-    props,
-    key: "itemsSource",
-    apply(value) {
-      control.itemsSource = collectionOf(value);
-    }
-  });
-  link.property({
-    props,
-    key: "itemTemplate",
-    apply(value) {
-      control.itemTemplate = dataTemplateOf(value);
-    }
-  });
-  link.property({
-    props,
-    key: "selectedItem",
-    apply(value) {
-      control.selectedItem = objectOf(value);
     }
   });
 

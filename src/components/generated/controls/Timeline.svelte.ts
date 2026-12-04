@@ -105,6 +105,11 @@ export function linkTimeline(
     control,
     tables: { fillBehavior: FillBehavior }
   });
+  link.converted({
+    props,
+    control,
+    converters: { duration: durationOf, repeatBehavior: repeatBehaviorOf }
+  });
   link.attached({
     props,
     owner: "Storyboard",
@@ -125,20 +130,6 @@ export function linkTimeline(
     key: "beginTime",
     apply(value) {
       control.beginTime = nullableTimeSpanOf(value);
-    }
-  });
-  link.property({
-    props,
-    key: "duration",
-    apply(value) {
-      control.duration = durationOf(value);
-    }
-  });
-  link.property({
-    props,
-    key: "repeatBehavior",
-    apply(value) {
-      control.repeatBehavior = repeatBehaviorOf(value);
     }
   });
 

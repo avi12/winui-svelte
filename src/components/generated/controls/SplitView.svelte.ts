@@ -124,18 +124,16 @@ export function linkSplitView(
     control,
     tables: { displayMode: SplitViewDisplayMode, lightDismissOverlayMode: LightDismissOverlayMode, panePlacement: SplitViewPanePlacement }
   });
+  link.converted({
+    props,
+    control,
+    converters: { paneBackground: brushOf }
+  });
   link.contentProperty({
     props,
     key: "content",
     apply(value) {
       control.content = value;
-    }
-  });
-  link.property({
-    props,
-    key: "paneBackground",
-    apply(value) {
-      control.paneBackground = brushOf(value);
     }
   });
   link.bindable({

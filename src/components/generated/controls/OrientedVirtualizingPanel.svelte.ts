@@ -59,12 +59,10 @@ export function linkOrientedVirtualizingPanel(
     control,
     keys: ["canHorizontallyScroll", "canVerticallyScroll"]
   });
-  link.property({
+  link.converted({
     props,
-    key: "scrollOwner",
-    apply(value) {
-      control.scrollOwner = objectOf(value);
-    }
+    control,
+    converters: { scrollOwner: objectOf }
   });
 
   link.events({

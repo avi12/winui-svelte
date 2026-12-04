@@ -268,75 +268,10 @@ export function linkControl(
     control,
     tables: { backgroundSizing: BackgroundSizing, elementSoundMode: ElementSoundMode, fontStretch: FontStretch, fontStyle: FontStyle, horizontalContentAlignment: HorizontalAlignment, requiresPointer: RequiresPointer, tabNavigation: KeyboardNavigationMode, verticalContentAlignment: VerticalAlignment }
   });
-  link.property({
+  link.converted({
     props,
-    key: "background",
-    apply(value) {
-      control.background = brushOf(value);
-    }
-  });
-  link.property({
-    props,
-    key: "borderBrush",
-    apply(value) {
-      control.borderBrush = brushOf(value);
-    }
-  });
-  link.property({
-    props,
-    key: "borderThickness",
-    apply(value) {
-      control.borderThickness = thicknessOf(value);
-    }
-  });
-  link.property({
-    props,
-    key: "cornerRadius",
-    apply(value) {
-      control.cornerRadius = cornerRadiusOf(value);
-    }
-  });
-  link.property({
-    props,
-    key: "defaultStyleResourceUri",
-    apply(value) {
-      control.defaultStyleResourceUri = uriOf(value);
-    }
-  });
-  link.property({
-    props,
-    key: "fontFamily",
-    apply(value) {
-      control.fontFamily = fontFamilyOf(value);
-    }
-  });
-  link.property({
-    props,
-    key: "fontWeight",
-    apply(value) {
-      control.fontWeight = fontWeightOf(value);
-    }
-  });
-  link.property({
-    props,
-    key: "foreground",
-    apply(value) {
-      control.foreground = brushOf(value);
-    }
-  });
-  link.property({
-    props,
-    key: "padding",
-    apply(value) {
-      control.padding = thicknessOf(value);
-    }
-  });
-  link.property({
-    props,
-    key: "template",
-    apply(value) {
-      control.template = controlTemplateOf(value);
-    }
+    control,
+    converters: { background: brushOf, borderBrush: brushOf, borderThickness: thicknessOf, cornerRadius: cornerRadiusOf, defaultStyleResourceUri: uriOf, fontFamily: fontFamilyOf, fontWeight: fontWeightOf, foreground: brushOf, padding: thicknessOf, template: controlTemplateOf }
   });
 
   link.events({

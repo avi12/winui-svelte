@@ -68,25 +68,16 @@ export function linkAcrylicBrush(
     control,
     keys: ["alwaysUseFallback", "tintOpacity"]
   });
-  link.property({
+  link.converted({
     props,
-    key: "tintColor",
-    apply(value) {
-      control.tintColor = colorOf(value);
-    }
+    control,
+    converters: { tintColor: colorOf, tintTransitionDuration: timeSpanOf }
   });
   link.property({
     props,
     key: "tintLuminosityOpacity",
     apply(value) {
       control.tintLuminosityOpacity = nullableDoubleOf(value);
-    }
-  });
-  link.property({
-    props,
-    key: "tintTransitionDuration",
-    apply(value) {
-      control.tintTransitionDuration = timeSpanOf(value);
     }
   });
 }

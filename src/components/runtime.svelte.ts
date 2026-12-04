@@ -210,6 +210,51 @@ export class Linker {
   }
 
   /**
+   * Props converted from what they give before the control takes them, each
+   * written to the property of its name: one call for the converted props of a
+   * class, not a function apiece.
+   */
+  converted<Props extends object, Target extends object>({ props, control, converters }: {
+    props: Props;
+    control: Target;
+    converters: { [Key in keyof Props & keyof Target]?: (input: Written<Props[Key]>) => Target[Key] };
+  }) {
+    for (const key of Object.keys(converters)) {
+      const isConverted = isKeyOf(converters, key);
+      if (isConverted) {
+        this.followConverted({
+          props,
+          control,
+          key,
+          convert: converters[key]
+        });
+      }
+    }
+  }
+
+  private followConverted<
+    Props extends object,
+    Target extends object,
+    Key extends keyof Props & keyof Target
+  >({ props, control, key, convert }: {
+    props: Props;
+    control: Target;
+    key: Key;
+    convert: ((input: Written<Props[Key]>) => Target[Key]) | undefined;
+  }) {
+    this.follow({
+      props,
+      key,
+      apply(value) {
+        if (convert) {
+          Object.assign(control, { [key]: convert(value) });
+        }
+      },
+      isBlocked: () => false
+    });
+  }
+
+  /**
    * The event props of a control, by WinUI event name (`KeyDown`): the handler
    * the app gave is called for every raise of its event, for the control's
    * life. A name in `names` hands the handler the control as its first

@@ -282,74 +282,16 @@ export function linkContentPresenter(
     control,
     tables: { backgroundSizing: BackgroundSizing, fontStretch: FontStretch, fontStyle: FontStyle, horizontalContentAlignment: HorizontalAlignment, lineStackingStrategy: LineStackingStrategy, opticalMarginAlignment: OpticalMarginAlignment, textLineBounds: TextLineBounds, textWrapping: TextWrapping, verticalContentAlignment: VerticalAlignment }
   });
-  link.property({
+  link.converted({
     props,
-    key: "background",
-    apply(value) {
-      control.background = brushOf(value);
-    }
-  });
-  link.property({
-    props,
-    key: "borderBrush",
-    apply(value) {
-      control.borderBrush = brushOf(value);
-    }
-  });
-  link.property({
-    props,
-    key: "borderThickness",
-    apply(value) {
-      control.borderThickness = thicknessOf(value);
-    }
+    control,
+    converters: { background: brushOf, borderBrush: brushOf, borderThickness: thicknessOf, contentTemplate: dataTemplateOf, cornerRadius: cornerRadiusOf, fontFamily: fontFamilyOf, fontWeight: fontWeightOf, foreground: brushOf, padding: thicknessOf }
   });
   link.contentProperty({
     props,
     key: "content",
     apply(value) {
       control.content = objectOf(value);
-    }
-  });
-  link.property({
-    props,
-    key: "contentTemplate",
-    apply(value) {
-      control.contentTemplate = dataTemplateOf(value);
-    }
-  });
-  link.property({
-    props,
-    key: "cornerRadius",
-    apply(value) {
-      control.cornerRadius = cornerRadiusOf(value);
-    }
-  });
-  link.property({
-    props,
-    key: "fontFamily",
-    apply(value) {
-      control.fontFamily = fontFamilyOf(value);
-    }
-  });
-  link.property({
-    props,
-    key: "fontWeight",
-    apply(value) {
-      control.fontWeight = fontWeightOf(value);
-    }
-  });
-  link.property({
-    props,
-    key: "foreground",
-    apply(value) {
-      control.foreground = brushOf(value);
-    }
-  });
-  link.property({
-    props,
-    key: "padding",
-    apply(value) {
-      control.padding = thicknessOf(value);
     }
   });
 }

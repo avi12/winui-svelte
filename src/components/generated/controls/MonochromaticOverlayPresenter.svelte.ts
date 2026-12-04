@@ -45,12 +45,10 @@ export function linkMonochromaticOverlayPresenter(
     control,
     keys: ["sourceElement"]
   });
-  link.property({
+  link.converted({
     props,
-    key: "replacementColor",
-    apply(value) {
-      control.replacementColor = colorOf(value);
-    }
+    control,
+    converters: { replacementColor: colorOf }
   });
 }
 

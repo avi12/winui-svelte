@@ -1091,6 +1091,11 @@ export function linkUIElement(
     control,
     tables: { compositeMode: ElementCompositeMode, highContrastAdjustment: ElementHighContrastAdjustment, keyboardAcceleratorPlacementMode: KeyboardAcceleratorPlacementMode, keyTipPlacementMode: KeyTipPlacementMode, manipulationMode: ManipulationModes, tabFocusNavigation: KeyboardNavigationMode, visibility: Visibility, xYFocusDownNavigationStrategy: XYFocusNavigationStrategy, xYFocusKeyboardNavigation: XYFocusKeyboardNavigationMode, xYFocusLeftNavigationStrategy: XYFocusNavigationStrategy, xYFocusRightNavigationStrategy: XYFocusNavigationStrategy, xYFocusUpNavigationStrategy: XYFocusNavigationStrategy }
   });
+  link.converted({
+    props,
+    control,
+    converters: { centerPoint: vector3Of, renderTransformOrigin: pointOf, rotationAxis: vector3Of, scale: vector3Of, translation: vector3Of }
+  });
   link.attached({
     props,
     owner: "Canvas",
@@ -1314,41 +1319,6 @@ export function linkUIElement(
       automationControlType({ AutomationProperties, AutomationControlType }, value) {
         AutomationProperties.setAutomationControlType(control, enumValue({ table: AutomationControlType, input: value }));
       }
-    }
-  });
-  link.property({
-    props,
-    key: "centerPoint",
-    apply(value) {
-      control.centerPoint = vector3Of(value);
-    }
-  });
-  link.property({
-    props,
-    key: "renderTransformOrigin",
-    apply(value) {
-      control.renderTransformOrigin = pointOf(value);
-    }
-  });
-  link.property({
-    props,
-    key: "rotationAxis",
-    apply(value) {
-      control.rotationAxis = vector3Of(value);
-    }
-  });
-  link.property({
-    props,
-    key: "scale",
-    apply(value) {
-      control.scale = vector3Of(value);
-    }
-  });
-  link.property({
-    props,
-    key: "translation",
-    apply(value) {
-      control.translation = vector3Of(value);
     }
   });
 

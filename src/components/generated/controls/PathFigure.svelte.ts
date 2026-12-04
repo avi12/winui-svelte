@@ -66,18 +66,16 @@ export function linkPathFigure(
     control,
     keys: ["isClosed", "isFilled"]
   });
+  link.converted({
+    props,
+    control,
+    converters: { startPoint: pointOf }
+  });
   link.contentProperty({
     props,
     key: "segments",
     apply(value) {
       control.segments = value;
-    }
-  });
-  link.property({
-    props,
-    key: "startPoint",
-    apply(value) {
-      control.startPoint = pointOf(value);
     }
   });
   link.property({

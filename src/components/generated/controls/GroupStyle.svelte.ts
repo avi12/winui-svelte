@@ -80,19 +80,10 @@ export function linkGroupStyle(
     control,
     keys: ["containerStyleSelector", "headerTemplateSelector", "hidesIfEmpty"]
   });
-  link.property({
+  link.converted({
     props,
-    key: "headerTemplate",
-    apply(value) {
-      control.headerTemplate = dataTemplateOf(value);
-    }
-  });
-  link.property({
-    props,
-    key: "panel",
-    apply(value) {
-      control.panel = itemsPanelTemplateOf(value);
-    }
+    control,
+    converters: { headerTemplate: dataTemplateOf, panel: itemsPanelTemplateOf }
   });
 
   link.events({

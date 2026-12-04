@@ -104,19 +104,10 @@ export function linkGlyphs(
     control,
     tables: { styleSimulations: StyleSimulations }
   });
-  link.property({
+  link.converted({
     props,
-    key: "fill",
-    apply(value) {
-      control.fill = brushOf(value);
-    }
-  });
-  link.property({
-    props,
-    key: "fontUri",
-    apply(value) {
-      control.fontUri = uriOf(value);
-    }
+    control,
+    converters: { fill: brushOf, fontUri: uriOf }
   });
 }
 

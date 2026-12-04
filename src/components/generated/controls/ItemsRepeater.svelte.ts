@@ -91,26 +91,10 @@ export function linkItemsRepeater(
     control,
     keys: ["horizontalCacheLength", "itemTransitionProvider", "layout", "verticalCacheLength"]
   });
-  link.property({
+  link.converted({
     props,
-    key: "background",
-    apply(value) {
-      control.background = brushOf(value);
-    }
-  });
-  link.property({
-    props,
-    key: "itemsSource",
-    apply(value) {
-      control.itemsSource = collectionOf(value);
-    }
-  });
-  link.property({
-    props,
-    key: "itemTemplate",
-    apply(value) {
-      control.itemTemplate = objectOf(value);
-    }
+    control,
+    converters: { background: brushOf, itemsSource: collectionOf, itemTemplate: objectOf }
   });
 
   link.events({

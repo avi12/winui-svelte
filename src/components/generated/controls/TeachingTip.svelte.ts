@@ -192,19 +192,10 @@ export function linkTeachingTip(
     control,
     tables: { heroContentPlacement: TeachingTipHeroContentPlacementMode, preferredPlacement: TeachingTipPlacementMode, tailVisibility: TeachingTipTailVisibility }
   });
-  link.property({
+  link.converted({
     props,
-    key: "actionButtonCommandParameter",
-    apply(value) {
-      control.actionButtonCommandParameter = objectOf(value);
-    }
-  });
-  link.property({
-    props,
-    key: "actionButtonContent",
-    apply(value) {
-      control.actionButtonContent = objectOf(value);
-    }
+    control,
+    converters: { actionButtonCommandParameter: objectOf, actionButtonContent: objectOf, closeButtonCommandParameter: objectOf, closeButtonContent: objectOf, placementMargin: thicknessOf }
   });
   link.property({
     props,
@@ -215,30 +206,9 @@ export function linkTeachingTip(
   });
   link.property({
     props,
-    key: "closeButtonCommandParameter",
-    apply(value) {
-      control.closeButtonCommandParameter = objectOf(value);
-    }
-  });
-  link.property({
-    props,
-    key: "closeButtonContent",
-    apply(value) {
-      control.closeButtonContent = objectOf(value);
-    }
-  });
-  link.property({
-    props,
     key: "closeButtonStyle",
     apply(value) {
       control.closeButtonStyle = styleOf({ input: value, owner: control, property: "closeButtonStyle" });
-    }
-  });
-  link.property({
-    props,
-    key: "placementMargin",
-    apply(value) {
-      control.placementMargin = thicknessOf(value);
     }
   });
   link.bindable({

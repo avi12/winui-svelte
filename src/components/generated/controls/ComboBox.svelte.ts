@@ -145,33 +145,10 @@ export function linkComboBox(
     control,
     tables: { lightDismissOverlayMode: LightDismissOverlayMode, selectionChangedTrigger: ComboBoxSelectionChangedTrigger }
   });
-  link.property({
+  link.converted({
     props,
-    key: "description",
-    apply(value) {
-      control.description = objectOf(value);
-    }
-  });
-  link.property({
-    props,
-    key: "header",
-    apply(value) {
-      control.header = objectOf(value);
-    }
-  });
-  link.property({
-    props,
-    key: "headerTemplate",
-    apply(value) {
-      control.headerTemplate = dataTemplateOf(value);
-    }
-  });
-  link.property({
-    props,
-    key: "placeholderForeground",
-    apply(value) {
-      control.placeholderForeground = brushOf(value);
-    }
+    control,
+    converters: { description: objectOf, header: objectOf, headerTemplate: dataTemplateOf, placeholderForeground: brushOf }
   });
   link.property({
     props,

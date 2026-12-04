@@ -118,46 +118,16 @@ export function linkBorder(
     control,
     tables: { backgroundSizing: BackgroundSizing }
   });
-  link.property({
+  link.converted({
     props,
-    key: "background",
-    apply(value) {
-      control.background = brushOf(value);
-    }
-  });
-  link.property({
-    props,
-    key: "borderBrush",
-    apply(value) {
-      control.borderBrush = brushOf(value);
-    }
-  });
-  link.property({
-    props,
-    key: "borderThickness",
-    apply(value) {
-      control.borderThickness = thicknessOf(value);
-    }
+    control,
+    converters: { background: brushOf, borderBrush: brushOf, borderThickness: thicknessOf, cornerRadius: cornerRadiusOf, padding: thicknessOf }
   });
   link.contentProperty({
     props,
     key: "child",
     apply(value) {
       control.child = value;
-    }
-  });
-  link.property({
-    props,
-    key: "cornerRadius",
-    apply(value) {
-      control.cornerRadius = cornerRadiusOf(value);
-    }
-  });
-  link.property({
-    props,
-    key: "padding",
-    apply(value) {
-      control.padding = thicknessOf(value);
     }
   });
 }

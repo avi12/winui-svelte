@@ -88,46 +88,16 @@ export function linkToggleSwitch(
   link: Linker
 ) {
   linkControl(control, props, bound, link);
+  link.converted({
+    props,
+    control,
+    converters: { headerTemplate: dataTemplateOf, offContent: objectOf, offContentTemplate: dataTemplateOf, onContent: objectOf, onContentTemplate: dataTemplateOf }
+  });
   link.contentProperty({
     props,
     key: "header",
     apply(value) {
       control.header = objectOf(value);
-    }
-  });
-  link.property({
-    props,
-    key: "headerTemplate",
-    apply(value) {
-      control.headerTemplate = dataTemplateOf(value);
-    }
-  });
-  link.property({
-    props,
-    key: "offContent",
-    apply(value) {
-      control.offContent = objectOf(value);
-    }
-  });
-  link.property({
-    props,
-    key: "offContentTemplate",
-    apply(value) {
-      control.offContentTemplate = dataTemplateOf(value);
-    }
-  });
-  link.property({
-    props,
-    key: "onContent",
-    apply(value) {
-      control.onContent = objectOf(value);
-    }
-  });
-  link.property({
-    props,
-    key: "onContentTemplate",
-    apply(value) {
-      control.onContentTemplate = dataTemplateOf(value);
     }
   });
   link.bindable({

@@ -181,26 +181,10 @@ export function linkTextElement(
     control,
     tables: { fontStretch: FontStretch, fontStyle: FontStyle, keyTipPlacementMode: KeyTipPlacementMode, textDecorations: TextDecorations }
   });
-  link.property({
+  link.converted({
     props,
-    key: "fontFamily",
-    apply(value) {
-      control.fontFamily = fontFamilyOf(value);
-    }
-  });
-  link.property({
-    props,
-    key: "fontWeight",
-    apply(value) {
-      control.fontWeight = fontWeightOf(value);
-    }
-  });
-  link.property({
-    props,
-    key: "foreground",
-    apply(value) {
-      control.foreground = brushOf(value);
-    }
+    control,
+    converters: { fontFamily: fontFamilyOf, fontWeight: fontWeightOf, foreground: brushOf }
   });
   link.property({
     props,

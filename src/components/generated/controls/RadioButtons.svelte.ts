@@ -96,33 +96,10 @@ export function linkRadioButtons(
     control,
     keys: ["maxColumns"]
   });
-  link.property({
+  link.converted({
     props,
-    key: "header",
-    apply(value) {
-      control.header = objectOf(value);
-    }
-  });
-  link.property({
-    props,
-    key: "headerTemplate",
-    apply(value) {
-      control.headerTemplate = dataTemplateOf(value);
-    }
-  });
-  link.property({
-    props,
-    key: "itemsSource",
-    apply(value) {
-      control.itemsSource = collectionOf(value);
-    }
-  });
-  link.property({
-    props,
-    key: "itemTemplate",
-    apply(value) {
-      control.itemTemplate = objectOf(value);
-    }
+    control,
+    converters: { header: objectOf, headerTemplate: dataTemplateOf, itemsSource: collectionOf, itemTemplate: objectOf }
   });
   link.bindable({
     bound,

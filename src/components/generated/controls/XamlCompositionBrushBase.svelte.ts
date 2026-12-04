@@ -32,11 +32,9 @@ export function linkXamlCompositionBrushBase(
   link: Linker
 ) {
   linkBrush(control, props, bound, link);
-  link.property({
+  link.converted({
     props,
-    key: "fallbackColor",
-    apply(value) {
-      control.fallbackColor = colorOf(value);
-    }
+    control,
+    converters: { fallbackColor: colorOf }
   });
 }

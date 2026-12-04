@@ -41,19 +41,10 @@ export function linkObjectKeyFrame(
   _bound: ObjectKeyFrameBound,
   link: Linker
 ) {
-  link.property({
+  link.converted({
     props,
-    key: "keyTime",
-    apply(value) {
-      control.keyTime = keyTimeOf(value);
-    }
-  });
-  link.property({
-    props,
-    key: "value",
-    apply(value) {
-      control.value = objectOf(value);
-    }
+    control,
+    converters: { keyTime: keyTimeOf, value: objectOf }
   });
   link.property({
     props,

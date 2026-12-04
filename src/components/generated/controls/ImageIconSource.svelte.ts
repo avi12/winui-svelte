@@ -33,12 +33,10 @@ export function linkImageIconSource(
   link: Linker
 ) {
   linkIconSource(control, props, bound, link);
-  link.property({
+  link.converted({
     props,
-    key: "imageSource",
-    apply(value) {
-      control.imageSource = imageSourceOf(value);
-    }
+    control,
+    converters: { imageSource: imageSourceOf }
   });
 }
 

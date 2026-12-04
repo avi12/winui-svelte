@@ -52,19 +52,10 @@ export function linkTextHighlighter(
   link: Linker
 ) {
   linkTextHighlighterExtras({ control, props, link });
-  link.property({
+  link.converted({
     props,
-    key: "background",
-    apply(value) {
-      control.background = brushOf(value);
-    }
-  });
-  link.property({
-    props,
-    key: "foreground",
-    apply(value) {
-      control.foreground = brushOf(value);
-    }
+    control,
+    converters: { background: brushOf, foreground: brushOf }
   });
   link.property({
     props,

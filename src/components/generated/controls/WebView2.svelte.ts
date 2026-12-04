@@ -89,19 +89,10 @@ export function linkWebView2(
     control,
     keys: ["canGoBack", "canGoForward"]
   });
-  link.property({
+  link.converted({
     props,
-    key: "defaultBackgroundColor",
-    apply(value) {
-      control.defaultBackgroundColor = colorOf(value);
-    }
-  });
-  link.property({
-    props,
-    key: "source",
-    apply(value) {
-      control.source = uriOf(value);
-    }
+    control,
+    converters: { defaultBackgroundColor: colorOf, source: uriOf }
   });
 
   link.events({

@@ -195,46 +195,16 @@ export function linkCalendarDatePicker(
     control,
     tables: { displayMode: CalendarViewDisplayMode, firstDayOfWeek: DayOfWeek, lightDismissOverlayMode: LightDismissOverlayMode }
   });
+  link.converted({
+    props,
+    control,
+    converters: { description: objectOf, header: objectOf, headerTemplate: dataTemplateOf, maxDate: dateTimeOf, minDate: dateTimeOf }
+  });
   link.property({
     props,
     key: "calendarViewStyle",
     apply(value) {
       control.calendarViewStyle = styleOf({ input: value, owner: control, property: "calendarViewStyle" });
-    }
-  });
-  link.property({
-    props,
-    key: "description",
-    apply(value) {
-      control.description = objectOf(value);
-    }
-  });
-  link.property({
-    props,
-    key: "header",
-    apply(value) {
-      control.header = objectOf(value);
-    }
-  });
-  link.property({
-    props,
-    key: "headerTemplate",
-    apply(value) {
-      control.headerTemplate = dataTemplateOf(value);
-    }
-  });
-  link.property({
-    props,
-    key: "maxDate",
-    apply(value) {
-      control.maxDate = dateTimeOf(value);
-    }
-  });
-  link.property({
-    props,
-    key: "minDate",
-    apply(value) {
-      control.minDate = dateTimeOf(value);
     }
   });
   link.bindable({

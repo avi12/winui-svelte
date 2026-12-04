@@ -87,12 +87,10 @@ export function linkItemsWrapGrid(
     control,
     tables: { groupHeaderPlacement: GroupHeaderPlacement, orientation: Orientation }
   });
-  link.property({
+  link.converted({
     props,
-    key: "groupPadding",
-    apply(value) {
-      control.groupPadding = thicknessOf(value);
-    }
+    control,
+    converters: { groupPadding: thicknessOf }
   });
 }
 

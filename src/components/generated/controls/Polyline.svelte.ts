@@ -46,12 +46,10 @@ export function linkPolyline(
     control,
     tables: { fillRule: FillRule }
   });
-  link.property({
+  link.converted({
     props,
-    key: "points",
-    apply(value) {
-      control.points = pointCollectionOf(value);
-    }
+    control,
+    converters: { points: pointCollectionOf }
   });
 }
 
