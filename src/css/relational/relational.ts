@@ -11,7 +11,7 @@ import type { TemplateElement } from "./template-elements.ts";
 import { CssSyntaxError, parseCss } from "#src/css/parse/parser.js";
 import type { Diagnostic } from "#src/css/translate/types.js";
 import type { AST } from "svelte/compiler";
-import { parse } from "svelte/compiler";
+import { templateAst } from "#src/css/parse/template-ast.js";
 
 // A class goes into the element's class attribute, or becomes one.
 function classEdit({ element, names }: {
@@ -88,7 +88,7 @@ export function applyEdits({ source, edits, moves = [] }: {
 
 function parseTemplate(source: string) {
   try {
-    return parse(source, { modern: true });
+    return templateAst(source);
   } catch {
     return null;
   }

@@ -2,7 +2,7 @@ import { applyEdits } from "./relational.ts";
 import type { Edit } from "./style-edits.ts";
 import { hasStyleTarget } from "#src/components/style-targets.js";
 import type { AST } from "svelte/compiler";
-import { parse } from "svelte/compiler";
+import { templateAst } from "#src/css/parse/template-ast.js";
 
 const INSTANCE_TYPES: ReadonlySet<string> = new Set(["Component", "SvelteComponent", "SvelteSelf"]);
 const STAND_IN = "winui-instance";
@@ -52,7 +52,7 @@ function instancesIn(root: AST.Root) {
 
 function parsed(source: string) {
   try {
-    return parse(source, { modern: true });
+    return templateAst(source);
   } catch {
     return null;
   }

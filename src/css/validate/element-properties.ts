@@ -7,8 +7,8 @@ import { resolveBuiltVariable } from "#src/css/translate/cascade.js";
 import { buildTimeGroups } from "#src/css/translate/lazy-groups.js";
 import { lowerDeclarations } from "#src/css/translate/properties.js";
 import type { Declaration, Diagnostic, Keyframes, Rule } from "#src/css/translate/types.js";
-import { parse } from "svelte/compiler";
 import type { AST } from "svelte/compiler";
+import { templateAst } from "#src/css/parse/template-ast.js";
 
 const COMPONENT_MODULE = /^winui-svelte(?:\/|$)/u;
 const SCOPE_CLASS = /^svelte-/u;
@@ -309,7 +309,7 @@ export function elementPropertyDiagnostics(input: ElementPropertyInput) {
   let elements: TemplateElement[] = [];
   let imported: Imported = new Map();
   try {
-    const root = parse(markup, { modern: true });
+    const root = templateAst(markup);
     elements = templateElements({
       root,
       source: markup

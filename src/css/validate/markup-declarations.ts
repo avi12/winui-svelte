@@ -1,4 +1,5 @@
-import { parse } from "svelte/compiler";
+
+import { templateAst } from "#src/css/parse/template-ast.js";
 
 /** A declaration found in the file, with the offsets of its text. */
 export interface Located {
@@ -84,7 +85,7 @@ function declarationsOfNode(node: MarkupNode) {
 function markupNodes(source: string) {
   let tree: unknown = null;
   try {
-    tree = parse(source, { modern: true }).fragment;
+    tree = templateAst(source).fragment;
   } catch {
     return [];
   }

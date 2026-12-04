@@ -12,7 +12,7 @@ import { translateComponent } from "#src/css/runtime/sheet-module.js";
 import { GRID_TRACK_PROPERTIES, GRID_TRACK_VERDICTS } from "#src/css/translate/grid-track-verdicts.js";
 import type { Diagnostic } from "#src/css/translate/types.js";
 import type { CompileOptions } from "svelte/compiler";
-import { parse } from "svelte/compiler";
+import { templateAst } from "#src/css/parse/template-ast.js";
 
 /** What to validate: a `.svelte` file's source. */
 export interface ValidateInput {
@@ -60,7 +60,7 @@ function styleRange({ source, filename }: {
   }
 
   try {
-    const content = parse(source, { modern: true }).css?.content;
+    const content = templateAst(source).css?.content;
     return content === undefined ? null : {
       start: content.start,
       end: content.end
