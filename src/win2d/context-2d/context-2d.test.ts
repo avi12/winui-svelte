@@ -1038,3 +1038,51 @@ test("the bar chart of the example draws through the 2D API alone", { skip: !IS_
     expected: CLEAR
   });
 });
+
+test("a transform stays with its own drawing, and a clip stays where it was made", { skip: !IS_AVAILABLE }, () => {
+  const { canvas, context } = canvasOf();
+  context.fillStyle = "red";
+  context.save();
+  context.translate(MIDDLE, 0);
+  context.fillRect(0, 0, 4, 4);
+  context.restore();
+  context.fillRect(0, MIDDLE, 4, 4);
+  context.beginPath();
+  context.rect(0, 0, 8, 8);
+  context.clip();
+  context.translate(MIDDLE, MIDDLE);
+  context.fillStyle = "blue";
+  context.fillRect(-MIDDLE, -MIDDLE, SIZE, SIZE);
+  assertColor({
+    actual: colorAt({
+      canvas,
+      x: MIDDLE + 1,
+      y: 1
+    }),
+    expected: RED
+  });
+  assertColor({
+    actual: colorAt({
+      canvas,
+      x: 1,
+      y: MIDDLE + 1
+    }),
+    expected: RED
+  });
+  assertColor({
+    actual: colorAt({
+      canvas,
+      x: 2,
+      y: 2
+    }),
+    expected: BLUE
+  });
+  assertColor({
+    actual: colorAt({
+      canvas,
+      x: 10,
+      y: 10
+    }),
+    expected: CLEAR
+  });
+});

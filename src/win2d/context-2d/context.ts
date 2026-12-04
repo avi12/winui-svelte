@@ -794,19 +794,20 @@ export class Context2D {
     return shadowColor.a > 0 && (shadowBlur > 0 || shadowOffsetX !== 0 || shadowOffsetY !== 0);
   }
 
+  // Every drawing sets its own transform, so the identity is set only where one
+  // is needed: for the clip's layer, which is in device coordinates.
   private clipped({ session, run }: {
     session: CanvasDrawingSession;
     run: () => void;
   }) {
     const { clip } = this.state;
-    session.transform = IDENTITY;
-
     const isUnclipped = clip === undefined;
     if (isUnclipped) {
       run();
       return;
     }
 
+    session.transform = IDENTITY;
     const layer = session.createLayerWithOpacityAndClipGeometry(1, clip);
     run();
     layer.close();
@@ -885,7 +886,6 @@ export class Context2D {
         return;
       }
 
-      listSession.transform = IDENTITY;
       render(listSession);
     };
     paintList();
