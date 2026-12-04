@@ -69,12 +69,10 @@ function pixelsOf(bitmap: SoftwareBitmap) {
     const { pixelWidth: width, pixelHeight: height } = rgba;
     const buffer = new WinRtBuffer(width * height * BYTES_PER_PIXEL);
     rgba.copyToBuffer(buffer);
-    // A copy that owns its memory, so a worker can transfer it
-    const pixels = new Uint8Array(CryptographicBuffer.copyToByteArray(buffer));
     return {
       width,
       height,
-      pixels
+      pixels: CryptographicBuffer.copyToByteArray(buffer)
     } satisfies CaptureFrame;
   } finally {
     rgba.close();

@@ -86,7 +86,7 @@ export function createRegionRenderer({ device, interpolation }: RegionRendererOp
         session.close();
       }
 
-      return new Uint8Array(current.getPixelBytes());
+      return current.getPixelBytes();
     },
     close() {
       target?.close();
