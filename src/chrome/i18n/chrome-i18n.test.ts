@@ -131,3 +131,8 @@ test("navigator and Intl follow the source until uninstalled", () => {
 
   assert.equal(new Intl.NumberFormat().resolvedOptions().locale, before);
 });
+
+test("__MSG_name__ references are filled as in a manifest", () => {
+  const i18n = made({ uiLanguage: "pt-BR" });
+  assert.equal(i18n.localize("{\"name\": \"__MSG_hello__\", \"id\": \"__MSG_@@extension_id__\", \"x\": \"__MSG_nope__\"}"), "{\"name\": \"Oi\", \"id\": \"ext\", \"x\": \"\"}");
+});

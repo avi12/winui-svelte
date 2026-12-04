@@ -1,4 +1,5 @@
 import { readFileSync } from "node:fs";
+import { canonicalTag } from "./locale.ts";
 import { z } from "zod";
 
 const placeholderSchema = z.object({
@@ -62,7 +63,7 @@ export function parseInline(data: unknown) {
       message,
       placeholders: new Map<string, string>()
     }] as const);
-    catalogs.set(locale.replaceAll("_", "-"), new Map(entries));
+    catalogs.set(canonicalTag(locale), new Map(entries));
   }
 
   return catalogs;

@@ -1,11 +1,12 @@
 import { createI18n } from "#src/i18n/i18n.svelte.js";
 import { detectLanguage } from "#src/i18n/detect-language.js";
-import { isRightToLeft, systemLocale } from "#src/i18n/locale.js";
+import { canonicalTag, isRightToLeft, systemLocale } from "#src/i18n/locale.js";
 import { resolveIdentity } from "#src/chrome/runtime/identity.js";
 import path from "node:path";
 
 const MAX_SUBSTITUTIONS = 9;
 const FALLBACK_LANGUAGE = "en-US";
+const MESSAGE_REFERENCE = /__MSG_([\w@]+)__/gu;
 
 function folderName(languageTag: string) {
   return languageTag.replaceAll("-", "_");
@@ -58,8 +59,8 @@ export class ChromeI18n {
 
   constructor(options: ChromeI18nOptions = {}) {
     this.options = options;
-    this.uiLanguage = options.uiLanguage ?? (systemLocale() || FALLBACK_LANGUAGE);
-    this.languages = options.acceptLanguages ?? [this.uiLanguage];
+    this.uiLanguage = canonicalTag(options.uiLanguage ?? (systemLocale() || FALLBACK_LANGUAGE));
+    this.languages = options.acceptLanguages?.map(canonicalTag) ?? [this.uiLanguage];
   }
 
   /**
@@ -84,6 +85,18 @@ export class ChromeI18n {
 
     const translator = this.translate();
     return translator.has(messageName) ? translator.t(messageName, values) : "";
+  }
+
+  /**
+   * Fills the `__MSG_name__` references of a text, as Chrome does in a manifest or a
+   * style sheet: each becomes the message of that name (`@@` names too), empty when
+   * no locale has it.
+   *
+   * @param text - The text, such as the content of `manifest.json`.
+   * @returns The text with the messages in.
+   */
+  localize(text: string) {
+    return text.replaceAll(MESSAGE_REFERENCE, (_match, name: string) => this.getMessage(name));
   }
 
   /**

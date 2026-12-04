@@ -9,22 +9,49 @@ export function systemLocale() {
   return new Intl.DateTimeFormat().resolvedOptions().locale;
 }
 
+const REGION_LENGTH = 2;
+const SCRIPT_LENGTH = 4;
+
+/**
+ * A locale as BCP 47 spells it: the language in lowercase, a script in title
+ * case, a region in uppercase, joined by hyphens (`pt_br` is `pt-BR`).
+ *
+ * @param locale - A tag or a folder name, in any case.
+ * @returns The tag.
+ */
+export function canonicalTag(locale: string) {
+  return locale.split(/[-_]/u).map((part, position) => {
+    const isLanguage = position === 0;
+    if (isLanguage) {
+      return part.toLowerCase();
+    }
+
+    if (part.length === REGION_LENGTH) {
+      return part.toUpperCase();
+    }
+
+    const isScript = part.length === SCRIPT_LENGTH;
+    return isScript ? `${part.charAt(0).toUpperCase()}${part.slice(1).toLowerCase()}` : part;
+  }).join("-");
+}
+
 /**
  * The locales to try, most specific first: the exact locale, its language,
  * then the default locale.
  *
  * @param options - The locale and the default locale.
- * @returns BCP 47 tags (`-` or `_` as given) without repeats.
+ * @returns BCP 47 tags without repeats.
  */
 export function localeChain({ locale, defaultLocale }: {
   locale: string;
   defaultLocale: string | undefined;
 }) {
-  const language = locale.split(/[-_]/u)[0] ?? locale;
-  const chain = new Set([locale, language]);
+  const exact = canonicalTag(locale);
+  const language = exact.split("-")[0] ?? exact;
+  const chain = new Set([exact, language]);
   const hasDefault = defaultLocale !== undefined;
   if (hasDefault) {
-    chain.add(defaultLocale);
+    chain.add(canonicalTag(defaultLocale));
   }
 
   return [...chain];
