@@ -2,6 +2,7 @@ import type { ResizeQuality } from "./image-types.ts";
 import { ResizeQuality as Quality } from "./image-types.ts";
 import { ImageData } from "#src/win2d/context-2d/image-data.js";
 import type { Rectangle } from "#src/win2d/context-2d/image-plan.js";
+import { premultiply } from "#src/win2d/premultiply.js";
 
 // Pixel arithmetic on ImageData (RGBA, straight alpha): what the codecs need
 // between a decoded frame and a Win2D bitmap or an encoder.
@@ -27,34 +28,24 @@ export function swapRedBlue(bytes: Uint8ClampedArray | Uint8Array) {
   return swapped;
 }
 
-function multiplyByAlpha({ data, alphaAt }: {
-  data: Uint8ClampedArray | Uint8Array;
-  alphaAt: number;
-}) {
-  for (let i = 0; i < data.length; i += CHANNELS) {
-    const scale = (data[i + alphaAt] ?? 0) / MAX_CHANNEL;
-    data[i + RED] = Math.round((data[i + RED] ?? 0) * scale);
-    data[i + GREEN] = Math.round((data[i + GREEN] ?? 0) * scale);
-    data[i + BLUE] = Math.round((data[i + BLUE] ?? 0) * scale);
-  }
-}
-
 /** Straight-alpha RGBA as the premultiplied BGRA of a Win2D bitmap. */
 export function premultipliedBgra(image: ImageData) {
-  const bytes = swapRedBlue(image.data);
-  multiplyByAlpha({
-    data: bytes,
-    alphaAt: ALPHA
+  const bytes = new Uint8Array(image.data.length);
+  premultiply({
+    source: image.data,
+    target: bytes,
+    isSwapped: true
   });
   return bytes;
 }
 
 /** The image drawn over opaque black, which is how a format with no alpha channel keeps transparency. */
 export function flattenedOverBlack(image: ImageData) {
-  const data = new Uint8ClampedArray(image.data);
-  multiplyByAlpha({
-    data,
-    alphaAt: ALPHA
+  const data = new Uint8ClampedArray(image.data.length);
+  premultiply({
+    source: image.data,
+    target: data,
+    isSwapped: false
   });
   for (let i = ALPHA; i < data.length; i += CHANNELS) {
     data[i] = MAX_CHANNEL;

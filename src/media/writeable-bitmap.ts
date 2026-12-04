@@ -1,10 +1,9 @@
 import { writeBuffer } from "./pixel-buffer.ts";
 import { ImageSource, projectAs } from "#src/components/generated/bindings.js";
+import { premultiply } from "#src/win2d/premultiply.js";
 import { WriteableBitmap } from "#winui/microsoft/ui/xaml/media/imaging/WriteableBitmap";
 
 const CHANNELS = 4;
-const OPAQUE = 255;
-const ALPHA_OFFSET = 3;
 
 /** The pixels of a bitmap: straight (not premultiplied) RGBA, 8 bits a channel, rows from the top, no padding. */
 export interface BitmapPixels {
@@ -22,14 +21,11 @@ function bgraPremultiplied({ width, height, pixels }: BitmapPixels) {
   }
 
   const converted = new Uint8Array(expected);
-  for (let start = 0; start < expected; start += CHANNELS) {
-    const alpha = pixels[start + ALPHA_OFFSET] ?? OPAQUE;
-    converted[start] = Math.round((pixels[start + 2] ?? 0) * alpha / OPAQUE);
-    converted[start + 1] = Math.round((pixels[start + 1] ?? 0) * alpha / OPAQUE);
-    converted[start + 2] = Math.round((pixels[start] ?? 0) * alpha / OPAQUE);
-    converted[start + ALPHA_OFFSET] = alpha;
-  }
-
+  premultiply({
+    source: pixels,
+    target: converted,
+    isSwapped: true
+  });
   return converted;
 }
 
