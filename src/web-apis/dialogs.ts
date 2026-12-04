@@ -1,3 +1,4 @@
+import { dialogText } from "./dialog-text.ts";
 import { DialogButton, DialogResult } from "./dialog-types.ts";
 import type { DialogHost, DialogOptions } from "./dialog-types.ts";
 import { WindowDialogHost } from "./dialogs-windows.ts";
@@ -11,19 +12,18 @@ import type { NoticeOptions } from "#src/notice/notice.js";
 export { DialogButton, DialogResult } from "./dialog-types.ts";
 export type { DialogAnswer, DialogHost, DialogInput, DialogOptions, DialogRequest, DialogSpec } from "./dialog-types.ts";
 
-const DEFAULT_TITLE = "Message";
-const DEFAULT_OK_TEXT = "OK";
-const DEFAULT_CANCEL_TEXT = "Cancel";
-
 /** What `installDialogs` takes. */
 export interface DialogInstallOptions {
-  /** The title of the dialogs. Default "Message". */
+  /** The language of the dialogs' own words; the system's by default. */
+  readonly locale?: string;
+
+  /** The title of the dialogs. Default "Message", in the locale's language. */
   readonly title?: string;
 
-  /** The text of the OK button. Default "OK". */
+  /** The text of the OK button. Default "OK", in the locale's language. */
   readonly okText?: string;
 
-  /** The text of the Cancel button. Default "Cancel". */
+  /** The text of the Cancel button. Default "Cancel", in the locale's language. */
   readonly cancelText?: string;
 
   /** Stands in for the windows; the tests give one. Default the windows `useDialogWindow` was given. */
@@ -53,10 +53,11 @@ function contextOf({ options, host }: {
   options: DialogInstallOptions;
   host: DialogHost;
 }) {
+  const text = dialogText(options.locale);
   return {
-    title: options.title ?? DEFAULT_TITLE,
-    okText: options.okText ?? DEFAULT_OK_TEXT,
-    cancelText: options.cancelText ?? DEFAULT_CANCEL_TEXT,
+    title: options.title ?? text.title,
+    okText: options.okText ?? text.ok,
+    cancelText: options.cancelText ?? text.cancel,
     host,
     notice: options.notice ?? showNotice
   };

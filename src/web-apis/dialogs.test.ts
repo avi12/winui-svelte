@@ -1,3 +1,4 @@
+import { dialogText } from "./dialog-text.ts";
 import { DialogButton, DialogResult, installDialogs, showDialog } from "./dialogs.ts";
 import type { DialogAnswer, DialogHost, DialogSpec } from "./dialogs.ts";
 import { NoticeButton } from "#src/notice/notice.js";
@@ -63,6 +64,7 @@ function fakeNotice(pressed: NoticeButton) {
 test("alert shows a message with one OK button and resolves when it closes", async () => {
   const host = fakeHost();
   const uninstall = installDialogs({
+    locale: "en",
     host,
     title: "App"
   });
@@ -85,7 +87,10 @@ test("alert shows a message with one OK button and resolves when it closes", asy
 
 test("confirm is true for the primary button only", async () => {
   const host = fakeHost();
-  const uninstall = installDialogs({ host });
+  const uninstall = installDialogs({
+    locale: "en",
+    host
+  });
   try {
     host.answerWith({
       result: DialogResult.PRIMARY,
@@ -104,7 +109,10 @@ test("confirm is true for the primary button only", async () => {
 
 test("prompt resolves with the text, and null when cancelled", async () => {
   const host = fakeHost();
-  const uninstall = installDialogs({ host });
+  const uninstall = installDialogs({
+    locale: "en",
+    host
+  });
   try {
     host.answerWith({
       result: DialogResult.PRIMARY,
@@ -122,7 +130,10 @@ test("prompt resolves with the text, and null when cancelled", async () => {
 
 test("a message that is not a string is shown as text, and none is empty", async () => {
   const host = fakeHost();
-  const uninstall = installDialogs({ host });
+  const uninstall = installDialogs({
+    locale: "en",
+    host
+  });
   try {
     await dialogGlobal("alert")(42);
     await dialogGlobal("alert")();
@@ -134,7 +145,10 @@ test("a message that is not a string is shown as text, and none is empty", async
 
 test("showDialog passes the WinUI extras through and reports the secondary button", async () => {
   const host = fakeHost();
-  const uninstall = installDialogs({ host });
+  const uninstall = installDialogs({
+    locale: "en",
+    host
+  });
   try {
     host.answerWith({ result: DialogResult.SECONDARY });
     const answer = await showDialog({
@@ -155,7 +169,10 @@ test("showDialog passes the WinUI extras through and reports the secondary butto
 
 test("dialogs asked for while one is open wait their turn, in order", async () => {
   const host = fakeHost();
-  const uninstall = installDialogs({ host });
+  const uninstall = installDialogs({
+    locale: "en",
+    host
+  });
   try {
     const release = host.hold();
     const first = dialogGlobal("alert")("first");
@@ -177,7 +194,10 @@ test("a dialog that fails does not hold the line", async () => {
     hasWindow: () => true,
     show: request => request.spec.content === "bad" ? Promise.reject(new Error("no root")) : host.show(request)
   };
-  const uninstall = installDialogs({ host: failing });
+  const uninstall = installDialogs({
+    locale: "en",
+    host: failing
+  });
   try {
     await assert.rejects(dialogGlobal("alert")("bad"), { message: "no root" });
     await dialogGlobal("alert")("good");
@@ -191,6 +211,7 @@ test("with no window, alert and confirm use the message box and prompt rejects",
   const host = fakeHost({ hasWindow: false });
   const { notice, calls } = fakeNotice(NoticeButton.OK);
   const uninstall = installDialogs({
+    locale: "en",
     host,
     notice,
     title: "App"
@@ -226,6 +247,7 @@ test("with no window, confirm is false when the message box is cancelled", async
 test("a dialog with no button text gets an OK close button, and the texts can be changed", async () => {
   const host = fakeHost();
   const uninstall = installDialogs({
+    locale: "en",
     host,
     okText: "Okay",
     cancelText: "Nope"
@@ -244,7 +266,10 @@ test("a dialog with no button text gets an OK close button, and the texts can be
 test("uninstalling puts the globals back", () => {
   const before = Object.getOwnPropertyDescriptor(globalThis, "alert");
   const promptBefore = Object.getOwnPropertyDescriptor(globalThis, "prompt");
-  const uninstall = installDialogs({ host: fakeHost() });
+  const uninstall = installDialogs({
+    locale: "en",
+    host: fakeHost()
+  });
   assert.notEqual(Object.getOwnPropertyDescriptor(globalThis, "alert")?.value, before?.value);
   uninstall();
   assert.deepEqual(Object.getOwnPropertyDescriptor(globalThis, "alert"), before);
@@ -253,7 +278,10 @@ test("uninstalling puts the globals back", () => {
 
 test("an abort while a dialog waits its turn rejects it, and the others go on", async () => {
   const host = fakeHost();
-  const uninstall = installDialogs({ host });
+  const uninstall = installDialogs({
+    locale: "en",
+    host
+  });
   try {
     const release = host.hold();
     const first = showDialog({ content: "first" });
@@ -275,7 +303,10 @@ test("an abort while a dialog waits its turn rejects it, and the others go on", 
 
 test("a signal that is already aborted shows nothing", async () => {
   const host = fakeHost();
-  const uninstall = installDialogs({ host });
+  const uninstall = installDialogs({
+    locale: "en",
+    host
+  });
   try {
     await assert.rejects(
       showDialog({
@@ -299,7 +330,10 @@ test("the signal reaches the host of the dialog that is showing", async () => {
       return host.show(request);
     }
   };
-  const uninstall = installDialogs({ host: watching });
+  const uninstall = installDialogs({
+    locale: "en",
+    host: watching
+  });
   try {
     const controller = new AbortController();
     await showDialog({
@@ -307,6 +341,27 @@ test("the signal reaches the host of the dialog that is showing", async () => {
       signal: controller.signal
     });
     assert.equal(signals[0], controller.signal);
+  } finally {
+    uninstall();
+  }
+});
+
+test("the dialogs' own words follow the locale, then its language, then English", async () => {
+  assert.deepEqual(dialogText("he-IL"), {
+    title: "הודעה",
+    ok: "אישור",
+    cancel: "ביטול"
+  });
+  assert.equal(dialogText("fr-CA").cancel, "Annuler");
+  assert.equal(dialogText("ja-JP").cancel, "Cancel");
+  const host = fakeHost();
+  const uninstall = installDialogs({
+    host,
+    locale: "he"
+  });
+  try {
+    await dialogGlobal("confirm")("Go?");
+    assert.equal(host.shown[0]?.closeButtonText, "ביטול");
   } finally {
     uninstall();
   }
