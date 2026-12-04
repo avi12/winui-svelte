@@ -23,3 +23,27 @@ export function duringStructureSync(action: () => void) {
 export function isStructureSyncing() {
   return depth > 0;
 }
+
+let flushes = 0;
+let flushDepth = 0;
+
+/**
+ * Runs `action`, a flush of pending state changes. Until it returns, the
+ * renderer's own changes are the only ones a control's collection gets.
+ *
+ * @param action - What flushes.
+ */
+export function duringFlush(action: () => void) {
+  flushes++;
+  flushDepth++;
+  try {
+    action();
+  } finally {
+    flushDepth--;
+  }
+}
+
+/** Which flush is running, a different number for each; `undefined` outside one. */
+export function runningFlush() {
+  return flushDepth > 0 ? flushes : undefined;
+}

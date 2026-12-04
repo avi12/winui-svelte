@@ -370,6 +370,24 @@ test("a child the control reordered itself stays in step with the tree", () => {
   mounted.unmount();
 });
 
+test("a flush reads a collection's order back once, however many children move", context => {
+  const items = ["a", "b", "c", "d", "e", "f"];
+  const mounted = mountControl<{ items: string[] }>({
+    component: ReorderableFixture,
+    props: {
+       items 
+    }
+  });
+  const root: object = mounted.root;
+  assert.ok(root instanceof FakePanel);
+  const indexOf = context.mock.method(root.children, "indexOf");
+
+  mounted.set({ items: [...items].reverse() });
+  assert.deepEqual(textsOf(root), ["f", "e", "d", "c", "b", "a"]);
+  assert.equal(indexOf.mock.callCount(), items.length);
+  mounted.unmount();
+});
+
 test("a <property> element makes the collection its class names when the property holds none", () => {
   const mounted = mountControl<{
     isShown: boolean;

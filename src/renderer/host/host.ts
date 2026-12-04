@@ -6,7 +6,7 @@ import {
   vectorOf,
   write
 } from "./reflect.ts";
-import { duringStructureSync } from "./structure-sync.ts";
+import { duringStructureSync, runningFlush } from "./structure-sync.ts";
 import {
   autoLength,
   boxed,
@@ -484,16 +484,31 @@ function keyOf(control: object) {
   return key;
 }
 
+// The flush each `placed` was last read back from its collection in.
+const resyncedIn = new WeakMap<object[], number>();
+
 // A control can reorder (a tab strip's tabs, a tree's nodes) or drop its own
 // items without telling the renderer. `placed` is put back in the collection's
 // order, found through the collection's own indexOf: it compares the controls
 // themselves, where a read hands back a new wrapper every time. A control the
 // collection dropped has position -1, which is no array index: it is left out
-// with the holes.
+// with the holes. Once in a flush is enough: until it ends, only the renderer
+// changes the collection, and keeps `placed` with it.
 function resyncPlaced({ placed, collection }: {
   placed: object[];
   collection: NativeValue;
 }) {
+  const flush = runningFlush();
+  const isCurrent = flush !== undefined && resyncedIn.get(placed) === flush;
+  if (isCurrent) {
+    return;
+  }
+
+  const isFlushing = flush !== undefined;
+  if (isFlushing) {
+    resyncedIn.set(placed, flush);
+  }
+
   const ordered: object[] = [];
   for (const control of placed) {
     const position = Number(call(collection, "indexOf", control));

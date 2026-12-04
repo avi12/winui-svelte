@@ -1,3 +1,4 @@
+import { duringFlush } from "./renderer/host/structure-sync.ts";
 import { guarded } from "./ui-errors.ts";
 import { DispatcherQueue } from "./winui.ts";
 import { flushSync } from "svelte";
@@ -14,7 +15,7 @@ const flushListeners = new Set<() => void>();
  * `onFlush` listener.
  */
 export function flush() {
-  flushSync();
+  duringFlush(() => flushSync());
   for (const listener of flushListeners) {
     listener();
   }
