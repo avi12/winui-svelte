@@ -1,4 +1,4 @@
-import { BitMatrix } from "#src/barcode/bit-matrix.js";
+import { BitMatrix } from "#src/barcode/test-support/bit-matrix.js";
 
 // Draws a grid of modules into RGBA pixels the way a screen shows a code: a
 // scale, a quiet zone, a rotation, a mirror, optionally on a busy background.

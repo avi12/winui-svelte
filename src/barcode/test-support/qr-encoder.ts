@@ -1,9 +1,8 @@
-import { BitMatrix } from "#src/barcode/bit-matrix.js";
-import { alphaPower, multiply } from "#src/barcode/qr/galois-field.js";
-import { blockLayout } from "#src/barcode/qr/qr-decode.js";
-import { encodeFormatBits } from "#src/barcode/qr/qr-format.js";
-import { codewordCount } from "#src/barcode/qr/qr-layout.js";
-import { alignmentCoordinates, dimensionOfVersion, ErrorCorrectionLevel } from "#src/barcode/qr/qr-tables.js";
+import { BitMatrix } from "#src/barcode/test-support/bit-matrix.js";
+import { alphaPower, multiply } from "#src/barcode/test-support/galois-field.js";
+import { encodeFormatBits } from "#src/barcode/test-support/qr-format.js";
+import { blockLayout, codewordCount } from "#src/barcode/test-support/qr-layout.js";
+import { alignmentCoordinates, dimensionOfVersion, ErrorCorrectionLevel } from "#src/barcode/test-support/qr-tables.js";
 
 // A minimal QR encoder (model 2) written from ISO/IEC 18004, only to make
 // symbols for the decoder's tests. It draws the function patterns on its own

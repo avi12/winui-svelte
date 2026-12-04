@@ -1,5 +1,5 @@
-import { alignmentCoordinates, dimensionOfVersion, hasVersionInformation } from "./qr-tables.ts";
-import { BitMatrix } from "#src/barcode/bit-matrix.js";
+import { alignmentCoordinates, blockCount, dimensionOfVersion, hasVersionInformation, parityPerBlock } from "./qr-tables.ts";
+import { BitMatrix } from "#src/barcode/test-support/bit-matrix.js";
 
 const FINDER_AREA = 8;
 const TIMING_LINE = 6;
@@ -215,5 +215,28 @@ export function formatBitIndexes(dimension: number) {
       bit,
       dimension
     }))
+  };
+}
+
+/** How a version at a level splits into blocks: each one's data codewords, and the parity codewords every block has. */
+export function blockLayout({ version, level }: {
+  readonly version: number;
+  readonly level: number;
+}) {
+  const parity = parityPerBlock({
+    version,
+    level
+  });
+  const count = blockCount({
+    version,
+    level
+  });
+  const dataTotal = codewordCount(version) - parity * count;
+  const shortSize = Math.floor(dataTotal / count);
+  const longCount = dataTotal % count;
+  const dataSizes = Array.from({ length: count }, (_, i) => i < count - longCount ? shortSize : shortSize + 1);
+  return {
+    parity,
+    dataSizes
   };
 }

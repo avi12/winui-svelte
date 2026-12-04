@@ -112,6 +112,15 @@ const ALL_STEPS: Step[] = [
     needs: [BUILD]
   },
   {
+    name: "gen:barcode-notices:check",
+    needs: []
+  },
+  {
+    name: "check:barcode",
+    needs: [],
+    gigabytes: 2
+  },
+  {
     name: "gen:css-data:check",
     needs: [BUILD]
   },

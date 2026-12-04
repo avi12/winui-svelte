@@ -1,7 +1,6 @@
 import { DOMRectReadOnly, installDOMRectReadOnly } from "./dom-rect-read-only.ts";
 import { Symbology } from "#src/barcode/barcode-types.js";
-import type { Bounds } from "#src/barcode/barcode-types.js";
-import { detectCodes } from "#src/barcode/detect-codes.js";
+import type { OcrBox } from "./text-geometry.ts";
 import type { ImageBitmapSource } from "#src/web-apis/images.js";
 import { defineProperty } from "#src/web-apis/install.js";
 
@@ -25,7 +24,7 @@ export interface BarcodeDetectorOptions {
   /** The formats to look for, from `getSupportedFormats()`; all of them by default. */
   readonly formats?: readonly BarcodeFormat[];
   /** Extra: only this rectangle is searched (a Circle to Search crop); results stay in the image's pixels. */
-  readonly region?: Bounds;
+  readonly region?: OcrBox;
 }
 
 /** A corner of a detected code, in the image's pixels. */
@@ -49,19 +48,19 @@ function isSupported(format: string): format is Symbology {
   return SUPPORTED_FORMATS.some(supported => supported === format);
 }
 
-function boundingBoxOf({ x, y, width, height }: Bounds) {
+function boundingBoxOf({ x, y, width, height }: OcrBox) {
   return new DOMRectReadOnly(x, y, width, height);
 }
 
 /**
- * The web `BarcodeDetector` (Shape Detection API), pure TypeScript with no
- * native code: QR codes (model 2, every version, any rotation, mirrored or
+ * The web `BarcodeDetector` (Shape Detection API), decoded natively off
+ * the calling thread: QR codes (model 2, every version, any rotation, mirrored or
  * inverted, with error correction), EAN-13, EAN-8, UPC-A and Code 128. Linear
  * codes are read horizontal or vertical, in either direction.
  */
 export class BarcodeDetector {
   private readonly formats: readonly Symbology[];
-  private readonly region: Bounds | undefined;
+  private readonly region: OcrBox | undefined;
 
   /**
    * Makes a detector for some formats, all of them by default.
@@ -101,14 +100,21 @@ export class BarcodeDetector {
    */
   async detect(image: ImageBitmapSource) {
     const { imageDataOf } = await import("#src/web-apis/images.js");
+    const { detectCodes } = await import("#src/barcode/native.js");
     const pixels = await imageDataOf(image);
-    return detectCodes({
+    const isEmpty = pixels.width === 0 || pixels.height === 0;
+    if (isEmpty) {
+      return [];
+    }
+
+    const codes = await detectCodes({
       pixels: pixels.data,
       width: pixels.width,
       height: pixels.height,
       formats: this.formats,
       ...this.regionOption()
-    }).map(code => ({
+    });
+    return codes.map(code => ({
       boundingBox: boundingBoxOf(code.bounds),
       cornerPoints: code.corners,
       format: code.format,

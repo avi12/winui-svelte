@@ -144,6 +144,11 @@
         ],
         "fileOverrides": [
           {
+            "reason": "The keys of cargo metadata are its own",
+            "files": ["scripts/barcode/notices.ts"],
+            "allowedNames": ["manifest_path", "dep_kinds"]
+          },
+          {
             "reason": "Public enum members keep their released names; renaming one is a breaking change for every consumer",
             "files": [
               "examples/form/SignupForm.svelte",
@@ -474,6 +479,12 @@
       }
     },
     {
+      "files": ["barcode-native/index.cjs"],
+      "rules": {
+        "typescript/no-require-imports": "off"
+      }
+    },
+    {
       "files": ["src/vite/hot-swap/swapping-runner.ts"],
       "rules": {
         "house/positional-parameters": "off"
@@ -525,6 +536,8 @@
     "ide/webstorm/**",
     "src/components/generated/**",
     "src/components/fluent-glyph.ts",
-    "ide/vscode/dist/"
+    "ide/vscode/dist/",
+    "barcode-native/index.d.cts",
+    "barcode-native/target/**"
   ]
 }

@@ -53,17 +53,3 @@ export function multiply({ left, right }: {
   const { exp, log } = fieldTables();
   return exp[(log[left] ?? 0) + (log[right] ?? 0)] ?? 0;
 }
-
-/** `dividend` over a nonzero `divisor` in GF(256). */
-export function divide({ dividend, divisor }: {
-  readonly dividend: number;
-  readonly divisor: number;
-}) {
-  const isZero = dividend === 0;
-  if (isZero) {
-    return 0;
-  }
-
-  const { exp, log } = fieldTables();
-  return exp[(log[dividend] ?? 0) + FIELD_ORDER - (log[divisor] ?? 0)] ?? 0;
-}

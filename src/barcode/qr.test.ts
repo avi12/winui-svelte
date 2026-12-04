@@ -1,12 +1,9 @@
-import { BitMatrix } from "./bit-matrix.ts";
-import { blockLayout, decodeQrMatrix } from "./qr/qr-decode.ts";
-import { readFormat } from "./qr/qr-format.ts";
-import { codewordCount } from "./qr/qr-layout.ts";
-import { alignmentCoordinates, ErrorCorrectionLevel } from "./qr/qr-tables.ts";
-import { correctErrors } from "./qr/reed-solomon.ts";
+import { detectCodes } from "./native.ts";
 import { encodeQr } from "./test-support/qr-encoder.ts";
 import { QR_FIXTURES } from "./test-support/qr-fixtures.ts";
-import { gridFromRows } from "./test-support/render.ts";
+import { blockLayout, codewordCount } from "./test-support/qr-layout.ts";
+import { alignmentCoordinates, ErrorCorrectionLevel } from "./test-support/qr-tables.ts";
+import { gridFromRows, render } from "./test-support/render.ts";
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
@@ -75,122 +72,31 @@ test("codeword counts match the standard for known versions", () => {
   }
 });
 
-test("Reed-Solomon repairs up to half the parity in errors and refuses more", () => {
-  const data = Uint8Array.from({ length: 40 }, (_, i) => (i * 37 + 11) % 256);
-  const parityCount = 20;
-  const clean = reedSolomon({
-    data,
-    parityCount
-  });
-  for (let errors = 0; errors <= parityCount / 2; errors++) {
-    const damaged = Uint8Array.from(clean);
-    for (let i = 0; i < errors; i++) {
-      const position = (i * 7 + 3) % damaged.length;
-      damaged[position] = (damaged[position] ?? 0) ^ (i + 1) * 29;
-    }
-    assert.deepEqual(
-      correctErrors({
-        codewords: damaged,
-        parityCount
-      }), clean, `${errors} errors`
-    );
-  }
-  const ruined = Uint8Array.from(clean);
-  for (let i = 0; i < parityCount / 2 + 3; i++) {
-    ruined[i * 4] = (ruined[i * 4] ?? 0) ^ 0x55;
-  }
-  assert.equal(
-    correctErrors({
-      codewords: ruined,
-      parityCount
-    }), undefined
-  );
-});
-
-function reedSolomon({ data, parityCount }: {
-  readonly data: Uint8Array;
-  readonly parityCount: number;
+async function textOf({ grid, isMirrored = false }: {
+  readonly grid: ReturnType<typeof gridFromRows>;
+  readonly isMirrored?: boolean;
 }) {
-  // Polynomial division in GF(256), written out here so the decoder is not checked against itself.
-  const exp: number[] = [];
-  const log: number[] = Array.from({ length: 256 }, () => 0);
-  let value = 1;
-  for (let i = 0; i < 255; i++) {
-    exp.push(value);
-    log[value] = i;
-    value <<= 1;
-
-    const hasOverflowed = value >= 256;
-    if (hasOverflowed) {
-      value ^= 0x11d;
-    }
-  }
-  function mul({ left, right }: {
-    readonly left: number;
-    readonly right: number;
-  }) {
-    const isZero = left === 0 || right === 0;
-    return isZero ? 0 : exp[((log[left] ?? 0) + (log[right] ?? 0)) % 255] ?? 0;
-  }
-  let generator = [1];
-  for (let power = 0; power < parityCount; power++) {
-    const next = Array.from({ length: generator.length + 1 }, () => 0);
-    for (const [i, coefficient] of generator.entries()) {
-      next[i + 1] = (next[i + 1] ?? 0) ^ coefficient;
-      next[i] = (next[i] ?? 0) ^ mul({
-        left: coefficient,
-        right: exp[power] ?? 0
-      });
-    }
-    generator = next;
-  }
-  const remainder = Array.from({ length: parityCount }, () => 0);
-  for (const byte of data) {
-    const factor = byte ^ (remainder.shift() ?? 0);
-    remainder.push(0);
-    for (let i = 0; i < parityCount; i++) {
-      remainder[i] = (remainder[i] ?? 0) ^ mul({
-        left: generator[parityCount - 1 - i] ?? 0,
-        right: factor
-      });
-    }
-  }
-  return Uint8Array.from([...data, ...remainder]);
+  const [code] = await detectCodes(
+                         render({
+    grid,
+    scale: 3,
+    isMirrored
+  })
+                       );
+  return code?.text;
 }
 
-test("symbols made by another encoder decode: every version, level and mask in the fixtures", () => {
+test("symbols made by another encoder decode: every version, level and mask in the fixtures", async () => {
   for (const fixture of QR_FIXTURES) {
     const grid = gridFromRows(fixture.rows);
-    assert.equal(decodeQrMatrix(grid), fixture.text, fixture.name);
+    assert.equal(await textOf({ grid }), fixture.text, fixture.name);
+    assert.equal(
+      await textOf({
+      grid,
+      isMirrored: true
+    }), fixture.text, `${fixture.name} mirrored`
+    );
   }
-});
-
-test("a mirrored symbol decodes once transposed", () => {
-  for (const fixture of QR_FIXTURES.slice(0, 4)) {
-    const grid = gridFromRows(fixture.rows).transposed();
-    assert.equal(decodeQrMatrix(grid), undefined, `${fixture.name} transposed is not itself`);
-    assert.equal(decodeQrMatrix(grid.transposed()), fixture.text);
-  }
-});
-
-test("the format information is read with up to three bit errors", () => {
-  const fixture = QR_FIXTURES[2];
-  assert.ok(fixture);
-  const grid = gridFromRows(fixture.rows);
-  const intact = readFormat(grid);
-  assert.deepEqual(intact, {
-    level: ErrorCorrectionLevel.QUARTILE,
-    mask: 3
-  });
-  const damaged = new BitMatrix({
-    width: grid.width,
-    height: grid.height
-  });
-  damaged.bits.set(grid.bits);
-  for (const x of [0, 1, 2]) {
-    damaged.bits[8 * grid.width + x] = damaged.bits[8 * grid.width + x] === 1 ? 0 : 1;
-  }
-  assert.deepEqual(readFormat(damaged), intact);
 });
 
 test("this library's encoder makes the same symbol as the Python one for the same input", () => {
@@ -208,7 +114,7 @@ test("this library's encoder makes the same symbol as the Python one for the sam
   }
 });
 
-test("every version at every level round-trips through the encoder and decoder", () => {
+test("every version at every level round-trips through the encoder and decoder", async () => {
   for (const level of LEVELS) {
     for (const version of VERSIONS) {
       const capacity = numbersOf(DATA_CODEWORDS[level])[version - 1] ?? 0;
@@ -219,18 +125,18 @@ test("every version at every level round-trips through the encoder and decoder",
         level,
         mask: (version + level) % 8
       });
-      assert.equal(decodeQrMatrix(grid), text, `version ${version} level ${LEVEL_NAMES[level]}`);
+      assert.equal(await textOf({ grid }), text, `version ${version} level ${LEVEL_NAMES[level]}`);
     }
   }
 });
 
-test("text modes: numeric, alphanumeric, bytes and UTF-8 round-trip", () => {
+test("text modes: numeric, alphanumeric, bytes and UTF-8 round-trip", async () => {
   const samples = ["0123456789012", "HELLO WORLD $%*+-./:", "mixed Case, punctuation!", "שלום עולם ✓ 日本語", ""];
   for (const text of samples) {
     const { grid } = encodeQr({
       text,
       level: ErrorCorrectionLevel.MEDIUM
     });
-    assert.equal(decodeQrMatrix(grid), text, JSON.stringify(text));
+    assert.equal(await textOf({ grid }), text, JSON.stringify(text));
   }
 });

@@ -20,7 +20,6 @@ const FORMAT_BITS_OF_LEVEL = "1 0 3 2";
 
 const FIRST_VERSION_DIMENSION = 21;
 const DIMENSION_STEP = 4;
-const LARGEST_VERSION = 40;
 const ALIGNMENT_VERSION_DIVISOR = 7;
 const ALIGNMENT_SPECIAL_VERSION = 32;
 const ALIGNMENT_SPECIAL_STEP = 26;
@@ -55,13 +54,6 @@ export function formatBitsOfLevel(level: number) {
 /** The side of a symbol, in modules. */
 export function dimensionOfVersion(version: number) {
   return FIRST_VERSION_DIMENSION + DIMENSION_STEP * (version - 1);
-}
-
-/** The version of a symbol with this side, or -1 when no version has it. */
-export function versionOfDimension(dimension: number) {
-  const version = (dimension - FIRST_VERSION_DIMENSION) / DIMENSION_STEP + 1;
-  const isValid = Number.isInteger(version) && version >= 1 && version <= LARGEST_VERSION;
-  return isValid ? version : -1;
 }
 
 /** Whether a symbol of this version also carries version information. */

@@ -17,3 +17,5 @@ ide/webstorm/.gradle/
 ide/webstorm/.intellijPlatform/
 ide/webstorm/.kotlin/
 ide/webstorm/build/
+barcode-native/target/
+barcode-native/*.node
