@@ -31,6 +31,9 @@ jobs:
           registry-url: https://registry.npmjs.org
       - run: pnpm install --frozen-lockfile
       - uses: ./.github/actions/restore-windows-sdk
+      - run: rustup target add aarch64-pc-windows-msvc
+      - run: pnpm build:barcode:all
+      - run: pnpm gen:barcode-notices:check
       - run: pnpm build
       # A binding the built code imports but the build lacks ships a broken package (0.0.20)
       - run: pnpm check:bindings

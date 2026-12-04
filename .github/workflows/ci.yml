@@ -26,6 +26,10 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - uses: ./.github/actions/restore-windows-sdk
+      - run: rustup target add aarch64-pc-windows-msvc
+      - run: pnpm build:barcode:all
+      # The addon's generated types are committed; a build that changes them was not committed
+      - run: git diff --exit-code barcode-native/index.d.cts
       - run: pnpm lint:full
       - run: pnpm test
       - uses: oven-sh/setup-bun@v2
@@ -52,6 +56,8 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - uses: ./.github/actions/restore-windows-sdk
       - run: pnpm build
+      - run: rustup target add aarch64-pc-windows-msvc
+      - run: pnpm build:barcode:all
       - name: Pack the tarball
         run: pnpm pack --pack-destination ${{ runner.temp }}
       - name: Keep the tarball
@@ -72,5 +78,10 @@ jobs:
           foreach ($library in 'Microsoft.WindowsAppRuntime.Bootstrap.dll', 'WebView2Loader.dll', 'Microsoft.Web.WebView2.Core.dll') {
             if (-not (Test-Path (Join-Path $shipped $library))) { throw "the package ships no $library" }
           }
+          foreach ($architecture in 'x64', 'arm64') {
+            $addon = "node_modules/winui-svelte/barcode-native/winui-svelte-barcode.win32-$architecture-msvc.node"
+            if (-not (Test-Path $addon)) { throw "the package ships no $addon" }
+          }
+          node -e "require('./node_modules/winui-svelte/barcode-native/index.cjs').supportedFormats()"
           node --input-type=module -e "await import('winui-svelte/bootstrap')"
           bun -e "await import('winui-svelte/bootstrap')"
