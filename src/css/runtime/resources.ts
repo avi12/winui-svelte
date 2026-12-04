@@ -87,27 +87,41 @@ function editDistance({ from, to }: {
 
 const MAXIMUM_ALIAS_DEPTH = 8;
 
-// Every alias that reaches `key` in a few hops: the aliases of the aliases too.
-function aliasesOf({ key, aliases }: {
-  key: string;
-  aliases: Readonly<Record<string, string>>;
-}) {
-  const found = new Set<string>();
-  let targets = new Set([key]);
-  for (let depth = 0; depth < MAXIMUM_ALIAS_DEPTH && targets.size > 0; depth++) {
-    const next = new Set<string>();
+// Every alias that reaches a key in a few hops: the aliases of the aliases too.
+// The index from a target to its aliases is made at the first question.
+function aliasSearch(aliases: Readonly<Record<string, string>>) {
+  let direct: Map<string, string[]> | undefined = undefined;
+  function indexed() {
+    const index = new Map<string, string[]>();
     for (const [alias, target] of Object.entries(aliases)) {
-      const isNew = targets.has(target) && !found.has(alias);
-      if (isNew) {
-        found.add(alias);
-        next.add(alias);
+      const siblings = index.get(target);
+      const isFirst = siblings === undefined;
+      if (isFirst) {
+        index.set(target, [alias]);
+      } else {
+        siblings.push(alias);
       }
     }
 
-    targets = next;
+    return index;
   }
 
-  return [...found];
+  return (key: string) => {
+    direct ??= indexed();
+    const found = new Set<string>();
+    let targets = [key];
+    for (let depth = 0; depth < MAXIMUM_ALIAS_DEPTH && targets.length > 0; depth++) {
+      // An alias stands for one key, so a hop never lists one twice.
+      const next = targets.flatMap(target => direct?.get(target) ?? []).filter(alias => !found.has(alias));
+      for (const alias of next) {
+        found.add(alias);
+      }
+
+      targets = next;
+    }
+
+    return [...found];
+  };
 }
 
 /** The resources WinUI defines, and the ones a stylesheet adds. */
@@ -132,43 +146,32 @@ export interface ResourceCatalogue {
   extend(more: ReadonlyMap<string, ResourceKind>): ResourceCatalogue;
 }
 
-/**
- * A catalogue over `groups` (a kind mapped to the keys of that kind) and
- * `extra`, which adds resources a stylesheet defines itself.
- */
-export function createCatalogue({ groups, aliases = {}, extra = new Map() }: {
-  groups: Readonly<Record<string, readonly string[]>>;
-  /** An alias and the key it stands for. */
-  aliases?: Readonly<Record<string, string>>;
-  extra?: ReadonlyMap<string, ResourceKind>;
+function lowerCaseIndex(kinds: ReadonlyMap<string, ResourceKind>) {
+  return new Map([...kinds.keys()].map(key => [key.toLowerCase(), key]));
+}
+
+// A catalogue over lookups, so that extending one reads through to it instead
+// of indexing WinUI's thousands of names again.
+function catalogueOf({ entries, kindOf, keyOf, aliasesOf }: {
+  entries: () => ReadonlyMap<string, ResourceKind>;
+  kindOf: ResourceCatalogue["kindOf"];
+  keyOf: ResourceCatalogue["keyOf"];
+  aliasesOf: ResourceCatalogue["aliasesOf"];
 }) {
-  const kinds = new Map<string, ResourceKind>();
-  for (const [kind, keys] of Object.entries(groups)) {
-    if (isResourceKind(kind)) {
-      for (const key of keys) {
-        kinds.set(key, kind);
-      }
-    }
-  }
-
-  for (const [key, kind] of extra) {
-    kinds.set(key, kind);
-  }
-
-  const byLowerCase = new Map([...kinds.keys()].map(key => [key.toLowerCase(), key]));
   const catalogue: ResourceCatalogue = {
-    extend: more => createCatalogue({
-      groups,
-      aliases,
-      extra: new Map([...extra, ...more])
-    }),
-    kindOf: key => kinds.get(key),
-    aliasesOf: key => aliasesOf({
-      key,
-      aliases
-    }),
-    keyOf: name => byLowerCase.get(name.toLowerCase()),
-    keysOfKind: kind => [...kinds].filter(([, candidate]) => isUsableAs({
+    extend(more) {
+      const added = lowerCaseIndex(more);
+      return catalogueOf({
+        entries: () => new Map([...entries(), ...more]),
+        kindOf: key => more.get(key) ?? kindOf(key),
+        keyOf: name => added.get(name.toLowerCase()) ?? keyOf(name),
+        aliasesOf
+      });
+    },
+    kindOf,
+    keyOf,
+    aliasesOf,
+    keysOfKind: kind => [...entries()].filter(([, candidate]) => isUsableAs({
       candidate,
       kind
     })).map(([key]) => key),
@@ -176,7 +179,7 @@ export function createCatalogue({ groups, aliases = {}, extra = new Map() }: {
       const wanted = resourceNameOf(name).toLowerCase();
       const limit = Math.max(MIN_SUGGESTION_DISTANCE, Math.round(wanted.length * SUGGESTION_DISTANCE_SHARE));
       const isBrush = kind === ResourceKind.BRUSH;
-      return [...kinds]
+      return [...entries()]
         .filter(([, candidate]) => isUsableAs({
           candidate,
           kind
@@ -195,6 +198,35 @@ export function createCatalogue({ groups, aliases = {}, extra = new Map() }: {
     }
   };
   return catalogue;
+}
+
+/**
+ * A catalogue over `groups` (a kind mapped to the keys of that kind) and
+ * `extra`, which adds resources a stylesheet defines itself.
+ */
+export function createCatalogue({ groups, aliases = {}, extra }: {
+  groups: Readonly<Record<string, readonly string[]>>;
+  /** An alias and the key it stands for. */
+  aliases?: Readonly<Record<string, string>>;
+  extra?: ReadonlyMap<string, ResourceKind>;
+}) {
+  const kinds = new Map<string, ResourceKind>();
+  for (const [kind, keys] of Object.entries(groups)) {
+    if (isResourceKind(kind)) {
+      for (const key of keys) {
+        kinds.set(key, kind);
+      }
+    }
+  }
+
+  const byLowerCase = lowerCaseIndex(kinds);
+  const catalogue = catalogueOf({
+    entries: () => kinds,
+    kindOf: key => kinds.get(key),
+    keyOf: name => byLowerCase.get(name.toLowerCase()),
+    aliasesOf: aliasSearch(aliases)
+  });
+  return extra === undefined ? catalogue : catalogue.extend(extra);
 }
 
 /** What looking up a `var()` found: the resource's key, or why there is none. */
