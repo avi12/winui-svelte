@@ -639,3 +639,22 @@ Releases go out only when the maintainer asks: bump `version`, `pnpm lint`,
 `pnpm pack --dry-run` shows what will ship, which
 must never include `CLAUDE.md`, the tests or the test support; it does include
 `dist` with its source maps and the `src` TypeScript they point at
+
+## Barcode engine
+
+`BarcodeDetector` decodes in `barcode-native`, a Rust addon over rxing; it needs
+the Rust toolchain
+
+- `pnpm build:barcode` builds the addon for this machine and writes its types to
+  `barcode-native/index.d.cts`, which is committed; run it before `pnpm test` on a
+  fresh checkout
+- `pnpm build:barcode --target aarch64-pc-windows-msvc` cross-builds, after
+  `rustup target add aarch64-pc-windows-msvc` and with the ARM64 build tools of
+  Visual Studio installed; CI and the publish workflow build both architectures
+- `pnpm check:barcode` (part of `pnpm lint`) runs `cargo fmt` and `cargo clippy`;
+  run `cargo deny check` in `barcode-native` after changing a dependency
+- `pnpm gen:barcode-notices` rewrites the licence notices of the linked crates,
+  after changing a dependency
+- The types in the addon are the contract: a format is added to the Rust
+  `Symbology` enum and to the TypeScript `Symbology` object, and a test compares
+  them

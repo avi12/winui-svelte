@@ -7405,8 +7405,9 @@ for (const { rawValue, boundingBox, cornerPoints, words } of texts) {
 #### Barcode detection (`winui-svelte/web-apis/shape-detection`)
 
 `new BarcodeDetector({ formats? })` and `await detector.detect(image)` read
-QR codes and the common linear codes in pixels; it is pure TypeScript, with no
-native code and no package identity, and it never writes to the image
+QR codes and the common linear codes in pixels; decoding runs on a worker thread
+in a native addon the package ships for x64 and arm64, needs no package identity,
+and never writes to the image
 `installBarcodeDetector()` defines the global `BarcodeDetector`
 
 ```ts
@@ -7433,6 +7434,7 @@ console.log(code?.rawValue, code?.boundingBox, code?.cornerPoints);
   `upc_a` when that format is asked for, otherwise as `ean_13` with a leading
   zero; linear codes are read horizontal or vertical, in either direction, but
   not at other angles
+- An image side longer than 16384 pixels rejects with `TypeError`
 - Extra: `new BarcodeDetector({ region })` searches only that rectangle (a
   Circle to Search crop) and still reports the whole image's pixels
 - Not covered: the other formats of the standard (`aztec`, `data_matrix`,
