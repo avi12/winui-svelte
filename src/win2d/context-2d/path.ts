@@ -5,6 +5,7 @@ import { IDENTITY } from "#src/win2d/matrix.js";
 import type { Matrix3x2, Vector2 } from "#winui/microsoft/graphics/canvas/CanvasDrawingSession";
 
 const HALF_TURN = Math.PI;
+const FULL_TURN = 2 * Math.PI;
 const QUARTER_TURN = Math.PI / 2;
 const COLLINEAR_TOLERANCE = 1e-9;
 
@@ -41,6 +42,20 @@ export type Segment =
   | {
     kind: typeof SegmentKind.CLOSE;
   };
+
+/** A path that began as one full, unrotated ellipse, kept so that filling it need not trace its curves. */
+export interface WholeEllipse {
+  x: number;
+  y: number;
+  radiusX: number;
+  radiusY: number;
+
+  /** What moved the ellipse into the coordinates of the steps. */
+  projection: Matrix3x2;
+
+  /** How many steps the ellipse is. */
+  length: number;
+}
 
 /** The matrix a Path2D is added with: a DOMMatrix's a to f; a missing one is the identity's. */
 export interface MatrixInit {
@@ -130,6 +145,7 @@ export class Path2D {
   };
   private hasSubpath = false;
   private isOpen = false;
+  private ellipseFirst: WholeEllipse | undefined = undefined;
 
   constructor(source?: Path2D | string) {
     const isPath = source instanceof Path2D;
@@ -150,6 +166,18 @@ export class Path2D {
   /** The steps of the path so far. */
   get segments() {
     return this.list;
+  }
+
+  /** The ellipse that is all the path draws, if it draws one and nothing else. */
+  get wholeEllipse() {
+    const ellipse = this.ellipseFirst;
+    const hasMore = ellipse !== undefined && this.list.slice(ellipse.length).some(segment => segment.kind !== SegmentKind.CLOSE);
+    return hasMore ? undefined : ellipse;
+  }
+
+  /** The matrix `project` moves points by. */
+  protected get projection() {
+    return IDENTITY;
   }
 
   /** Where a point of the path's own coordinates is kept in the steps. */
@@ -329,6 +357,7 @@ export class Path2D {
         isCounterclockwise
       })
     };
+    const isWhole = this.list.length === 0 && rotation === 0 && Math.abs(arc.sweep) === FULL_TURN;
     const first = ellipsePoint({
       arc,
       angle: startAngle
@@ -347,6 +376,17 @@ export class Path2D {
     for (const cubic of arcCubics(arc)) {
       const { control1, control2, end } = cubic;
       this.bezierCurveTo(control1.x, control1.y, control2.x, control2.y, end.x, end.y);
+    }
+
+    if (isWhole) {
+      this.ellipseFirst = {
+        x,
+        y,
+        radiusX,
+        radiusY,
+        projection: this.projection,
+        length: this.list.length
+      };
     }
   }
 
@@ -543,6 +583,10 @@ export class Path2D {
  */
 export class DevicePath extends Path2D {
   matrix: Matrix3x2 = IDENTITY;
+
+  protected override get projection() {
+    return this.matrix;
+  }
 
   protected override project(point: Vector2) {
     return applyToPoint({

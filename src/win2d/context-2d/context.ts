@@ -1,7 +1,7 @@
 import type { CanvasElement } from "./canvas-element.ts";
 import { colorFromCss, cssFromColor, withOpacity } from "./css-color.ts";
 import { parseFont } from "./font.ts";
-import { buildGeometry } from "./geometry.ts";
+import { buildGeometry, ellipseGeometry } from "./geometry.ts";
 import { readImageData, writeImageData } from "./image-data.ts";
 import { ImageData } from "./image-data.ts";
 import type { Rectangle } from "./image-plan.ts";
@@ -719,6 +719,29 @@ export class Context2D {
     });
   }
 
+  // What fill() fills. A stroke keeps the traced path: its dashes start where the arc did.
+  private filledGeometry({ path, rule }: {
+    path: Path2D | undefined;
+    rule: FillRule;
+  }) {
+    const ellipse = (path ?? this.path).wholeEllipse;
+    const isCurrent = path === undefined;
+    const matrix = this.state.matrix;
+    const isTraced = ellipse === undefined || (isCurrent && !isInvertible(matrix));
+    if (isTraced) {
+      return this.userGeometry({
+        path,
+        rule
+      });
+    }
+
+    return ellipseGeometry({
+      creator: this.surface.device,
+      ellipse,
+      matrix: isCurrent ? invert(matrix) : IDENTITY
+    });
+  }
+
   // Device-space geometry, for the clip and for point tests.
   private deviceGeometry({ path, rule }: {
     path: Path2D | undefined;
@@ -995,7 +1018,7 @@ export class Context2D {
   /** Fills the current path (or a Path2D) with `fillStyle`; the rule is `nonzero` or `evenodd`. */
   fill(pathOrRule?: Path2D | FillRule, rule?: FillRule) {
     const path = pathOrRule instanceof Path2D ? pathOrRule : undefined;
-    const geometry = this.userGeometry({
+    const geometry = this.filledGeometry({
       path,
       rule: fillRuleOf(path === undefined ? pathOrRule : rule)
     });
