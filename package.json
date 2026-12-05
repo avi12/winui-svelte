@@ -386,6 +386,14 @@
       "types": "./dist/dev/index.d.ts",
       "default": "./dist/dev/index.js"
     },
+    "./dev/inspector": {
+      "types": "./dist/dev/inspector/index.d.ts",
+      "default": "./dist/dev/inspector/index.js"
+    },
+    "./dev/inspector/window": {
+      "types": "./dist/dev/inspector/window.d.ts",
+      "default": "./dist/dev/inspector/window.js"
+    },
     "./vite": {
       "types": "./dist/vite/index.d.ts",
       "default": "./dist/vite/index.js"

@@ -65,6 +65,7 @@ async function bundleOf(input: string) {
   const chunks = items.flatMap(item => item.type === "chunk" ? [item] : []).filter(chunk => chunk.isEntry);
   const code = chunks.map(chunk => chunk.code).join("\n");
   return {
+    everyModule: items.flatMap(item => item.type === "chunk" ? item.moduleIds : []),
     bytes: Buffer.byteLength(code),
     modules: new Set(code.match(bindingImport) ?? []),
     sourceFiles: chunks.flatMap(chunk => Object.entries(chunk.modules)
@@ -96,6 +97,15 @@ test("an app with one Button imports only the bindings it uses", {
 }, async () => {
   const bundle = await bundleOfOneButton();
   assert.ok(bundle.bindings <= BUDGET_BINDINGS, `${bundle.bindings} binding imports for one Button, the budget is ${BUDGET_BINDINGS}`);
+});
+
+test("a production build holds no part of the development inspector", {
+  skip: !IS_BUILT,
+  timeout: BUNDLE_TIMEOUT_MILLISECONDS
+}, async () => {
+  const { everyModule } = await bundleOfOneButton();
+  assert.ok(everyModule.length > 0);
+  assert.deepEqual(everyModule.filter(id => id.includes("/dev/inspector/")), []);
 });
 
 test("five controls cost little more than one", {
