@@ -1,5 +1,6 @@
 import type { ShellBackend, ShortcutProperties } from "./backend.ts";
 import { failure, ShellFailure, SUCCESS } from "./kinds.ts";
+import { createPropertyStore, PropertyKey } from "./property-store.ts";
 import { DynWinRtValue, WinGuid } from "@microsoft/dynwinrt";
 import { initializeCom } from "@microsoft/dynwinrt/com/unsafe";
 import { DynCom, DynComMethodSig, DynComUnsafe } from "@microsoft/dynwinrt/com/unsafe";
@@ -143,19 +144,26 @@ function ensureApartment() {
   }
 }
 
-function withLink<T>(use: (options: {
-  instance: DynWinRtValue;
-  file: DynWinRtValue;
-}) => T) {
+function withLink<T>({ storeId, use }: {
+  storeId: WinGuid;
+  use: (options: {
+    instance: DynWinRtValue;
+    file: DynWinRtValue;
+    store: DynWinRtValue;
+  }) => T;
+}) {
   ensureApartment();
   const instance = DynComUnsafe.coCreateInstance(CLSID_SHELL_LINK, IID_SHELL_LINK);
   const file = DynComRawOwnedComPointer.queryInterface(instance, IID_PERSIST_FILE).intoManaged(IID_PERSIST_FILE);
+  const store = DynComRawOwnedComPointer.queryInterface(instance, storeId).intoManaged(storeId);
   try {
     return use({
       instance,
-      file
+      file,
+      store
     });
   } finally {
+    store.release();
     file.release();
     instance.release();
   }
@@ -205,6 +213,7 @@ export function createShellNative() {
   });
   const link = linkMethods();
   const persist = persistMethods();
+  const propertyStore = createPropertyStore();
 
   const backend: ShellBackend = {
     recycle(paths) {
@@ -228,107 +237,127 @@ export function createShellNative() {
       }
     },
     writeShortcut(properties) {
-      withLink(({ instance, file }) => {
-        const setters = [
-          [SET_PATH_SLOT, properties.target],
-          [SET_ARGUMENTS_SLOT, properties.arguments],
-          [SET_WORKING_DIRECTORY_SLOT, properties.workingDirectory],
-          [SET_DESCRIPTION_SLOT, properties.description]
-        ] as const;
-        for (const [slot, text] of setters) {
+      withLink({
+        storeId: propertyStore.iid,
+        use({ instance, file, store }) {
+          const hasAppId = properties.appUserModelId.length > 0;
+          if (hasAppId) {
+            propertyStore.setText({
+              store,
+              key: PropertyKey.APP_USER_MODEL_ID,
+              text: properties.appUserModelId
+            });
+            propertyStore.commit(store);
+          }
+
+          const setters = [
+            [SET_PATH_SLOT, properties.target],
+            [SET_ARGUMENTS_SLOT, properties.arguments],
+            [SET_WORKING_DIRECTORY_SLOT, properties.workingDirectory],
+            [SET_DESCRIPTION_SLOT, properties.description]
+          ] as const;
+          for (const [slot, text] of setters) {
+            withText({
+              text,
+              use: value => link.method(slot).invoke(instance, [value])
+            });
+          }
+
+          const hasIcon = properties.iconPath.length > 0;
+          if (hasIcon) {
+            withText({
+              text: properties.iconPath,
+              use: value => link.method(SET_ICON_LOCATION_SLOT).invoke(instance, [
+                value,
+                DynWinRtValue.i32(properties.iconIndex)
+              ])
+            });
+          }
+
           withText({
-            text,
-            use: value => link.method(slot).invoke(instance, [value])
+            text: properties.path,
+            use: value => persist.method(SAVE_SLOT).invoke(file, [value, DynWinRtValue.i32(REMEMBER)])
           });
         }
-
-        const hasIcon = properties.iconPath.length > 0;
-        if (hasIcon) {
-          withText({
-            text: properties.iconPath,
-            use: value => link.method(SET_ICON_LOCATION_SLOT).invoke(instance, [
-              value,
-              DynWinRtValue.i32(properties.iconIndex)
-            ])
-          });
-        }
-
-        withText({
-          text: properties.path,
-          use: value => persist.method(SAVE_SLOT).invoke(file, [value, DynWinRtValue.i32(REMEMBER)])
-        });
       });
     },
     readShortcut(path) {
-      return withLink(({ instance, file }) => {
-        withText({
-          text: path,
-          use: value => persist.method(LOAD_SLOT).invoke(file, [
-            value,
-            DynWinRtValue.u32(STGM_READ | STGM_SHARE_DENY_WRITE)
-          ])
-        });
-        const indexOffset = MAX_PATH_CHARS * WIDE_CHAR_BYTES;
-        const { target, iconPath, iconIndex } = withMemory({
-          size: 2 * indexOffset + POINTER_BYTES,
-          alignment: POINTER_BYTES,
-          use(buffer) {
-            link.method(GET_PATH_SLOT).invoke(instance, [
-              DynComUnsafe.pointer(buffer.pointer().address),
-              DynWinRtValue.i32(MAX_PATH_CHARS),
-              DynComUnsafe.pointer(null),
-              DynWinRtValue.u32(SLGP_RAWPATH)
-            ]);
-            const iconOffset = indexOffset;
-            const numberOffset = 2 * indexOffset;
-            link.method(GET_ICON_LOCATION_SLOT).invoke(instance, [
-              DynComUnsafe.pointer(buffer.pointer(iconOffset).address),
-              DynWinRtValue.i32(MAX_PATH_CHARS),
-              DynComUnsafe.pointer(buffer.pointer(numberOffset).address)
-            ]);
-            return {
-              target: textOf({
-                memory: buffer,
-                chars: MAX_PATH_CHARS
-              }),
-              iconPath: textOf({
-                memory: buffer,
-                offset: iconOffset,
-                chars: MAX_PATH_CHARS
-              }),
-              iconIndex: buffer.readI32(numberOffset)
-            };
-          }
-        });
-        function textAt({ slot, chars }: {
-          slot: number;
-          chars: number;
-        }) {
-          return readText({
-            instance,
-            methods: link,
-            slot,
-            chars
+      return withLink({
+        storeId: propertyStore.iid,
+        use({ instance, file, store }) {
+          withText({
+            text: path,
+            use: value => persist.method(LOAD_SLOT).invoke(file, [
+              value,
+              DynWinRtValue.u32(STGM_READ | STGM_SHARE_DENY_WRITE)
+            ])
           });
-        }
+          const indexOffset = MAX_PATH_CHARS * WIDE_CHAR_BYTES;
+          const { target, iconPath, iconIndex } = withMemory({
+            size: 2 * indexOffset + POINTER_BYTES,
+            alignment: POINTER_BYTES,
+            use(buffer) {
+              link.method(GET_PATH_SLOT).invoke(instance, [
+                DynComUnsafe.pointer(buffer.pointer().address),
+                DynWinRtValue.i32(MAX_PATH_CHARS),
+                DynComUnsafe.pointer(null),
+                DynWinRtValue.u32(SLGP_RAWPATH)
+              ]);
+              const iconOffset = indexOffset;
+              const numberOffset = 2 * indexOffset;
+              link.method(GET_ICON_LOCATION_SLOT).invoke(instance, [
+                DynComUnsafe.pointer(buffer.pointer(iconOffset).address),
+                DynWinRtValue.i32(MAX_PATH_CHARS),
+                DynComUnsafe.pointer(buffer.pointer(numberOffset).address)
+              ]);
+              return {
+                target: textOf({
+                  memory: buffer,
+                  chars: MAX_PATH_CHARS
+                }),
+                iconPath: textOf({
+                  memory: buffer,
+                  offset: iconOffset,
+                  chars: MAX_PATH_CHARS
+                }),
+                iconIndex: buffer.readI32(numberOffset)
+              };
+            }
+          });
+          function textAt({ slot, chars }: {
+            slot: number;
+            chars: number;
+          }) {
+            return readText({
+              instance,
+              methods: link,
+              slot,
+              chars
+            });
+          }
 
-        return {
-          target,
-          arguments: textAt({
-            slot: GET_ARGUMENTS_SLOT,
-            chars: MAX_PATH_CHARS
-          }),
-          workingDirectory: textAt({
-            slot: GET_WORKING_DIRECTORY_SLOT,
-            chars: MAX_PATH_CHARS
-          }),
-          iconPath,
-          iconIndex,
-          description: textAt({
-            slot: GET_DESCRIPTION_SLOT,
-            chars: INFO_TIP_CHARS
-          })
-        } satisfies ShortcutProperties;
+          return {
+            target,
+            arguments: textAt({
+              slot: GET_ARGUMENTS_SLOT,
+              chars: MAX_PATH_CHARS
+            }),
+            workingDirectory: textAt({
+              slot: GET_WORKING_DIRECTORY_SLOT,
+              chars: MAX_PATH_CHARS
+            }),
+            iconPath,
+            iconIndex,
+            description: textAt({
+              slot: GET_DESCRIPTION_SLOT,
+              chars: INFO_TIP_CHARS
+            }),
+            appUserModelId: propertyStore.getText({
+              store,
+              key: PropertyKey.APP_USER_MODEL_ID
+            })
+          } satisfies ShortcutProperties;
+        }
       });
     }
   };

@@ -2,7 +2,8 @@ import type { JumpListBackend, ShellLinkSpec } from "./tasks.ts";
 import { DynWinRtValue, WinGuid } from "@microsoft/dynwinrt";
 import { DynCom, DynComMethodSig, DynComUnsafe } from "@microsoft/dynwinrt/com/unsafe";
 import { DynComRawMemory, DynComRawOwnedComPointer, DynComRawPointer } from "@microsoft/dynwinrt/com/unsafe/raw";
-import { bindDll, POINTER_BYTES, wideMemory } from "#src/win32-calls.js";
+import { createPropertyStore, PropertyKey } from "#src/app/shell/property-store.js";
+import { bindDll, POINTER_BYTES } from "#src/win32-calls.js";
 
 // ICustomDestinationList, IObjectCollection, IShellLinkW and IPropertyStore
 // (shobjidl_core.h, propsys.h) have no WinRT form, so their methods are
@@ -16,7 +17,6 @@ const IID_DESTINATION_LIST = WinGuid.parse("6332debf-87b5-4670-90c0-5e57b408a49e
 const IID_OBJECT_COLLECTION = WinGuid.parse("5632b1a4-e38a-400a-928a-d4cd63230295");
 const IID_OBJECT_ARRAY = WinGuid.parse("92ca9dcd-5622-4bba-a805-5e9f541bd8c9");
 const IID_SHELL_LINK = WinGuid.parse("000214f9-0000-0000-c000-000000000046");
-const IID_PROPERTY_STORE = WinGuid.parse("886d8eeb-8cf2-4446-8d02-cdba1dbdcf99");
 
 const SET_APP_ID_SLOT = 3;
 const BEGIN_LIST_SLOT = 4;
@@ -30,22 +30,7 @@ const SET_WORKING_DIRECTORY_SLOT = 9;
 const SET_ARGUMENTS_SLOT = 11;
 const SET_ICON_LOCATION_SLOT = 17;
 const SET_PATH_SLOT = 20;
-const SET_VALUE_SLOT = 6;
-const COMMIT_SLOT = 7;
 
-const PROPERTY_KEY_BYTES = 24;
-const PROPVARIANT_BYTES = 24;
-const VT_LPWSTR = 31;
-const OFFSET_VARIANT_VALUE = 8;
-const OFFSET_KEY_PROPERTY = 16;
-const PKEY_TITLE_DATA1 = 0xF2_9F_85_E0;
-const PKEY_TITLE_DATA2 = 0x4F_F9;
-const PKEY_TITLE_DATA3 = 0x10_68;
-const PKEY_TITLE_DATA4 = Buffer.from("AB9108002B27B3D9", "hex");
-const PKEY_TITLE_PROPERTY = 2;
-const OFFSET_KEY_DATA2 = 4;
-const OFFSET_KEY_DATA3 = 6;
-const OFFSET_KEY_DATA4 = 8;
 const MAX_APP_ID_CHARACTERS = 128;
 const BEGIN_LIST_PARAMETERS = 3;
 
@@ -84,12 +69,6 @@ function shellLinkMethods() {
     .addMethodAt(SET_ARGUMENTS_SLOT, "SetArguments", pointers(1))
     .addMethodAt(SET_ICON_LOCATION_SLOT, "SetIconLocation", pointers(1).addIn(DynCom.i32Type()))
     .addMethodAt(SET_PATH_SLOT, "SetPath", pointers(1));
-}
-
-function propertyStoreMethods() {
-  return DynComUnsafe.registerIUnknownInterface("IPropertyStore", IID_PROPERTY_STORE)
-    .addMethodAt(SET_VALUE_SLOT, "SetValue", pointers(2))
-    .addMethodAt(COMMIT_SLOT, "Commit", new DynComMethodSig());
 }
 
 function text(value: string | null) {
@@ -136,7 +115,7 @@ export function createJumpListNative() {
   const destinationList = destinationListMethods();
   const collection = collectionMethods();
   const shellLink = shellLinkMethods();
-  const propertyStore = propertyStoreMethods();
+  const propertyStore = createPropertyStore();
   const calls = appUserModelIdCalls();
 
   function create({ clsid, iid }: {
@@ -146,40 +125,12 @@ export function createJumpListNative() {
     return DynComUnsafe.coCreateInstance(clsid, iid);
   }
 
-  function setTitle({ store, title }: {
-    store: DynWinRtValue;
-    title: string;
-  }) {
-    const key = DynComRawMemory.allocate(PROPERTY_KEY_BYTES, POINTER_BYTES);
-    const variant = DynComRawMemory.allocate(PROPVARIANT_BYTES, POINTER_BYTES);
-    const value = wideMemory(title);
-    try {
-      key.writeU32(0, PKEY_TITLE_DATA1);
-      key.writeU16(OFFSET_KEY_DATA2, PKEY_TITLE_DATA2);
-      key.writeU16(OFFSET_KEY_DATA3, PKEY_TITLE_DATA3);
-      key.writeBytes(OFFSET_KEY_DATA4, PKEY_TITLE_DATA4);
-      key.writeU32(OFFSET_KEY_PROPERTY, PKEY_TITLE_PROPERTY);
-      variant.writeBytes(0, Buffer.alloc(PROPVARIANT_BYTES));
-      variant.writeU16(0, VT_LPWSTR);
-      variant.writeU64(OFFSET_VARIANT_VALUE, value.pointer().address);
-      propertyStore.method(SET_VALUE_SLOT).invoke(store, [
-        DynComUnsafe.pointer(key.pointer().address),
-        DynComUnsafe.pointer(variant.pointer().address)
-      ]);
-      propertyStore.method(COMMIT_SLOT).invoke(store, []);
-    } finally {
-      value.release();
-      variant.release();
-      key.release();
-    }
-  }
-
   function linkOf(spec: ShellLinkSpec) {
     const link = create({
       clsid: CLSID_SHELL_LINK,
       iid: IID_SHELL_LINK
     });
-    const store = DynComRawOwnedComPointer.queryInterface(link, IID_PROPERTY_STORE).intoManaged(IID_PROPERTY_STORE);
+    const store = DynComRawOwnedComPointer.queryInterface(link, propertyStore.iid).intoManaged(propertyStore.iid);
     try {
       shellLink.method(SET_PATH_SLOT).invoke(link, [text(spec.path)]);
       shellLink.method(SET_ARGUMENTS_SLOT).invoke(link, [text(spec.arguments)]);
@@ -200,10 +151,12 @@ export function createJumpListNative() {
         shellLink.method(SET_ICON_LOCATION_SLOT).invoke(link, [text(iconPath), DynWinRtValue.i32(spec.iconIndex)]);
       }
 
-      setTitle({
+      propertyStore.setText({
         store,
-        title: spec.title
+        key: PropertyKey.TITLE,
+        text: spec.title
       });
+      propertyStore.commit(store);
       return link;
     } catch (error) {
       link.release();

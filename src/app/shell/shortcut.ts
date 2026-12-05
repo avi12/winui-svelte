@@ -5,6 +5,7 @@ import { isShellPath, pathExists } from "./paths.ts";
 import { quoteArgument } from "#src/app/activation/command.js";
 
 const SHORTCUT_EXTENSION = ".lnk";
+const APP_USER_MODEL_ID = /^\S{1,128}$/;
 
 /** What `createShortcut` takes. */
 export interface ShortcutOptions {
@@ -29,6 +30,12 @@ export interface ShortcutOptions {
   /** The tooltip text. */
   readonly description?: string;
 
+  /**
+   * The AppUserModelID the shortcut carries, which a toast and the taskbar know
+   * the app by: at most 128 characters, no space.
+   */
+  readonly appUserModelId?: string;
+
   /** Replace a shortcut that is already there; false by default. */
   readonly shouldOverwrite?: boolean;
 
@@ -48,6 +55,9 @@ export interface ShortcutInfo {
     readonly index: number;
   } | undefined;
   readonly description: string;
+
+  /** The AppUserModelID it carries, or an empty string. */
+  readonly appUserModelId: string;
 }
 
 function isShortcutPath(value: string) {
@@ -95,6 +105,11 @@ export function createShortcut(options: ShortcutOptions) {
     return invalid(message);
   }
 
+  const isBadAppId = options.appUserModelId !== undefined && !APP_USER_MODEL_ID.test(options.appUserModelId);
+  if (isBadAppId) {
+    return invalid(`'${options.appUserModelId}' is not an AppUserModelID`);
+  }
+
   const isTaken = pathExists(path);
   const shouldKeep = isTaken && options.shouldOverwrite !== true;
   if (shouldKeep) {
@@ -112,7 +127,8 @@ export function createShortcut(options: ShortcutOptions) {
       workingDirectory: options.workingDirectory ?? "",
       iconPath: icon?.path ?? "",
       iconIndex: icon?.index ?? 0,
-      description: options.description ?? ""
+      description: options.description ?? "",
+      appUserModelId: options.appUserModelId ?? ""
     });
   } catch (error) {
     return failedWith(error);
@@ -155,7 +171,8 @@ export function readShortcut({ path, backend = createShellNative() }: {
         path: properties.iconPath,
         index: properties.iconIndex
       } : undefined,
-      description: properties.description
+      description: properties.description,
+      appUserModelId: properties.appUserModelId
     };
   } catch (error) {
     return failedWith(error);

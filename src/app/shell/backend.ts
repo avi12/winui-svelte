@@ -15,6 +15,9 @@ export interface ShortcutProperties {
   readonly iconPath: string;
   readonly iconIndex: number;
   readonly description: string;
+
+  /** The AppUserModelID the shortcut carries, or an empty string. */
+  readonly appUserModelId: string;
 }
 
 /** The Windows calls the shell verbs make; a test gives a fake. */

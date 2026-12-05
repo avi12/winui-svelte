@@ -25,6 +25,7 @@ test("a temp file goes to the Recycle Bin and a shortcut reads back", () => {
       path: link,
       target: file,
       arguments: ["one two", "three"],
+      appUserModelId: "WinuiSvelte.ShellTest",
       workingDirectory: directory,
       icon: {
         path: path.join(process.env["SystemRoot"] ?? "C:\\Windows", "System32", "shell32.dll"),
@@ -40,6 +41,7 @@ test("a temp file goes to the Recycle Bin and a shortcut reads back", () => {
     assert.equal(read.ok ? read.workingDirectory.toLowerCase() : "", directory.toLowerCase());
     assert.equal(read.ok ? read.icon?.index : -1, 3);
     assert.equal(read.ok ? read.description : "", "A test shortcut");
+    assert.equal(read.ok ? read.appUserModelId : "", "WinuiSvelte.ShellTest");
     assert.deepEqual(trash({ paths: [file] }), { ok: true });
     assert.equal(existsSync(file), false);
   } finally {

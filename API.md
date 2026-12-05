@@ -3341,7 +3341,8 @@ registerAppPath({ name: "notes", program: "C:\\Apps\\notes.exe" });
   `unregisterAppPath` removes only a key with the marker; the name is an
   identifier that is not a name Windows or a common tool answers to, and the
   program is a full path ending in `.exe`; the machine-wide hive is out of reach
-- A shortcut that carries an AUMID (for toast identity) is not offered yet
+- `appUserModelId` writes the AppUserModelID the shortcut carries
+  (`System.AppUserModel.ID`), and `readShortcut` gives it back
 - `src/app/shell/native.test.ts` recycles a file, writes and reads a
   shortcut in a folder it creates under the temp directory and removes, and
   registers and removes an App Paths alias with a unique name

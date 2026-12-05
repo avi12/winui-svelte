@@ -37,7 +37,8 @@ function fakeBackend() {
       workingDirectory: "",
       iconPath: "",
       iconIndex: 0,
-      description: ""
+      description: "",
+      appUserModelId: ""
     })
   } satisfies ShellBackend;
   return {
