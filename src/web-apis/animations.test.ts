@@ -20,6 +20,8 @@ const QUARTER = DURATION / 4;
 const FADE = [{ opacity: 1 }, { opacity: 0 }];
 
 const TOLERANCE = 1e-6;
+const QUARTER_OPACITY = 0.25;
+const HALF_OPACITY = 0.5;
 
 function assertNear({ actual, expected }: {
   actual: number;
@@ -280,6 +282,78 @@ test("finish jumps to the end and cancel rejects finished and fires cancel", asy
   assert.equal(cancelled.playState, "idle");
   assert.equal(cancelled.currentTime, null);
   await assert.rejects(cancelled.finished, { name: "AbortError" });
+  uninstall();
+});
+
+function animationsOn({ element, options }: {
+  element: object;
+  options: readonly [unknown, unknown][];
+}) {
+  return options.map(([keyframes, timing]) => animateOn({
+    element,
+    keyframes,
+    options: timing
+  }));
+}
+
+test("composite add and accumulate join the values underneath, as the web's", () => {
+  const { clock, control, element, uninstall } = setup();
+  control.opacity = QUARTER_OPACITY;
+  const [, added] = animationsOn({
+    element,
+    options: [
+      [{
+         translate: ["10px", "10px"],
+         scale: ["2", "2"] 
+      }, DURATION],
+      [{
+         translate: ["5px", "5px"],
+         scale: ["3", "3"],
+         opacity: [HALF_OPACITY, HALF_OPACITY] 
+      }, {
+        duration: DURATION,
+        composite: "add"
+      }]
+    ]
+  });
+  clock.advance(FRAME);
+  assert.equal(control.translation.x, 15);
+  assert.equal(control.scale.x, 6);
+  assertNear({
+    actual: control.opacity,
+    expected: QUARTER_OPACITY + HALF_OPACITY
+  });
+
+  const effect = added?.effect;
+  assert.ok(effect);
+  effect.composite = "accumulate";
+  assert.equal(control.scale.x, 4);
+
+  effect.composite = "replace";
+  assert.equal(control.translation.x, 5);
+  assert.equal(control.scale.x, 3);
+  uninstall();
+});
+
+test("a keyframe's composite wins over the effect's, and a wrong one is refused", () => {
+  const { clock, control, element, uninstall } = setup();
+  animationsOn({
+    element,
+    options: [
+      [{ translate: ["10px", "10px"] }, DURATION],
+      [{
+         translate: ["4px", "4px"],
+         composite: ["replace", "add"] 
+      }, DURATION]
+    ]
+  });
+  clock.advance(HALF);
+  assertNear({
+    actual: Math.round(control.translation.x),
+    expected: 9
+  });
+
+  assert.throws(() => new KeyframeEffect(element, [{ composite: "sum" }]), TypeError);
   uninstall();
 });
 

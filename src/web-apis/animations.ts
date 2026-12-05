@@ -5,9 +5,10 @@ import { normalizeKeyframes } from "./keyframe-input.ts";
 import type { KeyframeInput } from "./keyframe-input.ts";
 import type { EffectTiming, EffectTimingInput } from "#src/renderer/host/animation-timing.js";
 import { activeDuration, endTime, progressAt, resolveTiming } from "#src/renderer/host/animation-timing.js";
+import { CompositeOperation, readComposite } from "#src/renderer/host/composite.js";
 import type { ConnectedAnimationHost } from "#src/renderer/host/connected-animation.js";
 import { connectElement, startConnected } from "#src/renderer/host/connected-animation.js";
-import type { ElementAnimationHandle, ElementAnimationOptions } from "#src/renderer/host/element-animation.js";
+import type { AnimateOptions, ElementAnimationHandle, ElementAnimationOptions } from "#src/renderer/host/element-animation.js";
 import { enableElementAnimation, PlayState } from "#src/renderer/host/element-animation.js";
 import type { Keyframe } from "#src/renderer/host/keyframes.js";
 import { isRecord, read } from "#src/renderer/host/reflect.js";
@@ -15,8 +16,7 @@ import { ElementNode } from "#src/renderer/tree/dom.js";
 import type { UIElement } from "#src/winui.js";
 
 export type { KeyframeInput } from "./keyframe-input.ts";
-
-const NO_COMPOSITE = "replace";
+export { CompositeOperation } from "#src/renderer/host/composite.js";
 
 /** What `installAnimations` takes: the engine's options, and a stand-in for WinUI's connected animations. */
 export interface AnimationsInstallOptions extends ElementAnimationOptions {
@@ -28,9 +28,11 @@ export interface AnimationsInstallOptions extends ElementAnimationOptions {
 export interface KeyframeEffectOptions extends EffectTimingInput {
   /** The animation's `id`, which `element.animate` copies. */
   readonly id?: string;
+  /** How the keyframes join what is underneath; default `replace`. */
+  readonly composite?: CompositeOperation;
 }
 
-type NativeAnimate = (this: object, keyframes: Keyframe[], options: EffectTimingInput) => ElementAnimationHandle;
+type NativeAnimate = (this: object, keyframes: Keyframe[], options: AnimateOptions) => ElementAnimationHandle;
 
 interface AnimationsContext {
   readonly nativeAnimate: NativeAnimate;
@@ -70,16 +72,28 @@ export interface ComputedEffectTiming extends EffectTiming {
 /** The keyframes and timing of an animation, and the element it acts on: the web's `KeyframeEffect`. */
 export class KeyframeEffect {
   target: object | null;
-  readonly composite = NO_COMPOSITE;
   readonly pseudoElement = null;
   private keyframes: Keyframe[];
   private timing: EffectTiming;
   private owner: Animation | null = null;
+  private compositeValue: CompositeOperation;
 
   constructor(target: object | null, keyframes: KeyframeInput | null, options?: number | KeyframeEffectOptions) {
     this.target = target;
     this.keyframes = normalizeKeyframes(keyframes);
     this.timing = resolveTiming(timingInputOf(options));
+    const given = typeof options === "number" ? null : readComposite(options?.composite);
+    this.compositeValue = given ?? CompositeOperation.REPLACE;
+  }
+
+  /** How the keyframes join what is underneath: `replace`, `add` or `accumulate`. */
+  get composite() {
+    return this.compositeValue;
+  }
+
+  set composite(operation: CompositeOperation) {
+    this.compositeValue = operation;
+    this.owner?.recomposite(operation);
   }
 
   /** The keyframes, each as a plain object. */
@@ -292,6 +306,15 @@ export class Animation extends HandlerEventTarget {
     this.handle?.updateTiming(timing);
   }
 
+  /** Called by the effect when its `composite` changes. */
+  recomposite(operation: CompositeOperation) {
+    const { handle } = this;
+    const hasHandle = handle !== null;
+    if (hasHandle) {
+      handle.composite = operation;
+    }
+  }
+
   private release() {
     const { handle } = this;
     const isIdle = handle === null;
@@ -323,7 +346,10 @@ export class Animation extends HandlerEventTarget {
       });
     }
 
-    const handle = requireContext().nativeAnimate.call(target, effect.getKeyframes(), effect.getTiming());
+    const handle = requireContext().nativeAnimate.call(target, effect.getKeyframes(), {
+      ...effect.getTiming(),
+      composite: effect.composite
+    });
     handle.onfinish = () => this.settleFinished();
     handle.oncancel = () => this.settleCancelled();
     this.handle = handle;
@@ -441,8 +467,8 @@ function controlOf(node: object) {
  * `iterations`, `direction`, `easing` and `fill` honoured. What WinUI cannot
  * animate is ignored with one warning. Beyond the web: `prepareConnectedAnimation(key)`
  * and `startConnectedAnimation(key)` on elements, over WinUI's connected
- * animations. Not covered: `document.getAnimations()`, composite modes,
- * pseudo-elements and scroll timelines.
+ * animations. `composite` joins the keyframes with what is underneath. Not
+ * covered: `iterationComposite`, pseudo-elements and scroll timelines.
  *
  * @param options - The engine's options (its clock, for a test), and a stand-in for the connected animation service.
  * @returns A function that puts the elements back as they were; the engine stays on unless options were given.

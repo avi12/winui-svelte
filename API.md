@@ -6671,12 +6671,20 @@ tree's elements `animate()` and `getAnimations()`, and the global scope
   property-indexed
 - Timing: `duration`, `delay`, `endDelay`, `iterations`, `direction`, `easing`
   (keywords, `cubic-bezier()`, `steps()`) and `fill`
+- `composite` (`replace`, `add`, `accumulate`), on the effect, in the options and
+  per keyframe (`auto` or a property list that repeats); underneath is the
+  control's own value, then the animations made before: opacity (kept between 0
+  and 1), rotation, translation, sizes, margin, padding, border and the dash
+  offset sum; `scale` multiplies with `add` and sums from 1 with `accumulate`;
+  `blur()` with `add` is a second blur (the root of the squares) and with
+  `accumulate` a wider one; `transform-origin` and the dash list always replace;
+  the functions of a `transform` are joined by kind, not appended as a list
 - What animates is what the engine reaches (opacity, translation, scale,
   rotation, size, margin, padding, border, shape dashes); the keyframes are
   evenly spaced, so a keyframe `offset` or `easing` is ignored, and anything
   else warns once
-- Not covered: `document.getAnimations()`, composite modes and
-  pseudo-elements; scroll timelines are `winui-svelte/scroll-timeline`, below
+- Not covered: `iterationComposite` and pseudo-elements; a scroll-linked
+  animation always replaces and is not listed; scroll timelines are `winui-svelte/scroll-timeline`, below
 - Extras (WinUI only): `element.prepareConnectedAnimation(key)` and
   `element.startConnectedAnimation(key)` over `ConnectedAnimationService`;
   implicit animations are the CSS `transition:` the translator already maps to

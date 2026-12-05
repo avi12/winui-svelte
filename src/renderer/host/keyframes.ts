@@ -74,7 +74,13 @@ export type Pose = Partial<Record<PoseField, PoseValue>>;
 /** A Web Animations keyframe: CSS declarations by camelCase property. */
 export type Keyframe = Record<string, string | number | null | undefined>;
 
-function addVectors({ first, second }: {
+/**
+ * The sum of two vectors.
+ *
+ * @param options - The two vectors.
+ * @returns Their sum, axis by axis.
+ */
+export function addVectors({ first, second }: {
   first: Vector;
   second: Vector;
 }) {
@@ -85,7 +91,13 @@ function addVectors({ first, second }: {
   };
 }
 
-function multiplyVectors({ first, second }: {
+/**
+ * The product of two vectors.
+ *
+ * @param options - The two vectors.
+ * @returns Their product, axis by axis.
+ */
+export function multiplyVectors({ first, second }: {
   first: Vector;
   second: Vector;
 }) {

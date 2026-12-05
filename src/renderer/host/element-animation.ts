@@ -1,5 +1,6 @@
 import type { EffectTiming, EffectTimingInput } from "./animation-timing.ts";
 import { endTime, progressAt, resolveTiming } from "./animation-timing.ts";
+import { CompositeOperation, compositePose, readComposite } from "./composite.ts";
 import type { AnimationClock } from "./frame-clock.ts";
 import { dispatcherClock } from "./frame-clock.ts";
 import type { Keyframe, Pose, PoseValue, Vector } from "./keyframes.ts";
@@ -134,9 +135,15 @@ export interface ElementAnimationHandle {
   cancel(): void;
   reverse(): void;
   updateTiming(input: EffectTimingInput): void;
+  /** How its keyframes join what is underneath, for those that do not say. */
+  composite: CompositeOperation;
 }
 
-type AnimateOptions = EffectTimingInput;
+/** What `animate()` takes besides the keyframes. */
+export interface AnimateOptions extends EffectTimingInput {
+  /** Default `replace`. */
+  readonly composite?: CompositeOperation;
+}
 
 interface Point {
   x: number;
@@ -177,14 +184,17 @@ interface Layer {
   readonly fields: ReadonlySet<string>;
   // Null for a layer that holds a pose still (a leaving element's margin) and is no animation.
   readonly animation: ElementAnimationHandle | null;
-  pose: Pose;
+  // Its place among the element's layers: the order it was made in.
+  readonly order: number;
+  // What it shows now over the values underneath it.
+  sample(underlying: Pose): Pose;
 }
 
 interface MotionState {
   readonly node: MotionNode;
   readonly createDashes: (lengths: number[]) => object;
   readonly setBlur: BlurSetter;
-  // In the order the animations were made: a later one wins a field.
+  // In the order the animations were made: a later one replaces, or adds to, an earlier one.
   readonly layers: Layer[];
   // What the control held before the first animation of each field began.
   base: Pose;
@@ -471,7 +481,8 @@ function addLayer({ state, layer }: {
     }
   }
 
-  state.layers.push(layer);
+  const iLater = state.layers.findIndex(other => other.order > layer.order);
+  state.layers.splice(iLater < 0 ? state.layers.length : iLater, 0, layer);
 }
 
 // The control shows what the newest animation of each field says, and what
@@ -485,7 +496,7 @@ function render(state: MotionState) {
 
   const shown: Pose = { ...state.base };
   for (const layer of state.layers) {
-    Object.assign(shown, layer.pose);
+    Object.assign(shown, layer.sample(shown));
   }
 
   writePose({
@@ -581,6 +592,7 @@ function createEngine({ clock, onFrame, warn, createDashes, isMotionReduced, set
   const pendingRestores = new Set<MotionState>();
   let stopClock: (() => void) | null = null;
   let lastFrameId = 0;
+  let lastOrder = 0;
 
   function frame() {
     const now = clock.now();
@@ -673,6 +685,10 @@ function createEngine({ clock, onFrame, warn, createDashes, isMotionReduced, set
     });
     warnOnce(readings.flatMap(reading => reading.unsupported));
     const poses = readings.map(reading => reading.pose);
+    const frameComposites = keyframes.map(keyframe => readComposite(keyframe["composite"]));
+    let composite = readComposite(options.composite) ?? CompositeOperation.REPLACE;
+    // How far through the keyframes it is; null while it shows nothing.
+    let progress: number | null = null;
     const isSkipped = isMotionReduced() && !keepsMotion(node);
     function resolve(input: AnimateOptions) {
       const resolved = resolveTiming(input);
@@ -701,15 +717,30 @@ function createEngine({ clock, onFrame, warn, createDashes, isMotionReduced, set
     }
 
     function show(time: number) {
-      const progress = progressAt({
+      progress = progressAt({
         timing,
         time
       });
-      layer.pose = progress === null ? {} : poseAt({
-        poses,
-        progress
-      });
       render(state);
+    }
+
+    // Each keyframe joins the underlying values first, then the two around the moment blend.
+    function sample(underlying: Pose) {
+      const shownAt = progress;
+      const isSilent = shownAt === null;
+      if (isSilent) {
+        return {};
+      }
+
+      const isReplacing = frameComposites.every(own => (own ?? composite) === CompositeOperation.REPLACE);
+      return poseAt({
+        poses: isReplacing ? poses : poses.map((pose, i) => compositePose({
+          underlying,
+          pose,
+          operation: frameComposites[i] ?? composite
+        })),
+        progress: shownAt
+      });
     }
 
     function run(time: number) {
@@ -822,6 +853,17 @@ function createEngine({ clock, onFrame, warn, createDashes, isMotionReduced, set
       get timing() {
         return timing;
       },
+      get composite() {
+        return composite;
+      },
+      set composite(next: CompositeOperation) {
+        composite = next;
+
+        const isShown = playState !== PlayState.IDLE;
+        if (isShown) {
+          show(timeNow());
+        }
+      },
       play() {
         const isRunning = playState === PlayState.RUNNING && !isAtEnd(timeNow());
         if (isRunning) {
@@ -890,7 +932,8 @@ function createEngine({ clock, onFrame, warn, createDashes, isMotionReduced, set
     const layer: Layer = {
       fields: touchedFields(poses),
       animation,
-      pose: {}
+      order: ++lastOrder,
+      sample
     };
 
     animation.play();
@@ -926,12 +969,12 @@ function createEngine({ clock, onFrame, warn, createDashes, isMotionReduced, set
     }
 
     const leading = numberOf(read(read(control, "margin"), axis.leading)) ?? 0;
+    const room = { [axis.trailing]: -(control.actualSize[axis.size] + leading) };
     const layer: Layer = {
       fields: new Set([axis.trailing]),
       animation: null,
-      pose: {
-        [axis.trailing]: -(control.actualSize[axis.size] + leading)
-      }
+      order: ++lastOrder,
+      sample: () => room
     };
     addLayer({
       state,
