@@ -37,6 +37,8 @@ function fakeFrames(options: { readonly emptyReads?: number } = {}) {
     closeCount: () => closeCount,
     frames: {
       surfaceSize: () => SURFACE,
+      // The fake's frame is there once the reads it was told to leave empty are used up.
+      whenFirstFrame: () => Promise.resolve(),
       readFrame(request: FrameRequest) {
         requests.push(request);
         const isEmpty = emptyReads > 0;
@@ -219,7 +221,7 @@ test("width, height and frameRate limit a display track: shrink to fit, never en
 });
 
 test("grabFrame waits for the first frame", async () => {
-  const fake = fakeFrames({ emptyReads: 3 });
+  const fake = fakeFrames({ emptyReads: 1 });
   await withTrack({
     fake,
     video: {
@@ -230,7 +232,7 @@ test("grabFrame waits for the first frame", async () => {
     async run(track) {
       const bitmap = await new ImageCapture(track).grabFrame();
       assert.equal(bitmap.width, SURFACE.width);
-      assert.equal(fake.requests.length, 4);
+      assert.equal(fake.requests.length, 2);
     }
   });
 });

@@ -41,6 +41,7 @@ export function openFrameSource({ item, targetFramesPerSecond, isCursorCaptured 
 
   return {
     surfaceSize: source.size,
+    whenFirstFrame: source.whenFirstFrame,
     readFrame({ region, size }: FrameRequest) {
       const fresh = source.nextFrame();
       const isFresh = fresh !== undefined;

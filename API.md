@@ -7028,8 +7028,8 @@ track.stop();
   over a still screen is drawn from it at the next grab; frames between two
   grabs are dropped, never queued
 - A loop of `grabFrame()` on a timer or `requestAnimationFrame`, on the UI
-  thread, is the live feed; Windows' `FrameArrived` never fires through
-  dynwinrt, so there is nothing to subscribe to; a track that has ended
+  thread, is the live feed; `FrameArrived` is only awaited for the first
+  frame; a track that has ended
   rejects `grabFrame()` and `cropTo()` with `InvalidStateError`, a track that
   is not a screen (a camera) with `NotSupportedError`
 - Clones of a track share the crop and the limits; the capture has no border

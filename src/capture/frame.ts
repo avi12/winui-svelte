@@ -26,6 +26,9 @@ export interface FrameSource {
   /** The surface's size in physical pixels now. */
   surfaceSize(): Size;
 
+  /** Resolves when Windows has delivered the first frame. */
+  whenFirstFrame(): Promise<void>;
+
   /**
    * The newest picture of the surface, cropped and scaled on the GPU and
    * read back. Windows delivers a frame only when the screen changes, so the

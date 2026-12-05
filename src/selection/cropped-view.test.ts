@@ -21,6 +21,7 @@ function fakeFrames() {
   const requests: FrameRequest[] = [];
   const frames = {
     surfaceSize: () => SURFACE,
+    whenFirstFrame: () => Promise.resolve(),
     readFrame(request: FrameRequest) {
       requests.push(request);
       return {

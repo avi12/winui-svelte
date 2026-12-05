@@ -10,9 +10,8 @@ import { IDirect3DDevice } from "#winui/windows/graphics/direct-x/direct3-d11/ID
 import { DirectXPixelFormat } from "#winui/windows/graphics/direct-x/DirectXPixelFormat";
 
 // The capture of one monitor, as far as the frame pool: the item, the pool,
-// the session. Frames are polled from the thread that calls `nextFrame`,
-// because FrameArrived on a free-threaded pool never fires through dynwinrt
-// (a callback from another thread cannot reach JavaScript).
+// the session. Frames are taken by the thread that calls `nextFrame`, at its
+// own rate; FrameArrived only says when the first one is there.
 
 // One buffer is held by the caller (the newest frame is kept), one is being drawn into, one is spare.
 const POOL_BUFFER_COUNT = 3;
@@ -76,7 +75,7 @@ function newestFrameOf(pool: Direct3D11CaptureFramePool) {
  * Starts capturing a monitor or window, with no border.
  *
  * @param options - The Win2D device, the item, the rate and the cursor.
- * @returns `size`, `nextFrame`, `setTargetFramesPerSecond` and `close`.
+ * @returns `size`, `whenFirstFrame`, `nextFrame`, `setTargetFramesPerSecond` and `close`.
  * @throws {Error} when Windows refuses the capture (no capability, no consent)
  */
 export function openMonitorSource({ device, item, targetFramesPerSecond, isCursorCaptured }: MonitorSourceOptions) {
@@ -91,10 +90,13 @@ export function openMonitorSource({ device, item, targetFramesPerSecond, isCurso
     session,
     framesPerSecond: targetFramesPerSecond
   });
+  const firstFrame = Promise.withResolvers<void>();
+  const stopListening = pool.onceFrameArrived(() => firstFrame.resolve());
   session.startCapture();
 
   return {
     size: () => poolSize,
+    whenFirstFrame: () => firstFrame.promise,
     nextFrame() {
       const frame = newestFrameOf(pool);
       const isMissing = frame === undefined;
@@ -125,6 +127,7 @@ export function openMonitorSource({ device, item, targetFramesPerSecond, isCurso
       });
     },
     close() {
+      stopListening();
       session.close();
       pool.close();
     }

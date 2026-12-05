@@ -3,7 +3,7 @@ import { ImageBitmap } from "./images.ts";
 import type { ConstrainNumber, MediaTrackConstraints } from "./media-constraints.ts";
 import { boundsOf } from "./media-constraints.ts";
 import type { MediaStreamTrack } from "./media-devices.ts";
-import type { CaptureFrame, FrameSource } from "#src/capture/frame.js";
+import type { FrameSource } from "#src/capture/frame.js";
 import type { MonitorChoice } from "#src/capture/monitors.js";
 import type { Rectangle } from "#src/capture/region.js";
 import { fitWithin, wholeOf } from "#src/capture/region.js";
@@ -19,7 +19,6 @@ import type { CameraFrames } from "#src/web-apis/camera/camera-frames.js";
 // `grabFrame()`, when it wants one.
 
 const DEFAULT_FRAMES_PER_SECOND = 60;
-const POLL_MILLISECONDS = 4;
 const FIRST_FRAME_TIMEOUT_MILLISECONDS = 3000;
 const BYTES_PER_PIXEL = 4;
 
@@ -52,6 +51,20 @@ function upperBoundOf(constraint: ConstrainNumber | undefined) {
  */
 export function framesPerSecondOf(constraints: MediaTrackConstraints) {
   return clampedFramesPerSecond(upperBoundOf(constraints.frameRate) ?? DEFAULT_FRAMES_PER_SECOND);
+}
+
+// Resolves when the promise does, or after the time, whichever is first.
+async function settledWithin({ promise, milliseconds }: {
+  promise: Promise<void>;
+  milliseconds: number;
+}) {
+  const late = Promise.withResolvers<void>();
+  const timer = setTimeout(late.resolve, milliseconds);
+  try {
+    await Promise.race([promise, late.promise]);
+  } finally {
+    clearTimeout(timer);
+  }
 }
 
 /**
@@ -154,32 +167,33 @@ export class DisplayCapture {
    * @throws {DOMException} `InvalidStateError` when Windows delivers no frame in time.
    */
   async grabFrame() {
-    const deadline = performance.now() + FIRST_FRAME_TIMEOUT_MILLISECONDS;
-    let frame: CaptureFrame | undefined = undefined;
-    while (frame === undefined) {
-      frame = this.source.readFrame({
-        region: this.region,
-        size: this.outputSize()
+    let frame = this.readFrame();
+    const isWaiting = frame === undefined;
+    if (isWaiting) {
+      await settledWithin({
+        promise: this.source.whenFirstFrame(),
+        milliseconds: FIRST_FRAME_TIMEOUT_MILLISECONDS
       });
-      const isMissing = frame === undefined;
-      const isLate = isMissing && performance.now() > deadline;
-      if (isLate) {
-        throw domException({
-          name: DomErrorName.INVALID_STATE,
-          message: "Windows delivered no frame of the screen"
-        });
-      }
+      frame = this.readFrame();
+    }
 
-      if (isMissing) {
-        await new Promise<void>(resolve => {
-          setTimeout(resolve, POLL_MILLISECONDS);
-        });
-      }
+    if (frame === undefined) {
+      throw domException({
+        name: DomErrorName.INVALID_STATE,
+        message: "Windows delivered no frame of the screen"
+      });
     }
 
     const length = frame.width * frame.height * BYTES_PER_PIXEL;
     const pixels = new Uint8ClampedArray(frame.pixels.buffer, frame.pixels.byteOffset, length);
     return new ImageBitmap(new ImageData(pixels, frame.width));
+  }
+
+  private readFrame() {
+    return this.source.readFrame({
+      region: this.region,
+      size: this.outputSize()
+    });
   }
 
   private outputSize() {
