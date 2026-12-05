@@ -732,6 +732,10 @@ restart while you work
     `acceptExports` or `decline`) is left as it is
 - A swap whose new code throws while evaluating is rolled back: the old code
   keeps running, and the line printed is `file:line:column: message`
+- The file that calls `startDev` is Node's own entry, outside the dev server:
+  it opened the window, so nothing can run it again; a saved edit of it is
+  reported as pending until you start the process yourself (the same goes,
+  unreported, for modules only that file imports)
 - A change no module accepts (Vite's full reload) evaluates the changed file
   again in place; its importers read the new exports, and a file that cannot
   swap is named with the reason

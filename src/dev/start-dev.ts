@@ -1,4 +1,5 @@
 import type { DevWindowChrome, DevWindowData } from "./dev-window.ts";
+import { reportHostEntryEdits } from "./host-entry.ts";
 import type { Json } from "#src/messaging/json.js";
 import type { Transport } from "#src/state/host.js";
 import { createStdioTransport, reserveStdout } from "#src/state/host.js";
@@ -69,7 +70,8 @@ function linkTo(host: "stdio" | Transport) {
 
 /**
  * Opens the app in a window and keeps it live: a saved `.svelte` or `.ts`
- * file updates the open window without a restart. It starts the Windows App
+ * file updates the open window without a restart. The file that calls this is
+ * the exception: an edit of it is reported as pending. It starts the Windows App
  * SDK, a Vite dev server for the app's modules and the window's thread, so the
  * host is one call:
  *
@@ -92,6 +94,11 @@ export async function startDev({ component, props = {}, window = {}, host, ...se
   const server = await startModuleServer({
     ...serverOptions,
     port: modules.port1
+  });
+  reportHostEntryEdits({
+    entry: process.argv[1],
+    watcher: server.watcher,
+    report: line => process.stderr.write(line)
   });
   const data: DevWindowData = {
     modules: modules.port2,
