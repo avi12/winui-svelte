@@ -30,7 +30,8 @@ function axisWords(words: string[]) {
 }
 
 // `at left`, `at 30% 70%`, `at top right`: a keyword or percentage per axis.
-function parsePosition(words: string[]) {
+/** The place the words after `at` name, as fractions of the box. */
+export function parsePosition(words: string[]) {
   const [across = "", down = ""] = axisWords(words.map(word => word.toLowerCase()));
   const x = HORIZONTAL_SIDES.get(across) ?? parsePercent(across);
   const y = VERTICAL_SIDES.get(down) ?? parsePercent(down);
@@ -217,7 +218,7 @@ export function parseRadial(args: string[]) {
     return fail("expected two percentages for the radii of an ellipse (a circle's radius is a length, which WinUI cannot use)");
   }
 
-  const stops = parseStops(isConfig ? rest : args);
+  const stops = parseStops({ args: isConfig ? rest : args });
   if (isFailure(stops)) {
     return stops;
   }

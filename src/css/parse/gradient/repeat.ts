@@ -13,7 +13,8 @@ const OPAQUE = "FF";
 // Below this, two places along a gradient (rounded to four digits) are the same.
 const SAME_PLACE = 1e-6;
 
-function channelsOf(color: string) {
+/** The alpha, red, green and blue of a XAML color. */
+export function channelsOf(color: string) {
   const digits = color.slice(1).padStart(ARGB_DIGITS, OPAQUE);
   return Array.from({ length: ARGB_DIGITS / CHANNEL_DIGITS }, (_, i) => Number.parseInt(digits.slice(i * CHANNEL_DIGITS, (i + 1) * CHANNEL_DIGITS), HEX_RADIX));
 }

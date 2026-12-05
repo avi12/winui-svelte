@@ -16,8 +16,8 @@ export interface GradientHost {
 }
 
 /**
- * `background-image`: one linear or radial gradient, repeating or not, set as
- * the Background brush, or painted on the element when px stops need its size. `none` sets nothing. A WinUI Background is one brush,
+ * `background-image`: one linear, radial or conic gradient, repeating or not, set as
+ * the Background brush, or painted on the element when px stops or a conic gradient need its size. `none` sets nothing. A WinUI Background is one brush,
  * so a gradient replaces `background-color` where both are written.
  */
 function backgroundImage(host: GradientHost | undefined) {
@@ -53,10 +53,10 @@ function backgroundImage(host: GradientHost | undefined) {
       }
 
       const { gradient } = result;
-      const isSized = gradient.kind === "sized";
-      return [isSized ? {
+      const isPainted = gradient.kind === "sized" || gradient.kind === "conic";
+      return [isPainted ? {
         kind: "write",
-        target: PaintTarget.SIZED_GRADIENT,
+        target: gradient.kind === "conic" ? PaintTarget.CONIC_GRADIENT : PaintTarget.SIZED_GRADIENT,
         value: JSON.stringify(gradient.spec)
       } as const : {
         kind: "content",

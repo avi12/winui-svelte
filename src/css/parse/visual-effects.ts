@@ -185,6 +185,14 @@ export function parseMaskImage(text: string) {
   }
 
   const { gradient } = result;
+  const isConic = gradient.kind === "conic";
+  if (isConic) {
+    return {
+      isValid: false,
+      reason: "conic-gradient cannot be a mask (a mask is a linear or radial gradient, or a url())"
+    } as const;
+  }
+
   const isUnfit = gradient.kind === "sized" || gradient.spread !== undefined || gradient.mapping !== undefined;
   if (isUnfit) {
     return {

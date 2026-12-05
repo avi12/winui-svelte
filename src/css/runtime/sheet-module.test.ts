@@ -192,6 +192,16 @@ test("a sheet opts into the gradient parser only when it has a gradient", () => 
   );
   assert.match(gradient?.code ?? "", /import \{ gradientGroups as \w+ \} from "winui-svelte\/css\/gradients"/u);
   assert.match(gradient?.code ?? "", /registerPropertyGroups as \w+/u);
+  assert.doesNotMatch(gradient?.code ?? "", /css\/conic-gradient/u);
+
+  const conic = moduleFor(
+    `<border class="card"></border>
+<style>
+  .card { background: conic-gradient(red, blue) }
+</style>
+`
+  );
+  assert.match(conic?.code ?? "", /import \{ conicGradientGroups as \w+ \} from "winui-svelte\/css\/conic-gradient"/u);
 });
 
 test("a flex row written as a grid is lowered into tracks and placed children that the translator accepts", () => {

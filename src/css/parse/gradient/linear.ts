@@ -131,7 +131,7 @@ export function parseLinear(args: string[]) {
     return direction;
   }
 
-  const stops = parseStops(isDirectionMissing ? args : rest);
+  const stops = parseStops({ args: isDirectionMissing ? args : rest });
   if (isFailure(stops)) {
     return stops;
   }

@@ -269,6 +269,10 @@
       "types": "./dist/css/gradients.d.ts",
       "default": "./dist/css/gradients.js"
     },
+    "./css/conic-gradient": {
+      "types": "./dist/css/conic-gradient.d.ts",
+      "default": "./dist/css/conic-gradient.js"
+    },
     "./css/focus": {
       "types": "./dist/css/focus.d.ts",
       "default": "./dist/css/focus.js"

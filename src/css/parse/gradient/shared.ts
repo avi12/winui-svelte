@@ -1,4 +1,4 @@
-import type { SizedSpec } from "./spec.ts";
+import type { ConicSpec, SizedSpec } from "./spec.ts";
 
 /** A place in an element's bounding box, as fractions of its width and height. */
 export interface GradientPoint {
@@ -42,12 +42,17 @@ export type BrushGradient =
     readonly mapping?: "Absolute";
   };
 
-/** A brush's terms, or a gradient with px stops that is painted once the element's size is known. */
+/** A brush's terms, or a gradient with px stops, or a conic one, that is painted once the element's size is known. */
 export type Gradient =
   | BrushGradient
   | {
     readonly kind: "sized";
     readonly spec: SizedSpec;
+    readonly warnings: readonly string[];
+  }
+  | {
+    readonly kind: "conic";
+    readonly spec: ConicSpec;
     readonly warnings: readonly string[];
   };
 

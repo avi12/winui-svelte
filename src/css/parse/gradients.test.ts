@@ -7,7 +7,7 @@ function gradientOf(text: string) {
   const result = parseGradient(text);
   assert.ok(result.isValid, result.isValid ? "" : result.reason);
   const gradient: Gradient = result.gradient;
-  assert.ok(gradient.kind !== "sized", `${text} needs a size`);
+  assert.ok(gradient.kind === "linear" || gradient.kind === "radial", `${text} needs a size`);
   return gradient;
 }
 
@@ -296,8 +296,12 @@ test("malformed gradients say what is wrong", () => {
     ["linear-gradient(red, 50%, blue)", /^a color hint \("50%"\) has no WinUI meaning/u],
     ["linear-gradient(var(--a), blue)", /^var\(--a\) cannot be a gradient stop/u],
     ["repeating-linear-gradient(red 50%, blue 50%)", /^a repeating gradient needs its first and last stops at different places$/u],
-    ["conic-gradient(red, blue)", /^conic-gradient has no WinUI meaning/u],
-    ["url(a.png)", /^expected linear-gradient\(\) or radial-gradient\(\), found "url\(a\.png\)"/u],
+    ["conic-gradient(red 10px, blue)", /^"10px" is not a stop position \(an angle in deg or a percentage\)$/u],
+    ["conic-gradient(red 400deg, blue)", /^"400deg" is outside the gradient/u],
+    ["conic-gradient(from top, red, blue)", /^expected an angle in deg after "from"/u],
+    ["conic-gradient(at 5px 5px, red, blue)", /^expected a position of keywords/u],
+    ["repeating-conic-gradient(red 90deg, blue 90deg)", /^a repeating gradient needs its first and last stops at different places$/u],
+    ["url(a.png)", /^expected linear-gradient\(\), radial-gradient\(\) or conic-gradient\(\), found "url\(a\.png\)"/u],
     ["radial-gradient(50px, red, blue)", /^"50px" is not a radius WinUI can use/u],
     ["radial-gradient(circle 50% 50%, red, blue)", /^expected two percentages for the radii of an ellipse/u],
     ["radial-gradient(closest-side 50% 50%, red, blue)", /^expected a size keyword or percentages for the radii, not both$/u],

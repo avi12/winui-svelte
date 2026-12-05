@@ -17,33 +17,48 @@ function isFullyTransparent(color: string) {
   return color.length === ARGB_LENGTH && color.startsWith(TRANSPARENT_ALPHA_PREFIX);
 }
 
-function stopPositions(words: string[]) {
+/** The positions one stop word names, or why it names none. */
+type PositionsOf = (word: string) => Omit<SizedStop, "color">[] | ReturnType<typeof fail>;
+
+// A stop of a linear or radial gradient: a percentage or px.
+function linePosition(word: string) {
+  const length = parseLength(word);
+  const isPixels = length !== null && length !== 0;
+  const position = length ?? parsePercent(word);
+  const isPosition = position !== null;
+  if (!isPosition) {
+    return fail(`"${word}" is not a stop position (a percentage or a length in px)`);
+  }
+
+  const isInRange = position >= 0 && (isPixels || position <= 1);
+  return isInRange ? [{
+    position,
+    isPixels
+  }] : fail(`"${word}" is outside the gradient (a WinUI stop sits between 0% and 100%, or at 0px or more)`);
+}
+
+function stopPositions({ words, positionsOf }: {
+  words: string[];
+  positionsOf: PositionsOf;
+}) {
   const positions: Omit<SizedStop, "color">[] = [];
   for (const word of words) {
-    const length = parseLength(word);
-    const isPixels = length !== null && length !== 0;
-    const position = length ?? parsePercent(word);
-    const isPosition = position !== null;
-    if (!isPosition) {
-      return fail(`"${word}" is not a stop position (a percentage or a length in px)`);
+    const read = positionsOf(word);
+    if (isFailure(read)) {
+      return read;
     }
 
-    const isInRange = position >= 0 && (isPixels || position <= 1);
-    if (!isInRange) {
-      return fail(`"${word}" is outside the gradient (a WinUI stop sits between 0% and 100%, or at 0px or more)`);
-    }
-
-    positions.push({
-      position,
-      isPixels
-    });
+    positions.push(...read);
   }
 
   return positions;
 }
 
 // `red`, `red 20%` or `red 20% 40%` (a stop that holds its color between two places).
-function parseColorStop(text: string) {
+function parseColorStop({ text, positionsOf }: {
+  text: string;
+  positionsOf: PositionsOf;
+}) {
   const [colorWord = "", ...positionWords] = splitWords(text);
   const color = parseColor(colorWord);
   const isVariable = colorWord.toLowerCase().startsWith("var(");
@@ -65,7 +80,10 @@ function parseColorStop(text: string) {
     return fail(`expected a color stop (a color and up to two percentages), found "${text}"`);
   }
 
-  const positions = stopPositions(positionWords);
+  const positions = stopPositions({
+    words: positionWords,
+    positionsOf
+  });
   if (isFailure(positions)) {
     return positions;
   }
@@ -188,7 +206,10 @@ export function stopsAlong({ stops, length }: {
  * The color stops of a gradient: as written (`raw`), and placed along it
  * (`stops`), which a px position (`hasPixels`) leaves to the element's size.
  */
-export function parseStops(args: string[]) {
+export function parseStops({ args, positionsOf = linePosition }: {
+  args: string[];
+  positionsOf?: PositionsOf;
+}) {
   const isTooShort = args.length < MIN_STOPS;
   if (isTooShort) {
     return fail("a gradient needs at least two color stops");
@@ -196,7 +217,10 @@ export function parseStops(args: string[]) {
 
   const raw: SizedStop[] = [];
   for (const arg of args) {
-    const parsed = parseColorStop(arg);
+    const parsed = parseColorStop({
+      text: arg,
+      positionsOf
+    });
     if (isFailure(parsed)) {
       return parsed;
     }

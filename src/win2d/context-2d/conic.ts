@@ -1,4 +1,6 @@
 import type { BoundedCache } from "./bounded-cache.ts";
+import { conicPixels } from "./conic-pixels.ts";
+import type { ConicStop } from "./conic-pixels.ts";
 import { applyToPoint, invert, isInvertible } from "./transform-math.ts";
 import { multiply, rotation, scaling, translation } from "#src/win2d/matrix.js";
 import { bufferOf } from "#src/winrt-buffers.js";
@@ -17,12 +19,6 @@ import { DirectXPixelFormat } from "#winui/microsoft/graphics/direct-x/DirectXPi
 const SMALLEST_SIZE = 256;
 const LARGEST_SIZE = 2048;
 const BYTES_PER_PIXEL = 4;
-// The colors around the circle: finer than one pixel at the edge of the largest bitmap.
-const STEPS = 8192;
-const MAX_CHANNEL = 255;
-// From the corner of a pixel (or a step) to its middle.
-const HALF = 0.5;
-const FULL_TURN = 2 * Math.PI;
 // Beyond the farthest corner, so that filtering never reaches the bitmap's edge.
 const MARGIN = 2;
 const BITMAP_DPI = 96;
@@ -30,71 +26,12 @@ const BITMAP_DPI = 96;
 /** The bytes of conic bitmaps a canvas keeps: two of the largest, or many smaller ones. */
 export const CONIC_CACHE_BYTES = 2 * LARGEST_SIZE * LARGEST_SIZE * BYTES_PER_PIXEL;
 
-interface Stop {
-  position: number;
-  color: Color;
-}
-
 /** What a conic brush depends on besides its gradient: where it is painted, and where bitmaps are kept. */
 export interface ConicTarget {
   cache: BoundedCache<CanvasBitmap>;
   matrix: Matrix3x2;
   width: number;
   height: number;
-}
-
-// The color at a place around the circle, as premultiplied BGRA.
-function bgraAt({ stops, position }: {
-  stops: readonly Stop[];
-  position: number;
-}) {
-  const iNext = stops.findIndex(stop => stop.position > position);
-  const after = stops.at(iNext);
-  const before = iNext === 0 ? after : stops.at(iNext === -1 ? -1 : iNext - 1);
-  const isEmpty = before === undefined || after === undefined;
-  if (isEmpty) {
-    return [0, 0, 0, 0];
-  }
-
-  const isBetween = iNext > 0 && after.position > before.position;
-  const share = isBetween ? (position - before.position) / (after.position - before.position) : 0;
-  const from = before.color;
-  const to = after.color;
-  const alpha = from.a + (to.a - from.a) * share;
-  const premultiplied = [from.b + (to.b - from.b) * share, from.g + (to.g - from.g) * share, from.r + (to.r - from.r) * share]
-    .map(channel => Math.round(channel * alpha / MAX_CHANNEL));
-  return [...premultiplied, Math.round(alpha)];
-}
-
-// The pixels of a conic gradient that starts along the x axis and runs
-// clockwise around the middle of a square: premultiplied BGRA, row by row.
-function conicPixels({ stops, size }: {
-  stops: readonly Stop[];
-  size: number;
-}) {
-  // One number per color, in the machine's byte order, so a pixel is one write.
-  const colorBytes = new Uint8Array(STEPS * BYTES_PER_PIXEL);
-  for (let i = 0; i < STEPS; i++) {
-    const color = bgraAt({
-      stops,
-      position: (i + HALF) / STEPS
-    });
-    colorBytes.set(color, i * BYTES_PER_PIXEL);
-  }
-
-  const colors = new Uint32Array(colorBytes.buffer);
-  const pixels = new Uint32Array(size * size);
-  const middle = size / 2;
-  for (let row = 0; row < size; row++) {
-    const y = row + HALF - middle;
-    for (let column = 0; column < size; column++) {
-      const turns = Math.atan2(y, column + HALF - middle) / FULL_TURN;
-      const step = Math.floor((turns < 0 ? turns + 1 : turns) * STEPS);
-      pixels[row * size + column] = colors[Math.min(step, STEPS - 1)] ?? 0;
-    }
-  }
-
-  return new Uint8Array(pixels.buffer);
 }
 
 // The side of the bitmap for a diameter in canvas pixels: a power of two within the bounds.
@@ -129,7 +66,9 @@ function reachOf({ target, centerX, centerY }: {
 export function conicBrush({ creator, target, stops, startAngle, centerX, centerY }: {
   creator: ICanvasResourceCreator;
   target: ConicTarget;
-  stops: readonly Stop[];
+  stops: readonly (ConicStop & {
+    color: Color;
+  })[];
   startAngle: number;
   centerX: number;
   centerY: number;
@@ -151,9 +90,20 @@ export function conicBrush({ creator, target, stops, startAngle, centerX, center
     key: `${size} ${stops.map(({ position, color }) => `${position}:${color.a},${color.r},${color.g},${color.b}`).join(" ")}`,
     bytes: size * size * BYTES_PER_PIXEL,
     create() {
+      const square = {
+        width: size,
+        height: size
+      };
       const pixels = conicPixels({
         stops,
-        size
+        ...square,
+        box: square,
+        center: {
+          x: size / 2,
+          y: size / 2
+        },
+        from: 0,
+        isRepeating: false
       });
       // The generated createFromBytes sends any object, a Uint8Array included, down its IBuffer path.
       return CanvasBitmap.createFromBytes(

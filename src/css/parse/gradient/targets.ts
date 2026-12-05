@@ -1,6 +1,7 @@
 /** The writes of the CSS runtime whose Background is painted from the element's size. */
 export const PaintTarget = {
-  SIZED_GRADIENT: "gradient-sized"
+  SIZED_GRADIENT: "gradient-sized",
+  CONIC_GRADIENT: "gradient-conic"
 } as const;
 
 /** Why a visual state cannot take such a Background: its brush is made once, for every element. */

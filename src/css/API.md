@@ -194,6 +194,7 @@ window in, with or without a `<style>` that uses the property
 | Module | Properties | Section |
 |---|---|---|
 | `winui-svelte/css/gradients` | `background-image` | Gradients |
+| `winui-svelte/css/conic-gradient` | `background-image` with `conic-gradient()` | The conic painter |
 | `winui-svelte/css/transform` | `transform`, `translate`, `scale`, `rotate`, `transform-origin`, `transition` | Transforms |
 | `winui-svelte/css/animation` | `animation`, `animation-*`, `@keyframes` | Animations |
 | `winui-svelte/css/scroll-timeline` | `animation-timeline`, `animation-range*`, `scroll-timeline*`, `view-timeline*` | Scroll-driven animation |
@@ -273,6 +274,7 @@ What maps, and how:
 | stops `color`, `color 20%`, `color 20% 40%` | `GradientStop` (a two-position stop is two stops); missing positions are spread evenly, a stop never sits before the one ahead of it (CSS's fix-up) |
 | `repeating-linear-gradient()`, `repeating-radial-gradient()` | the brush covers the span from the first stop to the last and repeats it (`SpreadMethod="Repeat"`); a radial one, which starts at its center, has its stops rolled over to a period that starts there |
 | stops in `px` (`red 10px`) | resolved against the element's size: the brush is set on the element (not its Style) in its own pixels (`MappingMode="Absolute"`), so every angle and circle is exact, and is made again only when a resize changes it. Needs no size, and stays in the Style, for `to right` / `to bottom` with every stop in px, as stripes are |
+| `conic-gradient([from <angle>] [at <position>], ...)`, `repeating-conic-gradient()` | WinUI has no conic brush: an `ImageBrush` of a bitmap drawn for the element's shape (long side up to 1024 px, 4 MiB; its edges are soft by a pixel), set on the element and made again only when a resize changes its shape or size step. Stops are `deg` or `%`. Elements that show the same gradient at the same size share a bitmap. Its painter is `winui-svelte/css/conic-gradient`, which only a sheet with a conic gradient imports (a conic gradient in an inline `style` alone is not painted) |
 | `transparent` (or any fully transparent color) as a stop | the neighbouring stop's color at no opacity, so the fade keeps its hue as it does in CSS |
 | `background-image: none` | nothing is set |
 
@@ -285,10 +287,9 @@ is WinUI's
 
 An error (with the declaration's line) for what a WinUI gradient cannot say:
 
-- `conic-gradient()`, `repeating-conic-gradient()`
 - a repeating gradient whose first and last stops are at one place, or as a `mask-image`
 - a radius or position in `px`, a stop in a unit other than `%` or `px`, a color hint (a lone percentage between stops), a stop outside 0% to 100% or below 0px
-- a gradient painted from the element's size (the `px` stops above) in a `:hover`, `:active` or `:disabled` rule of a control whose template draws that state, or as a `mask-image`
+- a gradient painted from the element's size (the `px` stops and conic gradients above) in a `:hover`, `:active` or `:disabled` rule of a control whose template draws that state, or as a `mask-image`
 - `var()` as a stop color (a declaration holds one resolved resource, and a stop needs a Color)
 - several comma-separated images, `url()`, `image-set()`: an image cannot be a Background in a Style, use an Image element
 

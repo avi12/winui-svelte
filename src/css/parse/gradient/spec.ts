@@ -46,6 +46,23 @@ const SIZED_SPEC = z.discriminatedUnion("kind", [
   })
 ]);
 
+const CONIC_SPEC = z.object({
+  /** Turns past the top */
+  from: z.number(),
+  center: POINT,
+  stops: z.array(
+           z.object({
+    color: z.string(),
+    /** A share of the turn */
+    offset: z.number()
+  })
+         ),
+  isRepeating: z.boolean()
+});
+
+/** A conic gradient, which is drawn on the element. */
+export type ConicSpec = z.infer<typeof CONIC_SPEC>;
+
 /** A color stop before it is placed along its gradient. */
 export type SizedStop = z.infer<typeof STOP>;
 
@@ -55,4 +72,9 @@ export type SizedSpec = z.infer<typeof SIZED_SPEC>;
 /** The spec a write of the CSS runtime carries, from its JSON. */
 export function readSizedSpec(json: string) {
   return SIZED_SPEC.parse(JSON.parse(json));
+}
+
+/** The conic spec a write of the CSS runtime carries, from its JSON. */
+export function readConicSpec(json: string) {
+  return CONIC_SPEC.parse(JSON.parse(json));
 }
