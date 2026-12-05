@@ -5628,8 +5628,16 @@ pixels), `offsetX`/`offsetY` (the control), `altKey`, `ctrlKey`, `shiftKey`,
 `DataTransfer` has `types`, `files`, `items` (`DataTransferItemList`: `length`,
 `at`, `add`, iteration; items have `kind`, `type`, `getAsString`, `getAsFile`),
 `getData(type)`, `setData(type, value)`, `clearData(type?)`, `effectAllowed`
-(`EffectAllowedName`), `dropEffect` (`DropEffectName`), `setDragImage` (accepted,
-WinUI draws its own preview) and `bitmap` (a picture to drag)
+(`EffectAllowedName`), `dropEffect` (`DropEffectName`),
+`setDragImage(image, x, y)` and `bitmap` (a picture to drag)
+
+`setDragImage`, called in `ondragstart`, sets the picture that follows the
+cursor, with the cursor at `x`, `y` in it; the last call wins
+The picture is a `DragImageSource`: an `ImageBitmap`, a canvas, a `NativeFile`
+of a picture, or a picture's URI or `data:` URI
+An element or control is not accepted, and a picture that cannot be made (a
+closed bitmap, an empty canvas, a file that is no image) leaves WinUI's own
+preview of the data
 `DropEffect` and `EffectAllowed` hold the names, so an editor suggests
 `DropEffect.link`; `DropEffectName` and `EffectAllowedName` are those names or
 any other string, and an unknown string counts as `none` for a drop effect and

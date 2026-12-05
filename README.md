@@ -1013,7 +1013,9 @@ Stated plainly, so nobody finds them by surprise:
   when the window opens, so a display layout change later is not followed
 - **Drag and drop has gaps WinUI leaves.** The `drag` event on a source is
   emulated by a 50 ms timer that reads the cursor (WinUI has none), `setDragImage`
-  is accepted but WinUI draws its own preview of the data, `relatedTarget` is
+  takes an `ImageBitmap`, a canvas, a picture file or a picture's URI, not an
+  element (anything it cannot turn into a picture leaves WinUI's own preview of
+  the data), `relatedTarget` is
   always null, and a component takes the web names only through the
   `dropzone` and `draggable` attachments (a raw element takes them after
   `enableDragEvents()`)
