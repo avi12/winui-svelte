@@ -243,6 +243,9 @@
   // from package.json scripts, and the editor check starts the Svelte language
   // server as a process.
   "ignoreDependencies": [
+    // Named by path: "extends" above, and the detekt config ide/webstorm's Gradle reads.
+    "fallow-config-avi12",
+    "kotlin-config-avi12",
     // tsrs and tsc load it as the DOM library (`libReplacement`).
     "@typescript/lib-dom",
     "@winapp/bindings",
