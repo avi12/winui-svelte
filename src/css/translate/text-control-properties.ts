@@ -1,3 +1,4 @@
+import { isWrappingCanvas } from "./wrap-detect.ts";
 import { alignmentProperty } from "./layout-properties.ts";
 import { enumMap, keywordProperty, multiple, setter } from "./property-kit.ts";
 import type { PropertyGroup } from "./property-kit.ts";
@@ -110,6 +111,14 @@ export const CONTROL_MEMBERS = [
   "justify-content"
 ];
 
+// A wrapping canvas reads these two itself.
+function unlessWrapping(group: PropertyGroup) {
+  return {
+    ...group,
+    lower: input => isWrappingCanvas(input) ? [] : group.lower(input)
+  } satisfies PropertyGroup;
+}
+
 /** The groups of the control properties that CONTROL_MEMBERS lists. */
 export function controlGroups() {
   return [
@@ -119,17 +128,21 @@ export function controlGroups() {
     })),
     backgroundClip,
     tabIndex,
-    alignmentProperty({
-      member: "align-items",
-      property: "VerticalContentAlignment",
-      startName: "Top",
-      endName: "Bottom"
-    }),
-    alignmentProperty({
-      member: "justify-content",
-      property: "HorizontalContentAlignment",
-      startName: "Left",
-      endName: "Right"
-    })
+    unlessWrapping(
+      alignmentProperty({
+        member: "align-items",
+        property: "VerticalContentAlignment",
+        startName: "Top",
+        endName: "Bottom"
+      })
+    ),
+    unlessWrapping(
+      alignmentProperty({
+        member: "justify-content",
+        property: "HorizontalContentAlignment",
+        startName: "Left",
+        endName: "Right"
+      })
+    )
   ];
 }

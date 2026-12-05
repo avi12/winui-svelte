@@ -3,8 +3,9 @@
 
 import type { StickyPin } from "./sticky-lifecycle.ts";
 import { flow } from "./wrap-geometry.ts";
+import type { FlowItem } from "./wrap-geometry.ts";
 import { WrapDirection } from "./wrap-write.ts";
-import type { Wrap } from "./wrap-write.ts";
+import type { Wrap, WrapAlign } from "./wrap-write.ts";
 
 /** A coordinate of a canvas child. */
 export const WrapAxis = {
@@ -19,6 +20,10 @@ export type WrapAxis = typeof WrapAxis[keyof typeof WrapAxis];
 export interface WrapContainer<Child> {
   /** The canvas's width (for rows) or height (for columns). */
   available(): number;
+  /** The canvas's height (for rows) or width (for columns). */
+  crossAvailable(): number;
+  /** The alignment a child asks for itself. */
+  alignment(child: Child): WrapAlign | null;
   children(): Child[];
   contains(child: Child): boolean;
   size(child: Child): {
@@ -53,35 +58,55 @@ export function wrapChildren<Child>({ container, wrap }: {
     main: isRow ? wrap.columnGap : wrap.rowGap,
     cross: isRow ? wrap.rowGap : wrap.columnGap
   };
-  const measured: number[] = [];
+  let items: FlowItem[] = [];
+  let room: {
+    available: number;
+    crossAvailable: number | null;
+  } | null = null;
   let layout: ReturnType<typeof flow> | null = null;
   let placed: Child[] = [];
   let extent: number | null = null;
+  let isAuthored: boolean | null = null;
 
-  // The layout of what was measured last, computed again only when a number differs.
+  // The layout of what was measured last, computed again only when something differs.
   function layoutOf(children: readonly Child[]) {
     const available = container.available();
-    let isChanged = measured.length !== children.length * 2 + 1 || measured[0] !== available;
-    measured.length = children.length * 2 + 1;
-    measured[0] = available;
-    for (const [iChild, child] of children.entries()) {
+    // Asked before the first write, and once: after it the canvas's size is the one written here.
+    isAuthored ??= container.isExtentAuthored();
+    const crossAvailable = isAuthored ? container.crossAvailable() : null;
+    let isChanged = items.length !== children.length || room?.available !== available || room.crossAvailable !== crossAvailable;
+    const measured = children.map((child, iChild) => {
       const { width, height } = container.size(child);
       const main = isRow ? width : height;
       const cross = isRow ? height : width;
-      isChanged ||= measured[iChild * 2 + 1] !== main || measured[iChild * 2 + 2] !== cross;
-      measured[iChild * 2 + 1] = main;
-      measured[iChild * 2 + 2] = cross;
-    }
+      const align = container.alignment(child);
+      const last = items[iChild];
+      const isSame = last?.main === main && last.cross === cross && last.align === align;
+      if (isSame) {
+        return last;
+      }
+
+      isChanged = true;
+      return {
+        main,
+        cross,
+        align
+      };
+    });
 
     const isStale = isChanged || layout === null;
     if (isStale) {
+      items = measured;
+      room = {
+        available,
+        crossAvailable
+      };
       layout = flow({
         available,
+        crossAvailable,
         gaps,
-        sizes: children.map((_child, iChild) => ({
-          main: measured[iChild * 2 + 1] ?? 0,
-          cross: measured[iChild * 2 + 2] ?? 0
-        }))
+        arrangement: wrap,
+        sizes: items
       });
     }
 
@@ -151,7 +176,7 @@ export function wrapChildren<Child>({ container, wrap }: {
       }
 
       const next = result?.extent ?? 0;
-      const isExtentWanted = extent !== next && (extent !== null || !container.isExtentAuthored());
+      const isExtentWanted = extent !== next && !isAuthored;
       if (isExtentWanted) {
         container.setExtent(next);
         extent = next;
@@ -165,6 +190,8 @@ export function wrapChildren<Child>({ container, wrap }: {
         container.clearExtent();
         extent = null;
       }
+
+      isAuthored = null;
     }
   } satisfies StickyPin;
 }

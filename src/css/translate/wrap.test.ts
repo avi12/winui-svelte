@@ -5,7 +5,7 @@ import { flow } from "./wrap-geometry.ts";
 import { wrapChildren } from "./wrap-layout.ts";
 import type { WrapContainer } from "./wrap-layout.ts";
 import { wrapGroups } from "./wrap-properties.ts";
-import { readWrap, WrapDirection } from "./wrap-write.ts";
+import { readWrap, WrapAlign, WrapDirection, WrapSpread } from "./wrap-write.ts";
 import type { LowerOptions } from "#src/css/parse/reader.js";
 import assert from "node:assert/strict";
 import { test } from "node:test";
@@ -24,6 +24,117 @@ test("items wrap at the available length, lines as tall as their tallest item", 
   });
   assert.deepEqual(result.positions.map(({ main, cross }) => [main, cross]), [[0, 0], [50, 0], [100, 0], [0, 25]]);
   assert.equal(result.extent, 35);
+});
+
+function places({ arrangement = {}, sizes }: Pick<Parameters<typeof flow>[0], "arrangement" | "sizes">) {
+  return flow({
+    available: 100,
+    crossAvailable: 100,
+    sizes,
+    gaps: {
+      main: 0,
+      cross: 0
+    },
+    arrangement
+  }).positions.map(({ main, cross }) => [main, cross]);
+}
+
+const PAIR = [
+  {
+    main: 20,
+    cross: 10
+  },
+  {
+    main: 20,
+    cross: 30
+  }
+];
+
+test("justify-content and align-items place items; reverses mirror them", () => {
+  assert.deepEqual(
+    places({
+      arrangement: {
+        justify: WrapSpread.BETWEEN,
+        alignItems: WrapAlign.FLEX_END
+      },
+      sizes: PAIR
+    }),
+    [[0, 20], [80, 0]]
+  );
+  assert.deepEqual(
+    places({
+      arrangement: {
+        isReversed: true,
+        justify: WrapSpread.CENTER
+      },
+      sizes: PAIR
+    }),
+    [[50, 0], [30, 0]]
+  );
+  assert.deepEqual(
+    places({
+      arrangement: {
+        isReversed: true,
+        justify: WrapSpread.START
+      },
+      sizes: PAIR
+    }),
+    [[20, 0], [0, 0]]
+  );
+  assert.deepEqual(
+    places({
+      arrangement: {
+         isCrossReversed: true 
+      },
+      sizes: PAIR
+    }),
+    [[0, 90], [20, 70]]
+  );
+});
+
+test("align-content shares the room across, align-self overrides", () => {
+  const wide = PAIR.map(({ cross }) => ({
+    main: 60,
+    cross
+  }));
+  assert.deepEqual(
+    places({
+      arrangement: {
+         alignContent: WrapSpread.CENTER 
+      },
+      sizes: wide
+    }),
+    [[0, 30], [0, 40]]
+  );
+  assert.deepEqual(
+    places({
+      arrangement: {
+         alignContent: WrapSpread.STRETCH 
+      },
+      sizes: wide
+    }),
+    [[0, 0], [0, 40]]
+  );
+  assert.deepEqual(
+    places({
+      arrangement: {
+         alignContent: WrapSpread.EVENLY 
+      },
+      sizes: wide
+    }),
+    [[0, 20], [0, 50]]
+  );
+  assert.deepEqual(
+    places({
+      arrangement: {},
+      sizes: [{
+        main: 20,
+        cross: 10,
+        align: WrapAlign.CENTER
+      }, ...PAIR]
+    }),
+    [[0, 10], [20, 0], [40, 0]]
+  );
 });
 
 function declaration([property, value]: [string, string]) {
@@ -80,13 +191,18 @@ test("a wrapping canvas takes display, direction and gaps without setters", () =
   assert.deepEqual(style.setters, []);
   assert.deepEqual(readWrap(style.writes[0]?.value ?? ""), {
     direction: WrapDirection.COLUMN,
+    isReversed: false,
+    isCrossReversed: false,
+    justify: WrapSpread.FLEX_START,
+    alignItems: WrapAlign.FLEX_START,
+    alignContent: WrapSpread.FLEX_START,
     rowGap: 4,
     columnGap: 0
   });
 });
 
-test("other panels and wrap-reverse stay errors", () => {
-  for (const [elementType, value] of [["stack-panel", "wrap"], ["grid", "wrap"], ["canvas", "wrap-reverse"]] as const) {
+test("other panels and unknown values stay errors", () => {
+  for (const [elementType, value] of [["stack-panel", "wrap"], ["grid", "wrap"], ["canvas", "wrap-backwards"]] as const) {
     const { errors } = lower({
       elementType,
       css: [["flex-wrap", value]]
@@ -120,6 +236,8 @@ test("a pass writes only differences, clears departed children and undoes every 
   };
   const container: WrapContainer<FakeChild> = {
     available: () => 50,
+    crossAvailable: () => 0,
+    alignment: () => null,
     children: () => [...children],
     contains: child => children.includes(child),
     size: () => ({
@@ -148,6 +266,11 @@ test("a pass writes only differences, clears departed children and undoes every 
     container,
     wrap: {
       direction: WrapDirection.ROW,
+      isReversed: false,
+      isCrossReversed: false,
+      justify: WrapSpread.FLEX_START,
+      alignItems: WrapAlign.FLEX_START,
+      alignContent: WrapSpread.FLEX_START,
       rowGap: 2,
       columnGap: 0
     }

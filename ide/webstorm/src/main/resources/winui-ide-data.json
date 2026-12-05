@@ -3511,6 +3511,7 @@
     "-winui-shadow",
     "-winui-shadow-cast-on",
     "-winui-shadow-receiver",
+    "align-content",
     "align-items",
     "align-self",
     "animation",

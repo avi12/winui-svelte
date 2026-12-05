@@ -212,7 +212,7 @@ window in, with or without a `<style>` that uses the property
 | `winui-svelte/css/shadow` | `-winui-shadow`, `-winui-shadow-receiver`, `-winui-shadow-cast-on` (and the `box-shadow` they read) | Composition shadows and receivers (`shadowGroups`) |
 | `winui-svelte/css/position` | `position`, `top`, `left`, `right`, `bottom`, `inset` | Position |
 | `winui-svelte/css/anchor` | `right`, `bottom`, `inset` on an absolute element (beside `/css/position`, `anchorGroups`) | Position |
-| `winui-svelte/css/wrap` | `flex-wrap`, `flex-flow` with `wrap` (`wrapGroups`) | Wrapping |
+| `winui-svelte/css/wrap` | `flex-wrap`, `flex-flow` with `wrap` or `wrap-reverse` (`wrapGroups`) | Wrapping |
 | `winui-svelte/css/sticky` | `position: sticky` (a group with no property of its own, beside `/css/position`, `stickyGroups`) | Position |
 | `winui-svelte/css/queries` | `@media`, `@container` and `@starting-style` rules (a group with no property of its own) | Responsive rules |
 | `winui-svelte/css/environment` | the `@media` features beyond the size (preferences, display, input; a group with no property of its own) | Media features |
@@ -1053,9 +1053,14 @@ A bound is written after colons in the prop too: `columns="*:100:,Auto::300"`
 
 Opt-in (`winui-svelte/css/wrap`), on a `<canvas>` only
 
-- `flex-wrap: wrap` (or `nowrap`) with `flex-direction` row or column
+- `flex-wrap: wrap`, `wrap-reverse` (or `nowrap`) with `flex-direction` row, column, `row-reverse` or `column-reverse`
 - `gap`, `row-gap` and `column-gap` in px
-- No `wrap-reverse`, `justify-content` or alignment
+- `justify-content`: `flex-start`, `flex-end`, `start`, `end`, `left`, `right`, `center`, `space-between`, `space-around`, `space-evenly`
+- `align-items`: `flex-start` (the default; items keep their size, so there is no `stretch` or `baseline`), `center`, `flex-end`, `start`, `end`
+- `align-content`: `flex-start` (the default), `flex-end`, `start`, `end`, `center`, `space-between`, `space-around`, `space-evenly`, `stretch` (lines grow, items do not); it needs a canvas with a height of its own (a width for columns), otherwise the canvas is as long as its lines
+- A child's `align-self` (in rows) or `justify-self` (in columns) overrides `align-items`, from a sheet that wraps
+- These are read from the rules of the element that has `flex-wrap`
+- A `<stack-panel>` and a `<grid>` do not wrap: WinUI arranges their children natively, so wrapping them would take a different element
 
 ## Position: `position`, `top`, `left`, `right`, `bottom`, `inset`
 

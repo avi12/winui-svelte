@@ -1,17 +1,29 @@
 import type { GroupInput, PropertyGroup } from "./property-kit.ts";
 import { longhand } from "./shorthands.ts";
 import type { Declaration } from "./types.ts";
-import { CANVAS, claimWrappingCanvases } from "./wrap-canvas.ts";
+import { selfAlignment, wrapAlignment } from "./wrap-alignment.ts";
+import { claimWrappingCanvases } from "./wrap-canvas.ts";
+import { CANVAS, isWrappingCanvas, WrapWord } from "./wrap-detect.ts";
 import { readWrap, WRAP_TARGET, WrapDirection, writeWrap } from "./wrap-write.ts";
-import type { Wrap } from "./wrap-write.ts";
+import type { Wrap, WrapAlign } from "./wrap-write.ts";
 import { Reader } from "#src/css/parse/reader.js";
 import { parseLength } from "#src/css/parse/values.js";
 
 const WRAP = "flex-wrap";
 const DIRECTION = "flex-direction";
 const NO_WRAP = "nowrap";
-const WRAPPING = "wrap";
-const WRAP_WORDS: ReadonlySet<string> = new Set([NO_WRAP, WRAPPING, "wrap-reverse"]);
+const REVERSE_SUFFIX = "-reverse";
+const ALIGN_CONTENT = "align-content";
+const WRAP_WORDS: ReadonlySet<string> = new Set([NO_WRAP, ...Object.values(WrapWord)]);
+
+/** The properties of a child that place it across its line; their values are the write targets. */
+export const WrapSelf = {
+  ALIGN: "align-self",
+  JUSTIFY: "justify-self"
+} as const;
+
+/** A value of `WrapSelf`. */
+export type WrapSelf = typeof WrapSelf[keyof typeof WrapSelf];
 
 /** What a window does for a wrapping canvas: the seam of the write handler, so it runs under `node --test`. */
 export interface WrapHost {
@@ -19,6 +31,12 @@ export interface WrapHost {
   wrap(input: {
     control: object;
     wrap: Wrap;
+  }): () => void;
+  /** Marks a child for the canvas that holds it; returns what takes the mark off. */
+  alignSelf(input: {
+    control: object;
+    property: WrapSelf;
+    align: WrapAlign;
   }): () => void;
 }
 
@@ -45,26 +63,40 @@ function gapOf({ input, property }: {
 function directionOf(input: GroupInput) {
   const declaration = input.computed.get(DIRECTION);
   const word = declaration?.value.toLowerCase() ?? WrapDirection.ROW;
-  const direction = Object.values(WrapDirection).find(each => each === word) ?? null;
+  const isReversed = word.endsWith(REVERSE_SUFFIX);
+  const axis = isReversed ? word.slice(0, -REVERSE_SUFFIX.length) : word;
+  const direction = Object.values(WrapDirection).find(each => each === axis) ?? null;
   const isUnusable = declaration !== undefined && direction === null;
   if (isUnusable) {
-    new Reader(declaration, input.options).error(`flex-direction: ${word}: a wrapping canvas takes row or column`);
+    new Reader(declaration, input.options).error(`flex-direction: ${word}: a wrapping canvas takes row or column, or their -reverse`);
   }
 
-  return direction;
+  return direction === null ? null : {
+    direction,
+    isReversed
+  };
+}
+
+// `align-content` has no other group to refuse it where nothing wraps.
+function refuseLoneContent(input: GroupInput) {
+  const isLone = input.computed.has(ALIGN_CONTENT) && !isWrappingCanvas(input);
+  if (isLone) {
+    input.reading(ALIGN_CONTENT).error("align-content has no WinUI meaning here (only a wrapping <canvas> reads it)");
+  }
 }
 
 function lowerWrap(input: GroupInput) {
-  const reader = input.reading(WRAP);
-  const word = reader.declaration.value.toLowerCase();
+  refuseLoneContent(input);
+  const reader = input.readers.get(WRAP);
+  const word = reader?.declaration.value.toLowerCase() ?? NO_WRAP;
   const isNoWrap = word === NO_WRAP;
-  if (isNoWrap) {
+  if (reader === undefined || isNoWrap) {
     return [];
   }
 
-  const isUnknown = word !== WRAPPING;
+  const isUnknown = !WRAP_WORDS.has(word);
   if (isUnknown) {
-    reader.error(`flex-wrap: ${word} has no WinUI meaning (a <canvas> takes wrap or nowrap)`);
+    reader.error(`flex-wrap: ${word} has no WinUI meaning (a <canvas> takes wrap, wrap-reverse or nowrap)`);
     return [];
   }
 
@@ -76,6 +108,7 @@ function lowerWrap(input: GroupInput) {
   }
 
   const direction = directionOf(input);
+  const alignment = wrapAlignment(input);
   const rowGap = gapOf({
     input,
     property: "row-gap"
@@ -84,16 +117,31 @@ function lowerWrap(input: GroupInput) {
     input,
     property: "column-gap"
   });
-  const isUnusable = direction === null || rowGap === null || columnGap === null;
+  const isUnusable = direction === null || alignment === null || rowGap === null || columnGap === null;
   return isUnusable ? [] : [{
     kind: "write" as const,
     target: WRAP_TARGET,
     value: writeWrap({
-      direction,
+      ...direction,
+      ...alignment,
+      isCrossReversed: word === WrapWord.REVERSE,
       rowGap,
       columnGap
     })
   }];
+}
+
+// The built-in group sets the element's own alignment; a canvas parent reads this mark instead.
+function lowerSelf(input: GroupInput) {
+  return Object.values(WrapSelf).flatMap(property => {
+    const value = input.computed.get(property)?.value;
+    const isAligned = value !== undefined && selfAlignment(value) !== null;
+    return isAligned ? [{
+      kind: "write" as const,
+      target: property,
+      value
+    }] : [];
+  });
 }
 
 // `flex-flow` names a direction, a wrap or both, in either order; the built-in one keeps only a direction.
@@ -116,22 +164,48 @@ function expandFlow({ declaration, reader }: {
   })];
 }
 
-/** `flex-wrap` on a <canvas>: its children placed in lines, by the row or column `flex-direction` and the gaps. */
+/** `flex-wrap` on a <canvas>: its children placed in lines, by `flex-direction`, the gaps and the alignment. */
 export function wrapGroups(host?: WrapHost) {
   claimWrappingCanvases();
-  return [{
-    members: [WRAP],
-    lower: lowerWrap,
-    shorthands: new Map([["flex-flow", expandFlow]]),
-    writes: {
-      [WRAP_TARGET]({ control, value }) {
-        const wrap = readWrap(value);
-        const isWrappable = host !== undefined && wrap !== null;
-        return isWrappable ? host.wrap({
-          control,
-          wrap
-        }) : null;
+
+  function selfWrite(property: WrapSelf) {
+    return ({ control, value }: {
+      control: object;
+      value: string;
+    }) => {
+      const align = selfAlignment(value);
+      const isMarkable = host !== undefined && align !== null;
+      return isMarkable ? host.alignSelf({
+        control,
+        property,
+        align
+      }) : null;
+    };
+  }
+
+  return [
+    {
+      members: [WRAP, "justify-content", "align-items", ALIGN_CONTENT],
+      lower: lowerWrap,
+      shorthands: new Map([["flex-flow", expandFlow]]),
+      writes: {
+        [WRAP_TARGET]({ control, value }) {
+          const wrap = readWrap(value);
+          const isWrappable = host !== undefined && wrap !== null;
+          return isWrappable ? host.wrap({
+            control,
+            wrap
+          }) : null;
+        }
+      }
+    },
+    {
+      members: Object.values(WrapSelf),
+      lower: lowerSelf,
+      writes: {
+        [WrapSelf.ALIGN]: selfWrite(WrapSelf.ALIGN),
+        [WrapSelf.JUSTIFY]: selfWrite(WrapSelf.JUSTIFY)
       }
     }
-  }] satisfies PropertyGroup[];
+  ] satisfies PropertyGroup[];
 }

@@ -4,27 +4,21 @@
 
 import { propertyGroups } from "./properties.ts";
 import type { GroupInput, PropertyGroup } from "./property-kit.ts";
-
-/** The element type that wraps. */
-export const CANVAS = "canvas";
+import { isWrappingCanvas } from "./wrap-detect.ts";
 
 const FLEX_DISPLAYS: ReadonlySet<string> = new Set(["flex", "inline-flex"]);
 const DISPLAY = "display";
 const CLAIMED_MEMBERS: ReadonlySet<string> = new Set([DISPLAY, "flex-direction", "row-gap"]);
 const claimed = new WeakSet<PropertyGroup>();
 
-// `flex-wrap: wrap` makes the element a wrapping canvas, whose flex display,
+// `flex-wrap` makes the element a wrapping canvas, whose flex display,
 // direction and gaps the wrap group reads; `display: none` stays the built-in's.
 function isLeftToWrap({ input, member }: {
   input: GroupInput;
   member: string;
 }) {
-  const { options, computed } = input;
-  const { elementType } = options;
-  const isCanvas = elementType === null || elementType === CANVAS;
-  const isWrapping = isCanvas && computed.get("flex-wrap")?.value.toLowerCase() === "wrap";
   const isDisplay = member === DISPLAY;
-  return isWrapping && (!isDisplay || FLEX_DISPLAYS.has(computed.get(DISPLAY)?.value.toLowerCase() ?? ""));
+  return isWrappingCanvas(input) && (!isDisplay || FLEX_DISPLAYS.has(input.computed.get(DISPLAY)?.value.toLowerCase() ?? ""));
 }
 
 /** Makes the built-in layout groups silent on a wrapping canvas; repeating it does nothing. */

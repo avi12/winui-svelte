@@ -243,7 +243,7 @@ changes is set through `{@attach control(...)}`, as components do
 
 ## Wrapping chips
 
-CSS `flex-wrap: wrap` works on a `<canvas>` only (see Wrapping in
+CSS `flex-wrap` (`wrap`, `wrap-reverse`, with alignment) works on a `<canvas>` only (see Wrapping in
 [the CSS guide](src/css/API.md)); the build never changes a tag, and WinUI 3 has
 no `WrapPanel` (the Community Toolkit's is a separate package)
 The other ways, measured in a 300 wide window (`test/chip-tray.test.ts`, the
