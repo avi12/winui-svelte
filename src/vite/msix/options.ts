@@ -52,7 +52,7 @@ const extensionSchema = z.discriminatedUnion("kind", [
     kind: z.literal(ExtensionKind.SHARE_TARGET),
     fileTypes: z.array(fileExtension).default([]),
     dataFormats: z.array(text).default([])
-  }),
+  }).refine(({ fileTypes, dataFormats }) => fileTypes.length + dataFormats.length > 0, "a share target needs a file type or a data format"),
   z.strictObject({
     kind: z.literal(ExtensionKind.COM_SERVER),
     displayName: text,

@@ -414,6 +414,9 @@ await packageApp({
 });
 ```
 
+A `share-target` extension makes the app receive shares, read with
+`shareTargetActivation()` from `winui-svelte/app/activation`
+
 Layouts, extensions and limits are in [`API.md`](API.md)
 
 ## Web APIs

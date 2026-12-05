@@ -11,3 +11,5 @@ export { startActivation } from "./receive.ts";
 export type { PackagedActivation } from "./packaged.ts";
 export { packagedActivation } from "./packaged.ts";
 export { createWindowsRegistry } from "./native.ts";
+export type { SharedData, ShareOperationSource } from "./share-target.ts";
+export { shareTargetActivation } from "./share-target.ts";

@@ -41,7 +41,7 @@ monorepo needs no build step (the repository is a pnpm workspace, see
 | `winui-svelte/window/foreground` | `src/window/foreground.ts` | `trackForeground()`, `bringWindowToFront()`, `shouldRestore()` (opt-in; see Following the foreground app) |
 | `winui-svelte/app` | `src/app/index.ts` | `ensureSingleInstance()`, `claimInstance()`, `isInstanceRunning()`, `notify()`, `activateInstance()`, `activateOrLaunch()`, `launchApp()`, `startTray()`, `relaunch()`, `restartAfterCrash()` (opt-in; see App lifecycle) |
 | `winui-svelte/app/shell` | `src/app/shell/index.ts` | `trash()`, `openWith()`, `createShortcut()`, `readShortcut()`, `registerAppPath()`, `ShellFailure` (opt-in; see Shell verbs) |
-| `winui-svelte/app/activation` | `src/app/activation/index.ts` | `installProtocolHandlers()`, `registerFileTypes()`, `launchAtLogin()`, `startActivation()`, `ActivationKind` (opt-in; see Activation) |
+| `winui-svelte/app/activation` | `src/app/activation/index.ts` | `installProtocolHandlers()`, `registerFileTypes()`, `launchAtLogin()`, `startActivation()`, `shareTargetActivation()`, `ActivationKind` (opt-in; see Activation) |
 | `winui-svelte/app/recovery` | `src/app/recovery/index.ts` | `createRecoveryState()` (opt-in; see Recovery state) |
 | `winui-svelte/app/native-messaging` | `src/app/native-messaging/index.ts` | `registerNativeMessagingHost()`, `unregisterNativeMessagingHost()`, `NativeMessagingBrowser` (opt-in; see Native messaging host) |
 | `winui-svelte/win32` | `src/win32/index.ts` | `bindDll()`, `bind()`, `hasPackageIdentity()` and the memory helpers (opt-in escape hatch; see Win32 seam) |
@@ -3335,7 +3335,12 @@ if (!single.isPrimary) {
   the app under Settings, Apps, Default apps; `defaultAppSettingsUri(id)` is
   the page where the user chooses, since Windows never lets an app choose for
   them; `unregisterDefaultApp` takes it away
-- Needs packaging for: the share target (a package manifest declares it)
+- Share target: declare the `share-target` extension in the package (see "MSIX
+  and sparse identity"), then call `shareTargetActivation()` before
+  `startActivation`, since Windows starts a new process for each share
+  It answers `undefined` for any other start, else the Web Share Target shape
+  `{ title?, text?, url?, files, reportCompleted(), reportError(message) }`
+  (`files` are `NativeFile`s); call one of the two reports when done
 - `installProtocolHandlers()` returns the function that removes the two
   navigator methods; the registrations stay until you unregister them
   Each registration function takes `registry` (a fake in tests) and `command`

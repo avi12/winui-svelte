@@ -1363,7 +1363,8 @@
         {
           "namespace": "Windows.ApplicationModel.Activation",
           "classes": [
-            "ProtocolActivatedEventArgs"
+            "ProtocolActivatedEventArgs",
+            "ShareTargetActivatedEventArgs"
           ]
         },
         {
@@ -1373,6 +1374,12 @@
             "DataPackage",
             "DataTransferManager",
             "StandardDataFormats"
+          ]
+        },
+        {
+          "namespace": "Windows.ApplicationModel.DataTransfer.ShareTarget",
+          "classes": [
+            "ShareOperation"
           ]
         },
         {
