@@ -163,6 +163,32 @@ test("images made from bytes, a data URI, a file and SVG show their pixels", {
   }
 });
 
+test("speech raises its start, boundaries and end from the player's events, at volume 0", {
+  skip: CAN_PLAY_AUDIO ? false : NO_AUDIO_OUTPUT,
+  timeout: TIMEOUT_MILLISECONDS
+}, async () => {
+  const example = ExampleProcess.start({ entry: "examples/media-elements/main.ts" });
+  try {
+    const { spoken } = await example.ask({
+      command: {
+        cmd: "speak"
+      },
+      kind: "speech"
+    });
+    assert.ok(Array.isArray(spoken));
+    assert.equal(spoken[0], "start");
+    assert.equal(spoken.at(-1), "end");
+    for (const kind of ["word", "sentence", "mark"]) {
+      assert.ok(spoken.includes(kind), `a ${kind} boundary was raised`);
+    }
+
+    example.send({ cmd: "close" });
+    assert.equal(await example.exited, 0);
+  } finally {
+    example.kill();
+  }
+});
+
 test("a MediaPlayer with no window plays a WAV: state and position advance to the end", {
   skip: CAN_PLAY_AUDIO ? false : NO_AUDIO_OUTPUT,
   timeout: TIMEOUT_MILLISECONDS

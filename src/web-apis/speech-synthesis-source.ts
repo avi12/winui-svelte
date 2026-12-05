@@ -6,11 +6,13 @@ import type {
   SpeechSynthesisBackend,
   SpeechVoiceInfo
 } from "./speech-synthesis.ts";
-import { startTimer } from "#src/window/timers.js";
+import { read } from "#src/renderer/host/reflect.js";
 import { MediaSource } from "#winui/windows/media/core/MediaSource";
 import { IMediaPlaybackSource } from "#winui/windows/media/playback/IMediaPlaybackSource";
+import { MediaPlaybackItem } from "#winui/windows/media/playback/MediaPlaybackItem";
 import { MediaPlaybackState } from "#winui/windows/media/playback/MediaPlaybackState";
 import { MediaPlayer } from "#winui/windows/media/playback/MediaPlayer";
+import { TimedMetadataTrackPresentationMode } from "#winui/windows/media/playback/TimedMetadataTrackPresentationMode";
 import { SpeechAppendedSilence } from "#winui/windows/media/speech-synthesis/SpeechAppendedSilence";
 import { SpeechPunctuationSilence } from "#winui/windows/media/speech-synthesis/SpeechPunctuationSilence";
 import type { SpeechSynthesisStream } from "#winui/windows/media/speech-synthesis/SpeechSynthesisStream";
@@ -19,8 +21,6 @@ import { VoiceGender } from "#winui/windows/media/speech-synthesis/VoiceGender";
 import type { VoiceInformation } from "#winui/windows/media/speech-synthesis/VoiceInformation";
 
 const TICKS_PER_MILLISECOND = 10_000n;
-const NO_TICKS = 0n;
-const POLL_MILLISECONDS = 50;
 const MIN_SPEAKING_RATE = 0.5;
 const MAX_SPEAKING_RATE = 6;
 const SENTENCE_TRACK = "SpeechSentence";
@@ -28,6 +28,7 @@ const WORD_TRACK = "SpeechWord";
 const TAG_PATTERN = /<[^>]*>/gu;
 const WORD_PATTERN = /[\p{L}\p{N}']+/gu;
 const SENTENCE_PATTERN = /[^.!?]+[.!?]*/gu;
+const NATIVE_OBJECT = "_obj";
 const ONLINE_VOICE_PATTERN = /online|natural/iu;
 
 /** A boundary of rendered speech, with the time it is spoken at. */
@@ -44,7 +45,9 @@ export interface RenderedSpeech {
 
 interface PlaybackControl {
   player: MediaPlayer | undefined;
-  stopPolling: () => void;
+
+  /** Removes the listeners and closes the player. */
+  release: () => void;
   isCanceled: boolean;
 }
 
@@ -182,11 +185,17 @@ export async function renderSpeech(request: SpeechRequest) {
   return result;
 }
 
-function isEnded(player: MediaPlayer) {
-  const { playbackSession } = player;
-  const isKnown = playbackSession.naturalDuration.duration > NO_TICKS;
-  const isAtEnd = playbackSession.position.duration >= playbackSession.naturalDuration.duration;
-  return isKnown && isAtEnd && playbackSession.playbackState === MediaPlaybackState.Paused;
+// Calls `onCue` with a cue's start as playback reaches it. A track raises cues only once it is presented.
+function followCues({ item, onCue }: {
+  item: MediaPlaybackItem;
+  onCue: (milliseconds: number) => void;
+}) {
+  const tracks = item.timedMetadataTracks;
+  return Array.from({ length: tracks.size }, (_, iTrack) => {
+    const stop = tracks.getAt(iTrack).onCueEntered((_track, { cue }) => onCue(timeOf(cue.startTime)));
+    tracks.setPresentationMode(iTrack, TimedMetadataTrackPresentationMode.ApplicationPresented);
+    return stop;
+  });
 }
 
 async function play({ request, listener, control }: {
@@ -206,43 +215,64 @@ async function play({ request, listener, control }: {
 
   const player = new MediaPlayer();
   control.player = player;
-  const source = MediaSource.createFromStream(stream, stream.contentType);
-  player.source = IMediaPlaybackSource.from(source);
+  const item = new MediaPlaybackItem(MediaSource.createFromStream(stream, stream.contentType));
   let iNext = 0;
   let isStarted = false;
-  control.stopPolling = startTimer({
-    milliseconds: POLL_MILLISECONDS,
-    onTick() {
-      const position = Number(player.playbackSession.position.duration / TICKS_PER_MILLISECOND);
-      const isPlaying = player.playbackSession.playbackState === MediaPlaybackState.Playing;
-      const isStarting = isPlaying && !isStarted;
-      if (isStarting) {
-        isStarted = true;
-        listener.onStart();
-      }
-
-      const due = boundaries.slice(iNext).filter(boundary => boundary.milliseconds <= position);
-      iNext += due.length;
-      for (const boundary of due) {
-        listener.onBoundary(boundary);
-      }
-
-      const hasEnded = isStarted && isEnded(player);
-      if (hasEnded) {
-        control.stopPolling();
-        player.close();
-        listener.onEnd();
-      }
+  function start() {
+    if (!isStarted) {
+      isStarted = true;
+      listener.onStart();
     }
-  });
+  }
+
+  // Every boundary up to the time, so one with no cue of its own is not lost.
+  function raiseThrough(milliseconds: number) {
+    start();
+    const due = boundaries.slice(iNext).filter(boundary => boundary.milliseconds <= milliseconds);
+    iNext += due.length;
+    for (const boundary of due) {
+      listener.onBoundary(boundary);
+    }
+  }
+
+  const stops = [
+    ...followCues({
+      item,
+      onCue: raiseThrough
+    }),
+    player.playbackSession.onPlaybackStateChanged(session => {
+      const isPlaying = session.playbackState === MediaPlaybackState.Playing;
+      if (isPlaying) {
+        start();
+      }
+    }),
+    player.onMediaEnded(() => {
+      raiseThrough(Number.POSITIVE_INFINITY);
+      control.release();
+      listener.onEnd();
+    }),
+    player.onMediaFailed(() => {
+      control.release();
+      listener.onError("synthesis-failed");
+    })
+  ];
+  control.release = () => {
+    control.release = () => undefined;
+    for (const stop of stops) {
+      stop();
+    }
+
+    player.close();
+  };
+  // The projection's `from` takes the WinRT object, which `MediaPlaybackItem` keeps to itself.
+  player.source = IMediaPlaybackSource.from(read(item, NATIVE_OBJECT));
   player.play();
 }
 
 /**
  * The backend over Windows' `SpeechSynthesizer`: each utterance is rendered
  * into a `SpeechSynthesisStream` and played by a `MediaPlayer` of its own,
- * with the stream's markers raised as the position passes them (polled on the
- * UI thread).
+ * with the stream's boundaries raised as the player enters their cues.
  *
  * @returns The backend.
  */
@@ -258,7 +288,7 @@ export function windowsSpeechSynthesisBackend() {
     speak({ request, listener }) {
       const control: PlaybackControl = {
         player: undefined,
-        stopPolling: () => undefined,
+        release: () => undefined,
         isCanceled: false
       };
       play({
@@ -279,8 +309,7 @@ export function windowsSpeechSynthesisBackend() {
         },
         cancel() {
           control.isCanceled = true;
-          control.stopPolling();
-          control.player?.close();
+          control.release();
         }
       } satisfies SpeechControl;
     }

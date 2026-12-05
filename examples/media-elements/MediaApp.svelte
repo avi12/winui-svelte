@@ -1,6 +1,7 @@
 <script lang="ts">
   import { sineWav, twoColorPng, twoColorSvg } from "./samples.ts";
   import type { ExampleCommand, ExampleHost } from "#examples/harness/contract.ts";
+  import { windowsSpeechSynthesisBackend } from "#src/web-apis/speech-synthesis-source.js";
   import { projectAs } from "#src/winui.js";
   import type { Image as ImageControl } from "#winui/microsoft/ui/xaml/controls/Image";
   import { BitmapImage as BitmapImageSource } from "#winui/microsoft/ui/xaml/media/imaging/BitmapImage";
@@ -27,6 +28,8 @@
   const IMAGE_SIZE = 16;
   const PIXEL_BYTES = 4;
   const TONE_MILLISECONDS = 400;
+  const SPOKEN_SSML = "<speak version='1.0' xmlns='http://www.w3.org/2001/10/synthesis' xml:lang='en-US'>"
+    + "One two <mark name='middle'/> three.</speak>";
   const BAD_BYTE_COUNT = 3;
   const BAD_BYTES = new Uint8Array(BAD_BYTE_COUNT);
   const QUARTERS = 4;
@@ -244,6 +247,38 @@
     });
   }
 
+  // Speaks at volume 0: nothing is audible, and the events arrive as they would at any volume.
+  function speak() {
+    const spoken: string[] = [];
+    function done(end: string) {
+      spoken.push(end);
+      host.report({
+        kind: "speech",
+        spoken
+      });
+    }
+
+    windowsSpeechSynthesisBackend().speak({
+      request: {
+        text: SPOKEN_SSML,
+        isSsml: true,
+        voiceId: "",
+        language: "en-US",
+        rate: 1,
+        pitch: 1,
+        volume: 0,
+        punctuationSilence: "default",
+        appendedSilence: "default"
+      },
+      listener: {
+        onStart: () => spoken.push("start"),
+        onBoundary: boundary => spoken.push(boundary.kind),
+        onEnd: () => done("end"),
+        onError: done
+      }
+    });
+  }
+
   function reportError(error: unknown) {
     host.report({
       kind: "error",
@@ -257,6 +292,7 @@
     ["play", () => playTone().then(reportAudio).catch(reportError)],
     ["audio", reportAudio],
     ["change", () => changeAudio().then(reportAudio).catch(reportError)],
+    ["speak", speak],
     ["close", () => exitApplication()]
   ]);
   // svelte-ignore state_referenced_locally
