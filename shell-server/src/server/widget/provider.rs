@@ -19,6 +19,7 @@ use super::abi::{
     IWidgetActionInvokedArgs, IWidgetContext, IWidgetContextChangedArgs, IWidgetProvider,
     IWidgetProvider_Impl,
 };
+use super::name::named;
 use super::request::{line, size_name};
 
 const DELIVERY_WAIT: Duration = Duration::from_secs(10);
@@ -31,7 +32,14 @@ struct Message {
     _hold: Hold,
 }
 
-#[implement(IWidgetProvider)]
+named!(
+    ProviderName,
+    ProviderName_Vtbl,
+    0x7b0f_6a52_3c1d_4f0e_9a6b_2f54_d1c0_e8a3,
+    "Microsoft.Windows.Widgets.Providers.IWidgetProvider"
+);
+
+#[implement(ProviderName, IWidgetProvider)]
 struct Provider {
     queue: Sender<Message>,
     _hold: Hold,
