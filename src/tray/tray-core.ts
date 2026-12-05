@@ -1,10 +1,9 @@
-import { TrayGesture } from "./click-detector.ts";
+import { createClickDetector, TrayGesture } from "./click-detector.ts";
 import type { TrayPointerEvent } from "./click-detector.ts";
-import { createPolledInput } from "./input/polled-input.ts";
-import { createShellInput } from "./input/shell-input.ts";
 import { NotifyOperation, TrayNotification } from "./native.ts";
 import type {
   Balloon,
+  PointerSample,
   ScreenRect,
   TrayIdentity,
   TrayMessage,
@@ -24,9 +23,24 @@ import { z } from "zod";
 const GUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/iu;
 const guidSchema = z.string().regex(GUID_PATTERN, "a tray icon GUID looks like 12345678-1234-1234-1234-123456789abc");
 
+// The pointer is read fast while it is over the taskbar, where an icon can be
+// clicked, and slowly elsewhere: a click needs the pointer to arrive first, and
+// a press that happened between two slow reads is still reported by the next
+// (ButtonSample.wasPressed). A timer that wakes the thread 33 times a second
+// costs about 2% of a core.
+const FAST_POLL_MILLISECONDS = 30;
+const SLOW_POLL_MILLISECONDS = 250;
+const MAINTENANCE_MILLISECONDS = 1000;
+const DOUBLE_CLICK_MILLISECONDS = 500;
+const MESSAGE_ECHO_MILLISECONDS = 500;
 const BLOCKING_MILLISECONDS = 100;
 /** How long after a menu closes the shell's context-menu message of the click that dismissed it is dropped. */
 export const DISMISSAL_ECHO_MILLISECONDS = 300;
+const GESTURE_OF_NOTIFICATION: ReadonlyMap<number, TrayGesture> = new Map([
+  [TrayNotification.select, TrayGesture.click],
+  [TrayNotification.keySelect, TrayGesture.doubleClick],
+  [TrayNotification.contextMenu, TrayGesture.contextMenu]
+]);
 const NOTIFICATION_EVENTS: ReadonlyMap<number, {
    handler: TrayEventHandlerName;
    button: TrayEventButton | null 
@@ -270,37 +284,30 @@ export function createTrayCore<const Extras extends readonly TrayExtra[]>(option
   let icon = NO_ICON;
   let isRegistered = false;
   let isRemoved = false;
+  let tick = 0;
+  let pollMilliseconds = SLOW_POLL_MILLISECONDS;
+  const polledAt = new Map<TrayGesture, number>();
   let menuClosedAt = -DISMISSAL_ECHO_MILLISECONDS;
-  const sinks = {
-    native,
-    schedule: options.schedule,
-    maintain,
-    deliver: deliverMessages
-  };
-  const input = native.listen
-    ? createShellInput({
-      ...sinks,
-      listen: native.listen,
-      owner: identity.owner,
-      isMissing: () => isVisible && !isRegistered,
-      forget() {
-        isRegistered = false;
+  let pendingMessages: TrayMessage[] = [];
+  const detector = createClickDetector({
+    now: options.now,
+    doubleClickMilliseconds: DOUBLE_CLICK_MILLISECONDS,
+    onGesture(event) {
+      const isMenu = event.gesture === TrayGesture.contextMenu;
+      const isLeftToTheShell = isMenu && native.isReceivingMessages === true;
+      if (isLeftToTheShell) {
+        return;
       }
-    })
-    : createPolledInput({
-      ...sinks,
-      identity,
-      now: options.now,
-      isRegistered: () => isRegistered,
-      onGesture(event) {
-        const isMenu = event.gesture === TrayGesture.contextMenu;
-        if (!isMenu) {
-          native.allowForeground();
-        }
 
-        handle(event);
+      polledAt.set(event.gesture, options.now());
+
+      if (!isMenu) {
+        native.allowForeground();
       }
-    });
+
+      handle(event);
+    }
+  });
 
   // A handler can block (a popup menu is modal), and what the shell sent and the buttons pressed meanwhile
   // belong to the interaction it was handling: the click that opened the menu and the one that dismissed it.
@@ -314,7 +321,9 @@ export function createTrayCore<const Extras extends readonly TrayExtra[]>(option
       return false;
     }
 
-    input.discard();
+    native.readMessages(identity.owner);
+    native.readPointer();
+    pendingMessages = [];
     menuClosedAt = options.now();
     return true;
   }
@@ -351,8 +360,6 @@ export function createTrayCore<const Extras extends readonly TrayExtra[]>(option
     if (isRegistered) {
       send({ operation: NotifyOperation.setVersion });
     }
-
-    input.settle();
   }
 
   function take() {
@@ -372,11 +379,6 @@ export function createTrayCore<const Extras extends readonly TrayExtra[]>(option
   }
 
   function maintain() {
-    lookAfter();
-    input.settle();
-  }
-
-  function lookAfter() {
     const isNextLight = readIsLight();
     const nextSize = native.iconSize();
     const isThemed = typeof image !== "string" && isNextLight !== isLight;
@@ -406,10 +408,26 @@ export function createTrayCore<const Extras extends readonly TrayExtra[]>(option
     }
   }
 
+  function pace(sample: PointerSample) {
+    const isButtonHeld = sample.left.isDown || sample.right.isDown || sample.middle.isDown;
+    const isActive = sample.isOnTray || isButtonHeld;
+    const wanted = isActive ? FAST_POLL_MILLISECONDS : SLOW_POLL_MILLISECONDS;
+    const isChanged = wanted !== pollMilliseconds;
+    if (!isChanged) {
+      return;
+    }
+
+    pollMilliseconds = wanted;
+    stopTimer();
+    stopTimer = startTimer();
+  }
+
   function isEchoOf(gesture: TrayGesture) {
-    const isSinceClose = options.now() - menuClosedAt < DISMISSAL_ECHO_MILLISECONDS;
-    const isDismissalEcho = gesture === TrayGesture.contextMenu && isSinceClose;
-    return input.isReported(gesture) || isDismissalEcho;
+    const now = options.now();
+    const polled = polledAt.get(gesture);
+    const isPolledEcho = polled !== undefined && now - polled < MESSAGE_ECHO_MILLISECONDS;
+    const isDismissalEcho = gesture === TrayGesture.contextMenu && now - menuClosedAt < DISMISSAL_ECHO_MILLISECONDS;
+    return isPolledEcho || isDismissalEcho;
   }
 
   function announce({ notification, x, y }: TrayMessage) {
@@ -426,7 +444,9 @@ export function createTrayCore<const Extras extends readonly TrayExtra[]>(option
   }
 
   // One handler of the app that throws must not cost the others their events, the menu above all.
-  function deliverMessages(messages: readonly TrayMessage[]) {
+  function deliverMessages() {
+    const messages = pendingMessages;
+    pendingMessages = native.readMessages(identity.owner);
     const failures: unknown[] = [];
     for (const message of messages) {
       try {
@@ -436,19 +456,24 @@ export function createTrayCore<const Extras extends readonly TrayExtra[]>(option
       }
     }
 
-    const events = messages.flatMap(message => input.gesturesOf(message).map(gesture => ({
-      gesture,
-      x: message.x,
-      y: message.y
-    })));
-    for (const event of events) {
-      const isEcho = isEchoOf(event.gesture);
+    for (const { notification, x, y } of messages) {
+      const gesture = GESTURE_OF_NOTIFICATION.get(notification);
+      const isKnown = gesture !== undefined;
+      if (!isKnown) {
+        continue;
+      }
+
+      const isEcho = isEchoOf(gesture);
       if (isEcho) {
         continue;
       }
 
       native.allowForeground();
-      const isBlocked = handle(event);
+      const isBlocked = handle({
+        gesture,
+        x,
+        y
+      });
       if (isBlocked) {
         break;
       }
@@ -460,13 +485,30 @@ export function createTrayCore<const Extras extends readonly TrayExtra[]>(option
     }
   }
 
+  function poll() {
+    tick++;
+    const isMaintenanceTick = tick % Math.ceil(MAINTENANCE_MILLISECONDS / pollMilliseconds) === 0;
+    if (isMaintenanceTick) {
+      maintain();
+    }
+
+    const sample = native.readPointer();
+    const isLookingForIcon = isRegistered && sample.isOnTray;
+    detector.feed({
+      sample,
+      rect: isLookingForIcon ? native.iconRect(identity) : null
+    });
+    deliverMessages();
+    pace(sample);
+  }
+
   function remove() {
     if (isRemoved) {
       return;
     }
 
     isRemoved = true;
-    input.stop();
+    stopTimer();
     liveIcons.delete(remove);
 
     if (isRegistered) {
@@ -486,10 +528,16 @@ export function createTrayCore<const Extras extends readonly TrayExtra[]>(option
     add();
   }
 
-  if (isVisible) {
-    input.start();
+  function noStop() {}
+
+  function startTimer() {
+    return options.schedule({
+      milliseconds: pollMilliseconds,
+      onTick: poll
+    });
   }
 
+  let stopTimer = isVisible ? startTimer() : noStop;
   liveIcons.add(remove);
   const context: TrayContext = {
     send,
@@ -512,10 +560,11 @@ export function createTrayCore<const Extras extends readonly TrayExtra[]>(option
       if (isVisibilityChanged) {
         if (isVisible) {
           add();
-          input.start();
+          stopTimer = startTimer();
         } else {
           take();
-          input.stop();
+          stopTimer();
+          stopTimer = noStop;
         }
 
         return;

@@ -3,7 +3,6 @@ import { bounds } from "./bounds.ts";
 import { removeTrayIconsAtExit } from "./exit-hook.ts";
 import { createTrayNative } from "./native.ts";
 import type { TrayNative } from "./native.ts";
-import { createPumpedOwner } from "./owner/pumped-owner.ts";
 import { themedIcon } from "./themed-icon.ts";
 import { createTrayCore } from "./tray-core.ts";
 import type { TrayIconHandle, TrayIconOptions, TrayScheduler } from "./tray-core.ts";
@@ -14,7 +13,7 @@ export interface TrayIconSeams {
   /** The Win32 calls; the real ones by default. */
   readonly native?: TrayNative;
 
-  /** The tray's timer (a retry, or the polling off x64); the UI thread's dispatcher by default. */
+  /** The timer that polls the pointer; the UI thread's dispatcher by default. */
   readonly schedule?: TrayScheduler;
 }
 
@@ -22,10 +21,7 @@ const WINDOWED_EXTRAS = [balloons, bounds, themedIcon] as const;
 
 /** The Win32 calls of a windowed tray icon: the real ones, with the balloon writer of the `balloons` extra. */
 export function createWindowedTrayNative() {
-  return createTrayNative({
-    owner: createPumpedOwner(),
-    writeBalloon: balloons.writeBalloon
-  });
+  return createTrayNative({ writeBalloon: balloons.writeBalloon });
 }
 
 /**

@@ -1026,18 +1026,19 @@ Stated plainly, so nobody finds them by surprise:
 - **No `WriteableBitmap` component.** A `WriteableBitmap` takes its size when it
   is made, so `writeableBitmapOf({ width, height, pixels })` from
   `winui-svelte/media` makes one from RGBA bytes
-- **The tray icon polls on arm64 only.** WinUI has no tray API, and dynwinrt
-  cannot make a JavaScript function a native window procedure, so
-  `winui-svelte/tray` gives the icon's owner window a few bytes of x64 machine
-  code that posts the shell's messages to a message loop
-  On arm64 clicks are read from the pointer every 30 ms while it is over the
-  taskbar, and balloon clicks and an icon in the closed overflow flyout are not
-  heard
-  With a window, a click on the icon during a native modal loop (a message
-  box, a window being dragged) is lost
-  The `menu` snippet opens its flyout from a one-pixel window made on the right
-  click
-  A Tauri or Electron host that already has a tray should keep using it
+- **The tray icon hears the mouse by polling.** WinUI has no tray API, and
+  dynwinrt cannot make a JavaScript function a native window procedure, so
+  `winui-svelte/tray` gives the icon's owner window a few bytes of machine code
+  as its procedure (x64) and reads what the shell sent it
+  Clicks, double clicks, middle clicks and right clicks (with their position)
+  are also read from the pointer and the buttons every 30 ms
+  Keyboard activation (Enter, the context-menu key, Shift+F10), touch and pen
+  work on x64; a click on a balloon cannot be heard, and on arm64 the keyboard
+  cannot either
+  The `menu` snippet opens its
+  flyout from a one-pixel window made on the right click
+  A Tauri or Electron
+  host that already has a tray should keep using it
 - **Base and thin acrylic are controller backdrops.** `acrylicBase` and
   `acrylicThin` put WinUI's `DesktopAcrylicController` behind the window, so
   `window.systemBackdrop` reads null for them (the controller holds the
