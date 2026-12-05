@@ -24,6 +24,7 @@ import type { Rule } from "./types.ts";
 import { TYPOGRAPHY_MEMBERS, typographyGroups } from "./typography-properties.ts";
 import { VIEW_TRANSITION_MEMBERS, viewTransitionGroups } from "./view-transition-properties.ts";
 import { VISUAL_EFFECT_MEMBERS, visualEffectGroups } from "./visual-effect-properties.ts";
+import { wrapGroups } from "./wrap-properties.ts";
 import { HasMarker } from "#src/css/parse/has-markers.js";
 
 /**
@@ -49,6 +50,10 @@ function usesConicGradient(rule: Rule) {
 
 function usesSticky(rule: Rule) {
   return rule.declarations.some(({ property, value }) => property === "position" && value.toLowerCase().includes("sticky"));
+}
+
+function usesWrap(rule: Rule) {
+  return rule.declarations.some(({ property, value }) => property === "flex-wrap" || (property === "flex-flow" && value.toLowerCase().includes("wrap")));
 }
 
 function usesStateHas(rule: Rule) {
@@ -183,6 +188,12 @@ export const LAZY_GROUPS: readonly LazyGroups[] = [
     subpath: "/anchor",
     exportName: "anchorGroups",
     groups: anchorGroups
+  },
+  {
+    isNeededBy: usesWrap,
+    subpath: "/wrap",
+    exportName: "wrapGroups",
+    groups: wrapGroups
   },
   {
     isNeededBy: usesSticky,

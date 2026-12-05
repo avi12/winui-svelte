@@ -236,11 +236,10 @@ changes is set through `{@attach control(...)}`, as components do
 
 ## Wrapping chips
 
-CSS `flex-wrap: wrap` has no WinUI panel to become: the element's tag decides
-the panel, the build does not swap it, and `flex-wrap` stays a build error whose
-message names the two ways below (WinUI 3 has no `WrapPanel`; the Community
-Toolkit's is a separate package)
-Measured in a 300 wide window (`test/chip-tray.test.ts`, the
+CSS `flex-wrap: wrap` works on a `<canvas>` only (see Wrapping in
+[the CSS guide](src/css/API.md)); the build never changes a tag, and WinUI 3 has
+no `WrapPanel` (the Community Toolkit's is a separate package)
+The other ways, measured in a 300 wide window (`test/chip-tray.test.ts`, the
 `examples/chip-tray` example)
 
 | Way | Wraps | Chip widths | Use it for |
@@ -249,7 +248,7 @@ Measured in a 300 wide window (`test/chip-tray.test.ts`, the
 | `VariableSizedWrapGrid` | yes, at its width or `maximumRowsOrColumns` | one cell for all (the first chip sets it, or `itemWidth` and `itemHeight`) | equal tiles |
 | `ItemsRepeater` with `UniformGridLayout`, `GridView` | yes | one cell for all | the same, with virtualization and selection |
 
-The first row is the answer to `flex-wrap`:
+The first row, for chips of any width:
 
 ```svelte
 <script lang="ts">
@@ -279,9 +278,7 @@ The first row is the answer to `flex-wrap`:
 - Chips sit on the text baseline; `RichTextBlock` has `textAlignment`, which
   centres or right-aligns the lines
 - The tray is text: a `RichTextBlock` is read-only and takes `isTextSelectionEnabled`
-- Not covered: a CSS rule cannot turn `display: flex; flex-wrap: wrap` into this
-  (a flex container is a `<stack-panel>` or `<grid>` and the build never changes
-  a tag), and `ItemsRepeater` has no layout that flows items of different widths
+- `ItemsRepeater` has no layout that flows items of different widths
   (`UniformGridLayout` is uniform, `LinedFlowLayout` needs one line height and
   aspect ratios from its items)
 
@@ -8780,7 +8777,7 @@ entry point is named nowhere in the docs
 | `releaseFragment`, `rootControl`, `watchRoot`, `unwatchRoot`, `swapControl` | `winui-svelte/host` | the renderer's mount-target plumbing: release what nodes hold, find the root, watch and unwatch it, replace a control in place |
 | `classNameOf` | `winui-svelte/host` | the class name (`ListView`) of a control, from the tag it was registered under, so it holds when a minifier renames classes |
 | `createCssNative`, `installCssRuntime`, `unregisterStyleSheet`, `textTransforms` | `winui-svelte/css` | the CSS runtime's WinUI boundary, its installer, removal of a stylesheet, and the text each element's `text-transform` shows (the renderer reads it) |
-| `animationGroups`, `effectGroups`, `visualEffectGroups`, `clipGroups`, `cursorGroups`, `environmentGroups`, `gradientGroups`, `hasGroups`, `containerGroups`, `compatGroups`, `focusGroups`, `positionGroups`, `queryGroups`, `resourceGroups`, `scrollTimelineGroups`, `surfaceGroups`, `transformGroups`, `viewTransitionGroups`, `visualStateGroups` | `winui-svelte/css/*` | the property groups each opt-in subpath adds (`hasGroups` is `winui-svelte/css/has`, which a sheet with a `:has()` that asks for a state imports) |
+| `animationGroups`, `effectGroups`, `visualEffectGroups`, `clipGroups`, `cursorGroups`, `environmentGroups`, `gradientGroups`, `hasGroups`, `anchorGroups`, `wrapGroups`, `containerGroups`, `compatGroups`, `focusGroups`, `positionGroups`, `queryGroups`, `resourceGroups`, `scrollTimelineGroups`, `surfaceGroups`, `transformGroups`, `viewTransitionGroups`, `visualStateGroups` | `winui-svelte/css/*` | the property groups each opt-in subpath adds (`hasGroups` is `winui-svelte/css/has`, which a sheet with a `:has()` that asks for a state imports; `anchorGroups` and `wrapGroups` are `winui-svelte/css/anchor` and `winui-svelte/css/wrap`) |
 | `SHEET_SUFFIX`, `SheetError` | `winui-svelte/css/sheet-module` | the module-name suffix of a compiled stylesheet; a stylesheet WinUI cannot say |
 | `translateComponent` | `winui-svelte/css/sheet-module` | the build's translation of a component's `<style>`, which the validator and the Vite plugin share |
 | `unusedSelectorMessages` | `winui-svelte/css/sheet-module` | the messages of Svelte's unused-selector warnings for a component read with its instances as elements, which `winuiWarningFilter` keeps |

@@ -818,7 +818,7 @@ needs `enableElementAnimation()` once)
 <details>
 <summary>A row that wraps onto further lines</summary>
 
-WinUI has no `flex-wrap`; a `RichTextBlock` wraps its inline children like
+`flex-wrap: wrap` works on a `<canvas>`; elsewhere a `RichTextBlock` wraps its inline children like
 words, and an `InlineUIContainer` makes a chip one of them, so chips of any width
 wrap (`VariableSizedWrapGrid` wraps too, with one cell size for all):
 
@@ -1153,7 +1153,7 @@ Stated plainly, so nobody finds them by surprise:
   against the component's markup at build time
   A Style cannot reach an element's parent, children or siblings, so these are
   build errors that say what to write instead: `float`, `position: sticky`,
-  `right` and `bottom`, `flex-wrap` (WinUI has no wrapping panel; see "Wrapping chips"), a % size other than
+  `flex-wrap` outside a `<canvas>` (see "Wrapping chips"), a % size other than
   100%, `calc()` with a % or a variable, any unit but px, deg, s, ms, fr, auto and unitless numbers (the compiler and
   stylelint both refuse it), container style queries, `clip-path` as
   `rect()` or `xywh()`, `mask-position`, `mask-size`, `mask-repeat` and `url()`

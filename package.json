@@ -309,6 +309,10 @@
       "types": "./dist/css/anchor.d.ts",
       "default": "./dist/css/anchor.js"
     },
+    "./css/wrap": {
+      "types": "./dist/css/wrap.d.ts",
+      "default": "./dist/css/wrap.js"
+    },
     "./css/sticky": {
       "types": "./dist/css/sticky.d.ts",
       "default": "./dist/css/sticky.js"

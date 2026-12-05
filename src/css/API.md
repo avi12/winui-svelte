@@ -212,6 +212,7 @@ window in, with or without a `<style>` that uses the property
 | `winui-svelte/css/shadow` | `-winui-shadow`, `-winui-shadow-receiver`, `-winui-shadow-cast-on` (and the `box-shadow` they read) | Composition shadows and receivers (`shadowGroups`) |
 | `winui-svelte/css/position` | `position`, `top`, `left`, `right`, `bottom`, `inset` | Position |
 | `winui-svelte/css/anchor` | `right`, `bottom`, `inset` on an absolute element (beside `/css/position`, `anchorGroups`) | Position |
+| `winui-svelte/css/wrap` | `flex-wrap`, `flex-flow` with `wrap` (`wrapGroups`) | Wrapping |
 | `winui-svelte/css/sticky` | `position: sticky` (a group with no property of its own, beside `/css/position`, `stickyGroups`) | Position |
 | `winui-svelte/css/queries` | `@media`, `@container` and `@starting-style` rules (a group with no property of its own) | Responsive rules |
 | `winui-svelte/css/environment` | the `@media` features beyond the size (preferences, display, input; a group with no property of its own) | Media features |
@@ -952,7 +953,7 @@ the panel; the CSS names what it does
 | `display: grid` on `<grid>`, `grid-template-*` | the grid's definitions | see Grid tracks |
 | `grid-column`, `grid-row`, `grid-area` | `Grid.Column`, `Grid.Row`, `Grid.ColumnSpan`, `Grid.RowSpan` (lines are 1-based in CSS, 0-based in WinUI) | named areas, auto-placement and implicit tracks are errors |
 | `flex: 1`, `flex-grow`, `flex-basis` on a child | a `*`, `Auto` or px track | lowered by the build when the container is a `<grid>` with `display: flex` (see Containers); on a `<stack-panel>` an error that points to it |
-| `flex-wrap` | none | error: WinUI has no wrapping panel; the message names the two ways, a `<rich-text-block>` holding each chip in an `<inline-ui-container>` (any widths) or a `<variable-sized-wrap-grid>` (one cell size) |
+| `flex-wrap`, `flex-flow` | placed by the runtime on a `<canvas>` | see Wrapping; an error on any other element |
 | `align-self`, `justify-self`, `place-self` | `VerticalAlignment`, `HorizontalAlignment` (`start` is Top / Left) | on the child |
 | `align-items`, `justify-items`, `place-items`, `justify-content`, `align-content` | each child's `align-self` / `justify-self`, or spacer tracks | lowered into the children by the build (see Containers) |
 | `justify-content`, `align-items` on a control (`<expander>`, `<button>`, `<list-view-item>`) | `HorizontalContentAlignment`, `VerticalContentAlignment` (`start` is Left / Top) | on a panel they are lowered into the children instead (see Containers) |
@@ -1047,6 +1048,14 @@ Tracks are written to the grid's definitions (a Style cannot hold them), as the
 | `repeat(auto-fill, ...)`, `auto-fit`, `subgrid`, `masonry`, a named line (`[side]`), a % track | error: a grid has a fixed set of tracks; the message says what to write instead |
 
 A bound is written after colons in the prop too: `columns="*:100:,Auto::300"`
+
+## Wrapping: `flex-wrap`
+
+Opt-in (`winui-svelte/css/wrap`), on a `<canvas>` only
+
+- `flex-wrap: wrap` (or `nowrap`) with `flex-direction` row or column
+- `gap`, `row-gap` and `column-gap` in px
+- No `wrap-reverse`, `justify-content` or alignment
 
 ## Position: `position`, `top`, `left`, `right`, `bottom`, `inset`
 
