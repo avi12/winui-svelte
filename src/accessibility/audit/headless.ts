@@ -2,12 +2,14 @@ import { flushSync, unmount } from "svelte";
 import type { Component } from "svelte";
 import { auditTree } from "./audit-tree.ts";
 import type { AuditHost } from "./audit-tree.ts";
+import { noNativeHost } from "./fake-host.ts";
+import type { FakeNative } from "./fake-host.ts";
 import { attachedOwners } from "#src/components/generated/attached/owners.js";
 import { levels } from "#src/components/generated/metadata.js";
 import { stubAttachedOwners } from "#src/components/runtime.svelte.js";
 import { mountOnTree } from "#src/renderer/tree/document.js";
 import { createTreeRenderer, ElementNode, NodeType } from "#src/renderer/tree/tree.js";
-import type { NativeHost, TreeNode } from "#src/renderer/tree/tree.js";
+import type { TreeNode } from "#src/renderer/tree/tree.js";
 
 const DEFAULT_FONT_SIZE = 14;
 const DEFAULT_FONT_WEIGHT = 400;
@@ -32,13 +34,9 @@ const CONTROL_TYPES = new Map([
   ["TextBlock", "Text"]
 ]);
 
-// A generated component writes its props to the native control it is handed;
-// here that control is a plain object, and the attached properties (the
-// automation name, id and labeled-by) are recorded where WinUI would get them.
-interface FakeNative {
-  readonly control: Record<string, unknown>;
-}
-
+// A generated component writes its attached properties (the automation name,
+// id and labeled-by) to its owner's module, recorded here where WinUI would
+// get them.
 const AUTOMATION_OWNER = "AutomationProperties";
 const AUTOMATION_SETTERS = new Map([
   ["automationName", "setName"],
@@ -70,35 +68,6 @@ function recordingModule(owner: string) {
 const recordingModules = Object.fromEntries(
   Object.keys(attachedOwners).map(owner => [owner, recordingModule(owner)])
 );
-
-const EVENT_SUBSCRIBER = /^on[A-Z]/;
-
-// Reads a property written to it back, and takes any event subscription
-// (`onClick(handler)`) as one that never fires.
-function fakeControl() {
-  const written: Record<string, unknown> = {};
-  return new Proxy(written, {
-    get(target, member) {
-      if (typeof member !== "string") {
-        return undefined;
-      }
-
-      return EVENT_SUBSCRIBER.test(member) ? () => () => {} : target[member];
-    }
-  });
-}
-
-const noNativeHost: NativeHost<FakeNative> = {
-  create: () => ({
-    control: fakeControl()
-  }),
-  setAttribute() {},
-  removeAttribute() {},
-  removed() {},
-  fragmentChanged() {},
-  childrenChanged() {},
-  listen: () => () => {}
-};
 
 const renderer = createTreeRenderer(noNativeHost);
 
