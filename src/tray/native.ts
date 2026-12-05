@@ -1,6 +1,5 @@
-import { CALLBACK_MESSAGE, createMessageMailbox } from "./message-mailbox.ts";
-import type { MailboxMessage } from "./message-mailbox.ts";
-import { canRunMachineCode } from "#src/native-code/executable.js";
+import { CALLBACK_MESSAGE } from "./owner/tray-owner.ts";
+import type { CallbackParameters, TrayOwner, TrayShellChange } from "./owner/tray-owner.ts";
 import { createPointerShare } from "./pointer-share.ts";
 import { DynComRawMemory } from "@microsoft/dynwinrt/com/unsafe/raw";
 import {
@@ -9,7 +8,6 @@ import {
   DWORD_BYTES,
   pointerOf,
   WIDE_CHAR_BYTES,
-  wideMemory,
   withMemory
 } from "#src/win32-calls.js";
 import { allowForeground, bringWindowToFront } from "#src/win32-foreground.js";
@@ -79,6 +77,7 @@ export const TrayNotification = {
   mouseMove: 0x200,
   leftDown: 0x201,
   leftUp: 0x202,
+  leftDoubleClick: 0x203,
   rightDown: 0x204,
   rightUp: 0x205,
   middleDown: 0x207,
@@ -150,11 +149,13 @@ export interface TrayNative {
   readMessages(owner: bigint): TrayMessage[];
 
   /**
-   * True when `readMessages` hears the shell's own messages for the icon. The shell sends the context-menu
-   * message when a menu may open, after it has handled the click, so that is when a menu is shown;
-   * without it the menu opens from the polled right click.
+   * Tells of the shell's messages for the icon as they arrive, and of what it must be looked after for.
+   * Without it the tray polls the pointer and `readMessages`.
    */
-  readonly isReceivingMessages?: boolean;
+  readonly listen?: ((owner: bigint, listeners: {
+    onMessage(message: TrayMessage): void;
+    onShellChange(change: TrayShellChange): void;
+  }) => void) | undefined;
 
   /** Leaves the pointer reading that icons of one process share; `readPointer` is not called after. */
   stopReadingPointer?(): void;
@@ -211,16 +212,10 @@ const FLAG_TIP = 0x4;
 const FLAG_GUID = 0x20;
 const FLAG_SHOW_TIP = 0x80;
 const NOTIFY_VERSION_4 = 4;
-const PEEK_REMOVE = 1;
-const MESSAGE_SIZE = 48;
-const MESSAGE_ALIGNMENT = 8;
-const MESSAGE_OFFSET_WPARAM = 16;
-const MESSAGE_OFFSET_LPARAM = 24;
 const LOW_WORD_MASK = 0xFFFFn;
 const SIGNED_WORD_LIMIT = 0x8000;
 const WORD_RANGE = 0x10000;
 const WORD_BITS = 16n;
-const WS_POPUP = 0x80000000;
 const GA_ROOT = 2;
 const CLASS_NAME_CHARS = 128;
 const POINT_SHIFT = 32n;
@@ -377,22 +372,18 @@ export function createWorkAreaReader() {
  * The real Win32 calls for the tray. They are bound when this is called, never
  * when the module loads.
  */
-export function createTrayNative({ writeBalloon }: { writeBalloon?: BalloonWriter | undefined } = {}) {
+export function createTrayNative({ owner, writeBalloon }: {
+  owner: TrayOwner;
+  writeBalloon?: BalloonWriter | undefined;
+}) {
   const user32 = bindDll({
     dll: "user32.dll",
     functions: {
-      createWindow: [
-        "CreateWindowExW",
-        ["u32", "pointer", "pointer", "u32", "i32", "i32", "i32", "i32", "pointer", "pointer", "pointer", "pointer"],
-        "pointer"
-      ],
-      destroyWindow: ["DestroyWindow", ["pointer"], "i32"],
       cursorPosition: ["GetCursorPos", ["pointer"], "i32"],
       keyState: ["GetAsyncKeyState", ["i32"], "i32"],
       windowFromPoint: ["WindowFromPoint", ["i64"], "pointer"],
       ancestor: ["GetAncestor", ["pointer", "u32"], "pointer"],
-      className: ["GetClassNameW", ["pointer", "pointer", "i32"], "i32"],
-      peekMessage: ["PeekMessageW", ["pointer", "pointer", "u32", "u32", "u32"], "i32"]
+      className: ["GetClassNameW", ["pointer", "pointer", "i32"], "i32"]
     }
   });
   const shell32 = bindDll({
@@ -474,59 +465,24 @@ export function createTrayNative({ writeBalloon }: { writeBalloon?: BalloonWrite
     };
   }
 
-  const messageBuffer = DynComRawMemory.allocate(MESSAGE_SIZE, MESSAGE_ALIGNMENT);
-
   function signedWord(value: bigint) {
     const word = Number(value & LOW_WORD_MASK);
     return word >= SIGNED_WORD_LIMIT ? word - WORD_RANGE : word;
   }
 
-  const mailboxes = new Map<bigint, ReturnType<typeof createMessageMailbox>>();
-
-  function messageOf({ wparam, code }: MailboxMessage) {
+  function messageOf({ wparam, lparam }: CallbackParameters) {
     return {
-      notification: code,
+      notification: Number(lparam & LOW_WORD_MASK),
       x: signedWord(wparam),
       y: signedWord(wparam >> WORD_BITS)
     };
   }
 
-  function readMessages(owner: bigint) {
-    const messages: TrayMessage[] = [];
-    while (user32.peekMessage(messageBuffer, owner, CALLBACK_MESSAGE, CALLBACK_MESSAGE, PEEK_REMOVE) !== 0) {
-      messages.push(
-        messageOf({
-          wparam: messageBuffer.readU64(MESSAGE_OFFSET_WPARAM),
-          code: Number(messageBuffer.readU64(MESSAGE_OFFSET_LPARAM) & LOW_WORD_MASK)
-        })
-      );
-    }
-
-    const sent = mailboxes.get(owner)?.read() ?? [];
-    messages.push(...sent.map(messageOf));
-    return messages;
-  }
-
+  const { listen } = owner;
   const sharedPointer = pointerShare.join(readRawPointer);
   const native: TrayNative = {
-    createOwnerWindow() {
-      const classText = wideMemory("STATIC");
-      try {
-        const hwnd = user32.createWindow(0, classText, classText, WS_POPUP, 0, 0, 0, 0, null, null, null, null);
-        if (canRunMachineCode()) {
-          mailboxes.set(hwnd, createMessageMailbox(hwnd));
-        }
-
-        return hwnd;
-      } finally {
-        classText.release();
-      }
-    },
-    destroyWindow(hwnd) {
-      user32.destroyWindow(hwnd);
-      mailboxes.get(hwnd)?.release();
-      mailboxes.delete(hwnd);
-    },
+    createOwnerWindow: () => owner.create(),
+    destroyWindow: hwnd => owner.destroy(hwnd),
     loadIcon: icons.loadIconFile,
     destroyIcon: icons.destroyIcon,
     iconSize: icons.smallIconSize,
@@ -547,8 +503,11 @@ export function createTrayNative({ writeBalloon }: { writeBalloon?: BalloonWrite
     },
     iconRect: readIconRect,
     readPointer: sharedPointer.read,
-    readMessages,
-    isReceivingMessages: canRunMachineCode(),
+    readMessages: hwnd => owner.read(hwnd).map(messageOf),
+    listen: listen && ((hwnd, { onMessage, onShellChange }) => listen(hwnd, {
+      onMessage: message => onMessage(messageOf(message)),
+      onShellChange
+    })),
     stopReadingPointer: sharedPointer.stop,
     focusWindow: bringWindowToFront,
     allowForeground

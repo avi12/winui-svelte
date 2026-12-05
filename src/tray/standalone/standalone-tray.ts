@@ -8,6 +8,7 @@ import type { MenuResolver } from "#src/tray/menu/resolve-lite.js";
 import type { MenuItem, MenuProfile } from "#src/tray/menu/types.js";
 import { createTrayNative } from "#src/tray/native.js";
 import type { TrayNative } from "#src/tray/native.js";
+import { createThreadedOwner } from "#src/tray/owner/threaded-owner.js";
 import { createTrayCore, DISMISSAL_ECHO_MILLISECONDS } from "#src/tray/tray-core.js";
 import type { TrayIconOptions, TrayScheduler } from "#src/tray/tray-core.js";
 import type {
@@ -104,7 +105,7 @@ export interface StandaloneTraySeams {
   /** The call that sets the process's menu theme; uxtheme's by default. */
   readonly menuTheme?: MenuTheme;
 
-  /** The timer that polls the pointer; Node's `setInterval` by default. */
+  /** The tray's timer (a retry, or the polling off x64); Node's `setInterval` by default. */
   readonly schedule?: TrayScheduler;
 
   /** The clock, in milliseconds; `Date.now` by default. */
@@ -147,7 +148,10 @@ export function createStandaloneTray<
   const Extras extends readonly TrayExtra[] = readonly []
 >(options: StandaloneTrayOptions<ItemId, Extras> & StandaloneTraySeams) {
   const extras = (options.extras ?? []) as unknown as Extras;
-  const native = options.native ?? createTrayNative({ writeBalloon: extras.find(isBalloons)?.writeBalloon });
+  const native = options.native ?? createTrayNative({
+    owner: createThreadedOwner(),
+    writeBalloon: extras.find(isBalloons)?.writeBalloon
+  });
   const defer = options.defer ?? setImmediate;
   const now = options.now ?? Date.now;
   const { menu: source } = options;

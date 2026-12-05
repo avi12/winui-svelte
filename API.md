@@ -3599,17 +3599,14 @@ An app that does not import it does not bundle it
   onballoonclick={() => showWindow()}
 />
 ```
-- Keyboard, touch and pen: the shell sends its version 4 callback messages to
-  the icon's hidden owner window, and the tray keeps them (see below) and
-  delivers them on its next poll
-  Enter or Space on the focused icon reaches `onclick` (the shell sends the
-  same select a tap does, and a key press also arrives as a left button down
-  and up), the context-menu key and Shift+F10 (`WM_CONTEXTMENU`) reach
-  `oncontextmenu` with the anchor the shell gives, and a tap (`NIN_SELECT`)
-  reaches `onclick`
-  A message that repeats a mouse gesture the poll already reported is dropped,
-  and a message is delivered one poll after it was sent (30 or 250
-  milliseconds), so that the two never report one click twice
+- Mouse, keyboard, touch and pen: the shell sends its version 4 callback
+  messages to the icon's hidden owner window, and each is delivered as it
+  arrives (see below, x64)
+  A tap and a left click (`NIN_SELECT`) reach `onclick`, a second click within
+  the system's double-click time reaches `ondoubleclick` too, a middle button
+  release reaches `onmiddleclick`, and the context-menu key, Shift+F10 and a
+  right click (`WM_CONTEXTMENU`) reach `oncontextmenu` with the anchor the
+  shell gives
 - `createTrayIcon(options)` is the same without a component and returns the
   handle: `update({ icon, tooltip, isVisible })`, `notify({ title, body,
   icon, isSilent })` (a balloon), `bounds()` (where the shell drew the icon,
@@ -3627,34 +3624,39 @@ An app that does not import it does not bundle it
 - `hideToTray(handle)` hides a `WindowHandle`'s window and its taskbar button
   (`AppWindow.IsShownInSwitchers`), `restoreFromTray(handle)` undoes both and
   brings it to the front, `toggleInTray(handle)` picks by visibility
-- The icon is registered again by itself when explorer restarts (no
-  `TaskbarCreated` window message is heard; the icon is checked about once a
-  second), is reloaded at the system DPI's small-icon size, and swaps on a
-  light or dark taskbar
+- The icon is registered again by itself when explorer restarts
+  (`TaskbarCreated`), is reloaded when the display or a setting changes, and
+  swaps on a light or dark taskbar (`WM_SETTINGCHANGE`)
+  On arm64 the icon is checked about once a second instead
 
 How clicks are heard: dynwinrt (0.1.0-preview.23) binds Win32 functions to call,
 but offers no way to turn a JavaScript function into a native function pointer
 (a window procedure, a hook, `SetWindowSubclass`), and a COM thunk needs its
 own object as `this`
-The shell sends the icon's callback message (`NIF_MESSAGE`) to the owner
-window, and only a window procedure sees a sent message
+The shell sends the icon's messages, `TaskbarCreated` and the setting
+broadcasts to the owner window, and only a window procedure sees a sent message
 So on x64 the owner window gets a procedure of a few bytes of machine code
-(`src/tray/message-mailbox.ts`, in executable memory from `VirtualAlloc`): it
-writes the `wParam` and `lParam` of the callback message into a ring and
-returns, and every other message goes to `DefWindowProcW`; the tray reads the
-ring on each poll
-That is how Enter, the context-menu key, Shift+F10, touch and pen reach the
-handlers
-On arm64 the procedure is not available, so only the polled gestures below work
-The tray polls instead: every 30 ms while the pointer is on the taskbar or
-the overflow flyout (or a button is down), every 250 ms elsewhere, and not at
-all while the icon is hidden, because a timer that wakes the thread 33 times a
-second costs about 2 % of a core in an idle window
+(`src/tray/owner/relay-procedure.ts`, in memory that is written and then made
+executable): it posts each of them back to the window's queue, and every other
+message goes to `DefWindowProcW`
+Nothing is polled:
+
+- With a window (`winui-svelte/tray`) the UI thread's message pump hears the
+  posted messages
+  A native modal loop of that thread (a message box, a window being dragged)
+  dispatches them itself, and a click on the icon during one is lost
+- Without one (`winui-svelte/tray/standalone`) the owner window lives on a
+  thread of its own, asleep in `GetMessageW` until a message arrives
+- The one timer left runs once a second, only while the shell refuses an icon
+  that should show, because nothing announces when it would accept one
+
+On arm64 the procedure is not available, and the tray polls: every 30 ms while
+the pointer is on the taskbar or the overflow flyout (or a button is down),
+every 250 ms elsewhere, and not at all while the icon is hidden
 It reads `GetCursorPos`, `GetAsyncKeyState` and `Shell_NotifyIconGetRect`, and
-a click is a press and a release both over the icon (a press between two slow
-reads is still reported by the next one)
+a click is a press and a release both over the icon
 It reads input; it never sends any
-What this means:
+What arm64 hears:
 
 | Works | Cannot be heard |
 |---|---|
@@ -3684,8 +3686,8 @@ It is made on the first right click and closed with the menu: by
 `close()`, by a choice, or by the user clicking away (the window losing the
 foreground)
 The window takes the foreground when it opens, which a plain
-`SetForegroundWindow` is refused for a click the process only polled; the tray
-joins the foreground thread's input state for the call (`AttachThreadInput`)
+`SetForegroundWindow` can be refused (always for a click that was polled); the
+tray joins the foreground thread's input state for the call (`AttachThreadInput`)
 That sends no input
 The menu follows the system's light or dark theme like any
 window, and `menuAt` (`bind:menuAt`, a screen point or null) opens or closes
@@ -4078,8 +4080,9 @@ tray.notify({ title: "Ready" });
 - The same entry re-exports `activateInstance`, `activateOrLaunch` and
   `launchApp` from `winui-svelte/app` (App lifecycle), so a tray imports from
   one place; the app side calls `ensureSingleInstance` with the same `key`
-- The clicks are heard the way `winui-svelte/tray` hears them, by polling
-  the pointer on the process's timer (Node's `setInterval`)
+- The clicks are heard the way `winui-svelte/tray` hears them: from the
+  shell's messages on x64, on a thread of the icon's own; by polling the
+  pointer on arm64
 - A test bundles it (`scripts/pack/tray-only.test.ts`) and fails if any
   component, window or renderer module, or a component's name, is in the
   output, or if it grows past its budget
@@ -4129,9 +4132,9 @@ createStandaloneTray({
 
 - Each `createStandaloneTray` has an identity of its own (its own hidden owner
   window and a unique id, and its own `guid` when you pass one), its own
-  timer, its own menu and its own state; `remove()` takes out that icon only
+  window thread, its own menu and its own state; `remove()` takes out that icon only
   and the exit hook takes out all of them
-- Clicks are polled, and Windows keeps one "pressed since the last read"
+- On arm64 clicks are polled, and Windows keeps one "pressed since the last read"
   flag for the whole process, which the first read clears; the trays of a
   process share that read, so each icon hears a click shorter than its
   polling interval (the flag can still be cleared by another process or by
