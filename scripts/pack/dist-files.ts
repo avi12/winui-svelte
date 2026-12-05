@@ -24,7 +24,7 @@ const aliasedExtensions = [".js", ".ts", ".svelte"];
 export function isShipped(file: string) {
   const isDeclaration = DECLARATION_SUFFIXES.some(suffix => file.endsWith(suffix));
   const isCopied = copiedExtensions.includes(path.extname(file));
-  const isTestSupport = /\.fixture\.svelte$|\.test\./u.test(file);
+  const isTestSupport = /\.fixture\.svelte$|\.test\.|[/\\]test-support[/\\]/u.test(file);
   return (isDeclaration || isCopied) && !isTestSupport;
 }
 

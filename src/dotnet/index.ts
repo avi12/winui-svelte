@@ -1,0 +1,49 @@
+import { elementPointers, installDotnetApplication } from "#src/dotnet/application.js";
+import { createDotnetLibraries, publishDotnetLibraries } from "#src/dotnet/libraries.js";
+import { assertInstalled, loadDotnetHost, processEnvironment } from "#src/dotnet/load.js";
+
+export type { DotnetDescription } from "#src/dotnet/contract.js";
+export {
+  DotnetContractMismatch,
+  DotnetError,
+  DotnetLoadedTooLate,
+  DotnetPackageMissing,
+  DotnetRuntimeMissing,
+  DotnetUnsupportedHost
+} from "#src/dotnet/errors.js";
+export type { DotnetEventArguments } from "#src/dotnet/events.js";
+export type { DotnetValue } from "#src/dotnet/libraries.js";
+
+/** Where the C# host is, and which .NET to run it on. */
+export interface LoadDotnetOptions {
+  /** The absolute path of the host assembly. */
+  readonly hostAssembly: string;
+  /** The least .NET version, as `node-api-dotnet` names it; `net10.0` when omitted. */
+  readonly targetFramework?: string;
+  /** A PRI file to resolve XAML resources from, in place of the default. */
+  readonly resourcePriPath?: string;
+}
+
+/**
+ * Starts .NET on the XAML thread. Call it once, before `runWindow`, after the
+ * main thread has called `armDotnetExit()`.
+ */
+export async function loadDotnet({ hostAssembly, targetFramework, resourcePriPath }: LoadDotnetOptions) {
+  const host = await loadDotnetHost({
+    hostAssembly,
+    targetFramework,
+    environment: processEnvironment
+  });
+  assertInstalled(
+    installDotnetApplication({
+    createProviderAddress: () => host.CreateMetadataProvider(),
+    resourcePriPath
+  })
+  );
+  const libraries = createDotnetLibraries({
+    host,
+    pointers: elementPointers
+  });
+  publishDotnetLibraries(libraries);
+  return libraries;
+}

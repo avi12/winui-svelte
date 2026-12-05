@@ -237,6 +237,7 @@
     {
       "files": [
         "src/barcode/test-support/**",
+        "src/dotnet/test-support/**",
         "src/renderer/testing/**",
         "src/state/test-support/**",
         "src/devices/test-support/**"
@@ -496,6 +497,7 @@
         "src/state/test-support/**",
         "src/devices/test-support/**",
         "src/barcode/test-support/**",
+        "src/dotnet/test-support/**",
         "src/renderer/testing/**",
         "**/*.fixture.svelte"
       ],

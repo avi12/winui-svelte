@@ -17,6 +17,9 @@ importers:
       magic-string:
         specifier: ^0.30.21
         version: 0.30.21
+      node-api-dotnet:
+        specifier: 0.9.47
+        version: 0.9.47
       zod:
         specifier: ^4.6.7
         version: 4.6.7
@@ -2571,6 +2574,9 @@ packages:
   natural-orderby@5.0.0:
     resolution: {integrity: sha512-kKHJhxwpR/Okycz4HhQKKlhWe4ASEfPgkSWNmKFHd7+ezuQlxkA5cM3+XkBPvm1gmHen3w53qsYAv+8GwRrBlg==}
     engines: {node: '>=18'}
+
+  node-api-dotnet@0.9.47:
+    resolution: {integrity: sha512-0GzW9eaFdk2m5ozLME/8iHK+4DYjqbQNVw8VlFKUX7AhPa9ZsKhY94xLYNQIKELEiHsZOYo+UEg/yUHlR+kJ2w==}
 
   node-emoji@2.2.0:
     resolution: {integrity: sha512-Z3lTE9pLaJF47NyMhd4ww1yFTAP8YhYI8SleJiHzM46Fgpm5cnNzSl9XfzFNqbaz+VlJrIj3fXQ4DeN1Rjm6cw==}
@@ -5441,6 +5447,8 @@ snapshots:
   natural-compare@1.4.0: {}
 
   natural-orderby@5.0.0: {}
+
+  node-api-dotnet@0.9.47: {}
 
   node-emoji@2.2.0:
     dependencies:

@@ -1,0 +1,15 @@
+import type { DotnetEventHandlers, DotnetPropertyValue } from "#src/dotnet/bound-control.js";
+import type { FrameworkElement } from "#winui/microsoft/ui/xaml/FrameworkElement";
+
+/** A control that crosses to .NET: any `FrameworkElement`. */
+export type DotnetElement = FrameworkElement;
+
+/** The props of `HostControl`, which generated components render. */
+export interface HostControlProps {
+  /** The full .NET type name. */
+  readonly type: string;
+  /** The absolute path of the library's assembly. */
+  readonly library: string;
+  readonly properties: Readonly<Record<string, DotnetPropertyValue<DotnetElement>>>;
+  readonly events: DotnetEventHandlers;
+}

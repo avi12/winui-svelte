@@ -1,0 +1,36 @@
+<Project>
+  <!--
+    The C# host of winui-svelte, shipped as source. An app's project (Sdk="Microsoft.NET.Sdk")
+    imports this file and lists the control libraries as PackageReference; its output folder
+    then holds WinuiSvelte.Host.dll beside the libraries.
+  -->
+  <PropertyGroup>
+    <TargetFramework>net10.0-windows10.0.19041.0</TargetFramework>
+    <AssemblyName>WinuiSvelte.Host</AssemblyName>
+    <RootNamespace>WinuiSvelte.Dotnet</RootNamespace>
+    <!-- An executable, so that the build merges the resources and "describe" can run. -->
+    <OutputType>WinExe</OutputType>
+    <RuntimeIdentifier Condition="'$(RuntimeIdentifier)' == ''">$(NETCoreSdkRuntimeIdentifier)</RuntimeIdentifier>
+    <Platform Condition="'$(Platform)' == '' or '$(Platform)' == 'AnyCPU'">$(RuntimeIdentifier.Substring(4))</Platform>
+    <Platforms>x64;arm64</Platforms>
+    <SelfContained>false</SelfContained>
+    <UseWinUI>true</UseWinUI>
+    <EnableMsixTooling>true</EnableMsixTooling>
+    <WindowsPackageType>None</WindowsPackageType>
+    <WindowsAppSDKSelfContained>false</WindowsAppSDKSelfContained>
+    <!-- The process that loads the host has already started the Windows App Runtime. -->
+    <WindowsAppSdkBootstrapInitialize>false</WindowsAppSdkBootstrapInitialize>
+    <WindowsAppSdkDeploymentManagerInitialize>false</WindowsAppSdkDeploymentManagerInitialize>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <!-- The same version as winapp.yaml, which the JavaScript bindings are generated from. -->
+    <WinuiSvelteWindowsAppSdkVersion Condition="'$(WinuiSvelteWindowsAppSdkVersion)' == ''">2.2.0</WinuiSvelteWindowsAppSdkVersion>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="$(MSBuildThisFileDirectory)*.cs" />
+    <PackageReference Include="Microsoft.WindowsAppSDK" Version="$(WinuiSvelteWindowsAppSdkVersion)" />
+  </ItemGroup>
+</Project>

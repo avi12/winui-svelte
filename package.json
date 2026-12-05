@@ -464,6 +464,23 @@
       "types": "./dist/app/com-server/explorer-command.d.ts",
       "default": "./dist/app/com-server/explorer-command.js"
     },
+    "./dotnet": {
+      "types": "./dist/dotnet/index.d.ts",
+      "default": "./dist/dotnet/index.js"
+    },
+    "./dotnet/main": {
+      "types": "./dist/dotnet/main.d.ts",
+      "default": "./dist/dotnet/main.js"
+    },
+    "./dotnet/host-control": {
+      "types": "./dist/dotnet/host-control.d.ts",
+      "svelte": "./dist/dotnet/host-control.js",
+      "default": "./dist/dotnet/host-control.js"
+    },
+    "./dotnet/generate": {
+      "types": "./dist/dotnet/generate/index.d.ts",
+      "default": "./dist/dotnet/generate/index.js"
+    },
     "./app/background-task": {
       "types": "./dist/app/com-server/background-task.d.ts",
       "default": "./dist/app/com-server/background-task.js"
@@ -747,9 +764,12 @@
     "!src/**/*.test.ts",
     "!src/state/test-support",
     "!src/devices/test-support",
+    "!src/dotnet/test-support",
     "!src/barcode/test-support",
     "shell-server/winui-svelte-shell-server.x64.exe",
     "shell-server/winui-svelte-shell-server.arm64.exe",
+    "dotnet-host/*.cs",
+    "dotnet-host/WinuiSvelte.Host.props",
     "barcode-native/index.cjs",
     "barcode-native/index.d.cts",
     "barcode-native/winui-svelte-barcode.win32-x64-msvc.node",
@@ -827,12 +847,16 @@
   },
   "peerDependencies": {
     "@microsoft/winappcli": "0.7.1",
+    "node-api-dotnet": "0.9.47",
     "stylelint": ">=16",
     "svelte": "5.51.1 - 5.58.0",
     "vite": "8.x"
   },
   "peerDependenciesMeta": {
     "@microsoft/winappcli": {
+      "optional": true
+    },
+    "node-api-dotnet": {
       "optional": true
     },
     "stylelint": {

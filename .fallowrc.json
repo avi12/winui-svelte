@@ -133,6 +133,8 @@
     "examples/composition/main.ts",
     "src/state/test-support/echo-host.ts",
     "src/barcode/test-support/*.ts",
+    "src/dotnet/test-support/*.ts",
+    "src/dotnet/HostControl.d.svelte.ts",
     "test/mount-all.svelte.ts",
     "test/mount-all.ts",
     "test/mount-all.worker.ts",
@@ -345,6 +347,10 @@
     // The hand-written components' declarations are what an app's types read.
     {
       "file": "src/{components/hand-written,win2d}/*.d.svelte.ts",
+      "exports": ["*"]
+    },
+    {
+      "file": "src/dotnet/HostControl.d.svelte.ts",
       "exports": ["*"]
     },
     {

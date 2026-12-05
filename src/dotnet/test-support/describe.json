@@ -1,0 +1,51 @@
+{
+  "assembly": "CommunityToolkit.WinUI.Controls.SettingsControls",
+  "controls": [
+    {
+      "type": "CommunityToolkit.WinUI.Controls.SettingsCard",
+      "name": "SettingsCard",
+      "baseType": "Microsoft.UI.Xaml.Controls.Primitives.ButtonBase",
+      "contentProperty": "Content",
+      "properties": [
+        {
+          "name": "Header",
+          "type": "System.Object",
+          "isNullable": true,
+          "kind": "object"
+        },
+        {
+          "name": "HeaderIcon",
+          "type": "Microsoft.UI.Xaml.Controls.IconElement",
+          "isNullable": true,
+          "kind": "element"
+        },
+        {
+          "name": "IsClickEnabled",
+          "type": "System.Boolean",
+          "isNullable": false,
+          "kind": "boolean"
+        },
+        {
+          "name": "ContentAlignment",
+          "type": "CommunityToolkit.WinUI.Controls.ContentAlignment",
+          "isNullable": false,
+          "kind": "enum",
+          "values": ["Right", "Left", "Vertical"],
+          "isFlags": false
+        },
+        {
+          "name": "Padding",
+          "type": "Microsoft.UI.Xaml.Thickness",
+          "isNullable": false,
+          "kind": "converted"
+        }
+      ],
+      "events": [
+        {
+          "name": "Click",
+          "argumentsType": "Microsoft.UI.Xaml.RoutedEventArgs"
+        }
+      ]
+    }
+  ]
+}

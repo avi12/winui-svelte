@@ -15,6 +15,7 @@
     "src/state/test-support/**",
     "src/devices/test-support/**",
     "src/barcode/test-support/**",
+    "src/dotnet/test-support/**",
     "src/renderer/testing/fake-controls.ts",
     "src/renderer/testing/tree-probe.ts"
   ]

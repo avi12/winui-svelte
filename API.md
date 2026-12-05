@@ -54,6 +54,10 @@ monorepo needs no build step (the repository is a pnpm workspace, see
 | `winui-svelte/downloads` | `src/downloads/index.ts` | `Downloads` (`chrome.downloads`), `fetchToFile()`, `markOfTheWeb()`, `DownloadError` (opt-in; see Downloads) |
 | `winui-svelte/updater` | `src/updater/index.ts` | `Updater`, `install()`, `uninstall()`, `createRelease()`, `fetchFeed()`, `compareVersions()`: Squirrel-style per-user install and updates (opt-in; see Updater) |
 | `winui-svelte/security` | `src/security/index.ts` | `protectData()`, `unprotectData()`, `wipe()`, `ProtectionScope`, `DataProtectionError`: Windows DPAPI, compatible with .NET `ProtectedData` (opt-in; see Security) |
+| `winui-svelte/dotnet` | `src/dotnet/index.ts` | `loadDotnet` and its errors (see .NET libraries) |
+| `winui-svelte/dotnet/main` | `src/dotnet/main.ts` | `armDotnetExit` |
+| `winui-svelte/dotnet/host-control` | `src/dotnet/host-control.ts` | `HostControl`, what generated components import |
+| `winui-svelte/dotnet/generate` | `src/dotnet/generate/index.ts` | `generateDotnetComponents` |
 | `winui-svelte/chrome/runtime` | `src/chrome/runtime/index.ts` | `Runtime` (`chrome.runtime`), `Port`, `InstallReason`, the native messaging codec (opt-in; see Chrome runtime) |
 | `winui-svelte/chrome/notifications` | `src/chrome/notifications/index.ts` | `ChromeNotifications` (`chrome.notifications`), `NotificationTemplateType`, `NotificationPermissionLevel` (opt-in; see Chrome notifications) |
 
@@ -1621,6 +1625,43 @@ and the window as the [Quick start](https://github.com/avi12/winui-svelte/blob/m
 `examples/counter` is a host in Node that owns `{ count, history }`, sends it
 with `diff()`, and answers the window's actions over a `MessagePort`
 (`examples/counter/run.ps1` clicks its buttons through UI Automation)
+
+## .NET libraries (`winui-svelte/dotnet`)
+
+Optional: C# control libraries inside the window, through the peer
+`node-api-dotnet@0.9.47` and .NET 10
+
+An app's C# project (`Sdk="Microsoft.NET.Sdk"`) imports
+`node_modules/winui-svelte/dotnet-host/WinuiSvelte.Host.props` and lists the
+control libraries as `PackageReference`s; its output holds
+`WinuiSvelte.Host.dll`
+
+```ts
+// main thread
+import { armDotnetExit } from "winui-svelte/dotnet/main";
+armDotnetExit();
+
+// window thread, before runWindow
+import { loadDotnet } from "winui-svelte/dotnet";
+await loadDotnet({ hostAssembly });
+await runWindow(options);
+```
+
+- `armDotnetExit` is needed because a process with the CLR loaded crashes on a
+  normal exit; it ends the process instead, so native cleanup does not run
+- `loadDotnet` takes `hostAssembly`, and optionally `targetFramework`
+  (`net10.0`) and `resourcePriPath`; it must run before the Application is made
+- Errors: `DotnetPackageMissing`, `DotnetRuntimeMissing`,
+  `DotnetUnsupportedHost`, `DotnetContractMismatch`, `DotnetLoadedTooLate`, all
+  `DotnetError`
+- `generateDotnetComponents({ hostPath, assemblyPath, outputFolder })`
+  (`winui-svelte/dotnet/generate`, optional `libraryPath` and `command`) writes a
+  typed Svelte component for each control
+  The components render `HostControl` from `winui-svelte/dotnet/host-control`
+- C# controls have properties and events, no children
+- Changing C# needs a restart; a loaded assembly cannot be swapped
+- The app lists `XamlControlsResources` and `ResourceManager` in
+  `winapp.jsBindings`
 
 ## Value props (`winui-svelte/components`)
 

@@ -1,3 +1,4 @@
+import { takeApplicationCreator } from "./application-seam.ts";
 import { publishWindowLoop } from "./host-exit.ts";
 import { startLibuvWake } from "./loop/libuv-wake.ts";
 import { createMessagePump } from "./loop/message-pump.ts";
@@ -77,7 +78,8 @@ export async function runWindow(options: RunWindowOptions) {
     onQuit: ended.resolve
   });
   const held = startXamlThread(() => {
-    Application.create(() => {
+    const createApplication = takeApplicationCreator() ?? (onLaunched => Application.create(onLaunched));
+    createApplication(() => {
       try {
         Application.current.dispatcherShutdownMode = ON_LAST_WINDOW_CLOSE;
         useDispatcherTimers();
