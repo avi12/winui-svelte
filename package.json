@@ -432,6 +432,10 @@
       "types": "./dist/app/activation/index.d.ts",
       "default": "./dist/app/activation/index.js"
     },
+    "./app/recovery": {
+      "types": "./dist/app/recovery/index.d.ts",
+      "default": "./dist/app/recovery/index.js"
+    },
     "./app/native-messaging": {
       "types": "./dist/app/native-messaging/index.d.ts",
       "default": "./dist/app/native-messaging/index.js"

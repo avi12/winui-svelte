@@ -51,6 +51,7 @@
     "src/window/index.ts",
     "src/app/index.ts",
     "src/app/activation/index.ts",
+    "src/app/recovery/index.ts",
     "src/app/native-messaging/index.ts",
     "src/win32/index.ts",
     "src/app/jump-list/index.ts",

@@ -42,6 +42,7 @@ monorepo needs no build step (the repository is a pnpm workspace, see
 | `winui-svelte/app` | `src/app/index.ts` | `ensureSingleInstance()`, `claimInstance()`, `isInstanceRunning()`, `notify()`, `activateInstance()`, `activateOrLaunch()`, `launchApp()`, `startTray()`, `relaunch()`, `restartAfterCrash()` (opt-in; see App lifecycle) |
 | `winui-svelte/app/shell` | `src/app/shell/index.ts` | `trash()`, `openWith()`, `createShortcut()`, `readShortcut()`, `registerAppPath()`, `ShellFailure` (opt-in; see Shell verbs) |
 | `winui-svelte/app/activation` | `src/app/activation/index.ts` | `installProtocolHandlers()`, `registerFileTypes()`, `launchAtLogin()`, `startActivation()`, `ActivationKind` (opt-in; see Activation) |
+| `winui-svelte/app/recovery` | `src/app/recovery/index.ts` | `createRecoveryState()` (opt-in; see Recovery state) |
 | `winui-svelte/app/native-messaging` | `src/app/native-messaging/index.ts` | `registerNativeMessagingHost()`, `unregisterNativeMessagingHost()`, `NativeMessagingBrowser` (opt-in; see Native messaging host) |
 | `winui-svelte/win32` | `src/win32/index.ts` | `bindDll()`, `bind()`, `hasPackageIdentity()` and the memory helpers (opt-in escape hatch; see Win32 seam) |
 | `winui-svelte/app/jump-list` | `src/app/jump-list/index.ts` | `setJumpListTasks()`, `clearJumpList()` (opt-in; see Jump list tasks) |
@@ -3035,13 +3036,49 @@ An opt-in subpath: an app that does not import it does not bundle it
   a hang, an update that closes the
   app or a reboot for one; `conditions` is a subset of `RestartCondition`
   (`crash`, `hang`, `update`, `reboot`; all by default)
-  Limits: no callback (a crashed Node cannot run code, so
-  `RegisterApplicationRecoveryCallback` is not offered); Windows restarts
+  Limits: no callback (what the restarted copy should carry on with is
+  staged ahead of time, see Recovery state); Windows restarts
   only an app that ran for 60 seconds; after a crash or a hang the user is
   offered the restart, and only after an update is it automatic; a normal
   exit is never restarted; a command line too long for Windows throws
   `test/app.test.ts` checks the registration and that a normal exit starts
   nothing, and `relaunch` with a real second process (no crash is caused)
+
+### Recovery state (`winui-svelte/app/recovery`)
+
+What the next start carries on with after the app crashed, hung or was killed
+
+```ts
+import { createRecoveryState } from "winui-svelte/app/recovery";
+import { z } from "zod";
+
+const recovery = createRecoveryState({
+  schema: z.object({ draft: z.string() }),
+  appName: "Notes",
+});
+const recovered = recovery.recover();   // undefined after a normal exit
+if (recovered) {
+  editor.text = recovered.draft;
+}
+
+editor.onChange(() => recovery.stage({ draft: editor.text }));
+onQuit(() => recovery.clear());
+```
+
+- `stage(state)` writes `recovery.json` in the app's data folder at once,
+  through a sibling file renamed over it, and skips an unchanged state; it is
+  synchronous, so debounce a state that changes on every keystroke and is large
+- `recover()` returns the state that was staged and never cleared, checked
+  against `schema`; a damaged or outdated file gives `undefined`
+- `clear()` on every normal exit, or the next start takes it for a crash
+- Windows' `RegisterApplicationRecoveryCallback` is not registered, on
+  purpose: its callback runs inside the failing process, where JavaScript
+  cannot run, and a state already written outlives the process without it
+  (that also covers a kill, which never reaches the callback)
+- Pair it with `restartAfterCrash` to be started again
+- Limits: the file is not flushed to disk, so a power cut or a system crash can
+  lose the last states; one state per `appName`, so use it from the single
+  instance; the file is plain text (protect secrets with `winui-svelte/security`)
 
 ### Activation (`winui-svelte/app/activation`)
 
