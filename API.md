@@ -807,6 +807,10 @@ function initWindowsAppSdk(options?: {
   bootstrap?: BootstrapMode;                 // default "auto"
 }): { runtime: RuntimeSource };               // "package" or "bootstrapper", for a log line
 
+// Runs the runtime installer the app ships (WindowsAppRuntimeInstall.exe,
+// from Microsoft) quietly: catch WindowsAppRuntimeMissing, install, start again.
+function installWindowsAppRuntime(options: { installer: string }): Promise<void>;
+
 // auto: skip the bootstrapper when the package graph holds a Microsoft.WindowsAppRuntime
 // framework package, call it otherwise; always: call it (an error surfaces as
 // WindowsAppRuntimeMissing with the original in `cause`); never: skip it

@@ -5,6 +5,7 @@ import { initWinappsdk } from "@microsoft/dynwinrt";
 import { bootstrapperFolders } from "#src/runtime-files.js";
 
 export { WindowsAppRuntimeMissing } from "./bootstrap-core.ts";
+export { installWindowsAppRuntime } from "./runtime-install.ts";
 export type { WindowsAppSdkOptions } from "./bootstrap-core.ts";
 export { BootstrapMode, RuntimeSource } from "./bootstrap-mode.ts";
 export { DpiAwareness, DpiAwarenessTooLow, processDpiAwareness } from "./dpi-awareness.ts";
