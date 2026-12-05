@@ -1,3 +1,5 @@
+import { BoundedCache } from "./bounded-cache.ts";
+import { CONIC_CACHE_BYTES } from "./conic.ts";
 import { clear } from "#src/win2d/draw.js";
 import { createRenderTarget } from "#src/win2d/resources.js";
 import type { CanvasBitmap } from "#winui/microsoft/graphics/canvas/CanvasBitmap";
@@ -45,6 +47,8 @@ export type SurfaceCommand = (session: CanvasDrawingSession) => void;
  * session first, which is what makes Direct2D finish the drawing.
  */
 export class Surface {
+  /** The bitmaps of the conic gradients painted here; emptied with the pixels. */
+  readonly conicBitmaps = new BoundedCache<CanvasBitmap>(CONIC_CACHE_BYTES);
   private bitmap: CanvasRenderTarget;
   private session: CanvasDrawingSession | undefined;
   private scratch: CanvasRenderTarget | undefined;
@@ -131,6 +135,7 @@ export class Surface {
     this.bitmap.close();
     this.scratch?.close();
     this.scratch = undefined;
+    this.conicBitmaps.clear();
     this.canvasDevice = device;
     this.bitmap = allocate({
       device,

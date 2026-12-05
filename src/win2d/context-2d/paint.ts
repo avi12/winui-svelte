@@ -1,3 +1,5 @@
+import { conicBrush } from "./conic.ts";
+import type { ConicTarget } from "./conic.ts";
 import { colorFromCss, cssFromColor } from "./css-color.ts";
 import type { Rectangle } from "./image-plan.ts";
 import { memberOf, Repetition } from "./names.ts";
@@ -24,7 +26,7 @@ interface Stop {
   color: Color;
 }
 
-/** The two shapes a gradient can have, with the numbers `createLinearGradient` and `createRadialGradient` take. */
+/** The shapes a gradient can have, with the numbers its `create...Gradient` call takes. */
 export type GradientShape =
   | {
     kind: "linear";
@@ -41,6 +43,12 @@ export type GradientShape =
     endX: number;
     endY: number;
     endRadius: number;
+  }
+  | {
+    kind: "conic";
+    startAngle: number;
+    centerX: number;
+    centerY: number;
   };
 
 /** A solid color as `fillStyle` and `strokeStyle` keep it: the color and how it reads back. */
@@ -64,8 +72,8 @@ interface ResolvedPaint {
 const UNBOUNDED_EXTENT = 1e7;
 
 /**
- * A gradient made by `createLinearGradient` or `createRadialGradient`: add
- * color stops, then use it as a `fillStyle` or `strokeStyle`.
+ * A gradient made by `createLinearGradient`, `createRadialGradient` or
+ * `createConicGradient`: add color stops, then use it as a `fillStyle` or `strokeStyle`.
  */
 export class CanvasGradient {
   private readonly shape: GradientShape;
@@ -123,9 +131,10 @@ export class CanvasGradient {
   }
 
   /** A Win2D brush with this gradient, or a transparent color when the canvas would paint nothing. */
-  brush({ creator, opacity }: {
+  brush({ creator, opacity, target }: {
     creator: ICanvasResourceCreator;
     opacity: number;
+    target: ConicTarget;
   }) {
     const shape = this.shape;
     const isEmpty = this.stops.length === 0;
@@ -134,6 +143,23 @@ export class CanvasGradient {
     const isNothing = isEmpty || isPoint || isInverted;
     if (isNothing) {
       return TRANSPARENT;
+    }
+
+    const isConic = shape.kind === "conic";
+    if (isConic) {
+      const brush = conicBrush({
+        creator,
+        target,
+        stops: this.stops,
+        ...shape
+      });
+      const isFlat = brush === undefined;
+      if (isFlat) {
+        return TRANSPARENT;
+      }
+
+      brush.opacity = opacity;
+      return brush;
     }
 
     const isLinear = shape.kind === "linear";

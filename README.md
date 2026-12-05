@@ -1024,6 +1024,9 @@ Stated plainly, so nobody finds them by surprise:
   `ShareUnavailableError` from a plain Node.js or Electron process, and the
   clipboard and launcher calls run on the UI thread
 
+- **A conic gradient on `Canvas2D` is a bitmap.** Its edges are soft by a
+  pixel or more on a large canvas, and each new set of stops costs 30 to 70 ms,
+  so do not animate the stops (animate the angle)
 - **Blend modes on `Canvas2D` are not free.** `multiply`, `screen` and the
   other blend modes cost about 0.7 ms per shape and a second surface of the
   canvas's size; thousands of blended shapes a frame will not keep up

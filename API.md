@@ -8152,7 +8152,7 @@ Not tried: the events need a real pointer, which a test must not inject
 | Text | `fillText`, `strokeText` (with `maxWidth`), `measureText`, `font` (the CSS shorthand, read in house), `textAlign`, `textBaseline`, `direction` |
 | Images | `drawImage` (three, five and nine arguments) from a `CanvasBitmap` (made with `loadBitmap` or `bitmapFromColors`) or another canvas, itself included; `imageSmoothingEnabled`, `imageSmoothingQuality` |
 | Pixels | `getImageData`, `putImageData` (with a dirty rectangle), `createImageData`; `ImageData` is RGBA, not premultiplied |
-| Brushes | `createLinearGradient`, `createRadialGradient`, `createPattern` (`repeat`, `repeat-x`, `repeat-y`, `no-repeat`), `CanvasPattern.setTransform` |
+| Brushes | `createLinearGradient`, `createRadialGradient`, `createConicGradient`, `createPattern` (`repeat`, `repeat-x`, `repeat-y`, `no-repeat`), `CanvasPattern.setTransform` |
 | Path2D | the path calls above, `addPath` with a matrix, and a constructor that takes another `Path2D` or an SVG path string (`M L H V C S Q T A Z`, relative and absolute) |
 
 **Different from a browser**, because Win2D works another way:
@@ -8167,6 +8167,13 @@ Not tried: the events need a real pointer, which a test must not inject
   `destination-in`, `destination-atop` and `copy` also change what is outside
   the clip (the clip is applied to the shape, because a Direct2D layer hides
   the canvas from the operation)
+- Win2D has no conic brush, so a conic gradient is a bitmap of up to 2048 x
+  2048 pixels, painted through an image brush: its seam and hard stops are
+  soft by about a pixel, more where the canvas reaches farther than about
+  1000 pixels from the center or at the very center; making the bitmap takes
+  about 30 ms (70 ms at the largest) once per set of stops, then costs about
+  0.1 ms a shape, and turning or moving the gradient reuses it, while changing
+  its stops every frame does not; a canvas keeps at most 32 MB of them
 - The `hanging` and `ideographic` baselines are approximations (Win2D does not
   expose the font's tables); `alphabetic`, `top`, `middle` and `bottom` follow
   the line metrics
@@ -8199,7 +8206,6 @@ Not tried: the events need a real pointer, which a test must not inject
 
 | Member | Why |
 | --- | --- |
-| `createConicGradient` | Win2D has no conic gradient brush; it throws |
 | `filter` | it is always `none`; use a Win2D effect on the image |
 | `letterSpacing`, `wordSpacing`, `fontKerning`, `fontStretch`, `fontVariantCaps`, `textRendering` | No Win2D equivalent set per draw call |
 | `drawImage` of an `HTMLImageElement`, `HTMLVideoElement` or `OffscreenCanvas` | There is no DOM; decode with `loadBitmap`, or draw another `CanvasElement`; an `ImageBitmap` from `winui-svelte/web-apis/images` draws |

@@ -586,12 +586,23 @@ export class Context2D {
   }
 
   /**
-   * Not supported: Win2D has no conic gradient brush.
+   * A gradient around a point, clockwise from an angle in radians (0 points
+   * right); add its colors with `addColorStop`.
    *
-   * @throws {Error} always
+   * @throws {TypeError} when a number is not finite
    */
-  createConicGradient(_angle: number, _centerX: number, _centerY: number) {
-    throw new Error("Win2D has no conic gradient; use a radial or linear gradient");
+  createConicGradient(startAngle: number, centerX: number, centerY: number) {
+    const isFinitePlace = isFiniteList([startAngle, centerX, centerY]);
+    if (!isFinitePlace) {
+      throw new TypeError("The conic gradient's angle and center must be finite");
+    }
+
+    return new CanvasGradient({
+      kind: "conic",
+      startAngle,
+      centerX,
+      centerY
+    });
   }
 
   /** A pattern that repeats an image: `repeat`, `repeat-x`, `repeat-y` or `no-repeat`. */
@@ -766,7 +777,12 @@ export class Context2D {
       return {
         paint: style.brush({
           creator: this.surface.device,
-          opacity
+          opacity,
+          target: {
+            cache: this.surface.conicBitmaps,
+            matrix: this.state.matrix,
+            ...this.surface.size
+          }
         }),
         bounds: undefined
       };
