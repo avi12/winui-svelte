@@ -45,6 +45,7 @@ export const PseudoState = {
   ACTIVE: "active",
   FOCUS: "focus",
   FOCUS_VISIBLE: "focus-visible",
+  FOCUS_WITHIN: "focus-within",
   DISABLED: "disabled",
   CHECKED: "checked"
 } as const;

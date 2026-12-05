@@ -1363,7 +1363,10 @@ brush (`test/visual-states.test.ts` does, on `examples/visual-states`)
 ## Selectors
 
 A selector is a type, classes, one state (`:hover`, `:active`, `:focus`,
-`:focus-visible`, `:disabled`, `:checked`), `:where()` and `:not(.a, .b)`
+`:focus-visible`, `:focus-within`, `:disabled`, `:checked`), `:where()` and
+`:not(.a, .b)`
+`:focus-within` is the element's or any descendant's focus, heard through
+WinUI's `GotFocus` and `LostFocus`, which bubble; it is set by a Style setter
 A Style
 sets one element by its own type and classes, so a selector about its
 surroundings is resolved at build time, against the component's markup:

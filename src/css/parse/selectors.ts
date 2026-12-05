@@ -4,7 +4,7 @@ import { PseudoState } from "#src/css/translate/types.js";
 const COMBINATOR_REASON = "descendant, child and sibling selectors have no WinUI meaning (a style applies to an element by its own type and classes; give the element a class)";
 const CLASS_WEIGHT = 1;
 const NOT_OPENING = ":not(";
-const STRUCTURAL = new Set(["first-child", "last-child", "nth-child", "nth-last-child", "only-child", "first-of-type", "last-of-type", "nth-of-type", "empty", "focus-within", "has"]);
+const STRUCTURAL = new Set(["first-child", "last-child", "nth-child", "nth-last-child", "only-child", "first-of-type", "last-of-type", "nth-of-type", "empty", "has"]);
 const TYPE_WEIGHT = 1;
 const states = new Set<string>(Object.values(PseudoState));
 const identifier = /^-?[a-z_][\w-]*/iu;

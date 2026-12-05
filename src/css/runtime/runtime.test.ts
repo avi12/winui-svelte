@@ -1127,3 +1127,25 @@ test("a control whose template is not driven keeps its state rules as Style sett
   element.dispose();
   unregisterStyleSheet("visual-states-plain.svelte");
 });
+
+test(":focus-within follows the focus events that bubble up, and dispose releases them", () => {
+  registerStyleSheet(
+    sheet({
+      id: "within.svelte",
+      css: ".field:focus-within { opacity: 0.5 }"
+    })
+  );
+  const target = control();
+  const element = styledElement({
+    control: target,
+    elementType: "stack-panel"
+  });
+  element.setClasses("field");
+  assert.equal(target.style, null);
+  target.handlers.get("GotFocus")?.();
+  assert.match(target.style ?? "", /<Setter Property="Opacity" Value="0.5"\/>/u);
+  target.handlers.get("LostFocus")?.();
+  assert.equal(target.style, null);
+  element.dispose();
+  assert.equal(target.handlers.size, 0);
+});

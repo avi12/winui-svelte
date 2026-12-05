@@ -32,6 +32,7 @@ export const STATE_PSEUDO_CLASSES: ReadonlySet<string> = new Set([
   "active",
   "focus",
   "focus-visible",
+  "focus-within",
   "disabled",
   "checked"
 ]);

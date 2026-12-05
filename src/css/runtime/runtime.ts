@@ -147,6 +147,19 @@ function isNever() {
   return false;
 }
 
+// GotFocus and LostFocus are routed events that bubble, so an element hears its
+// descendants' focus as well as its own: what `:focus-within` asks.
+const focusBindings: StateBinding[] = [
+  {
+    event: "GotFocus",
+    isActive: isAlways
+  },
+  {
+    event: "LostFocus",
+    isActive: isNever
+  }
+];
+
 // The WinUI events that say a control is in a state. A control handles some
 // pointer events itself (a Button marks PointerPressed handled), so `:active`
 // only works on controls that leave them to the tree.
@@ -183,18 +196,8 @@ const stateSupport: ReadonlyMap<PseudoState, StateSupport> = new Map<PseudoState
       }
     ]
   }],
-  [PseudoState.FOCUS, {
-    bindings: [
-      {
-        event: "GotFocus",
-        isActive: isAlways
-      },
-      {
-        event: "LostFocus",
-        isActive: isNever
-      }
-    ]
-  }],
+  [PseudoState.FOCUS, { bindings: focusBindings }],
+  [PseudoState.FOCUS_WITHIN, { bindings: focusBindings }],
   [PseudoState.FOCUS_VISIBLE, {
     bindings: [
       {
