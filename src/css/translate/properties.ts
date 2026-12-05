@@ -1,11 +1,10 @@
 import { borderThickness, cornerRadius, thicknessGroup } from "./box-properties.ts";
 import { discreteGroup } from "./discrete-properties.ts";
+import { gridPlacement, gridTemplate } from "./grid-properties.ts";
 import {
   alignmentProperty,
   display,
   gap,
-  gridPlacement,
-  gridTemplate,
   overflow
 } from "./layout-properties.ts";
 import { brushProperty, COMPOSITION_PROPERTIES, lengthProperty, simple } from "./property-kit.ts";
