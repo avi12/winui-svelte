@@ -2,11 +2,14 @@ import { DataTransfer } from "./data-transfer.ts";
 import { allowedOperationsOf, effectOf, requestedOperationOf } from "./drag-effects.ts";
 import { DragEvent } from "./drag-event.ts";
 import type { DragEventHandler, Position } from "./drag-event.ts";
+import { applyDragImage, winuiBitmapImages } from "./drag-image.ts";
+import type { DragVisual } from "./drag-image.ts";
 import { fillPackage } from "./package-io.ts";
 import { targetOf } from "./winrt-package.ts";
 import { createCursorReader } from "#src/tray/native.js";
 import { isTearingDown } from "#src/window/teardown.js";
 import { startTimer } from "#src/window/timers.js";
+import type { BitmapImage } from "#winui/microsoft/ui/xaml/media/imaging/BitmapImage";
 import type { DataPackage } from "#winui/windows/application-model/data-transfer/DataPackage";
 
 /** The drag events of a source, as the web names them. */
@@ -24,6 +27,7 @@ interface DragStartArgs {
   cancel: boolean;
   allowedOperations: number;
   readonly data: DataPackage;
+  readonly dragUI: DragVisual<BitmapImage>;
   getDeferral(): {
     complete(): void;
   };
@@ -197,6 +201,15 @@ class DragBinding {
         target: targetOf(args.data)
       });
       args.data.requestedOperation = requestedOperationOf(transfer.effectAllowed);
+      const { dragImage } = transfer;
+      if (dragImage) {
+        await applyDragImage({
+          picture: dragImage,
+          visual: args.dragUI,
+          images: winuiBitmapImages
+        });
+      }
+
       this.startTicking(transfer);
     } finally {
       deferral.complete();

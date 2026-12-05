@@ -1,5 +1,6 @@
 import type { DropEffectName, EffectAllowedName } from "./drag-effects.ts";
 import { EffectAllowed as Allowed, DropEffect as Effects } from "./drag-effects.ts";
+import type { DragImage, DragImageSource } from "./drag-image.ts";
 import type { NativeFile } from "./native-file.ts";
 
 /** The names the standard formats have on the web. */
@@ -121,6 +122,7 @@ export class DataTransfer {
   private readonly strings = new Map<string, string>();
   private readonly deferred = new Map<string, DeferredProvider>();
   private readonly fileList: NativeFile[] = [];
+  private picture: DragImage | undefined;
   private readonly offered: readonly string[];
 
   constructor(snapshot?: DataSnapshot) {
@@ -205,8 +207,23 @@ export class DataTransfer {
     return [...this.deferred];
   }
 
-  /** Accepted for the web's signature; WinUI draws its own preview of the data, so the element is not used. */
-  setDragImage(..._arguments: unknown[]) {
-    // No custom drag image: the preview comes from the data.
+  /**
+   * The picture to drag instead of WinUI's preview of the data, with the cursor
+   * at `x`, `y` in it; a source does this in `ondragstart`. The last call wins,
+   * and the picture is read once the handlers are done.
+   */
+  setDragImage(image: DragImageSource, x: number, y: number) {
+    this.picture = {
+      image,
+      hotspot: {
+        x: Number.isFinite(x) ? Math.trunc(x) : 0,
+        y: Number.isFinite(y) ? Math.trunc(y) : 0
+      }
+    };
+  }
+
+  /** What `setDragImage` was last given. */
+  get dragImage() {
+    return this.picture;
   }
 }

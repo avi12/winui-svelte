@@ -10,6 +10,7 @@ export type { DropEffectName, EffectAllowedName } from "./drag-effects.ts";
 export { DropEffect, EffectAllowed } from "./drag-effects.ts";
 export type { DragEventHandler, DragFeedback } from "./drag-event.ts";
 export { DragEvent } from "./drag-event.ts";
+export type { CanvasDragImage, DragImage, DragImageSource, PixelDragImage } from "./drag-image.ts";
 export { DragSourceEventType } from "./drag-source.ts";
 export { DropEventType, simulateDrop } from "./drop-target.ts";
 export type { Dropzone } from "./drop-target.ts";
