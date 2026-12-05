@@ -30,7 +30,7 @@ monorepo needs no build step (the repository is a pnpm workspace, see
 | `winui-svelte/messaging` | `src/messaging/index.ts` | `defineMessaging(transport)`: typed `sendMessage` / `onMessage` over a ProtocolMap, as @webext-core/messaging; the state channel is built on it |
 | `winui-svelte/messaging/web-view2` | `src/messaging/web-view2/index.ts` | `webView2Transport({ control })` and the typed `CoreWebView2` helpers (opt-in, see "WebView2 bridge") |
 | `winui-svelte/messaging/page` | `src/messaging/page.ts` | `createPageTransport()`: the web page's end of the link, no WinUI import, safe for a browser bundle |
-| `winui-svelte/vite` | `src/vite/index.ts` | `winuiSvelte()` Vite plugin, `startModuleServer()`, `buildApp()` (the production bundle), compile-error formatting |
+| `winui-svelte/vite` | `src/vite/index.ts` | `winuiSvelte()` Vite plugin, `startModuleServer()`, `buildApp()` (the production bundle), `packageApp()`, `registerAppIdentity()`, `appxManifest()`, compile-error formatting |
 | `winui-svelte/dev` | `src/dev/index.ts` | `startDev()`, the dev loop in one call: Windows App SDK, dev server and the window's thread |
 | `winui-svelte/runner` | `src/vite/dev/runner.ts` | `createWindowModuleRunner()`, the window thread's side of the module server |
 | `winui-svelte/compile` | `src/vite/compile/compile.ts` | `compileSvelte()` for bundlers (esbuild) and tests, `WINUI_COMPILE_OPTIONS`, `withElementAnimation()` |
@@ -724,6 +724,51 @@ function buildApp(options: {
   config?: InlineConfig;                   // Vite settings merged over these (an alias, a plugin)
 }): Promise<string[]>;                     // the files written, relative to outDirectory
 
+// Opt-in packaging of buildApp's output, run through winapp
+// (@microsoft/winappcli, an optional peer dependency; see "MSIX and sparse
+// identity" below). Options are checked with a schema; XML values are escaped
+function appxManifest(options: ManifestOptions): string;
+function registerAppIdentity(options: AppIdentityOptions): Promise<{ executablePath: string; manifestPath: string }>;
+function packageApp(options: PackageAppOptions): Promise<{
+  packagePath: string; executablePath: string; manifestPath: string; isSigned: boolean;
+}>;
+
+interface ManifestOptions {
+  identity: { name: string; publisher: string; version: string };  // version: "1.0.0.0"
+  displayName: string;
+  publisherDisplayName: string;
+  description?: string;
+  executableName: string;                  // "my-app.exe", a copy of the runtime
+  parameters?: string;                     // uap10:Parameters
+  applicationId?: string;                  // default "App"
+  architecture: PackageArchitecture;       // "x64" | "arm64"
+  layout: PackageLayout;                   // "sparse" | "full"
+  extensions?: ManifestExtension[];
+  packageExtensions?: string;              // your own XML, unescaped (win2dActivatableClasses())
+}
+
+const ExtensionKind = { PROTOCOL: "protocol", FILE_TYPE: "file-type", SHARE_TARGET: "share-target", COM_SERVER: "com-server" } as const;
+const PackageLayout = { SPARSE: "sparse", FULL: "full" } as const;
+const PackageArchitecture = { X64: "x64", ARM64: "arm64" } as const;
+type SigningCertificate = { path: string; password?: string } | { thumbprint: string };
+
+type ManifestExtension =
+  | { kind: "protocol"; name: string; displayName?: string }
+  | { kind: "file-type"; name: string; fileTypes: string[] }            // [".txt"]
+  | { kind: "share-target"; fileTypes?: string[]; dataFormats?: string[] }
+  | { kind: "com-server"; displayName: string; arguments?: string; classes: { id: string; displayName: string }[] };
+
+// AppIdentityOptions: ManifestOptions without layout, architecture optional, plus
+//   appDirectory: string; logo: string;   // the built folder, a PNG
+//   runtimeExecutable?: string;           // node.exe or bun.exe to copy; this process by default
+//   winappExecutable?: string;            // the installed package's by default
+//   isRegistrationSkipped?: boolean;
+// PackageAppOptions: the same without isRegistrationSkipped, plus
+//   packagePath: string;                  // the .msix to write
+//   layout?: PackageLayout;               // default "sparse"
+//   certificate?: { path: string; password?: string } | { thumbprint: string };
+//   timestampUrl?: string;
+
 // winui-svelte/runner: the window thread's side. Hot updates arrive as messages
 // on the port, which the window's loop delivers; one that cannot be applied is
 // reported and the window goes on. No update is dropped and the window's entry
@@ -736,6 +781,35 @@ interface SwappedEvent {
   files: string[];                         // absolute paths of the files that evaluated again
 }
 ```
+
+### MSIX and sparse identity
+
+Run after `buildApp`, which empties its folder
+Both functions copy the runtime into `appDirectory` as `executableName` and
+write `appxmanifest.xml` and `Assets\Logo.png` there
+The manifest asks for `runFullTrust` and depends on
+`Microsoft.WindowsAppRuntime.2`; it needs Windows 10 2004 or later
+
+- `registerAppIdentity` is for development: a sparse identity registered for the
+  current user with `winapp create-debug-identity` (Developer Mode)
+  Run `<executable> main.js`; remove it with
+  `Get-AppxPackage <identity.name> | Remove-AppxPackage`
+- `packageApp` writes an MSIX and installs nothing
+  `sparse`: the package is identity only, the exe names that identity itself,
+  and the app's folder is installed beside it
+  (`Add-AppxPackage -Path <msix> -ExternalLocation <folder>`)
+  `full`: the folder is packed into the MSIX
+- With a `certificate`, `identity.publisher` must equal its subject (checked for
+  a PFX; for a thumbprint, signtool refuses a mismatch)
+  The copied exe is signed first, then the package
+  Without one the package is unsigned
+- No certificate is created, installed or trusted, and no password is stored or
+  put in an error; winapp does take it on its command line, which other
+  processes of the user can read while it runs, so prefer a thumbprint
+- A launch from the Start menu passes only `parameters` to the runtime, and the
+  working folder is not the app's
+- Installing a signed package, and launching it from the Start menu, are not
+  verified by this repository's tests
 
 ### Hot swap
 

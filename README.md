@@ -393,6 +393,29 @@ bun dist-app/main.js
 this way, and `test/production-build.test.ts` builds it, plain and minified,
 and runs it on a hidden desktop
 
+### MSIX and package identity
+
+`registerAppIdentity` and `packageApp` (also from `winui-svelte/vite`) turn the
+built folder into an app with a package identity, through `winapp`
+(add `@microsoft/winappcli` to your `devDependencies`)
+
+```ts
+import { packageApp } from "winui-svelte/vite";
+
+await packageApp({
+  appDirectory: "dist-app",
+  packagePath: "release/my-app.msix",
+  logo: "logo.png",
+  identity: { name: "Contoso.MyApp", publisher: "CN=Contoso", version: "1.0.0.0" },
+  displayName: "My app",
+  publisherDisplayName: "Contoso",
+  executableName: "my-app.exe",
+  certificate: { thumbprint: process.env.SIGNING_THUMBPRINT }
+});
+```
+
+Layouts, extensions and limits are in [`API.md`](API.md)
+
 ## Web APIs
 
 Features beyond the controls come through the web's own APIs, wired to
@@ -898,7 +921,7 @@ conditions on `exports`), which your Vite compiles (`winuiSvelte()`)
 | `winui-svelte/messaging` | `defineMessaging`: typed request and response messages over a transport, loadable in plain Node |
 | `winui-svelte/messaging/web-view2`, `/messaging/page` | `webView2Transport` and the `WebView2` helpers (scripts, cookies, downloads, permissions, request filters, the DevTools protocol, trusted input, an environment and profile folder per control, recovery from a browser crash); the web page's end of the link, free of WinUI (both opt-in) |
 | `winui-svelte/messaging/web-view2`, `/messaging/page` | `webView2Transport` and the `WebView2` helpers (scripts, cookies, downloads, permissions, request filters, the DevTools protocol, trusted input, an environment and profile folder per control, recovery from a browser crash); the web page's end of the link, free of WinUI (both opt-in) |
-| `winui-svelte/vite` | `winuiSvelte()` for `vite.config.ts`; `startModuleServer()` for hot reload; `buildApp()` for the production bundle |
+| `winui-svelte/vite` | `winuiSvelte()` for `vite.config.ts`; `startModuleServer()` for hot reload; `buildApp()` for the production bundle; `packageApp()` and `registerAppIdentity()` for MSIX and package identity |
 | `winui-svelte/dev` | `startDev()`, one call that opens a component in a window and keeps it live as the files are saved |
 | `winui-svelte/runner` | `createWindowModuleRunner()`, the window thread's side of the module server |
 | `winui-svelte/window` | `runWindow`, `createWindow`, `startTimer`, `exitApplication`, `systemSettings` |
