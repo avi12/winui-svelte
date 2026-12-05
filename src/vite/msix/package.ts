@@ -66,7 +66,12 @@ export async function registerAppIdentity({ isRegistrationSkipped = false, ...op
     file: executablePath
   });
   const registration = isRegistrationSkipped ? ["--no-install"] : [];
+  // winapp registers a copy of the manifest under its working directory's
+  // `.winapp/debug`: one per identity, or two apps overwrite each other's
+  const directory = path.resolve(".winapp", "identities", app.identity.name);
+  await mkdir(directory, { recursive: true });
   await winapp({
+    directory,
     commandArguments: ["create-debug-identity", executablePath, "--manifest", manifestPath, "--keep-identity", ...registration]
   });
   return {

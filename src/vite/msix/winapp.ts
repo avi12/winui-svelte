@@ -39,12 +39,15 @@ export type Winapp = ReturnType<typeof winappAt>;
  * @returns The function that runs a command.
  */
 export function winappAt({ executable = installedWinapp() }: { executable?: string | undefined }) {
-  return async ({ commandArguments, secret }: {
+  return async ({ commandArguments, secret, directory }: {
     commandArguments: string[];
+    /** Where winapp runs, and so where it writes `.winapp`. */
+    directory?: string | undefined;
     secret?: string | undefined;
   }) => {
     try {
       const { stdout } = await run(executable, commandArguments, {
+        cwd: directory,
         windowsHide: true,
         maxBuffer: OUTPUT_LIMIT
       });

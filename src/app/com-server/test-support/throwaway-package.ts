@@ -44,8 +44,8 @@ export function throwawayPackage() {
   const name = `WinuiSvelte.ShellTest.${randomUUID().slice(0, 8)}`;
   const logo = path.join(scratch, "logo.png");
   writeFileSync(logo, LOGO_PNG);
-  // winapp registers a copy of the manifest under the working directory's
-  // `.winapp/debug`: of its own, or test files running at once collide there
+  // registerAppIdentity writes under the working directory's `.winapp`: in the
+  // scratch folder, so removing it leaves nothing behind
   const home = process.cwd();
   process.chdir(scratch);
   function log() {
