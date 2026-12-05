@@ -305,6 +305,10 @@
       "types": "./dist/css/has.d.ts",
       "default": "./dist/css/has.js"
     },
+    "./css/anchor": {
+      "types": "./dist/css/anchor.d.ts",
+      "default": "./dist/css/anchor.js"
+    },
     "./css/sticky": {
       "types": "./dist/css/sticky.d.ts",
       "default": "./dist/css/sticky.js"

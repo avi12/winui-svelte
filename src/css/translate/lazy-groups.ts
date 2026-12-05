@@ -1,3 +1,4 @@
+import { anchorGroups } from "./anchor-properties.ts";
 import { ANIMATION_MEMBERS, animationGroups, TIMELINE_MEMBERS } from "./animation-properties.ts";
 import { gradientGroups } from "./background-properties.ts";
 import { buildShorthandGroups } from "./build-shorthands.ts";
@@ -176,6 +177,12 @@ export const LAZY_GROUPS: readonly LazyGroups[] = [
     subpath: "/position",
     exportName: "positionGroups",
     groups: positionGroups
+  },
+  {
+    isNeededBy: usesProperties(["right", "bottom", "inset"]),
+    subpath: "/anchor",
+    exportName: "anchorGroups",
+    groups: anchorGroups
   },
   {
     isNeededBy: usesSticky,

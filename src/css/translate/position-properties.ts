@@ -1,3 +1,4 @@
+import { ANCHOR_TARGET, writeAnchor } from "./anchor-write.ts";
 import { SIDES } from "./box-properties.ts";
 import { setter } from "./property-kit.ts";
 import type { GroupInput, Output, PropertyGroup } from "./property-kit.ts";
@@ -38,42 +39,63 @@ function offsetOf({ input, side }: {
   };
 }
 
-function absolute(input: GroupInput) {
-  const outputs: Output[] = [];
-  const left = offsetOf({
-    input,
-    side: "left"
-  });
-  const top = offsetOf({
-    input,
-    side: "top"
-  });
-  for (const side of ["right", "bottom"] as const) {
-    const found = offsetOf({
-      input,
-      side
-    });
-    found?.reader.error(`${side}: a canvas places by canvas-left and canvas-top; write left or top, or put the element in a grid cell with justify-self: end or align-self: end`);
-  }
+function hasSize({ input, property }: {
+  input: GroupInput;
+  property: "width" | "height";
+}) {
+  const value = input.computed.get(property)?.value.toLowerCase();
+  return value !== undefined && value !== AUTO;
+}
 
-  const hasLeft = left !== null;
-  if (hasLeft) {
+// A canvas places by its near edges only, so an axis with a far edge is written
+// to the element (the anchor group) and its near edge gets no setter.
+function absolute(input: GroupInput) {
+  const [top, right, bottom, left] = OFFSETS.map(side => offsetOf({
+    input,
+    side
+  })?.pixels ?? null);
+  const anchor = {
+    top: top ?? null,
+    right: right ?? null,
+    bottom: bottom ?? null,
+    left: left ?? null,
+    hasWidth: hasSize({
+      input,
+      property: "width"
+    }),
+    hasHeight: hasSize({
+      input,
+      property: "height"
+    })
+  };
+  const outputs: Output[] = [];
+  const isLeftSet = anchor.right === null && anchor.left !== null;
+  if (isLeftSet) {
     outputs.push(
       setter({
         property: "Canvas.Left",
-        value: String(left.pixels)
+        value: String(anchor.left)
       })
     );
   }
 
-  const hasTop = top !== null;
-  if (hasTop) {
+  const isTopSet = anchor.bottom === null && anchor.top !== null;
+  if (isTopSet) {
     outputs.push(
       setter({
         property: "Canvas.Top",
-        value: String(top.pixels)
+        value: String(anchor.top)
       })
     );
+  }
+
+  const isAnchored = anchor.right !== null || anchor.bottom !== null;
+  if (isAnchored) {
+    outputs.push({
+      kind: "write",
+      target: ANCHOR_TARGET,
+      value: writeAnchor(anchor)
+    });
   }
 
   return outputs;
@@ -198,7 +220,7 @@ function lowerPosition(input: GroupInput) {
   return [];
 }
 
-/** `position` and `top`, `left`, `right`, `bottom`, `inset`: a canvas child's place, a relative offset, or the insets a sticky element holds at. */
+/** `position` and `top`, `left`, `right`, `bottom`, `inset`: a canvas child's place (from any edge), a relative offset, or the insets a sticky element holds at. */
 function positionGroup() {
   return {
     members: [POSITION, ...OFFSETS],

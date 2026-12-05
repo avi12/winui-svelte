@@ -111,7 +111,6 @@ for (const [name, declarations, expected] of positionRows) {
 
 test("position's reasons are build errors", () => {
   const cases: [string, RegExp][] = [
-    ["position: absolute; right: 4px", /canvas places by canvas-left and canvas-top/u],
     ["position: sticky", /sticky needs top, right, bottom or left/u],
     ["position: sticky; top: 0; translate: 2px", /Translation, which translate would fight/u],
     ["position: sticky; top: 10%", /top: expected a length in px/u],

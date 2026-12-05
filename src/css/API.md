@@ -211,6 +211,7 @@ window in, with or without a `<style>` that uses the property
 | `winui-svelte/css/surface` | `-winui-elevation`, `box-shadow` | Elevation |
 | `winui-svelte/css/shadow` | `-winui-shadow`, `-winui-shadow-receiver`, `-winui-shadow-cast-on` (and the `box-shadow` they read) | Composition shadows and receivers (`shadowGroups`) |
 | `winui-svelte/css/position` | `position`, `top`, `left`, `right`, `bottom`, `inset` | Position |
+| `winui-svelte/css/anchor` | `right`, `bottom`, `inset` on an absolute element (beside `/css/position`, `anchorGroups`) | Position |
 | `winui-svelte/css/sticky` | `position: sticky` (a group with no property of its own, beside `/css/position`, `stickyGroups`) | Position |
 | `winui-svelte/css/queries` | `@media`, `@container` and `@starting-style` rules (a group with no property of its own) | Responsive rules |
 | `winui-svelte/css/environment` | the `@media` features beyond the size (preferences, display, input; a group with no property of its own) | Media features |
@@ -1058,7 +1059,7 @@ Offsets are lengths in px (or `auto`)
 | `position: relative` with offsets | `Translation` `x,y,0`: the element moves and the layout does not (`left` and `top` win over `right` and `bottom`); an error with `translate`, which sets the same property |
 | `inset: a b c d` | the four offsets, top right bottom left |
 | `position: static` | nothing |
-| `right`, `bottom` on an absolute element | error: a canvas places from the top left; use `justify-self: end` / `align-self: end` in a grid cell |
+| `right`, `bottom` on an absolute element | the element holds that distance from the canvas edge (`winui-svelte/css/anchor`); both edges of an axis without `width` or `height` stretch it, with one, `left` and `top` win; a parent other than a `<canvas>` warns |
 | `position: sticky` with `top`, `right`, `bottom`, `left` | the element holds at those distances from the edges of the nearest `ScrollViewer` (see below) |
 | offsets without `position` | warning, ignored (as in CSS) |
 
@@ -1580,7 +1581,7 @@ Declarations like these fail the build with it:
 
 | Property | Why |
 |---|---|
-| `position`, `top`, `left`, `right`, `bottom`, `inset` in a style attribute | they are read from a component's `<style>` block (see Position); `right` and `bottom` have no WinUI counterpart |
+| `position`, `top`, `left`, `right`, `bottom`, `inset` in a style attribute | they are read from a component's `<style>` block (see Position) |
 | `filter`, `backdrop-filter`, `mix-blend-mode`, `mask`, `mask-image` in a style attribute | they are read from a component's `<style>` block, which opts the window into `winui-svelte/css/filter` (see Filters, blends and masks); `url()` filters, `mask-position`, `mask-size`, `mask-repeat` and `mask-mode` have no counterpart |
 | `clip-path` as `rect()`, `xywh()` or `url()` | `inset()`, `circle()`, `ellipse()`, `polygon()` and `path()` have one (see Clip shapes) |
 | `cursor` as a `url()` image, `none`, `zoom-in` and `zoom-out` | WinUI's cursors are the sixteen system shapes of `InputSystemCursorShape` and the cursor resources of a loaded module; the other keywords have one of those (see Cursor) |

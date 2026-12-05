@@ -3,7 +3,7 @@ import { nearestScrollViewer } from "./scroll-host.ts";
 import { scrollOffset } from "./scroll-link.ts";
 import { ScrollAxis } from "#src/css/parse/scroll-timeline.js";
 import { stickyExpression, StickyParameter, StickyProperty, stickyRange } from "#src/css/translate/sticky-geometry.js";
-import { keepPinned } from "#src/css/translate/sticky-lifecycle.js";
+import { keepElementPinned } from "#src/win2d/pinned-element.js";
 import type { StickyHost } from "#src/css/translate/sticky-properties.js";
 import type { StickyInsets } from "#src/css/translate/sticky-write.js";
 import { projectAs, releaseProjected } from "#winui/lifetime";
@@ -160,11 +160,8 @@ export const nativeStickyHost = {
       throw new TypeError("position: sticky applies to a FrameworkElement");
     }
 
-    return keepPinned({
-      isLoaded: () => control.isLoaded,
-      onLoaded: handler => control.onLoaded(handler),
-      onUnloaded: handler => control.onUnloaded(handler),
-      onLayoutUpdated: handler => control.onLayoutUpdated(handler),
+    return keepElementPinned({
+      control,
       attach: () => attach({
         element: control,
         insets
