@@ -6642,12 +6642,19 @@ give) or a control; entries arrive after the current event, on the dispatcher
   `rasterizationScale`
 - `IntersectionObserver`: against the window, the effective viewport of the
   scrolling ancestors (`EffectiveViewportChanged`) or a `root` element, with
-  `rootMargin` (px and %) and `threshold`, reporting `IntersectionObserverEntry`
+  `rootMargin` (px and %), `threshold` and `delay`, reporting
+  `IntersectionObserverEntry`; with a `delay`, an element is measured at most
+  once in that many milliseconds, and a change inside the wait is measured at its
+  end (a single timer, only while a change is waiting)
 - `MutationObserver`: children, attributes (with `attributeFilter` and
   `attributeOldValue`) and text of the renderer's tree, with `subtree`; a record's
   `type` is a `MutationRecordType` (`childList`, `attributes`,
   `characterData`); the tree is hooked only while an observer watches
-- Not covered: `IntersectionObserver` `delay` and `trackVisibility`
+- Not covered: `IntersectionObserver` `trackVisibility`, which promises that
+  nothing covers or distorts the element, and WinUI cannot say what is drawn over
+  it, another window included; the option is ignored and an entry has no
+  `isVisible`, as in a browser without it, so `"isVisible" in
+  IntersectionObserverEntry.prototype` is false
 
 #### Animations (`winui-svelte/web-apis/animations`)
 

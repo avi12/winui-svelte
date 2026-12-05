@@ -395,3 +395,122 @@ test("uninstalling puts the tree's operations back and removes the classes", () 
   assert.equal(typeof globalThis.ResizeObserver, "undefined");
   assert.equal(typeof globalThis.MutationObserver, "undefined");
 });
+
+function createTimer() {
+  let time = 0;
+  const waits = new Set<{
+    at: number;
+    work: () => void;
+  }>();
+  return {
+    waits,
+    now: () => time,
+    after({ milliseconds, work }: {
+      milliseconds: number;
+      work: () => void;
+    }) {
+      const wait = {
+        at: time + milliseconds,
+        work
+      };
+      waits.add(wait);
+      return () => {
+        waits.delete(wait);
+      };
+    },
+    advance(milliseconds: number) {
+      time += milliseconds;
+      for (const wait of waits) {
+        const isDue = wait.at <= time;
+        if (isDue) {
+          waits.delete(wait);
+          wait.work();
+        }
+      }
+    }
+  };
+}
+
+function observeDelayed() {
+  const timer = createTimer();
+  const queue: (() => void)[] = [];
+  const uninstall = installObservers({
+    schedule: work => queue.push(work),
+    timer
+  });
+  const control = new FakeControl();
+  control.place({
+    x: 0,
+    y: 0,
+    width: SQUARE,
+    height: SQUARE
+  });
+  const seen: boolean[] = [];
+  const observer = new IntersectionObserver(entries => seen.push(...entries.map(entry => entry.isIntersecting)), {
+    delay: DELAY
+  });
+  const target = element(control);
+  observer.observe(target);
+  for (const work of queue.splice(0)) {
+    work();
+  }
+
+  function moveTo(y: number) {
+    control.place({
+      x: 0,
+      y,
+      width: SQUARE,
+      height: SQUARE
+    });
+  }
+
+  return {
+    timer,
+    control,
+    observer,
+    target,
+    seen,
+    moveTo,
+    uninstall
+  };
+}
+
+const DELAY = 100;
+
+test("an IntersectionObserver's delay spaces its reports and ends on the last state", () => {
+  const { timer, observer, seen, moveTo, uninstall } = observeDelayed();
+  assert.equal(observer.delay, DELAY);
+  assert.deepEqual(seen, [true]);
+  assert.equal(timer.waits.size, 0);
+
+  moveTo(WINDOW_HEIGHT * 2);
+  moveTo(WINDOW_HEIGHT * 3);
+  assert.deepEqual(seen, [true]);
+  assert.equal(timer.waits.size, 1);
+
+  timer.advance(DELAY);
+  assert.deepEqual(seen, [true, false]);
+  assert.equal(timer.waits.size, 0);
+
+  timer.advance(DELAY);
+  moveTo(0);
+  assert.deepEqual(seen, [true, false, true]);
+  assert.equal(timer.waits.size, 0);
+  uninstall();
+});
+
+test("unobserve, disconnect and uninstalling call off a delay still running", () => {
+  const ends = [
+    ({ observer, target }: ReturnType<typeof observeDelayed>) => observer.unobserve(target),
+    ({ observer }: ReturnType<typeof observeDelayed>) => observer.disconnect(),
+    ({ uninstall }: ReturnType<typeof observeDelayed>) => uninstall()
+  ];
+  for (const end of ends) {
+    const delayed = observeDelayed();
+    delayed.moveTo(WINDOW_HEIGHT * 2);
+    assert.equal(delayed.timer.waits.size, 1);
+    end(delayed);
+    assert.equal(delayed.timer.waits.size, 0);
+    delayed.uninstall();
+  }
+});

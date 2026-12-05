@@ -12,6 +12,7 @@ import type {
   TreeRenderer
 } from "#src/renderer/tree/dom.js";
 import { dispatch } from "#src/scheduling.js";
+import { startTimer } from "#src/window/timers.js";
 
 const MAX_MARGIN_VALUES = 4;
 const PERCENT = 100;
@@ -56,12 +57,38 @@ export interface ObservedControl {
 export interface ObserversInstallOptions {
   /** Runs work after the current event: default, the UI thread's dispatcher; the tests run it by hand. */
   readonly schedule?: (work: () => void) => void;
+  /** The clock an `IntersectionObserver`'s `delay` is kept by: default, the UI thread's timers. */
+  readonly timer?: ObserverTimer;
 }
+
+/** The time, and a single wait: what keeps an `IntersectionObserver`'s `delay`. */
+export interface ObserverTimer {
+  /** Milliseconds on a clock that only moves forward. */
+  now(): number;
+
+  /** Runs `work` once after the wait; the returned function calls it off. */
+  after(options: {
+    milliseconds: number;
+    work: () => void;
+  }): () => void;
+}
+
+const uiTimer = {
+  now: () => performance.now(),
+  after: ({ milliseconds, work }) => startTimer({
+    milliseconds,
+    onTick: work,
+    isRepeating: false
+  })
+} satisfies ObserverTimer;
 
 interface ObserversContext {
   readonly schedule: (work: () => void) => void;
   readonly hooked: Map<TreeRenderer<unknown>, () => void>;
   readonly mutationObservers: Set<MutationObserver>;
+  readonly timer: ObserverTimer;
+  // What calls off each wait for a `delay` that is still running.
+  readonly waits: Set<() => void>;
 }
 
 let context: ObserversContext | undefined;
@@ -273,6 +300,8 @@ export interface IntersectionObserverInit {
   readonly root?: object | null;
   readonly rootMargin?: string;
   readonly threshold?: number | readonly number[];
+  /** The least time in milliseconds between two measurements of one element; default 0. */
+  readonly delay?: number;
 }
 
 /** What an `IntersectionObserver` reports about one element. */
@@ -311,6 +340,14 @@ interface IntersectionObservation {
   viewport: ObservedBox | null;
   previousIndex: number;
   previousIsIntersecting: boolean;
+  measuredAt: number;
+  cancelWait: (() => void) | null;
+}
+
+// As the web's `long`: a whole number, and nothing under 0 delays.
+function delayOf(delay: number | undefined) {
+  const whole = Math.trunc(delay ?? 0);
+  return Number.isFinite(whole) ? Math.max(whole, 0) : 0;
 }
 
 function parseMargin(text: string) {
@@ -414,6 +451,8 @@ export class IntersectionObserver {
   readonly root: object | null;
   readonly rootMargin: string;
   readonly thresholds: readonly number[];
+  readonly delay: number;
+  private readonly context: ObserversContext;
   private readonly callback: (entries: IntersectionObserverEntry[], observer: IntersectionObserver) => void;
   private readonly observations = new Map<object, IntersectionObservation>();
   private readonly margin: ReturnType<typeof parseMargin>;
@@ -423,8 +462,9 @@ export class IntersectionObserver {
     callback: (entries: IntersectionObserverEntry[], observer: IntersectionObserver) => void,
     init: IntersectionObserverInit = {}
   ) {
-    requireContext();
+    this.context = requireContext();
     this.callback = callback;
+    this.delay = delayOf(init.delay);
     this.root = init.root ?? null;
     this.rootMargin = init.rootMargin ?? DEFAULT_ROOT_MARGIN;
     this.margin = parseMargin(this.rootMargin);
@@ -441,7 +481,9 @@ export class IntersectionObserver {
       stops: [],
       viewport: null,
       previousIndex: -1,
-      previousIsIntersecting: false
+      previousIsIntersecting: false,
+      measuredAt: Number.NEGATIVE_INFINITY,
+      cancelWait: null
     };
     const remeasure = () => this.check(observation);
     observation.stops.push(control.onSizeChanged(remeasure));
@@ -469,10 +511,12 @@ export class IntersectionObserver {
 
   /** Stops watching the element. */
   unobserve(target: object) {
-    for (const stop of this.observations.get(target)?.stops ?? []) {
+    const observation = this.observations.get(target);
+    for (const stop of observation?.stops ?? []) {
       stop();
     }
 
+    observation?.cancelWait?.();
     this.observations.delete(target);
     this.records = this.records.filter(record => record.target !== target);
   }
@@ -495,7 +539,52 @@ export class IntersectionObserver {
     return this.root === null ? null : controlOf(this.root);
   }
 
+  // Whether the `delay` since the last measurement is still running; if so, one
+  // measurement is set for its end, so the state the element is left in is reported.
+  private isHeldBack(observation: IntersectionObservation) {
+    const isUndelayed = this.delay === 0;
+    if (isUndelayed) {
+      return false;
+    }
+
+    const { timer, waits } = this.context;
+    const now = timer.now();
+    const remaining = observation.measuredAt + this.delay - now;
+    const isDue = remaining <= 0;
+    if (isDue) {
+      observation.cancelWait?.();
+      observation.measuredAt = now;
+      return false;
+    }
+
+    const isWaiting = observation.cancelWait !== null;
+    if (isWaiting) {
+      return true;
+    }
+
+    const stop = timer.after({
+      milliseconds: remaining,
+      work: () => {
+        observation.cancelWait?.();
+        this.check(observation);
+      }
+    });
+    function cancelWait() {
+      stop();
+      waits.delete(cancelWait);
+      observation.cancelWait = null;
+    }
+
+    observation.cancelWait = cancelWait;
+    waits.add(cancelWait);
+    return true;
+  }
+
   private check(observation: IntersectionObservation) {
+    if (this.isHeldBack(observation)) {
+      return;
+    }
+
     const { control } = observation;
     const rootControl = this.rootControl();
     const target = boundsIn({
@@ -534,7 +623,7 @@ export class IntersectionObserver {
     observation.previousIsIntersecting = isIntersecting;
     this.records.push(
       new IntersectionObserverEntry({
-        time: performance.now(),
+        time: this.context.timer.now(),
         target: observation.target,
         rootBounds,
         boundingClientRect: target,
@@ -910,14 +999,16 @@ export class MutationObserver {
  * both the control's `ActualWidth` by `ActualHeight`. Records and entries
  * arrive after the current event, on the UI thread's dispatcher.
  *
- * @param options - Where deferred work runs.
+ * @param options - Where deferred work runs, and the clock of a `delay`.
  * @returns A function that removes the three classes and the tree hooks.
  */
 export function installObservers(options: ObserversInstallOptions = {}) {
   const installed: ObserversContext = {
     schedule: options.schedule ?? dispatch,
     hooked: new Map(),
-    mutationObservers: new Set()
+    mutationObservers: new Set(),
+    timer: options.timer ?? uiTimer,
+    waits: new Set()
   };
   context = installed;
   const restores = [
@@ -943,6 +1034,10 @@ export function installObservers(options: ObserversInstallOptions = {}) {
     })
   ];
   return () => {
+    for (const cancelWait of installed.waits) {
+      cancelWait();
+    }
+
     for (const unhook of installed.hooked.values()) {
       unhook();
     }
