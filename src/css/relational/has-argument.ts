@@ -70,12 +70,15 @@ export function isAlwaysInside({ element, container }: {
   element: TemplateElement;
   container: TemplateElement;
 }) {
-  for (let current = element; current !== container; current = current.parent) {
+  let current = element;
+  while (current !== container) {
     const { parent } = current;
     const isFixed = parent !== null && current.level === parent.childLevel && (parent === container || !parent.isInstance);
     if (!isFixed) {
       return false;
     }
+
+    current = parent;
   }
 
   return true;

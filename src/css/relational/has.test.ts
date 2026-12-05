@@ -48,3 +48,30 @@ test(":has() of content that is only sometimes there is an error", () => {
   }), /siblings and chains/u
   );
 });
+
+test(":has() with a state marks the owner and the descendants it listens to", () => {
+  const { source, diagnostics } = resolve({
+    markup: "<border class=\"card\">{#if x}<check-box/>{/if}</border>",
+    css: ".card:has(:checked) { opacity: 1 }"
+  });
+  assert.deepEqual(diagnostics, []);
+  assert.match(source, /<border class:wsh-on-1=\{false\} class="card wsh-owner-1">/u);
+  assert.match(source, /<check-box class="wsh-source-checked-1"\/>/u);
+  assert.match(source, /\.wsh-on-1 \{ opacity: 1 \}/u);
+});
+
+test(":has() with a state refuses what it cannot hear", () => {
+  const markup = "<border class=\"card\"><check-box/></border>";
+  assert.match(
+    messageOf({
+    markup,
+    css: ".card:has(:checked) text-block { opacity: 1 }"
+  }), /only on the element the rule styles/u
+  );
+  assert.match(
+    messageOf({
+    markup,
+    css: ".card:has(:checked, check-box) { opacity: 1 }"
+  }), /in every selector/u
+  );
+});

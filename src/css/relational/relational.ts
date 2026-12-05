@@ -163,6 +163,7 @@ export function resolveRelationalSelectors({ source, file }: {
     }),
     names: new Map(),
     given: new Map(),
+    toggled: new Map(),
     hoisted: [],
     prelude: [],
     removed: new Set(),
@@ -192,6 +193,11 @@ export function resolveRelationalSelectors({ source, file }: {
       element,
       names
     }));
+    const directiveEdits = [...context.toggled].flatMap(([element, names]) => names.map(name => ({
+      start: element.nameEnd,
+      end: element.nameEnd,
+      text: ` class:${name}={false}`
+    } satisfies Edit)));
     const hoistedEdits = context.hoisted.length === 0 ? [] : [{
       start: style.end,
       end: style.end,
@@ -205,7 +211,7 @@ export function resolveRelationalSelectors({ source, file }: {
     return {
       source: applyEdits({
         source,
-        edits: [...edits, ...hoistedEdits, ...markupEdits, ...preludeEdits],
+        edits: [...edits, ...hoistedEdits, ...markupEdits, ...directiveEdits, ...preludeEdits],
         moves: lowering.moves
       }),
       diagnostics: []

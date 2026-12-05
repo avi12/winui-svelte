@@ -1120,7 +1120,8 @@ Stated plainly, so nobody finds them by surprise:
   has the table): `display: flex` is a `<stack-panel>`, `display: grid` a
   `<grid>` (tracks in `fr`, `px`, `auto`, `minmax()`), `position: absolute` a
   `<canvas>` child, `@media (min-width...)` restyles as the window resizes, and descendant, child
-  and sibling selectors, `:first-child`, `:nth-child()`, `:is()` and `:has()` are resolved
+  and sibling selectors, `:first-child`, `:nth-child()`, `:is()` and `:has()` (its state arguments followed
+  while the window runs) are resolved
   against the component's markup at build time
   A Style cannot reach an element's parent, children or siblings, so these are
   build errors that say what to write instead: `float`, `position: sticky`,

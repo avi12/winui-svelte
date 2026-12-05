@@ -1,3 +1,4 @@
+import { hasStateArgument, resolveStateHas } from "./has-state.ts";
 import { matchingElements, UnresolvableSelector } from "./match.ts";
 import type { TemplateElement } from "./template-elements.ts";
 import { parseComplexSelector, splitSelectorList, STATE_PSEUDO_CLASSES } from "#src/css/parse/complex-selector.js";
@@ -27,6 +28,8 @@ export interface Context {
   names: Map<string, string>;
   /** The generated classes each element is given. */
   given: Map<TemplateElement, string[]>;
+  /** The classes each element is given a `class:` directive for, which the window turns on. */
+  toggled: Map<TemplateElement, string[]>;
   /** Rules taken out of a nested position and written at the end of the style. */
   hoisted: string[];
   /** Rules for generated classes, written at the start of the style so every rule of the author wins a tie. */
@@ -128,6 +131,46 @@ export function report({ context, message, at }: {
   });
 }
 
+function give({ classes, element, name }: {
+  classes: Map<TemplateElement, string[]>;
+  element: TemplateElement;
+  name: string;
+}) {
+  classes.set(element, [...classes.get(element) ?? [], name]);
+}
+
+// A stateful :has(): the elements are marked, and the rule selects the class the window turns on.
+function stateHasSelector({ context, compounds, key }: {
+  context: Context;
+  compounds: readonly Compound[];
+  key: string;
+}) {
+  const number = context.names.size + 1;
+  const { owners, classes, on } = resolveStateHas({
+    compounds,
+    elements: context.elements,
+    number
+  });
+  context.names.set(key, on);
+  for (const { element, name } of classes) {
+    give({
+      classes: context.given,
+      element,
+      name
+    });
+  }
+
+  for (const element of owners) {
+    give({
+      classes: context.toggled,
+      element,
+      name: on
+    });
+  }
+
+  return on;
+}
+
 function resolveSelector({ context, selector, at, limit }: {
   context: Context;
   selector: string;
@@ -141,38 +184,56 @@ function resolveSelector({ context, selector, at, limit }: {
   }
 
   const key = `${selector}|${limit?.selector ?? ""}`;
+  const suffix = stateSuffix(parsed.compounds.at(-1));
   const known = context.names.get(key);
-  const name = known ?? `${CLASS_PREFIX}${context.names.size + 1}`;
-  const isNew = known === undefined;
-  if (isNew) {
-    context.names.set(key, name);
-    try {
-      const isLimited = insideLimit({
-        context,
-        limit
-      });
-      const styled = matchingElements({
-        compounds: parsed.compounds,
-        elements: context.elements
-      }).filter(element => !isLimited(element));
-      for (const element of styled) {
-        context.given.set(element, [...context.given.get(element) ?? [], name]);
-      }
-    } catch (error) {
-      if (!(error instanceof UnresolvableSelector)) {
-        throw error;
-      }
-
-      report({
-        context,
-        message: `selector "${selector}": ${error.message}`,
-        at
-      });
-      return selector;
-    }
+  const isKnown = known !== undefined;
+  if (isKnown) {
+    return `.${known}${suffix}`;
   }
 
-  return `.${name}${stateSuffix(parsed.compounds.at(-1))}`;
+  try {
+    const isStateful = hasStateArgument(parsed.compounds);
+    if (isStateful) {
+      return `.${stateHasSelector({
+        context,
+        compounds: parsed.compounds,
+        key
+      })}${suffix}`;
+    }
+
+    const name = generatedName({
+      context,
+      key
+    });
+    const isLimited = insideLimit({
+      context,
+      limit
+    });
+    const styled = matchingElements({
+      compounds: parsed.compounds,
+      elements: context.elements
+    }).filter(element => !isLimited(element));
+    for (const element of styled) {
+      give({
+        classes: context.given,
+        element,
+        name
+      });
+    }
+
+    return `.${name}${suffix}`;
+  } catch (error) {
+    if (!(error instanceof UnresolvableSelector)) {
+      throw error;
+    }
+
+    report({
+      context,
+      message: `selector "${selector}": ${error.message}`,
+      at
+    });
+    return selector;
+  }
 }
 
 /** A selector list with each selector resolved to the generated class its elements get. */

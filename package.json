@@ -301,6 +301,10 @@
       "types": "./dist/css/resources.d.ts",
       "default": "./dist/css/resources.js"
     },
+    "./css/has": {
+      "types": "./dist/css/has.d.ts",
+      "default": "./dist/css/has.js"
+    },
     "./css/sticky": {
       "types": "./dist/css/sticky.d.ts",
       "default": "./dist/css/sticky.js"

@@ -23,6 +23,7 @@ import type { Rule } from "./types.ts";
 import { TYPOGRAPHY_MEMBERS, typographyGroups } from "./typography-properties.ts";
 import { VIEW_TRANSITION_MEMBERS, viewTransitionGroups } from "./view-transition-properties.ts";
 import { VISUAL_EFFECT_MEMBERS, visualEffectGroups } from "./visual-effect-properties.ts";
+import { HasMarker } from "#src/css/parse/has-markers.js";
 
 /**
  * A set of property groups a sheet opts into, apart from the built-in ones, so
@@ -47,6 +48,10 @@ function usesConicGradient(rule: Rule) {
 
 function usesSticky(rule: Rule) {
   return rule.declarations.some(({ property, value }) => property === "position" && value.toLowerCase().includes("sticky"));
+}
+
+function usesStateHas(rule: Rule) {
+  return rule.classes.some(name => name.startsWith(HasMarker.ON));
 }
 
 const usesVisualStateMembers = usesProperties(VISUAL_STATE_MEMBERS);
@@ -152,6 +157,12 @@ export const LAZY_GROUPS: readonly LazyGroups[] = [
     isNeededBy: isVisualStateRule,
     subpath: "/visual-states",
     exportName: "visualStateGroups",
+    groups: () => []
+  },
+  {
+    isNeededBy: usesStateHas,
+    subpath: "/has",
+    exportName: "hasGroups",
     groups: () => []
   },
   {

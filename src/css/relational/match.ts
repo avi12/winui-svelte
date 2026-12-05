@@ -259,17 +259,17 @@ function hasMatch({ element, argument, elements }: {
   argument: string;
   elements: readonly TemplateElement[];
 }) {
-  const matches = hasArguments(argument).flatMap(({ isChildOnly, compound, state }) => {
+  const matches: Match[] = hasArguments(argument).flatMap(({ isChildOnly, compound, state }) => {
     if (state !== null) {
       throw new UnresolvableSelector(`:has(:${state}) works only on the element the rule styles, with every selector of the list asking for a state`);
     }
 
-    const found = candidatesOf({
+    const found: Match[] = candidatesOf({
       element,
       elements,
       isChildOnly
     }).map(candidate => {
-      const own = compoundMatch({
+      const own: Match = compoundMatch({
         element: candidate,
         compound,
         isSubject: false,

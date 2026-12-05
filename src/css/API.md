@@ -1395,6 +1395,8 @@ It is a build error, with the line, where the markup does not decide:
 - a position (`:first-child`, `:nth-child()`, `+`, `~`) of an element whose siblings
   depend on an `{#if}`, an `{#each}`, a component or a snippet, or of the root of the
   component (its neighbours are the parent's);
+- a stateful `:has()` anywhere but on the styled element, mixed with a selector
+  that asks for no state, or over content this file does not write;
 - a `:has()` whose match is only inside an `{#if}`, an `{#each}`, or content a
   component or snippet renders, or whose argument is a sibling or a chain;
 - a state (`:hover`) on an element other than the styled one, and an id,
@@ -1402,6 +1404,13 @@ It is a build error, with the line, where the markup does not decide:
 
 Elements inside a component's children, a snippet or `<svelte:element>` are not
 seen
+
+`:has()` takes one compound per selector (a type, classes, at most one state),
+alone or after `>`
+Without a state it is decided at build time; with one (`:has(:checked)`,
+`:has(> .field:focus)`, `:has(:hover)`) the build marks the descendants, and the
+window turns the rule's class on while any of them is in that state
+A sheet with such a selector imports `winui-svelte/css/has` (the build adds it)
 
 A rule nested in another is flattened first (`.list { > .item:first-child { ... } }`
 is `.list > .item:first-child`) and matched like the rest
