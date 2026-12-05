@@ -1,5 +1,6 @@
-import { CALLBACK_MESSAGE, canReceiveSentMessages, createMessageMailbox } from "./message-mailbox.ts";
+import { CALLBACK_MESSAGE, createMessageMailbox } from "./message-mailbox.ts";
 import type { MailboxMessage } from "./message-mailbox.ts";
+import { canRunMachineCode } from "#src/native-code/executable.js";
 import { createPointerShare } from "./pointer-share.ts";
 import { DynComRawMemory } from "@microsoft/dynwinrt/com/unsafe/raw";
 import {
@@ -512,7 +513,7 @@ export function createTrayNative({ writeBalloon }: { writeBalloon?: BalloonWrite
       const classText = wideMemory("STATIC");
       try {
         const hwnd = user32.createWindow(0, classText, classText, WS_POPUP, 0, 0, 0, 0, null, null, null, null);
-        if (canReceiveSentMessages()) {
+        if (canRunMachineCode()) {
           mailboxes.set(hwnd, createMessageMailbox(hwnd));
         }
 
@@ -547,7 +548,7 @@ export function createTrayNative({ writeBalloon }: { writeBalloon?: BalloonWrite
     iconRect: readIconRect,
     readPointer: sharedPointer.read,
     readMessages,
-    isReceivingMessages: canReceiveSentMessages(),
+    isReceivingMessages: canRunMachineCode(),
     stopReadingPointer: sharedPointer.stop,
     focusWindow: bringWindowToFront,
     allowForeground
