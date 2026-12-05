@@ -1,29 +1,12 @@
 import { alarmArgument } from "#src/app/activation/alarm-argument.js";
 import { commandLineOf, quoteArgument } from "#src/app/activation/command.js";
 import type { ProgramCommand } from "#src/app/activation/command.js";
+import { escapeXml } from "#src/xml.js";
 
 const SECONDS_PER_MINUTE = 60;
 const SECONDS_PER_HOUR = 3600;
 const PAD_WIDTH = 2;
 const MS_PER_DAY = 86_400_000;
-const XML_ESCAPES = new Map([
-  ["&", "&amp;"],
-  ["<", "&lt;"],
-  [">", "&gt;"],
-  ["\"", "&quot;"],
-  ["'", "&apos;"]
-]);
-const XML_SPECIAL = /[&<>"']/gu;
-
-/**
- * Escapes text for an XML element.
- *
- * @param text - The text.
- * @returns The text, safe between tags.
- */
-function escapeXml(text: string) {
-  return text.replace(XML_SPECIAL, character => XML_ESCAPES.get(character) ?? character);
-}
 
 function pad(value: number) {
   return String(value).padStart(PAD_WIDTH, "0");
