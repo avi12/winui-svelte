@@ -1,0 +1,88 @@
+import { extensionElement } from "./extensions.ts";
+import { type ManifestOptions, manifestSchema, PackageLayout } from "./options.ts";
+import { escapeXml } from "#src/xml.js";
+
+/** Where the logo is, from the app's folder. */
+export const LOGO_PATH = "Assets\\Logo.png";
+
+/** The manifest's file name in the app's folder. */
+export const MANIFEST_NAME = "appxmanifest.xml";
+
+const NAMESPACES = {
+  uap: "http://schemas.microsoft.com/appx/manifest/uap/windows10",
+  uap10: "http://schemas.microsoft.com/appx/manifest/uap/windows10/10",
+  com: "http://schemas.microsoft.com/appx/manifest/com/windows10",
+  rescap: "http://schemas.microsoft.com/appx/manifest/foundation/windows10/restrictedcapabilities"
+};
+const FRAMEWORK = {
+  name: "Microsoft.WindowsAppRuntime.2",
+  minVersion: "2.0.0.0",
+  publisher: "CN=Microsoft Corporation, O=Microsoft Corporation, L=Redmond, S=Washington, C=US"
+};
+// uap10 (external content, Parameters) starts at Windows 10 2004.
+const MINIMUM_WINDOWS = "10.0.19041.0";
+const TESTED_WINDOWS = "10.0.26100.0";
+
+/**
+ * Writes the AppxManifest of a full-trust app that depends on the Windows App
+ * SDK runtime. Every value is validated and escaped; `packageExtensions` alone
+ * is XML of yours (such as `win2dActivatableClasses()`), written as it is.
+ *
+ * @param options - Identity, names, executable and extensions.
+ * @returns The manifest's text.
+ */
+export function appxManifest(options: ManifestOptions) {
+  const {
+    identity,
+    displayName,
+    publisherDisplayName,
+    description,
+    executableName,
+    parameters,
+    applicationId,
+    architecture,
+    layout,
+    extensions,
+    packageExtensions
+  } = manifestSchema.parse(options);
+  const isSparse = layout === PackageLayout.SPARSE;
+  const namespaces = Object.entries(NAMESPACES).map(([prefix, uri]) => `xmlns:${prefix}="${uri}"`).join("\n  ");
+  const external = isSparse ? "\n    <uap10:AllowExternalContent>true</uap10:AllowExternalContent>" : "";
+  const behavior = isSparse
+    ? `uap10:TrustLevel="mediumIL" uap10:RuntimeBehavior="win32App"`
+    : `EntryPoint="Windows.FullTrustApplication"`;
+  const passed = parameters === undefined ? "" : ` uap10:Parameters="${escapeXml(parameters)}"`;
+  const declared = extensions.map(extension => extensionElement({
+    extension,
+    executableName
+  })).join("\n        ");
+  const applicationExtensions = declared === "" ? "" : `\n      <Extensions>\n        ${declared}\n      </Extensions>`;
+  const packageLevel = packageExtensions === "" ? "" : `\n  <Extensions>\n${packageExtensions}\n  </Extensions>`;
+  return `<?xml version="1.0" encoding="utf-8"?>
+<Package xmlns="http://schemas.microsoft.com/appx/manifest/foundation/windows10"
+  ${namespaces}
+  IgnorableNamespaces="uap uap10 com rescap">
+  <Identity Name="${identity.name}" Publisher="${escapeXml(identity.publisher)}" Version="${identity.version}" ProcessorArchitecture="${architecture}" />
+  <Properties>
+    <DisplayName>${escapeXml(displayName)}</DisplayName>
+    <PublisherDisplayName>${escapeXml(publisherDisplayName)}</PublisherDisplayName>
+    <Logo>${LOGO_PATH}</Logo>${external}
+  </Properties>
+  <Dependencies>
+    <TargetDeviceFamily Name="Windows.Desktop" MinVersion="${MINIMUM_WINDOWS}" MaxVersionTested="${TESTED_WINDOWS}" />
+    <PackageDependency Name="${FRAMEWORK.name}" MinVersion="${FRAMEWORK.minVersion}" Publisher="${FRAMEWORK.publisher}" />
+  </Dependencies>
+  <Resources>
+    <Resource Language="en-us" />
+  </Resources>
+  <Applications>
+    <Application Id="${applicationId}" Executable="${escapeXml(executableName)}" ${behavior}${passed}>
+      <uap:VisualElements DisplayName="${escapeXml(displayName)}" Description="${escapeXml(description ?? displayName)}" BackgroundColor="transparent" Square150x150Logo="${LOGO_PATH}" Square44x44Logo="${LOGO_PATH}" />${applicationExtensions}
+    </Application>
+  </Applications>${packageLevel}
+  <Capabilities>
+    <rescap:Capability Name="runFullTrust" />
+  </Capabilities>
+</Package>
+`;
+}
