@@ -24764,6 +24764,13 @@
               }
             },
             {
+              "name": "helpText",
+              "description": "What a screen reader says after the name. The same as `automationHelpText`.\n\nType: `string`",
+              "value": {
+                "type": "string"
+              }
+            },
+            {
               "name": "automationIsRequiredForForm",
               "description": "Gets or sets the value of the AutomationProperties.IsRequiredForForm attached property for the specified DependencyObject.\n\nType: `boolean`",
               "value": {
@@ -24797,8 +24804,43 @@
               }
             },
             {
+              "name": "label",
+              "description": "The accessible name a screen reader says, without the role: `label=\"Recent chats\"`, not \"Recent chats button\". The same as `automationName`.\n\nType: `string`",
+              "value": {
+                "type": "string"
+              }
+            },
+            {
               "name": "automationLiveSetting",
               "description": "Gets or sets the value of the AutomationProperties.LiveSetting attached property for the specified DependencyObject. The live setting value for the specified element.\n\nType: `AutomationLiveSetting`",
+              "value": {
+                "type": [
+                  "enum",
+                  {
+                    "module": "winui-svelte/enums",
+                    "name": "AutomationLiveSettingName"
+                  },
+                  "number"
+                ]
+              },
+              "values": [
+                {
+                  "name": "Off",
+                  "description": "The element does not send notifications if the content of the live region has changed."
+                },
+                {
+                  "name": "Polite",
+                  "description": "The element sends non-interruptive notifications if the content of the live region has changed."
+                },
+                {
+                  "name": "Assertive",
+                  "description": "The element sends interruptive notifications if the content of the live region has changed."
+                }
+              ]
+            },
+            {
+              "name": "live",
+              "description": "How urgently a screen reader speaks a change of the element: `\"polite\"` waits for the user, `\"assertive\"` interrupts, `\"off\"` says nothing. The same as `automationLiveSetting`.\n\nType: `AutomationLiveSetting`",
               "value": {
                 "type": [
                   "enum",

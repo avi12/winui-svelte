@@ -1,6 +1,7 @@
 import { attachedText, documentationAround, loadDocumentation, loadFallback } from "./documentation.ts";
 import type { TypeDocumentation } from "./documentation.ts";
 import {
+  attachedAliases,
   attachedOwners,
   bindableEvents,
   bindingsAfterWinapp,
@@ -152,6 +153,10 @@ export interface AttachedModel {
   enumType: TypeName | null;
   // The class whose level holds it: the narrowest type the setter takes.
   target: string;
+  // The prop this one is another name for, which wins when both are given (attachedAliases in tables.ts).
+  aliasOf?: string;
+  // Whether an enum prop takes its member names in lowercase too.
+  isLowercase?: boolean;
 }
 
 // Read-only state the control exposes one-way (observedProperties in tables.ts):
@@ -746,6 +751,17 @@ class Builder {
     const level = targetName === "DependencyObject" ? "UIElement" : targetName;
     const list = this.attachedByTarget.get(level) ?? [];
     list.push(model);
+    const alias = attachedAliases.get(key);
+    if (alias !== undefined) {
+      list.push({
+        ...model,
+        key: alias.alias,
+        aliasOf: key,
+        documentation: alias.documentation,
+        ...alias.isLowercase === true ? { isLowercase: true } : {}
+      });
+    }
+
     this.attachedByTarget.set(level, list);
   }
 

@@ -304,6 +304,34 @@ function isList<Table extends Record<string, number>>(input: FlagsInput<Table>):
   return Array.isArray(input);
 }
 
+// Curried: a type predicate cannot name a member of a destructured parameter.
+function isMemberOf<Table extends Record<string, number>>(table: Table) {
+  return (name: string): name is keyof Table & string => name in table;
+}
+
+/**
+ * The member of an enum table that a prop spelled in lowercase stands for
+ * (`live="polite"` is `Polite`); the exact names and the values pass.
+ *
+ * @throws {RangeError} When no member has the name, whatever its case.
+ */
+export function lowercaseMember<Table extends Record<string, number>>({ table, input }: {
+  table: Table;
+  input: EnumInput<Table> | Lowercase<keyof Table & string>;
+}) {
+  if (typeof input === "number") {
+    return input;
+  }
+
+  const spelled = String(input).toLowerCase();
+  const member = Object.keys(table).filter(isMemberOf(table)).find(name => name.toLowerCase() === spelled);
+  if (member === undefined) {
+    throw new RangeError(`${JSON.stringify(input)} is not one of ${Object.keys(table).join(", ")}`);
+  }
+
+  return member;
+}
+
 /**
  * A member of the enum table by name or value, or a flag enum's list of names
  * as their bits combined; throws a `RangeError` naming the members for

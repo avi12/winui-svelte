@@ -28,7 +28,7 @@
 >
   {#if props.isFixed}
     <TextBox header="Email" />
-    <Button automationName="Save"><FontIcon glyph="Save" /></Button>
+    <Button label="Save"><FontIcon glyph="Save" /></Button>
     <TextBlock foreground="#595959">Saved to your account</TextBlock>
   {:else}
     <TextBox />

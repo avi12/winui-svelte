@@ -2,6 +2,7 @@
 
 import {
   enumValue,
+  lowercaseMember,
   objectOf,
   pointOf,
   setAttached,
@@ -343,6 +344,12 @@ export interface UIElementProps {
    */
   automationHelpText?: string | undefined;
   /**
+   * What a screen reader says after the name. The same as `automationHelpText`.
+   *
+   * @see https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.automation.automationproperties.gethelptext
+   */
+  helpText?: string | undefined;
+  /**
    * Gets or sets the value of the AutomationProperties.IsRequiredForForm attached property for the specified DependencyObject.
    *
    * @see https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.automation.automationproperties.getisrequiredforform
@@ -373,11 +380,23 @@ export interface UIElementProps {
    */
   automationName?: string | undefined;
   /**
+   * The accessible name a screen reader says, without the role: `label="Recent chats"`, not "Recent chats button". The same as `automationName`.
+   *
+   * @see https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.automation.automationproperties.getname
+   */
+  label?: string | undefined;
+  /**
    * Gets or sets the value of the AutomationProperties.LiveSetting attached property for the specified DependencyObject. The live setting value for the specified element.
    *
    * @see https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.automation.automationproperties.getlivesetting
    */
   automationLiveSetting?: EnumInput<typeof AutomationLiveSetting> | undefined;
+  /**
+   * How urgently a screen reader speaks a change of the element: `"polite"` waits for the user, `"assertive"` interrupts, `"off"` says nothing. The same as `automationLiveSetting`.
+   *
+   * @see https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.automation.automationproperties.getlivesetting
+   */
+  live?: EnumInput<typeof AutomationLiveSetting> | Lowercase<keyof typeof AutomationLiveSetting> | undefined;
   /**
    * Gets or sets the value of the AutomationProperties.AccessibilityView attached property for the specified DependencyObject. The accessibility view setting, as a value of the enumeration.
    *
@@ -1259,6 +1278,11 @@ export function linkUIElement(
       automationHelpText({ AutomationProperties }, value) {
         AutomationProperties.setHelpText(control, value);
       },
+      helpText({ AutomationProperties }, value) {
+        if (props.automationHelpText === undefined) {
+          AutomationProperties.setHelpText(control, value);
+        }
+      },
       automationIsRequiredForForm({ AutomationProperties }, value) {
         AutomationProperties.setIsRequiredForForm(control, value);
       },
@@ -1274,8 +1298,18 @@ export function linkUIElement(
       automationName({ AutomationProperties }, value) {
         AutomationProperties.setName(control, value);
       },
+      label({ AutomationProperties }, value) {
+        if (props.automationName === undefined) {
+          AutomationProperties.setName(control, value);
+        }
+      },
       automationLiveSetting({ AutomationProperties, AutomationLiveSetting }, value) {
         AutomationProperties.setLiveSetting(control, enumValue({ table: AutomationLiveSetting, input: value }));
+      },
+      live({ AutomationProperties, AutomationLiveSetting }, value) {
+        if (props.automationLiveSetting === undefined) {
+          AutomationProperties.setLiveSetting(control, enumValue({ table: AutomationLiveSetting, input: lowercaseMember({ table: AutomationLiveSetting, input: value }) }));
+        }
       },
       automationAccessibilityView({ AutomationProperties, AccessibilityView }, value) {
         AutomationProperties.setAccessibilityView(control, enumValue({ table: AccessibilityView, input: value }));

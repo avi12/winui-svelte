@@ -7502,6 +7502,23 @@ announce({ message: "Saved", element: status.current, priority: LivePriority.POL
   `TextBlock` does), so keep a small status element for it
 - `LivePriority` is also in `winui-svelte/enums`
 
+### Short accessibility props
+
+Every control takes the names the Svelte editor extensions use for their
+accessibility contract, beside the automation props they stand for
+
+| Prop | Same as | Takes |
+|---|---|---|
+| `label` | `automationName` | the accessible name, without the role |
+| `helpText` | `automationHelpText` | what is said after the name |
+| `live` | `automationLiveSetting` | `"off"`, `"polite"`, `"assertive"`, or what `automationLiveSetting` takes |
+
+- When both of a pair are given, the `automation` prop wins
+- On `AppBarButton` and `AppBarToggleButton`, `label` is also the visible text,
+  as WinUI's `Label`
+- The help text is `helpText`, since `description` is a property of `TextBox`,
+  `ComboBox` and other controls
+
 ### Audit (`winui-svelte/accessibility/audit`)
 
 `auditAccessibility(root)` walks the visual tree of a laid-out window and returns

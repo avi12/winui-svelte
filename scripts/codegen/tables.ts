@@ -937,6 +937,35 @@ export const attachedOwners: {
   }
 ];
 
+// Props that name an attached property the way the IDE frameworks
+// (intellij-svelte, vscode-svelte) name their accessibility contract: `label`
+// is the accessible name, `helpText` what is said after it (not `description`,
+// which TextBox, ComboBox and others already have), `live` how
+// urgently a change is spoken ("off", "polite" or "assertive"). Each is the
+// same setter as the attached property it stands for, so both spellings work
+// and the audit sees either, and the attached property's own prop wins when both
+// are given; `isLowercase` lets an enum prop take its member
+// names in lowercase.
+export const attachedAliases = new Map<string, {
+  alias: string;
+  documentation: string;
+  isLowercase?: boolean;
+}>([
+  ["automationName", {
+    alias: "label",
+    documentation: "The accessible name a screen reader says, without the role: `label=\"Recent chats\"`, not \"Recent chats button\". The same as `automationName`."
+  }],
+  ["automationHelpText", {
+    alias: "helpText",
+    documentation: "What a screen reader says after the name. The same as `automationHelpText`."
+  }],
+  ["automationLiveSetting", {
+    alias: "live",
+    documentation: "How urgently a screen reader speaks a change of the element: `\"polite\"` waits for the user, `\"assertive\"` interrupts, `\"off\"` says nothing. The same as `automationLiveSetting`.",
+    isLowercase: true
+  }]
+]);
+
 // What the runtime conversions build or read, which the bindings must hold
 // whether or not a property names them.
 export const supportClasses: TypeName[] = [

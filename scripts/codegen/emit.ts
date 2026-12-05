@@ -490,14 +490,17 @@ function slotKeysOf({ level, kind }: {
   return new Set(level.slots.filter(slot => slot.kind === kind).map(slot => slot.key));
 }
 
-function valueExpression({ kind, enumType, key }: {
+function valueExpression({ kind, enumType, key, isLowercase = false }: {
   kind: PropertyKind;
   enumType: TypeName | null;
   key: string;
+  isLowercase?: boolean | undefined;
 }) {
   const isEnum = enumInputTypes.has(kind);
   if (isEnum) {
-    return `enumValue({ table: ${enumName({ enumType })}, input: value })`;
+    const table = enumName({ enumType });
+    const input = isLowercase ? `lowercaseMember({ table: ${table}, input: value })` : "value";
+    return `enumValue({ table: ${enumName({ enumType })}, input: ${input} })`;
   }
 
   const converter = converterOf({
@@ -517,7 +520,9 @@ function attachedType(attached: AttachedModel) {
   const enumInput = enumInputTypes.get(attached.kind);
   const isEnum = enumInput !== undefined;
   if (isEnum) {
-    return `${enumInput}<typeof ${enumName(attached)}>`;
+    const table = enumName(attached);
+    const lowercase = attached.isLowercase === true ? ` | Lowercase<keyof typeof ${table}>` : "";
+    return `${enumInput}<typeof ${table}>${lowercase}`;
   }
 
   const inputType = inputTypeOf(attached);
@@ -591,6 +596,11 @@ class LevelImports {
     const name = enumName(attached);
     const isValueAlready = this.bindingValues.has(name);
     this.note(attached);
+
+    if (attached.isLowercase === true) {
+      this.convert.add("lowercaseMember");
+    }
+
     this.bindingTypes.add(name);
 
     if (!isValueAlready) {
@@ -800,6 +810,11 @@ function emitAttached({ attached, imports, isSlot }: {
   }
 
   const enumNames = attachedOwnerExports(attached);
+  const write = `${attached.owner.name}.${attached.setter}(control, ${valueExpression(attached)});`;
+  const { aliasOf } = attached;
+  const body = aliasOf === undefined
+    ? [`        ${write}`]
+    : [`        if (props.${aliasOf} === undefined) {`, `          ${write}`, "        }"];
   return {
     member: [
       ...attachedDocLines(attached),
@@ -808,7 +823,7 @@ function emitAttached({ attached, imports, isSlot }: {
     owner: attached.owner.name,
     setter: [
       `      ${attached.key}({ ${enumNames.join(", ")} }, value) {`,
-      `        ${attached.owner.name}.${attached.setter}(control, ${valueExpression(attached)});`,
+        ...body,
       "      }"
     ]
   };
