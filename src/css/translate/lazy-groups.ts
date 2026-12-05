@@ -1,7 +1,6 @@
 import { ANIMATION_MEMBERS, animationGroups, TIMELINE_MEMBERS } from "./animation-properties.ts";
 import { gradientGroups } from "./background-properties.ts";
 import { buildShorthandGroups } from "./build-shorthands.ts";
-import { conicGradientGroups } from "./conic-properties.ts";
 import { CLIP_MEMBERS, clipGroups } from "./clip-properties.ts";
 import { COMPAT_MEMBERS, compatGroups } from "./compat-properties.ts";
 import { CONTAINER_MEMBERS, containerGroups } from "./container-properties.ts";
@@ -64,7 +63,7 @@ export const LAZY_GROUPS: readonly LazyGroups[] = [
     isNeededBy: usesConicGradient,
     subpath: "/conic-gradient",
     exportName: "conicGradientGroups",
-    groups: conicGradientGroups
+    groups: () => []
   },
   {
     isNeededBy: usesProperties(["transform", "transform-origin", "translate", "scale", "rotate", "transition"]),
