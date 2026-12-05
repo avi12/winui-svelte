@@ -1,5 +1,6 @@
 import { clean, fail, isFailure, MAX_STOP_POSITIONS } from "./shared.ts";
 import type { GradientStop } from "./shared.ts";
+import type { SizedStop } from "./spec.ts";
 import { parseColor } from "#src/css/parse/colors.js";
 import { parseLength, parsePercent, splitWords } from "#src/css/parse/values.js";
 
@@ -16,27 +17,26 @@ function isFullyTransparent(color: string) {
   return color.length === ARGB_LENGTH && color.startsWith(TRANSPARENT_ALPHA_PREFIX);
 }
 
-interface RawStop {
-  color: string;
-  position: number | null;
-}
-
 function stopPositions(words: string[]) {
-  const positions: number[] = [];
+  const positions: Omit<SizedStop, "color">[] = [];
   for (const word of words) {
-    const isZero = parseLength(word) === 0;
-    const position = isZero ? 0 : parsePercent(word);
+    const length = parseLength(word);
+    const isPixels = length !== null && length !== 0;
+    const position = length ?? parsePercent(word);
     const isPosition = position !== null;
     if (!isPosition) {
-      return fail(`"${word}" is not a stop position (WinUI maps a gradient to the element's size, so a position is a percentage, not a length)`);
+      return fail(`"${word}" is not a stop position (a percentage or a length in px)`);
     }
 
-    const isInRange = position >= 0 && position <= 1;
+    const isInRange = position >= 0 && (isPixels || position <= 1);
     if (!isInRange) {
-      return fail(`"${word}" is outside the gradient (a WinUI stop sits between 0% and 100%)`);
+      return fail(`"${word}" is outside the gradient (a WinUI stop sits between 0% and 100%, or at 0px or more)`);
     }
 
-    positions.push(position);
+    positions.push({
+      position,
+      isPixels
+    });
   }
 
   return positions;
@@ -70,12 +70,13 @@ function parseColorStop(text: string) {
     return positions;
   }
 
-  const stops: RawStop[] = positions.length === 0 ? [{
+  const stops: SizedStop[] = positions.length === 0 ? [{
     color,
-    position: null
+    position: null,
+    isPixels: false
   }] : positions.map(position => ({
     color,
-    position
+    ...position
   }));
   return {
     isValid: true,
@@ -85,7 +86,10 @@ function parseColorStop(text: string) {
 
 // CSS's color stop fix-up: the ends default to 0% and 100%, a stop never sits
 // before the one ahead of it, and stops without a place share the gap evenly.
-function placeStops(raw: RawStop[]) {
+function placeStops(raw: {
+  color: string;
+  position: number | null;
+}[]) {
   const positions = raw.map(stop => stop.position);
   const lastIndex = positions.length - 1;
   positions[0] ??= 0;
@@ -165,14 +169,32 @@ function fadeTransparent(stops: GradientStop[]) {
   });
 }
 
-/** The color stops of a gradient, placed along it. */
+/** The color stops placed along a gradient line of `length` px (which only px stops read). */
+export function stopsAlong({ stops, length }: {
+  stops: readonly SizedStop[];
+  length: number;
+}) {
+  return fadeTransparent(
+           placeStops(
+                           stops.map(({ color, position, isPixels }) => ({
+    color,
+    position: isPixels && position !== null ? position / length : position
+  }))
+                         )
+         );
+}
+
+/**
+ * The color stops of a gradient: as written (`raw`), and placed along it
+ * (`stops`), which a px position (`hasPixels`) leaves to the element's size.
+ */
 export function parseStops(args: string[]) {
   const isTooShort = args.length < MIN_STOPS;
   if (isTooShort) {
     return fail("a gradient needs at least two color stops");
   }
 
-  const raw: RawStop[] = [];
+  const raw: SizedStop[] = [];
   for (const arg of args) {
     const parsed = parseColorStop(arg);
     if (isFailure(parsed)) {
@@ -184,6 +206,11 @@ export function parseStops(args: string[]) {
 
   return {
     isValid: true,
-    stops: fadeTransparent(placeStops(raw))
+    raw,
+    hasPixels: raw.some(stop => stop.isPixels),
+    stops: stopsAlong({
+      stops: raw,
+      length: 1
+    })
   } as const;
 }

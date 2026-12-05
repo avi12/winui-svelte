@@ -1,5 +1,5 @@
 import { clean, fail } from "./shared.ts";
-import type { Gradient, GradientPoint, GradientStop } from "./shared.ts";
+import type { BrushGradient, GradientPoint, GradientStop } from "./shared.ts";
 
 // A repeating gradient is a brush that covers one period and repeats it
 // (SpreadMethod="Repeat"). A linear one moves its ends to the first and last
@@ -100,7 +100,8 @@ function rolled({ stops, first, period }: {
   }));
 }
 
-function along({ from, to, share }: {
+/** The place a share of the way from one point to another. */
+export function along({ from, to, share }: {
   from: GradientPoint;
   to: GradientPoint;
   share: number;
@@ -115,7 +116,7 @@ function along({ from, to, share }: {
  * The gradient that repeats the span between its first and last stops, or the
  * reason there is no span to repeat.
  */
-export function repeating(gradient: Gradient) {
+export function repeating(gradient: BrushGradient) {
   const first = gradient.stops[0]?.offset ?? 0;
   const last = gradient.stops.at(-1)?.offset ?? 1;
   const period = last - first;
@@ -125,7 +126,7 @@ export function repeating(gradient: Gradient) {
   }
 
   const isLinear = gradient.kind === "linear";
-  const repeated: Gradient = isLinear ? {
+  const repeated: BrushGradient = isLinear ? {
     ...gradient,
     start: along({
       from: gradient.start,

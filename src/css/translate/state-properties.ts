@@ -89,6 +89,18 @@ function withDeclarations({ ranked, declarations }: {
   };
 }
 
+/** Whether a rule of this state hands its brushes to the element's template, not to its Style. */
+export function isTemplateDriven({ elementType, state }: {
+  elementType: string;
+  state: PseudoState | null;
+}) {
+  const available = TEMPLATE_STATES.get(elementType) ?? new Set();
+  return targetsOf({
+    state,
+    available
+  }).length > 0;
+}
+
 /**
  * Splits the rules that match a control by where they go: a `:hover`,
  * `:active` or `:disabled` rule's brushes to the visual states of the control's

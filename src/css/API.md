@@ -272,6 +272,7 @@ What maps, and how:
 | `radial-gradient(circle ...)` | the radii of the circle in a square box; warns (an ellipse on any other box) |
 | stops `color`, `color 20%`, `color 20% 40%` | `GradientStop` (a two-position stop is two stops); missing positions are spread evenly, a stop never sits before the one ahead of it (CSS's fix-up) |
 | `repeating-linear-gradient()`, `repeating-radial-gradient()` | the brush covers the span from the first stop to the last and repeats it (`SpreadMethod="Repeat"`); a radial one, which starts at its center, has its stops rolled over to a period that starts there |
+| stops in `px` (`red 10px`) | resolved against the element's size: the brush is set on the element (not its Style) in its own pixels (`MappingMode="Absolute"`), so every angle and circle is exact, and is made again only when a resize changes it. Needs no size, and stays in the Style, for `to right` / `to bottom` with every stop in px, as stripes are |
 | `transparent` (or any fully transparent color) as a stop | the neighbouring stop's color at no opacity, so the fade keeps its hue as it does in CSS |
 | `background-image: none` | nothing is set |
 
@@ -286,7 +287,8 @@ An error (with the declaration's line) for what a WinUI gradient cannot say:
 
 - `conic-gradient()`, `repeating-conic-gradient()`
 - a repeating gradient whose first and last stops are at one place, or as a `mask-image`
-- a stop position or radius in `px` (the brush maps to the element's size, so a length has no fixed place), a color hint (a lone percentage between stops), a stop outside 0% to 100%
+- a radius or position in `px`, a stop in a unit other than `%` or `px`, a color hint (a lone percentage between stops), a stop outside 0% to 100% or below 0px
+- a gradient painted from the element's size (the `px` stops above) in a `:hover`, `:active` or `:disabled` rule of a control whose template draws that state, or as a `mask-image`
 - `var()` as a stop color (a declaration holds one resolved resource, and a stop needs a Color)
 - several comma-separated images, `url()`, `image-set()`: an image cannot be a Background in a Style, use an Image element
 

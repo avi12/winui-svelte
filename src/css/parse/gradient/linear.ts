@@ -1,4 +1,5 @@
-import { fail, isFailure, MAX_STOP_POSITIONS, MIDDLE, point } from "./shared.ts";
+import { clean, fail, isFailure, MAX_STOP_POSITIONS, MIDDLE, point } from "./shared.ts";
+import type { Gradient } from "./shared.ts";
 import { parseStops } from "./stops.ts";
 import { parseAngle } from "#src/css/parse/angles.js";
 import { splitWords } from "#src/css/parse/values.js";
@@ -24,6 +25,7 @@ function sideDirection(words: string[]) {
   const isToBottom = vertical[0] === "bottom";
   const hasHorizontal = horizontal.length === 1;
   const hasVertical = vertical.length === 1;
+  const isCorner = hasHorizontal && hasVertical;
   const end = {
     x: hasHorizontal ? Number(isToRight) : MIDDLE,
     y: hasVertical ? Number(isToBottom) : MIDDLE
@@ -36,6 +38,15 @@ function sideDirection(words: string[]) {
     isValid: true,
     start,
     end,
+    direction: isCorner ? {
+      type: "corner",
+      x: end.x - start.x,
+      y: end.y - start.y
+    } as const : {
+      type: "angle",
+      across: end.x - start.x,
+      down: end.y - start.y
+    } as const,
     warnings: []
   } as const;
 }
@@ -61,6 +72,11 @@ function angleDirection({ text, radians }: {
       x: MIDDLE + across * half,
       y: MIDDLE + down * half
     }),
+    direction: {
+      type: "angle",
+      across: clean(across),
+      down: clean(down)
+    } as const,
     warnings: isCardinal ? [] : [`${text} is exact on a square element only (WinUI maps a gradient to the element's size, so it skews on any other); "to bottom right" is exact on every size`]
   } as const;
 }
@@ -86,44 +102,58 @@ function linearDirection(text: string) {
   return null;
 }
 
+// What no direction means: `to bottom`.
+const TO_BOTTOM = {
+  isValid: true,
+  start: {
+    x: MIDDLE,
+    y: 0
+  },
+  end: {
+    x: MIDDLE,
+    y: 1
+  },
+  direction: {
+    type: "angle",
+    across: 0,
+    down: 1
+  },
+  warnings: []
+} as const;
+
 /** The arguments of a linear gradient. */
 export function parseLinear(args: string[]) {
   const [first = "", ...rest] = args;
-  const direction = linearDirection(first);
-  const isDirectionMissing = direction === null;
-  if (isDirectionMissing) {
-    const stops = parseStops(args);
-    return isFailure(stops) ? stops : {
-      isValid: true,
-      gradient: {
-        kind: "linear",
-        start: {
-          x: MIDDLE,
-          y: 0
-        },
-        end: {
-          x: MIDDLE,
-          y: 1
-        },
-        stops: stops.stops,
-        warnings: []
-      }
-    } as const;
-  }
-
+  const written = linearDirection(first);
+  const isDirectionMissing = written === null;
+  const direction = written ?? TO_BOTTOM;
   if (isFailure(direction)) {
     return direction;
   }
 
-  const stops = parseStops(rest);
-  return isFailure(stops) ? stops : {
-    isValid: true,
-    gradient: {
+  const stops = parseStops(isDirectionMissing ? args : rest);
+  if (isFailure(stops)) {
+    return stops;
+  }
+
+  const gradient: Gradient = stops.hasPixels ? {
+    kind: "sized",
+    spec: {
       kind: "linear",
-      start: direction.start,
-      end: direction.end,
-      stops: stops.stops,
-      warnings: direction.warnings
-    }
+      direction: direction.direction,
+      stops: stops.raw,
+      isRepeating: false
+    },
+    warnings: []
+  } : {
+    kind: "linear",
+    start: direction.start,
+    end: direction.end,
+    stops: stops.stops,
+    warnings: direction.warnings
+  };
+  return {
+    isValid: true,
+    gradient
   } as const;
 }

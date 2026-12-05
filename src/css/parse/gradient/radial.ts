@@ -1,5 +1,5 @@
 import { clean, fail, isFailure, MAX_STOP_POSITIONS, MIDDLE, point } from "./shared.ts";
-import type { GradientPoint } from "./shared.ts";
+import type { Gradient, GradientPoint } from "./shared.ts";
 import { parseStops } from "./stops.ts";
 import { parseLength, parsePercent, splitWords } from "#src/css/parse/values.js";
 
@@ -135,17 +135,25 @@ interface Radii {
   y: number;
 }
 
-function radiiOf({ config, center }: {
-  config: RadialConfig;
+/**
+ * The radii a size keyword means, around a center given in fractions of `box`:
+ * in the box's units, so a unit box gives the fractions a brush maps.
+ */
+export function radiiOf({ config, center, box }: {
+  config: Pick<RadialConfig, "isCircle" | "size">;
   center: GradientPoint;
+  box: {
+    width: number;
+    height: number;
+  };
 }) {
   const closest = {
-    x: Math.min(center.x, 1 - center.x),
-    y: Math.min(center.y, 1 - center.y)
+    x: Math.min(center.x, 1 - center.x) * box.width,
+    y: Math.min(center.y, 1 - center.y) * box.height
   };
   const farthest = {
-    x: Math.max(center.x, 1 - center.x),
-    y: Math.max(center.y, 1 - center.y)
+    x: Math.max(center.x, 1 - center.x) * box.width,
+    y: Math.max(center.y, 1 - center.y) * box.height
   };
   const ellipseRadii = new Map<string, Radii>([
     ["closest-side", closest],
@@ -215,24 +223,42 @@ export function parseRadial(args: string[]) {
   }
 
   const center = point(placement.point);
-  const radii = explicitRadii(config) ?? radiiOf({
+  const written = explicitRadii(config);
+  const radii = written ?? radiiOf({
     config,
-    center
+    center,
+    box: {
+      width: 1,
+      height: 1
+    }
   });
   const hasNoArea = radii.x <= 0 || radii.y <= 0;
   if (hasNoArea) {
     return fail("the gradient's size is zero here (a radial gradient on the edge of the element with closest-side or closest-corner)");
   }
 
-  return {
-    isValid: true,
-    gradient: {
+  const gradient: Gradient = stops.hasPixels ? {
+    kind: "sized",
+    spec: {
       kind: "radial",
       center,
-      radiusX: clean(radii.x),
-      radiusY: clean(radii.y),
-      stops: stops.stops,
-      warnings: config.isCircle ? ["circle is a circle on a square element only (WinUI maps a gradient to the element's size, so it is an ellipse on any other)"] : []
-    }
+      isCircle: config.isCircle,
+      size: config.size,
+      radii: written,
+      stops: stops.raw,
+      isRepeating: false
+    },
+    warnings: []
+  } : {
+    kind: "radial",
+    center,
+    radiusX: clean(radii.x),
+    radiusY: clean(radii.y),
+    stops: stops.stops,
+    warnings: config.isCircle ? ["circle is a circle on a square element only (WinUI maps a gradient to the element's size, so it is an ellipse on any other)"] : []
+  };
+  return {
+    isValid: true,
+    gradient
   } as const;
 }

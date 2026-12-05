@@ -1,3 +1,5 @@
+import { PAINT_TARGETS, PAINTED_IN_STATE } from "#src/css/parse/gradient/targets.js";
+import { isTemplateDriven } from "./state-properties.ts";
 import { tracksOf } from "./animation-tracks.ts";
 import { computeDeclarations } from "./cascade.ts";
 import { addDarkRules } from "./dark-rules.ts";
@@ -1002,6 +1004,29 @@ function validateKeyframes(translator: Translator) {
 }
 
 // Lowering every rule alone finds what has no WinUI meaning before the app runs.
+// A visual state's brush is one for every element, so it cannot be painted from a size.
+function reportPaintedState({ rule, writes, report }: {
+  rule: Rule;
+  writes: ReturnType<typeof lowerDeclarations>["writes"];
+  report: LowerOptions["report"];
+}) {
+  const { elementType, state } = rule;
+  const declaration = rule.declarations.find(({ property }) => property === "background-image");
+  const isPainted = writes.some(write => PAINT_TARGETS.has(write.target));
+  const isDriven = elementType !== null && isTemplateDriven({
+    elementType,
+    state
+  });
+  const isRefused = isPainted && isDriven && declaration !== undefined;
+  if (isRefused) {
+    report({
+      severity: "error",
+      message: PAINTED_IN_STATE,
+      position: declaration.at
+    });
+  }
+}
+
 function validateRules({ translator, catalogue }: {
   translator: Translator;
   catalogue: ResourceCatalogue;
@@ -1046,13 +1071,18 @@ function validateRules({ translator, catalogue }: {
       extra: shorthands
     }));
     rule.declarations = expanded;
-    lowerDeclarations({
+    const lowered = lowerDeclarations({
       computed: computeDeclarations({
         matched: [rule],
         inline: []
       }),
       options,
       extraGroups: groups
+    });
+    reportPaintedState({
+      rule,
+      writes: lowered.writes,
+      report: options.report
     });
   }
 }

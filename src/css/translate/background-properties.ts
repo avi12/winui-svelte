@@ -1,36 +1,26 @@
 import type { PropertyGroup } from "./property-kit.ts";
+import { PaintTarget } from "#src/css/parse/gradient/targets.js";
+import { gradientXaml } from "#src/css/parse/gradient/xaml.js";
 import { parseGradient } from "#src/css/parse/gradients.js";
-import type { Gradient } from "#src/css/parse/gradients.js";
 import { splitCommas } from "#src/css/parse/values.js";
 
 const MEMBER = "background-image";
 
-function pair({ x, y }: {
-  x: number;
-  y: number;
-}) {
-  return `${x},${y}`;
-}
-
-/** The XAML of the brush a gradient is: a LinearGradientBrush or a RadialGradientBrush with its GradientStops. */
-function gradientXaml(gradient: Gradient) {
-  const stops = gradient.stops.map(stop => `<GradientStop Color="${stop.color}" Offset="${stop.offset}"/>`).join("");
-  const isLinear = gradient.kind === "linear";
-  const spread = gradient.spread === undefined ? "" : ` SpreadMethod="${gradient.spread}"`;
-  if (isLinear) {
-    return `<LinearGradientBrush StartPoint="${pair(gradient.start)}" EndPoint="${pair(gradient.end)}"${spread}>${stops}</LinearGradientBrush>`;
-  }
-
-  const center = pair(gradient.center);
-  return `<RadialGradientBrush Center="${center}" GradientOrigin="${center}" RadiusX="${gradient.radiusX}" RadiusY="${gradient.radiusY}"${spread}>${stops}</RadialGradientBrush>`;
+/** What paints a Background from the element's size: the window's is `winui-svelte/css/gradients`'s; the build needs none. */
+export interface GradientHost {
+  /** Paints the sized gradient of `json` now and on every resize; returns what takes it off. */
+  paintSized(input: {
+    control: object;
+    json: string;
+  }): () => void;
 }
 
 /**
  * `background-image`: one linear or radial gradient, repeating or not, set as
- * the Background brush. `none` sets nothing. A WinUI Background is one brush,
+ * the Background brush, or painted on the element when px stops need its size. `none` sets nothing. A WinUI Background is one brush,
  * so a gradient replaces `background-color` where both are written.
  */
-function backgroundImage() {
+function backgroundImage(host: GradientHost | undefined) {
   return {
     members: [MEMBER],
     lower(input) {
@@ -62,11 +52,25 @@ function backgroundImage() {
         reader.warn("background-color ignored (a WinUI Background is one brush, and the gradient replaces it)");
       }
 
-      return [{
+      const { gradient } = result;
+      const isSized = gradient.kind === "sized";
+      return [isSized ? {
+        kind: "write",
+        target: PaintTarget.SIZED_GRADIENT,
+        value: JSON.stringify(gradient.spec)
+      } as const : {
         kind: "content",
         property: "Background",
-        xaml: gradientXaml(result.gradient)
-      }];
+        xaml: gradientXaml(gradient)
+      } as const];
+    },
+    writes: {
+      [PaintTarget.SIZED_GRADIENT]({ control, value }) {
+        return host?.paintSized({
+          control,
+          json: value
+        }) ?? null;
+      }
     }
   } satisfies PropertyGroup;
 }
@@ -76,6 +80,6 @@ function backgroundImage() {
  * groups, since the parser for them is a tenth of what a window's bundle
  * carries: a sheet that uses one registers them (`registerPropertyGroups`).
  */
-export function gradientGroups() {
-  return [backgroundImage()];
+export function gradientGroups(host?: GradientHost) {
+  return [backgroundImage(host)];
 }

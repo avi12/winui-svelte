@@ -1,3 +1,4 @@
+import { PAINT_TARGETS, PAINTED_IN_STATE } from "#src/css/parse/gradient/targets.js";
 import type { StateElement, VisualStates } from "./runtime.ts";
 import { describeRules, extraGroups, lowerOptions, versionedId } from "./runtime.ts";
 import { computeDeclarations } from "#src/css/translate/cascade.js";
@@ -45,6 +46,11 @@ function brushesOf({ element, state, ranked }: {
     }),
     extraGroups: [...extraGroups.values()]
   });
+  const isPainted = lowered.writes.some(write => PAINT_TARGETS.has(write.target));
+  if (isPainted) {
+    problems.push(PAINTED_IN_STATE);
+  }
+
   const hasProblems = problems.length > 0;
   if (hasProblems) {
     throw new Error(`<${element.elementType}> cannot take the ${state} state of ${describeRules([...ranked])}: ${problems.join("; ")}`);

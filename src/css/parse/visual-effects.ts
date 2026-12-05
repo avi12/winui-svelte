@@ -185,11 +185,11 @@ export function parseMaskImage(text: string) {
   }
 
   const { gradient } = result;
-  const isRepeating = gradient.spread !== undefined;
-  if (isRepeating) {
+  const isUnfit = gradient.kind === "sized" || gradient.spread !== undefined || gradient.mapping !== undefined;
+  if (isUnfit) {
     return {
       isValid: false,
-      reason: "a repeating gradient cannot be a mask (write out the stops)"
+      reason: "a mask takes a gradient with percentage stops that does not repeat"
     } as const;
   }
 

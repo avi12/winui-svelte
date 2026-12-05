@@ -6,7 +6,9 @@ import { test } from "node:test";
 function gradientOf(text: string) {
   const result = parseGradient(text);
   assert.ok(result.isValid, result.isValid ? "" : result.reason);
-  return result.gradient;
+  const gradient: Gradient = result.gradient;
+  assert.ok(gradient.kind !== "sized", `${text} needs a size`);
+  return gradient;
 }
 
 function reasonOf(text: string) {
@@ -285,7 +287,9 @@ test("malformed gradients say what is wrong", () => {
     ["linear-gradient(to nowhere, red, blue)", /^expected a direction such as "to right" or "to bottom left", found "to nowhere"$/u],
     ["linear-gradient(to left right, red, blue)", /^expected a direction/u],
     ["linear-gradient(red, sparkly)", /^expected a color stop \(a color and up to two percentages\), found "sparkly"$/u],
-    ["linear-gradient(red 10px, blue)", /^"10px" is not a stop position \(WinUI maps a gradient to the element's size, so a position is a percentage, not a length\)$/u],
+    ["linear-gradient(red 2em, blue)", /^"2em" is not a stop position \(a percentage or a length in px\)$/u],
+    ["linear-gradient(red -4px, blue)", /^"-4px" is outside the gradient/u],
+    ["repeating-linear-gradient(to right, red 5px, blue 5px)", /^a repeating gradient needs its first and last stops at different places$/u],
     ["linear-gradient(red -10%, blue)", /^"-10%" is outside the gradient/u],
     ["linear-gradient(red 120%, blue)", /^"120%" is outside the gradient/u],
     ["linear-gradient(red 1% 2% 3%, blue)", /^expected a color stop/u],
@@ -313,7 +317,7 @@ function brushOf(text: string) {
   return gradient;
 }
 
-function placed(stops: Gradient["stops"]) {
+function placed(stops: ReturnType<typeof gradientOf>["stops"]) {
   return stops.map(({ color, offset }) => `${color} ${offset}`);
 }
 

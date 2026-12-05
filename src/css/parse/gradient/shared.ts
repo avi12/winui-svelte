@@ -1,3 +1,5 @@
+import type { SizedSpec } from "./spec.ts";
+
 /** A place in an element's bounding box, as fractions of its width and height. */
 export interface GradientPoint {
   readonly x: number;
@@ -15,7 +17,7 @@ export interface GradientStop {
  * fraction of the element's bounding box (the brushes' default mapping), and
  * `warnings` are the ways the result differs from what CSS draws.
  */
-export type Gradient =
+export type BrushGradient =
   | {
     readonly kind: "linear";
     readonly start: GradientPoint;
@@ -24,6 +26,8 @@ export type Gradient =
     readonly warnings: readonly string[];
     /** Set on a repeating gradient: the brush repeats the span its stops cover */
     readonly spread?: "Repeat";
+    /** Set when the points and radii are px of the element, not fractions of it */
+    readonly mapping?: "Absolute";
   }
   | {
     readonly kind: "radial";
@@ -34,6 +38,17 @@ export type Gradient =
     readonly warnings: readonly string[];
     /** Set on a repeating gradient: the brush repeats the span its stops cover */
     readonly spread?: "Repeat";
+    /** Set when the points and radii are px of the element, not fractions of it */
+    readonly mapping?: "Absolute";
+  };
+
+/** A brush's terms, or a gradient with px stops that is painted once the element's size is known. */
+export type Gradient =
+  | BrushGradient
+  | {
+    readonly kind: "sized";
+    readonly spec: SizedSpec;
+    readonly warnings: readonly string[];
   };
 
 interface Failure {
