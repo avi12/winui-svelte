@@ -6672,8 +6672,9 @@ tree's elements `animate()` and `getAnimations()`, `document` its own
   property-indexed
 - Timing: `duration`, `delay`, `endDelay`, `iterations`, `direction`, `easing`
   (keywords, `cubic-bezier()`, `steps()`) and `fill`
-- `composite` (`replace`, `add`, `accumulate`), on the effect, in the options and
-  per keyframe (`auto` or a property list that repeats); underneath is the
+- `composite` (a `CompositeOperation`: `replace`, `add`, `accumulate`), on the
+  effect, in the options and per keyframe (`auto` or a property list that
+  repeats); underneath is the
   control's own value, then the animations made before: opacity (kept between 0
   and 1), rotation, translation, sizes, margin, padding, border and the dash
   offset sum; `scale` multiplies with `add` and sums from 1 with `accumulate`;
