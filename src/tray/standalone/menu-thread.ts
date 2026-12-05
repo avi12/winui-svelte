@@ -1,3 +1,4 @@
+import { createThreadBinder } from "#src/tray/thread-bind.js";
 import { Worker } from "node:worker_threads";
 import { createRequire } from "node:module";
 
@@ -55,27 +56,14 @@ export interface MenuThreadHandle {
 // Runs on a thread of its own, so it is stringified: it may use nothing outside its body. The thread is
 // the menu's: it makes the owner window, shows the menu on it and ends, so no queue left over from an
 // earlier menu, a click that dismissed it or the thread of the app reaches the menu's own loop.
-function runMenuThread(data: MenuThreadData) {
+function runMenuThread({ data, createBinder }: {
+  data: MenuThreadData;
+  createBinder: typeof createThreadBinder;
+}) {
   const { parentPort } = process.getBuiltinModule("node:worker_threads");
   const { DynWin32: win32, DynWin32Unsafe: unsafe } = process.getBuiltinModule("node:module")
     .createRequire(data.moduleUnsafe)(data.moduleUnsafe);
-  function bind({ entryPoint, parameters, returnType }: {
-    entryPoint: string;
-    parameters: string[];
-    returnType: string;
-  }) {
-    return unsafe.bind({
-      dll: "user32.dll",
-      entryPoint,
-      parameters: parameters.map(type => ({
-        type,
-        direction: "in",
-        nullable: type === "pointer"
-      })),
-      returnType
-    });
-  }
-
+  const bind = createBinder(unsafe);
   const createWindow = bind({
     entryPoint: "CreateWindowExW",
     parameters: ["u32", "pointer", "pointer", "u32", "i32", "i32", "i32", "i32", "pointer", "pointer", "pointer", "pointer"],
@@ -150,7 +138,10 @@ function runMenuThread(data: MenuThreadData) {
   } satisfies MenuThreadMessage);
 }
 
-const THREAD_SOURCE = `(${runMenuThread.toString()})(require("node:worker_threads").workerData)`;
+const THREAD_SOURCE = `(${runMenuThread.toString()})({
+  data: require("node:worker_threads").workerData,
+  createBinder: ${createThreadBinder.toString()}
+})`;
 
 function spawnNative() {
   const data: MenuThreadData = {
