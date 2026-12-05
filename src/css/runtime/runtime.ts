@@ -1,9 +1,8 @@
 import type { ElementEnvironment } from "./environment.ts";
-import type { ElementHas } from "./has.ts";
+import type { ElementHas, elementHasOf } from "./has.ts";
 import { parseInlineStyle } from "./inline.ts";
 import type { ElementQueries } from "./queries.ts";
 import type { Viewport } from "#src/css/parse/media.js";
-import { HasMarker } from "#src/css/parse/has-markers.js";
 import type { LowerOptions } from "#src/css/parse/reader.js";
 import type { RankedRule } from "#src/css/translate/cascade.js";
 import {
@@ -37,7 +36,7 @@ export interface StateElement {
   readonly control: object;
   readonly elementType: string;
   /** Whether a rule's `@media` and `@container` conditions hold now; null when the sheets have none. */
-  readonly queries: ElementQueries | null;
+  readonly queries: ElementQueries | null | undefined;
 }
 
 /**
@@ -64,7 +63,7 @@ export function provideVisualStates(provided: VisualStates) {
 
 type EnvironmentInput = Omit<ConstructorParameters<typeof ElementEnvironment>[0], "store">;
 
-let createHas: ((input: ConstructorParameters<typeof ElementHas>[0]) => ElementHas) | null = null;
+let createHas: ((input: Parameters<typeof elementHasOf>[0]) => ElementHas | null) | null = null;
 
 /**
  * Gives the runtime the `:has()` that asks for a state. The `has` subpath calls
@@ -587,8 +586,8 @@ class ElementStyle implements StyledElement {
   private readonly subscriptions = new Map<PseudoState, (() => void)[]>();
   private appliedKey: string | null = null;
   private appliedStyle: object | null = null;
-  queries: ElementQueries | null = null;
-  private has: ElementHas | null = null;
+  queries: ElementQueries | null | undefined;
+  private has: ElementHas | null | undefined;
   private appliedWrites = "";
   private writeUndos: (() => void)[] = [];
   private isDisposed = false;
@@ -648,30 +647,6 @@ class ElementStyle implements StyledElement {
     return declarations;
   }
 
-  // Only an element with a `:has()` marker takes part, once a sheet has brought the module.
-  private attachHas(currentNative: CssNative) {
-    const isMarked = [...this.classes].some(name => name.startsWith(HasMarker.ANY));
-    if (isMarked) {
-      this.has ??= createHas?.({
-        control: this.control,
-        native: currentNative,
-        refresh: () => {
-          this.refresh();
-        }
-      }) ?? null;
-    }
-  }
-
-  // The classes rules are matched against, and the states to listen for, `:has()` included.
-  private matchedClasses() {
-    return this.has?.classesWith(this.classes) ?? this.classes;
-  }
-
-  private followStates(candidates: readonly RankedRule[]) {
-    this.syncStates(new Set([...candidates.flatMap(({ rule }) => rule.state ?? []), ...this.has?.wanted() ?? []]));
-    this.has?.publish(this.states);
-  }
-
   refresh() {
     const currentNative = native;
     const canRefresh = currentNative !== null && !this.isDisposed;
@@ -679,19 +654,22 @@ class ElementStyle implements StyledElement {
       return;
     }
 
-    this.queries ??= createQueries?.({
+    const host = {
       control: this.control,
+      classes: this.classes,
       native: currentNative,
       refresh: () => {
         this.refresh();
       }
-    }) ?? null;
-    this.attachHas(currentNative);
+    };
+    this.queries ??= createQueries?.(host);
+    // Null, and asked again, until the element's classes have a `:has()` marker.
+    this.has ??= createHas?.(host);
     const every = matchingRanked({
       rules,
       facts: {
         elementType: this.elementType,
-        classes: this.matchedClasses(),
+        classes: this.has?.classesWith(this.classes) ?? this.classes,
         states: this.states,
         isStarting: this.queries?.isSettled === false
       },
@@ -699,7 +677,8 @@ class ElementStyle implements StyledElement {
       isMediaIgnored: true
     });
     const candidates = visualStates?.drive(this, every, currentNative) ?? every;
-    this.followStates(candidates);
+    this.syncStates(new Set([...candidates.flatMap(({ rule }) => rule.state ?? []), ...this.has?.wanted() ?? []]));
+    this.has?.publish(this.states);
     this.queries?.sync(every.map(({ rule }) => rule));
     const matched = candidates.filter(({ rule }) => this.isRuleActive(rule));
     const inline = this.inlineDeclarations();

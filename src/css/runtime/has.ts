@@ -160,3 +160,16 @@ export class ElementHas {
     }
   }
 }
+
+/**
+ * The `:has()` of an element, or null while none of its classes is a marker.
+ *
+ * @param options - The element's control, classes, native boundary and restyle.
+ * @returns What takes part for the element.
+ */
+export function elementHasOf({ classes, ...element }: ConstructorParameters<typeof ElementHas>[0] & {
+  classes: ReadonlySet<string>;
+}) {
+  const isMarked = [...classes].some(name => name.startsWith(HasMarker.ANY));
+  return isMarked ? new ElementHas(element) : null;
+}
