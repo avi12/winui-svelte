@@ -1,4 +1,5 @@
 import { contextOf } from "./context.ts";
+import { addDefaultAppCandidate, removeDefaultAppCandidate } from "./default-apps.ts";
 import type { RegistrationOptions } from "./context.ts";
 import { createWindowsRegistry } from "./native.ts";
 import {
@@ -46,6 +47,56 @@ export function unregisterFileTypes(options: Pick<RegistrationOptions, "registry
     ...options,
     registry: options.registry ?? createWindowsRegistry()
   });
+}
+
+/**
+ * Lists the app under Settings, Apps, Default apps as able to open these
+ * extensions and schemes, with no package. It does not make the app the
+ * default: send the user to `defaultAppSettingsUri` to choose.
+ *
+ * @param options - An identifier, the name and description Settings shows,
+ *   the extensions with their dots, the schemes, and the registry and command
+ *   for a test or a bundled app.
+ */
+export function registerDefaultApp(options: RegistrationOptions & {
+  id: string;
+  name: string;
+  description: string;
+  extensions?: readonly string[];
+  schemes?: readonly string[];
+}) {
+  addDefaultAppCandidate({
+    ...options,
+    ...contextOf(options)
+  });
+}
+
+/**
+ * Takes away what `registerDefaultApp` wrote.
+ *
+ * @param options - The same identifier, extensions and schemes.
+ * @returns True when a registration was removed.
+ */
+export function unregisterDefaultApp(options: Pick<RegistrationOptions, "registry"> & {
+  id: string;
+  extensions?: readonly string[];
+  schemes?: readonly string[];
+}) {
+  return removeDefaultAppCandidate({
+    ...options,
+    registry: options.registry ?? createWindowsRegistry()
+  });
+}
+
+/**
+ * The address of the app's own page under Default apps; open it with
+ * `launchUri` so the user can choose.
+ *
+ * @param id - The identifier `registerDefaultApp` was given.
+ * @returns An `ms-settings:` address.
+ */
+export function defaultAppSettingsUri(id: string) {
+  return `ms-settings:defaultapps?registeredAppUser=${encodeURIComponent(id)}`;
 }
 
 /**

@@ -3157,9 +3157,11 @@ if (!single.isPrimary) {
   `packagedActivation()` answers `undefined` outside a package, for a plain
   launch and for any failure; it never throws
   Call `startActivation` after `initWindowsAppSdk` (`initWindowsAppSdk`)
-- Needs packaging for: the share target and a default-app claim (a package
-  manifest declares them); unpackaged, the app is offered in Open with and the
-  user picks the default
+- `registerDefaultApp({ id, name, description, extensions, schemes })` lists
+  the app under Settings, Apps, Default apps; `defaultAppSettingsUri(id)` is
+  the page where the user chooses, since Windows never lets an app choose for
+  them; `unregisterDefaultApp` takes it away
+- Needs packaging for: the share target (a package manifest declares it)
 - `installProtocolHandlers()` returns the function that removes the two
   navigator methods; the registrations stay until you unregister them
   Each registration function takes `registry` (a fake in tests) and `command`

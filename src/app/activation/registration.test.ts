@@ -17,6 +17,7 @@ const {
   removeProtocol,
   STARTUP_ARGUMENT
 } = registration;
+const { addDefaultAppCandidate, removeDefaultAppCandidate } = await import("./default-apps.ts");
 const { normalizeExtension, normalizeScheme, requireIdentifier, requireStartupName } = await import("./scheme.ts");
 
 const COMMAND = {
@@ -293,4 +294,46 @@ test("arguments are quoted so that CommandLineToArgvW reads them back", () => {
       arguments: []
     }
   }), /quote/u);
+});
+
+test("a default app candidate is listed with its types and schemes, and leaves nothing", () => {
+  const registry = createFakeRegistry();
+  const app = {
+    id: "com.example.notes",
+    extensions: [".note"],
+    schemes: ["note"]
+  };
+  addDefaultAppCandidate({
+    ...app,
+    name: "Notes",
+    description: "Takes notes",
+    registry,
+    command: COMMAND
+  });
+  assert.equal(
+    registry.readString({
+      key: "Software\\RegisteredApplications",
+      name: app.id
+    }), "Software\\com.example.notes\\Capabilities"
+  );
+  assert.equal(
+    registry.readString({
+      key: "Software\\com.example.notes\\Capabilities\\URLAssociations",
+      name: "note"
+    }), "com.example.notes.url.note"
+  );
+  assert.equal(
+    removeDefaultAppCandidate({
+      ...app,
+      registry
+    }), true
+  );
+  assert.equal(registry.hasKey("Software\\com.example.notes"), false);
+  assert.equal(registry.hasKey(`${CLASSES}\\com.example.notes.url.note`), false);
+  assert.equal(
+    registry.readString({
+      key: "Software\\RegisteredApplications",
+      name: app.id
+    }), undefined
+  );
 });

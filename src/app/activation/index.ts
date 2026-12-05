@@ -4,7 +4,7 @@ export type { ProgramCommand } from "./command.ts";
 export type { RegistrationOptions } from "./context.ts";
 export type { LaunchAtLoginState } from "./registration.ts";
 export type { RegistryBackend, ValueAddress } from "./registry.ts";
-export { getLaunchAtLogin, launchAtLogin, registerFileTypes, unregisterFileTypes } from "./login.ts";
+export { defaultAppSettingsUri, getLaunchAtLogin, launchAtLogin, registerDefaultApp, registerFileTypes, unregisterDefaultApp, unregisterFileTypes } from "./login.ts";
 export { installProtocolHandlers } from "./protocol-handlers.ts";
 export type { ActivationOptions } from "./receive.ts";
 export { startActivation } from "./receive.ts";

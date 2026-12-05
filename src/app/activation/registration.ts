@@ -74,7 +74,13 @@ function requireFree({ registry, key, label }: {
   }
 }
 
-function writeClass({ registry, key, description, commandLine }: {
+/**
+ * Writes a ProgID or scheme class with its open command, marked as this
+ * package's.
+ *
+ * @param options - The registry, the class key, its description and command line.
+ */
+export function writeClass({ registry, key, description, commandLine }: {
   registry: RegistryBackend;
   key: string;
   description: string;
