@@ -59,9 +59,8 @@ export function createWakeDetector({ now, gapMilliseconds }: {
 /**
  * The session power source over `Microsoft.Windows.System.Power.PowerManager`
  * of the Windows App SDK. Its three properties are read directly. Its events
- * are not subscribed to: any subscription (even one removed again) keeps the
- * Node process from exiting, and Windows raises them on a thread of its own,
- * which dynwinrt does not deliver. So a timer ticking once a second is the
+ * are delivered but not subscribed to: any subscription (even one removed
+ * again) keeps the Node process from exiting. So a timer ticking once a second is the
  * change signal, and it also counts wakes from sleep by the gap between ticks,
  * because `SystemSuspendStatus` cannot be read before its event has fired.
  *

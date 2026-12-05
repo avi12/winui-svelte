@@ -8421,9 +8421,9 @@ build; print the document to a file and use `printFile`, or draw it with Win2D
 - An event Windows refuses to an app without a package identity is left unsubscribed: the value is still read live, it only does not update by itself
 - `systemPower` polls once a second and does not subscribe to `PowerManager`'s
   events: any subscription (even one removed again) keeps the Node process from
-  exiting, and Windows raises them on a thread of its own, which dynwinrt does
-  not deliver; `SystemSuspendStatus` cannot be read before its event has fired,
-  so `resumeCount` counts a wake as a gap of over ten seconds between two
+  exiting, although the events themselves are delivered;
+  `SystemSuspendStatus` cannot be read before its event has fired, so
+  `resumeCount` counts a wake as a gap of over ten seconds between two
   ticks; `userPresenceStatus` reads 2 until Windows has said (a value the
   bindings do not name); `EnergySaverStatus` is the one `battery` already
   reads (`isEnergySaverOn`); the properties need the Windows App SDK
