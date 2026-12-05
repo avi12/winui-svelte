@@ -17,14 +17,14 @@ export const BUNDLE_TIMEOUT_MILLISECONDS = 120_000;
 export const TrayBudget = {
   /** Only the menu model (`winui-svelte/tray/menu`); a server-side build leaves zod and Svelte as imports. */
   menuModel: 5000,
-  /** A tray-only process: icon, popup menu (with the sources of its two threads and the window procedure, about 5 000 bytes) and the call that starts or signals the app. */
-  trayOnly: 29_650,
+  /** A tray-only process: icon, popup menu (with the source of its thread, about 2 000 bytes) and the call that starts or signals the app. */
+  trayOnly: 24_540,
   /** Two icons, each with its own color scheme, one reading the progress registry. */
-  twoTrays: 31_850,
+  twoTrays: 26_750,
   /** `tray.js` of the tray entrypoint example; about 85 000 of it is zod, which an app build bundles. */
-  entrypoint: 111_900,
+  entrypoint: 106_320,
   /** `tray.js` of the tray written as markup. */
-  svelteEntrypoint: 111_950
+  svelteEntrypoint: 106_900
 } as const;
 
 const externalModule = new RegExp(String.raw`^#winui/|dist[\/]bindings|@microsoft[\/]dynwinrt`, "u");
