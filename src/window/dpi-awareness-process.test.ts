@@ -24,9 +24,35 @@ function runChild(requested: DpiAwareness) {
     "--eval",
     CHILD_SCRIPT,
     requested
-  ], { encoding: "utf8" });
+  ], {
+    encoding: "utf8",
+    windowsHide: true
+  });
   return JSON.parse(output.trim());
 }
+
+const THREAD_URL = new URL("./thread.ts", import.meta.url).href;
+
+const UI_THREAD_SCRIPT = `
+import { processDpiAwareness, requestDpiAwareness } from ${JSON.stringify(MODULE_URL)};
+import { runOnUiThread } from ${JSON.stringify(THREAD_URL)};
+requestDpiAwareness(process.argv[1]);
+await runOnUiThread(async () => console.log(JSON.stringify(processDpiAwareness())));
+`;
+
+test("the UI thread of a per-monitor process is per-monitor v2", () => {
+  const output = execFileSync(process.execPath, [
+    "--disable-warning=ExperimentalWarning",
+    "--input-type=module",
+    "--eval",
+    UI_THREAD_SCRIPT,
+    DpiAwareness.perMonitor
+  ], {
+    encoding: "utf8",
+    windowsHide: true
+  });
+  assert.equal(JSON.parse(output.trim()), DpiAwareness.perMonitorV2);
+});
 
 test("node.exe starts unaware and the request makes it per-monitor v2, a second one is accepted", () => {
   const { before, after } = runChild(DpiAwareness.perMonitorV2);

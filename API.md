@@ -997,7 +997,8 @@ function hasPackageIdentity(): boolean;
 // before WinUI starts: Windows allows it once per process and only before the
 // first window exists, so a library that creates a window before the call
 // keeps an unaware process. A refusal is success when the process already has
-// at least that awareness (a manifest set it); otherwise it throws
+// at least that awareness (a manifest set it), or is per-monitor and v2 was
+// asked for (window threads take v2 themselves); otherwise it throws
 // DpiAwarenessTooLow, naming both values.
 const DpiAwareness = {
   unaware: "unaware", system: "system", perMonitor: "per-monitor", perMonitorV2: "per-monitor-v2"
@@ -1611,9 +1612,12 @@ the window's own process, so the Electron renderer is not involved
 This path was run with Electron 45 (Node 24): its main process spawned
 Node, which opened the window and answered `info` and `close` over stdio
 (`pnpm verify:electron` repeats it in a throwaway install under `.verify`)
-The window cannot start inside Electron's own Node (`ELECTRON_RUN_AS_NODE`,
-and so `utilityProcess`): the system denies the Windows App SDK there (0x80070005),
-so spawn a Node process
+The window also starts inside Electron's own Node (`ELECTRON_RUN_AS_NODE`,
+`utilityProcess`, a worker of the main process)
+`electron.exe` declares only per-monitor (v1) DPI awareness, with which
+`Application.create` fails (0x80070005), so `runOnUiThread` raises its own
+thread to per-monitor v2
+The awareness of Electron's main thread is never changed
 
 **Node.** The simplest host is your own script: it starts the Windows App SDK
 and the window as the [Quick start](https://github.com/avi12/winui-svelte/blob/main/README.md#quick-start)'s `main.ts` does, and keeps its state in plain objects

@@ -1,3 +1,4 @@
+import { overrideThreadDpiAwareness } from "./dpi-awareness.ts";
 import { installUiTimers } from "./install-timers.ts";
 import { roInitialize } from "@microsoft/dynwinrt";
 
@@ -10,7 +11,8 @@ import { roInitialize } from "@microsoft/dynwinrt";
 const SINGLE_THREADED_APARTMENT = 0;
 
 /**
- * Installs the UI thread's timers (`installUiTimers`), enters the apartment,
+ * Installs the UI thread's timers (`installUiTimers`), raises a per-monitor
+ * process's thread to per-monitor v2, enters the apartment,
  * runs `main` (which loads and starts the window), and ends the process.
  * WinUI has ended by then, but handles it left would keep the
  * thread alive; in a worker this ends only the worker, so the host ends the
@@ -21,6 +23,7 @@ const SINGLE_THREADED_APARTMENT = 0;
  */
 export async function runOnUiThread(main: () => Promise<void>) {
   installUiTimers();
+  overrideThreadDpiAwareness();
   roInitialize(SINGLE_THREADED_APARTMENT);
   try {
     await main();

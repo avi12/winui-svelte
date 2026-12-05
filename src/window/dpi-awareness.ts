@@ -86,7 +86,9 @@ function rankOf(awareness: DpiAwareness) {
 
 /**
  * Asks for an awareness; refusal is success when the process already has at
- * least that (a manifest or an earlier call set it).
+ * least that (a manifest or an earlier call set it). A per-monitor process
+ * satisfies a per-monitor v2 request too: the threads that make windows take
+ * v2 for themselves (`overrideThreadDpiAwareness`).
  *
  * @param options - `requested`, and the native `calls`.
  * @throws {DpiAwarenessTooLow} when refused and the process has less
@@ -101,7 +103,8 @@ export function ensureDpiAwareness({ requested, calls }: {
   }
 
   const current = calls.current();
-  const isSufficient = rankOf(current) >= rankOf(requested);
+  const isRaisedPerThread = current === DpiAwareness.perMonitor && requested === DpiAwareness.perMonitorV2;
+  const isSufficient = isRaisedPerThread || rankOf(current) >= rankOf(requested);
   if (!isSufficient) {
     throw new DpiAwarenessTooLow({
       requested,
@@ -116,6 +119,7 @@ function bindUser32() {
     functions: {
       setProcess: ["SetProcessDpiAwarenessContext", ["pointer"], "i32"],
       thread: ["GetThreadDpiAwarenessContext", [], "pointer"],
+      setThread: ["SetThreadDpiAwarenessContext", ["pointer"], "pointer"],
       areEqual: ["AreDpiAwarenessContextsEqual", ["pointer", "pointer"], "i32"]
     }
   });
@@ -138,6 +142,35 @@ export function processDpiAwareness() {
   }
 
   return [...AWARENESS_ORDER].reverse().find(isEqual) ?? DpiAwareness.unaware;
+}
+
+/**
+ * The context a thread that makes windows sets for itself. A per-monitor
+ * process gets per-monitor v2: a manifest that stops at v1 (electron.exe)
+ * makes WinUI's `Application.create` fail with 0x80070005.
+ *
+ * @param current - What the process is.
+ * @returns The `DPI_AWARENESS_CONTEXT` as an address; undefined to leave the thread as it is.
+ */
+export function threadDpiContext(current: DpiAwareness) {
+  const isPerMonitor = rankOf(current) >= rankOf(DpiAwareness.perMonitor);
+  if (!isPerMonitor) {
+    return undefined;
+  }
+
+  return handleArgument(DpiAwareness.perMonitorV2);
+}
+
+/**
+ * Applies `threadDpiContext` to the calling thread. Call it on a thread of the
+ * package's own, before its first window or apartment; never on the host's
+ * main thread.
+ */
+export function overrideThreadDpiAwareness() {
+  const context = threadDpiContext(processDpiAwareness());
+  if (context !== undefined) {
+    bindUser32().setThread(context);
+  }
 }
 
 /**

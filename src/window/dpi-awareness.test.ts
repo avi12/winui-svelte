@@ -3,7 +3,8 @@ import {
   DPI_CONTEXT_HANDLES,
   DpiAwareness,
   DpiAwarenessTooLow,
-  ensureDpiAwareness
+  ensureDpiAwareness,
+  threadDpiContext
 } from "./dpi-awareness.ts";
 import assert from "node:assert/strict";
 import { test } from "node:test";
@@ -45,6 +46,24 @@ test("a refusal is success when the process already has enough", () => {
       current: () => DpiAwareness.perMonitorV2
     }
   });
+});
+
+test("a per-monitor process satisfies a per-monitor v2 request", () => {
+  ensureDpiAwareness({
+    requested: DpiAwareness.perMonitorV2,
+    calls: {
+      setProcess: () => false,
+      current: () => DpiAwareness.perMonitor
+    }
+  });
+});
+
+test("only a per-monitor process has its window threads raised to v2", () => {
+  const raised = BigInt.asUintN(UNSIGNED_BITS, DPI_CONTEXT_HANDLES[DpiAwareness.perMonitorV2]);
+  assert.equal(threadDpiContext(DpiAwareness.perMonitor), raised);
+  assert.equal(threadDpiContext(DpiAwareness.perMonitorV2), raised);
+  assert.equal(threadDpiContext(DpiAwareness.system), undefined);
+  assert.equal(threadDpiContext(DpiAwareness.unaware), undefined);
 });
 
 test("a refusal below the request throws naming both values", () => {

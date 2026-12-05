@@ -1193,7 +1193,7 @@ Stated plainly, so nobody finds them by surprise:
   A host
   that holds the root somewhere else must listen with `mounted.onRootChange`
   (`createWindow` does)
-- **Electron**: tested with a main process that spawns Node; not supported with the window inside Electron's own Node (access denied)
+- **Electron**: tested with a main process that spawns Node; the window also starts inside Electron's own Node
 
 </details>
 
