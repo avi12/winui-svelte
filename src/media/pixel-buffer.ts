@@ -47,7 +47,7 @@ export function writeBuffer({ buffer, bytes }: {
     try {
       slot.invoke(managed, [DynComUnsafe.pointer(result.pointer().address)]);
       const memory = DynComRawMemory.fromUnsafeAddress(result.readU64(0), buffer.length, BYTE_ALIGNMENT);
-      memory.writeBytes(0, Buffer.from(bytes));
+      memory.writeBytes(0, Buffer.from(bytes.buffer, bytes.byteOffset, bytes.byteLength));
     } finally {
       result.release();
     }

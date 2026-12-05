@@ -1,4 +1,5 @@
 import type { Surface } from "./surface.ts";
+import { bufferOf } from "#src/winrt-buffers.js";
 
 const CHANNELS = 4;
 const MAX_CHANNEL = 255;
@@ -126,5 +127,5 @@ export function writeImageData({ surface, image, x, y, dirty }: {
     }
   }
 
-  surface.target.setPixelBytesWithSubrectangle(bytes, left, top, copiedWidth, bottom - top);
+  surface.target.setPixelBytesWithBufferAndSubrectangle(bufferOf(bytes), left, top, copiedWidth, bottom - top);
 }
