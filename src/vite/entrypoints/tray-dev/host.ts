@@ -143,8 +143,12 @@ export function serveLiveTray<TTray extends { readonly guid: string }>({ pipeNam
   const server = createServer(socket => {
     socket.on("error", () => {});
     socket.once("data", async request => {
-      const isUpdate = String(request) === UPDATE_REQUEST;
-      socket.end(isUpdate ? JSON.stringify(await next()) : undefined);
+      if (String(request) !== UPDATE_REQUEST) {
+        socket.destroy();
+        return;
+      }
+
+      socket.end(JSON.stringify(await next()));
     });
   });
   // Another dev tray listens already: with nothing else to do, this process ends.
