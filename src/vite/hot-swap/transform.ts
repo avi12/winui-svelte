@@ -2,7 +2,7 @@ import { disposedNames } from "./disposal.ts";
 import { BEGIN_SWAP, DEFAULT_KEY, DEFAULT_LOCAL, forwardCall, heldValue, keptCall, namedValue, PATTERN_KEY_PREFIX, quoted, SWAP } from "./emit.ts";
 import type { Declarator, SyntaxNode } from "./syntax.ts";
 import { createSigner } from "./signatures.ts";
-import { hasPrivateMembers, identifierNames, isFunctionLike, isMadeByCall } from "./syntax.ts";
+import { identifierNames, isFunctionLike, isMadeByCall } from "./syntax.ts";
 import MagicString from "magic-string";
 import type { ESTree } from "vite";
 
@@ -150,12 +150,12 @@ class ModuleRewrite {
 
   private forwardClassAfter({ name, node }: {
     name: string;
-    node: ESTree.Class;
+    node: SyntaxNode;
   }) {
     const forward = forwardCall({
       key: name,
       value: name,
-      isClass: !hasPrivateMembers(node)
+      isClass: true
     });
     this.output.appendLeft(this.statementEnd(node), `\n${name} = ${forward};`);
   }
@@ -236,7 +236,7 @@ class ModuleRewrite {
     const forward = forwardCall({
       key: name,
       value,
-      isClass: init.type === "ClassExpression" && !hasPrivateMembers(init)
+      isClass: init.type === "ClassExpression"
     });
     this.output.overwrite(init.start, init.end, forward);
   }
@@ -332,7 +332,7 @@ class ModuleRewrite {
       const forward = forwardCall({
         key: DEFAULT_KEY,
         value,
-        isClass: declaration.type.startsWith("Class") && !hasPrivateMembers(declaration)
+        isClass: declaration.type.startsWith("Class")
       });
       this.replaceDefault({
         statement,

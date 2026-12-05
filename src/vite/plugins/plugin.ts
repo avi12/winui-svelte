@@ -103,6 +103,6 @@ export function winuiSvelte() {
     css,
     barrelImports(),
     trayDevelopmentPlugin(),
-    hotSwap(WINDOW_ENVIRONMENT)
+    ...hotSwap(WINDOW_ENVIRONMENT)
   ];
 }

@@ -1,3 +1,4 @@
+import { lowerPrivateMembers } from "./private-members.ts";
 import { rewriteForHotSwap } from "./transform.ts";
 import path from "node:path";
 import type { Plugin } from "vite";
@@ -19,6 +20,7 @@ const scriptModule = /\.[cm]?[jt]sx?$/u;
 const NODE_MODULES_SEGMENT = "/node_modules/";
 const VIRTUAL_PREFIX = "\0";
 const QUERY_MARK = "?";
+const PRIVATE_MARK = "#";
 // The runtime module sits beside this file, compiled to .js in dist.
 const RUNTIME_FILE = path.join(import.meta.dirname, `runtime${path.extname(import.meta.filename)}`);
 // The package's own code (src from source, dist once built): its modules are
@@ -42,7 +44,31 @@ function isSwappable(id: string) {
   });
 }
 
-/** The hot swap plugin for the module environment named `environment`. */
+// A pass of its own, before the swap's rewrite, so that Vite chains the two
+// source maps.
+function privateMembersPlugin(environment: string) {
+  const plugin: Plugin = {
+    name: `${HOT_SWAP_PLUGIN_NAME}-private-members`,
+    apply: SERVE_COMMAND,
+    enforce: LATE,
+    applyToEnvironment: candidate => candidate.name === environment,
+    transform(code, id) {
+      const isCandidate = isSwappable(id) && code.includes(PRIVATE_MARK);
+      if (!isCandidate) {
+        return null;
+      }
+
+      return lowerPrivateMembers({
+        code,
+        program: this.parse(code),
+        id
+      });
+    }
+  };
+  return plugin;
+}
+
+/** The hot swap plugins for the module environment named `environment`. */
 export function hotSwap(environment: string) {
   const runtimeImport = RUNTIME_FILE.replaceAll(path.sep, "/");
   const plugin: Plugin = {
@@ -63,5 +89,5 @@ export function hotSwap(environment: string) {
       });
     }
   };
-  return plugin;
+  return [privateMembersPlugin(environment), plugin];
 }

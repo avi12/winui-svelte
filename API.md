@@ -715,9 +715,14 @@ restart while you work
     stored callback, runs the newest code
   - a class forwarder constructs the newest class; its statics read and write
     the newest class; `instanceof` holds for objects any version made; objects
-    made earlier get the new methods and accessors (unless the class has
-    `#private` members, whose brand a new method could not read); static
-    fields evaluate again
+    made earlier get the new methods and accessors; static fields evaluate
+    again
+  - `#private` members are lowered, under the dev server only, to properties
+    keyed by `Symbol.for` of the module, class and member, so new methods read
+    the fields of objects made earlier; unlike real private members they show
+    to `Object.getOwnPropertySymbols` and are copied by spread, a frozen object
+    cannot write them, and a field added by an edit is `undefined` on objects
+    made before it
   - top-level `let` and `var` bindings, and `const` bindings made by a call or
     `new` (an emitter, a store, a `Map`), keep their value through
     `import.meta.hot.data`, as long as the initialiser's source, and that of

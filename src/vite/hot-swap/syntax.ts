@@ -15,11 +15,19 @@ export interface SyntaxNode {
 /** One binding of a variable declaration. */
 export type Declarator = ESTree.VariableDeclarator;
 
-function isSyntaxNode(value: unknown): value is SyntaxNode {
+/**
+ * Whether a value is a node of the parsed program.
+ * @param value Any property of a node.
+ */
+export function isSyntaxNode(value: unknown): value is SyntaxNode {
   return typeof value === "object" && value !== null && "type" in value && typeof value.type === "string";
 }
 
-function childrenOf(node: SyntaxNode) {
+/**
+ * The nodes directly under a node, in source order.
+ * @param node The parent.
+ */
+export function childrenOf(node: SyntaxNode) {
   const children: SyntaxNode[] = [];
   for (const value of Object.values(node)) {
     const candidates: unknown[] = Array.isArray(value) ? value : [value];
@@ -94,12 +102,4 @@ export function isMadeByCall(node: ESTree.Expression | null) {
   const isCall = node.type === "CallExpression" || node.type === "NewExpression";
   const isOptionalCall = node.type === "ChainExpression" && node.expression.type === "CallExpression";
   return isCall || isOptionalCall;
-}
-
-/**
- * Whether a class uses `#private` members.
- * @param node The class.
- */
-export function hasPrivateMembers(node: SyntaxNode) {
-  return nodesOf(node).some(candidate => candidate.type === "PrivateIdentifier");
 }

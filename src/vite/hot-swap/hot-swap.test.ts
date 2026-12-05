@@ -135,6 +135,34 @@ const PLAIN_V1 = `// import.meta.hot.decline() is the module's own business
 export const value = 1;
 `;
 
+// Private fields, methods, accessors, statics and the \`in\` test, written
+// without semicolons.
+const SEALED_V1 = `export class Sealed {
+  static #made = 0
+  #count = 0
+  #step() {
+    this.#count++
+  }
+  get #label() {
+    return "v1"
+  }
+  static make() {
+    this.#made++
+    return new this()
+  }
+  static made() {
+    return this.#made
+  }
+  static is(value: object) {
+    return #count in value
+  }
+  run() {
+    this.#step()
+    return this.#label + " " + this?.#count
+  }
+}
+`;
+
 // A rune module: its signals are made by calls, so they are kept.
 const RUNES_V1 = `let count = $state(0);
 export const items = $state<string[]>([]);
@@ -171,6 +199,10 @@ before(async () => {
   write({
     name: "runes.svelte.ts",
     code: RUNES_V1
+  });
+  write({
+    name: "sealed.ts",
+    code: SEALED_V1
   });
   write({
     name: "own.ts",
@@ -386,4 +418,27 @@ test("a module with its own hot handling keeps its state, and makes again what i
   assert.equal(version(), 2);
   assert.notEqual(own.timer, timer);
   assert.equal(own.timer.stopped, false);
+});
+
+interface SealedClass {
+  make: () => { run: () => string };
+  made: () => number;
+  is: (value: object) => boolean;
+}
+
+test("an object with #private members runs the new methods and keeps its fields", async () => {
+  const module = await load<Record<"Sealed", SealedClass>>("sealed.ts");
+  const sealed = module.Sealed;
+  const old = sealed.make();
+  assert.equal(old.run(), "v1 1");
+
+  await edit({
+    name: "sealed.ts",
+    code: SEALED_V1.replace("\"v1\"", "\"v2\"").replace("this.#count++", "this.#count += 10")
+  });
+
+  assert.equal(old.run(), "v2 11");
+  assert.ok(sealed.is(old));
+  assert.equal(sealed.is({}), false);
+  assert.equal(sealed.make().run(), "v2 10");
 });
