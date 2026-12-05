@@ -6659,7 +6659,8 @@ give) or a control; entries arrive after the current event, on the dispatcher
 #### Animations (`winui-svelte/web-apis/animations`)
 
 `installAnimations()` turns on the element animation engine and gives the
-tree's elements `animate()` and `getAnimations()`, and the global scope
+tree's elements `animate()` and `getAnimations()`, `document` its own
+`getAnimations()`, and the global scope
 `Animation`, `KeyframeEffect` and `AnimationPlaybackEvent`
 
 - `Animation`: `play`, `pause`, `finish`, `cancel`, `reverse`,
@@ -6679,6 +6680,10 @@ tree's elements `animate()` and `getAnimations()`, and the global scope
   `blur()` with `add` is a second blur (the root of the squares) and with
   `accumulate` a wider one; `transform-origin` and the dash list always replace;
   the functions of a `transform` are joined by kind, not appended as a list
+- `getAnimations()` lists, in the order they were made, the animations still to
+  play or still showing a `fill`; `document`'s counts those on elements of a
+  mounted component, and only those `animate()` or `new Animation` made, not
+  Svelte's `transition:` or a CSS `transition:`
 - What animates is what the engine reaches (opacity, translation, scale,
   rotation, size, margin, padding, border, shape dashes); the keyframes are
   evenly spaced, so a keyframe `offset` or `easing` is ignored, and anything

@@ -1,6 +1,7 @@
+import { createAnimationList, isInDocument } from "./animation-list.ts";
 import { DomErrorName, domException } from "./dom-exception.ts";
 import { HandlerEventTarget } from "./event-handlers.ts";
-import { defineProperty } from "./install.ts";
+import { defineDocumentProperty, defineProperty } from "./install.ts";
 import { normalizeKeyframes } from "./keyframe-input.ts";
 import type { KeyframeInput } from "./keyframe-input.ts";
 import type { EffectTiming, EffectTimingInput } from "#src/renderer/host/animation-timing.js";
@@ -36,11 +37,12 @@ type NativeAnimate = (this: object, keyframes: Keyframe[], options: AnimateOptio
 
 interface AnimationsContext {
   readonly nativeAnimate: NativeAnimate;
-  readonly live: Set<Animation>;
+  readonly animations: ReturnType<typeof createAnimationList<Animation>>;
   readonly now: () => number;
 }
 
 let context: AnimationsContext | undefined;
+let lastOrder = 0;
 
 function requireContext() {
   if (!context) {
@@ -170,10 +172,12 @@ function abortedError() {
 /** The web's `Animation` over an element's control: play, pause, finish, cancel, reverse, rate and `finished`. */
 export class Animation extends HandlerEventTarget {
   id = "";
+  /** Its place in the order the animations were made, which `getAnimations()` lists them in. */
+  readonly order = ++lastOrder;
+  handle: ElementAnimationHandle | null = null;
   readonly pending = false;
   readonly replaceState = "active";
   private effectValue: KeyframeEffect | null;
-  private handle: ElementAnimationHandle | null = null;
   private finishedSettlement = Promise.withResolvers<this>();
   private isFinishedSettled = false;
   private pendingRate = 1;
@@ -183,6 +187,11 @@ export class Animation extends HandlerEventTarget {
     this.effectValue = effect;
     effect?.attach(this);
     this.finishedSettlement.promise.catch(() => undefined);
+  }
+
+  /** The element the effect acts on. */
+  get target() {
+    return this.effectValue?.target ?? null;
   }
 
   /** The effect being played. */
@@ -222,6 +231,7 @@ export class Animation extends HandlerEventTarget {
     const hasHandle = handle !== null;
     if (hasHandle) {
       handle.currentTime = time;
+      this.relist();
     }
   }
 
@@ -245,6 +255,7 @@ export class Animation extends HandlerEventTarget {
     const hasHandle = handle !== null;
     if (hasHandle) {
       handle.playbackRate = rate;
+      this.relist();
     }
   }
 
@@ -269,12 +280,13 @@ export class Animation extends HandlerEventTarget {
     const handle = this.ensureHandle();
     handle.playbackRate = this.pendingRate;
     handle.play();
-    requireContext().live.add(this);
+    this.relist();
   }
 
   /** Holds it where it is. */
   pause() {
     this.ensureHandle().pause();
+    this.relist();
   }
 
   /** Jumps to the end (or the start, backwards) and finishes. */
@@ -304,6 +316,7 @@ export class Animation extends HandlerEventTarget {
   /** Called by the effect when its timing changes. */
   retime(timing: EffectTiming) {
     this.handle?.updateTiming(timing);
+    this.relist();
   }
 
   /** Called by the effect when its `composite` changes. */
@@ -313,6 +326,10 @@ export class Animation extends HandlerEventTarget {
     if (hasHandle) {
       handle.composite = operation;
     }
+  }
+
+  private relist() {
+    context?.animations.update(this);
   }
 
   private release() {
@@ -326,7 +343,7 @@ export class Animation extends HandlerEventTarget {
     handle.oncancel = null;
     handle.cancel();
     this.handle = null;
-    context?.live.delete(this);
+    this.relist();
   }
 
   private ensureHandle() {
@@ -353,7 +370,7 @@ export class Animation extends HandlerEventTarget {
     handle.onfinish = () => this.settleFinished();
     handle.oncancel = () => this.settleCancelled();
     this.handle = handle;
-    requireContext().live.add(this);
+    this.relist();
     return handle;
   }
 
@@ -368,6 +385,7 @@ export class Animation extends HandlerEventTarget {
   private settleFinished() {
     this.isFinishedSettled = true;
     this.finishedSettlement.resolve(this);
+    this.relist();
     this.dispatchEvent(
       new AnimationPlaybackEvent("finish", {
         currentTime: this.currentTime,
@@ -377,7 +395,7 @@ export class Animation extends HandlerEventTarget {
   }
 
   private settleCancelled() {
-    context?.live.delete(this);
+    this.relist();
 
     if (!this.isFinishedSettled) {
       this.finishedSettlement.reject(abortedError());
@@ -458,7 +476,8 @@ function controlOf(node: object) {
  * Gives the tree's elements the Web Animations API: `element.animate()` returns
  * an `Animation` with `play`, `pause`, `finish`, `cancel`, `reverse`,
  * `currentTime`, `playbackRate`, `finished` and the `finish` and `cancel`
- * events, `element.getAnimations()` lists them, and `Animation` and
+ * events, `element.getAnimations()` and `document.getAnimations()` list the
+ * ones still playing or showing a `fill`, and `Animation` and
  * `KeyframeEffect` are defined on the global scope. They are the element
  * animation engine's (`enableElementAnimation`, which this turns on): the
  * control's opacity, translation, scale, rotation, size, margin and the rest
@@ -484,7 +503,7 @@ export function installAnimations(options?: AnimationsInstallOptions) {
 
   const installed: AnimationsContext = {
     nativeAnimate,
-    live: new Set(),
+    animations: createAnimationList<Animation>(),
     now: () => options?.clock?.now() ?? performance.now()
   };
   context = installed;
@@ -504,11 +523,12 @@ export function installAnimations(options?: AnimationsInstallOptions) {
       name: "getAnimations",
       target: ElementNode.prototype,
       value(this: object) {
-        return [...installed.live].filter(animation => {
-          const isOurs = animation.effect?.target === this;
-          return isOurs && animation.playState !== PlayState.IDLE;
-        });
+        return installed.animations.list(target => target === this);
       }
+    }),
+    defineDocumentProperty({
+      name: "getAnimations",
+      value: () => installed.animations.list(isInDocument)
     }),
     defineProperty({
       name: "prepareConnectedAnimation",
@@ -550,9 +570,7 @@ export function installAnimations(options?: AnimationsInstallOptions) {
       restore();
     }
 
-    for (const animation of installed.live) {
-      animation.cancel();
-    }
+    installed.animations.cancelAll();
 
     context = undefined;
 

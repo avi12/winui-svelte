@@ -62,13 +62,21 @@ export function defineDocumentProperty({ name, value }: {
     value,
     target
   });
-  const restoreDocument = hasDocument ? null : defineProperty({
-    name: "document",
-    value: target
-  });
+  if (!hasDocument) {
+    defineProperty({
+      name: "document",
+      value: target
+    });
+  }
+
   return () => {
     restoreMember();
-    restoreDocument?.();
+
+    // Svelte's shim may have put its own document on top since: that one stays.
+    const isOurDocument = !hasDocument && globalThis.document === target;
+    if (isOurDocument) {
+      Reflect.deleteProperty(globalThis, "document");
+    }
   };
 }
 

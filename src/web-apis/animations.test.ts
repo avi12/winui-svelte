@@ -377,6 +377,48 @@ test("getAnimations lists the element's running animations", () => {
   uninstall();
 });
 
+function listOf(owner: object) {
+  const getAnimations = read(owner, "getAnimations");
+  const isDefined = typeof getAnimations === "function";
+  const result: unknown = isDefined ? getAnimations.call(owner) : null;
+  assert.ok(Array.isArray(result));
+  return result;
+}
+
+test("document.getAnimations lists what still plays or fills on mounted elements, in the order made", () => {
+  const { clock, element, uninstall } = setup();
+  const [first, second] = animationsOn({
+    element,
+    options: [
+      [FADE, {
+        duration: DURATION,
+        fill: "forwards"
+      }],
+      [FADE, QUARTER]
+    ]
+  });
+  const { document } = globalThis;
+  assert.deepEqual(listOf(document), []);
+
+  element.renderer.createFragment().appendChild(element);
+  first?.pause();
+  first?.play();
+  assert.deepEqual(listOf(document), [first, second]);
+
+  clock.advance(DURATION + FRAME);
+  assert.deepEqual(listOf(document), [first]);
+  assert.deepEqual(listOf(element), [first]);
+
+  second?.play();
+  assert.deepEqual(listOf(document), [first, second]);
+
+  first?.cancel();
+  second?.finish();
+  assert.deepEqual(listOf(document), []);
+  uninstall();
+  assert.equal(typeof read(globalThis, "document"), "undefined");
+});
+
 test("a KeyframeEffect with property-indexed keyframes stays idle until it plays, and takes new timing", () => {
   const { clock, control, element, uninstall } = setup();
   const effect = new KeyframeEffect(element, { opacity: [1, 0] }, DURATION);
