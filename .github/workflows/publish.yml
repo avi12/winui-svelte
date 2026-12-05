@@ -33,6 +33,7 @@ jobs:
       - uses: ./.github/actions/restore-windows-sdk
       - run: rustup target add aarch64-pc-windows-msvc
       - run: pnpm build:barcode:all
+      - run: pnpm build:shell-server --all
       - run: pnpm gen:barcode-notices:check
       - run: pnpm build
       # A binding the built code imports but the build lacks ships a broken package (0.0.20)

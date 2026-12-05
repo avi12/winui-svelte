@@ -395,6 +395,12 @@ const DEVICES_WINMD = "Windows.Foundation.UniversalApiContract.winmd";
  * minutes) is not needed to add one.
  */
 export const lateClasses = [
+  // Its name is also the Windows App SDK's, which winapp's run cannot hold twice
+  {
+    winmd: "Windows.Foundation.UniversalApiContract.winmd",
+    namespace: "Windows.ApplicationModel.Background",
+    classes: ["BackgroundTaskBuilder"]
+  },
   {
     winmd: "Microsoft.UI.winmd",
     namespace: "Microsoft.UI.Composition",
@@ -1164,6 +1170,10 @@ export const coreClasses: TypeName[] = [
 // the save picker, app notifications, the app instance, connected animations
 // and the in-memory streams a media source plays.
 export const featureClasses: TypeName[] = [
+  {
+    namespace: "Windows.ApplicationModel.Background",
+    name: "TimeTrigger"
+  },
   {
     namespace: "Microsoft.UI.Windowing",
     name: "FullScreenPresenter"

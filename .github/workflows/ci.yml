@@ -28,6 +28,7 @@ jobs:
       - uses: ./.github/actions/restore-windows-sdk
       - run: rustup target add aarch64-pc-windows-msvc
       - run: pnpm build:barcode:all
+      - run: pnpm build:shell-server --all
       # The addon's generated types are committed; a build that changes them was not committed
       - run: git diff --exit-code barcode-native/index.d.cts
       - run: pnpm lint:full
@@ -58,6 +59,7 @@ jobs:
       - run: pnpm build
       - run: rustup target add aarch64-pc-windows-msvc
       - run: pnpm build:barcode:all
+      - run: pnpm build:shell-server --all
       - name: Pack the tarball
         run: pnpm pack --pack-destination ${{ runner.temp }}
       - name: Keep the tarball

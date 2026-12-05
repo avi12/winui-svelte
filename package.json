@@ -452,6 +452,14 @@
       "types": "./dist/app/activation/index.d.ts",
       "default": "./dist/app/activation/index.js"
     },
+    "./app/explorer-command": {
+      "types": "./dist/app/com-server/explorer-command.d.ts",
+      "default": "./dist/app/com-server/explorer-command.js"
+    },
+    "./app/background-task": {
+      "types": "./dist/app/com-server/background-task.d.ts",
+      "default": "./dist/app/com-server/background-task.js"
+    },
     "./app/recovery": {
       "types": "./dist/app/recovery/index.d.ts",
       "default": "./dist/app/recovery/index.js"
@@ -732,6 +740,8 @@
     "!src/state/test-support",
     "!src/devices/test-support",
     "!src/barcode/test-support",
+    "shell-server/winui-svelte-shell-server.x64.exe",
+    "shell-server/winui-svelte-shell-server.arm64.exe",
     "barcode-native/index.cjs",
     "barcode-native/index.d.cts",
     "barcode-native/winui-svelte-barcode.win32-x64-msvc.node",
@@ -756,6 +766,8 @@
     "gen:barcode-notices:check": "node --disable-warning=ExperimentalWarning scripts/barcode/notices.ts --check",
     "build:barcode:all": "pnpm build:barcode --target x86_64-pc-windows-msvc && pnpm build:barcode --target aarch64-pc-windows-msvc",
     "check:barcode": "cd barcode-native && cargo fmt --check && cargo clippy --all-targets --locked -- -D warnings",
+    "build:shell-server": "node --disable-warning=ExperimentalWarning scripts/shell-server/build.ts",
+    "check:shell-server": "cd shell-server && cargo fmt --check && cargo clippy --all-targets --locked -- -D warnings && cargo test --locked",
     "build:barcode": "napi build --release --platform --manifest-path barcode-native/Cargo.toml --config-path barcode-native/napi.json --output-dir barcode-native --no-js --no-dts-header --dts index.d.cts",
     "bindings:after-winapp": "node --disable-warning=ExperimentalWarning scripts/bindings/after-winapp.ts",
     "build": "node --disable-warning=ExperimentalWarning scripts/pack/build.ts",
@@ -1375,6 +1387,12 @@
           "classes": [
             "ProtocolActivatedEventArgs",
             "ShareTargetActivatedEventArgs"
+          ]
+        },
+        {
+          "namespace": "Windows.ApplicationModel.Background",
+          "classes": [
+            "TimeTrigger"
           ]
         },
         {

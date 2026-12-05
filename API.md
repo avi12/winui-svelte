@@ -813,6 +813,40 @@ The manifest asks for `runFullTrust` and depends on
 - Installing a signed package, and launching it from the Start menu, are not
   verified by this repository's tests
 
+### Explorer commands and background tasks
+
+Two manifest extensions, opt-in, handled by a small COM server
+(`winui-svelte-shell-server.exe`, copied beside the app with
+`shell-server.conf`); no JavaScript runs inside Explorer
+
+```ts
+extensions: [
+  { kind: ExtensionKind.EXPLORER_COMMAND, id: commandId, title: "Open in My App" },
+  { kind: ExtensionKind.BACKGROUND_TASK, id: taskId }
+],
+parameters: "main.js"
+```
+
+- `itemTypes` of a command are `*` (the default), `Directory`,
+  `Directory\Background` or an extension such as `.txt`
+- A closed app is started as `<executableName> <parameters>`, in its folder
+- `serveExplorerCommand` (`winui-svelte/app/explorer-command`) takes `classId`,
+  `onInvoke(paths)` and optionally `title()` and `state()` (an
+  `ExplorerCommandState`: `ENABLED`, `DISABLED`, `HIDDEN`); Explorer waits about
+  150 ms for the last two, and uses the manifest's title while the app is closed
+- `serveBackgroundTask` (`winui-svelte/app/background-task`) takes `classId` and
+  `run(name)`; the task ends when its promise settles
+- `registerBackgroundTask` takes `classId`, `name`, `minutes` (15 or more) and
+  optionally `isOneShot`, and returns `id` and `unregister`
+  Windows refuses application triggers for these tasks
+  The registration outlives the process: keep the `id` for
+  `unregisterBackgroundTask(id)`
+- Serving the same class again swaps its handlers on the same pipe
+- The pipe is one per class and user; the server refuses one served by another
+  user's process
+- Not verified by this repository's tests: how Explorer's menu itself shows the
+  command, a timer firing on its own, and ARM64
+
 ### Hot swap
 
 Under the dev server every change applies in place, so a window never needs a

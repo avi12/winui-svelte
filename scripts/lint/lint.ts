@@ -121,6 +121,11 @@ const ALL_STEPS: Step[] = [
     gigabytes: 2
   },
   {
+    name: "check:shell-server",
+    needs: [],
+    gigabytes: 2
+  },
+  {
     name: "gen:css-data:check",
     needs: [BUILD]
   },
