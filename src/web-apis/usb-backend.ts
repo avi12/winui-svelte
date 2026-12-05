@@ -1,5 +1,5 @@
 import { InputStreamOptions, UsbControlRequestType, UsbDevice, UsbSetupPacket } from "./hardware-bindings.ts";
-import { bufferOf, bytesOf } from "#src/devices/buffers.js";
+import { bufferOf, bytesOf } from "#src/winrt-buffers.js";
 import { deviceChanges, findAllDevices } from "#src/devices/enumeration.js";
 
 const WINUSB_INTERFACE_CLASS = "dee824ef-729b-4a0e-9c14-b7117d33a817";

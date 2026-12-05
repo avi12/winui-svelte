@@ -1,4 +1,5 @@
 import type { CaptureFrame } from "#src/capture/frame.js";
+import { bytesOf } from "#src/winrt-buffers.js";
 import { BitmapAlphaMode } from "#winui/windows/graphics/imaging/BitmapAlphaMode";
 import { BitmapPixelFormat } from "#winui/windows/graphics/imaging/BitmapPixelFormat";
 import { SoftwareBitmap } from "#winui/windows/graphics/imaging/SoftwareBitmap";
@@ -8,7 +9,6 @@ import { MediaFrameSourceGroup } from "#winui/windows/media/capture/frames/Media
 import { MediaFrameSourceKind } from "#winui/windows/media/capture/frames/MediaFrameSourceKind";
 import type { MediaCapture } from "#winui/windows/media/capture/MediaCapture";
 import { MediaStreamType } from "#winui/windows/media/capture/MediaStreamType";
-import { CryptographicBuffer } from "#winui/windows/security/cryptography/CryptographicBuffer";
 import { Buffer as WinRtBuffer } from "#winui/windows/storage/streams/Buffer";
 
 // MediaEncodingSubtypes.Bgra8; the reader hands frames over in it, and they
@@ -72,7 +72,7 @@ function pixelsOf(bitmap: SoftwareBitmap) {
     return {
       width,
       height,
-      pixels: CryptographicBuffer.copyToByteArray(buffer)
+      pixels: bytesOf(buffer)
     } satisfies CaptureFrame;
   } finally {
     rgba.close();

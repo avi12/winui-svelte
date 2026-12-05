@@ -1,7 +1,7 @@
 import { UserVerificationResult } from "./credentials-authenticator.ts";
 import type { CredentialsBackend, CredentialVault, PlatformKeyStore } from "./credentials-authenticator.ts";
 import { DomErrorName, domException } from "./dom-exception.ts";
-import { bufferOf, bytesOf } from "#src/devices/buffers.js";
+import { bufferOf, bytesOf } from "#src/winrt-buffers.js";
 import { addressOf, bind } from "#src/win32-calls.js";
 import { KeyCredentialCreationOption } from "#winui/windows/security/credentials/KeyCredentialCreationOption";
 import { KeyCredentialManager } from "#winui/windows/security/credentials/KeyCredentialManager";

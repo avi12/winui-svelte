@@ -9,7 +9,7 @@ import type { OcrBox } from "./text-geometry.ts";
 import { cropOf, croppedPixels, downscaledPixels, fittedSize } from "./text-geometry.ts";
 import type { OcrCandidate, OcrResult, RecognizingEngine } from "./text-recognition.ts";
 import { candidatesOf, firstRecognition, linesInSource, OcrCandidateKind } from "./text-recognition.ts";
-import { bufferOf } from "#src/devices/buffers.js";
+import { bufferOf } from "#src/winrt-buffers.js";
 
 // The Windows side of the TextDetector: the pixels of the region into a
 // SoftwareBitmap, the engines of Windows.Media.Ocr, and the way back to source

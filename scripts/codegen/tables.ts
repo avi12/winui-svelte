@@ -550,11 +550,6 @@ export const lateClasses = [
     classes: ["DataReader"]
   },
   {
-    winmd: DEVICES_WINMD,
-    namespace: "Windows.Security.Cryptography",
-    classes: ["CryptographicBuffer"]
-  },
-  {
     winmd: COMPONENT_WINMD,
     namespace: "Microsoft.UI.Xaml.Media",
     classes: ["CompositionTarget"]

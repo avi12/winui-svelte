@@ -11,7 +11,6 @@ export { DeviceWatcherStatus } from "#winui/windows/devices/enumeration/DeviceWa
 export { DeviceAccessInformation } from "#winui/windows/devices/enumeration/DeviceAccessInformation";
 export { IPropertyValue } from "#winui/windows/foundation/IPropertyValue";
 export { PropertyType } from "#winui/windows/foundation/PropertyType";
-export { CryptographicBuffer } from "#winui/windows/security/cryptography/CryptographicBuffer";
 export { MouseCapabilities } from "#winui/windows/devices/input/MouseCapabilities";
 export { KeyboardCapabilities } from "#winui/windows/devices/input/KeyboardCapabilities";
 export { TouchCapabilities } from "#winui/windows/devices/input/TouchCapabilities";

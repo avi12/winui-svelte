@@ -8,10 +8,10 @@ import { pngBytesOf } from "./png-writer.ts";
 import { CanvasElement } from "#src/win2d/context-2d/canvas-element.js";
 import { ImageData } from "#src/win2d/context-2d/image-data.js";
 import { sharedDevice } from "#src/win2d/resources.js";
+import { bufferOf } from "#src/winrt-buffers.js";
 import { CanvasAlphaMode } from "#winui/microsoft/graphics/canvas/CanvasAlphaMode";
 import { CanvasBitmap } from "#winui/microsoft/graphics/canvas/CanvasBitmap";
 import { DirectXPixelFormat } from "#winui/microsoft/graphics/direct-x/DirectXPixelFormat";
-import { DataWriter } from "#winui/windows/storage/streams/DataWriter";
 
 // createImageBitmap, ImageDecoder and the canvas encoders over the Windows
 // imaging codecs. The decoded pixels are kept as straight-alpha RGBA (an
@@ -64,13 +64,6 @@ function activeCodec() {
   return installed.codec;
 }
 
-// The generated createFromBytes sends any object, a Uint8Array included, down its IBuffer path.
-function bufferOf(bytes: Uint8Array) {
-  const writer = new DataWriter();
-  writer.writeBytes(bytes);
-  return writer.detachBuffer();
-}
-
 function isBlobSource(value: unknown): value is BlobSource {
   const isObject = typeof value === "object" && value !== null;
   return isObject && "arrayBuffer" in value && typeof value.arrayBuffer === "function";
@@ -106,6 +99,7 @@ export class ImageBitmap {
    */
   get target() {
     const pixels = this.toImageData();
+    // The generated createFromBytes sends any object, a Uint8Array included, down its IBuffer path.
     this.native ??= CanvasBitmap.createFromBytes(
       sharedDevice(),
       bufferOf(premultipliedBgra(pixels)),

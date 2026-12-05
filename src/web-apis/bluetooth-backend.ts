@@ -15,7 +15,7 @@ import {
   uuidOf,
   writeCharacteristic
 } from "#src/devices/bluetooth.js";
-import { bufferOf, bytesOf } from "#src/devices/buffers.js";
+import { bufferOf, bytesOf } from "#src/winrt-buffers.js";
 
 /** The `GattCharacteristicProperties` flags, by bit. */
 const PropertyBit = {

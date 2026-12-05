@@ -3,7 +3,7 @@ import { NativeFile } from "./native-file.ts";
 import { isImageType } from "./package-io.ts";
 import { BitmapImage, Uri } from "#src/components/generated/bindings.js";
 import { fillImage } from "#src/components/media.js";
-import { bufferOf } from "#src/devices/buffers.js";
+import { bufferOf } from "#src/winrt-buffers.js";
 import { decodeDataUri, isDataUri } from "#src/media/data-uri.js";
 import type { ImageData } from "#src/win2d/context-2d/image-data.js";
 import { premultipliedBgra } from "#src/web-apis/image-pixels.js";

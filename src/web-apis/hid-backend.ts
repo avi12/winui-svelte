@@ -1,5 +1,5 @@
 import { FileAccessMode, HidDevice } from "./hardware-bindings.ts";
-import { bufferOf, bytesOf } from "#src/devices/buffers.js";
+import { bufferOf, bytesOf } from "#src/winrt-buffers.js";
 import {
   deviceChanges,
   DeviceInterfaceClass,

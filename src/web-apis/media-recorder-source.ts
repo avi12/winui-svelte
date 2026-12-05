@@ -1,14 +1,11 @@
 import type { MediaRecorderBackend, RecordingHandle, RecordingQuality, RecordingRequest } from "./media-recorder.ts";
-import { bytesOf } from "#src/devices/buffers.js";
+import { bytesOfStream } from "#src/components/byte-stream.js";
 import { MediaCapturePauseBehavior } from "#winui/windows/media/devices/MediaCapturePauseBehavior";
 import { AudioEncodingQuality } from "#winui/windows/media/media-properties/AudioEncodingQuality";
 import { MediaEncodingProfile } from "#winui/windows/media/media-properties/MediaEncodingProfile";
 import { VideoEncodingQuality } from "#winui/windows/media/media-properties/VideoEncodingQuality";
-import { Buffer as WinRtBuffer } from "#winui/windows/storage/streams/Buffer";
 import { InMemoryRandomAccessStream } from "#winui/windows/storage/streams/InMemoryRandomAccessStream";
-import { InputStreamOptions } from "#winui/windows/storage/streams/InputStreamOptions";
 
-const STREAM_START = 0n;
 const PARAMETERS_PATTERN = /;.*$/u;
 
 const videoQualities = {
@@ -53,11 +50,9 @@ async function start(request: RecordingRequest) {
     resume: () => capture.resumeRecordAsync(),
     async stop() {
       await capture.stopRecordAsync();
-      const size = Number(stream.size);
-      stream.seek(STREAM_START);
-      const buffer = await stream.readAsync(new WinRtBuffer(size), size, InputStreamOptions.None);
+      const bytes = await bytesOfStream(stream);
       stream.close();
-      return bytesOf(buffer);
+      return bytes;
     }
   } satisfies RecordingHandle;
   return handle;

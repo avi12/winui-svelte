@@ -1,8 +1,9 @@
 import { flattenedOverBlack, swapRedBlue } from "./image-pixels.ts";
 import type { ImageCodec, ImageEncodeRequest } from "./image-types.ts";
 import { ImageMimeType } from "./image-types.ts";
-import { streamOf } from "#src/components/byte-stream.js";
+import { bytesOfStream, streamOf } from "#src/components/byte-stream.js";
 import { ImageData } from "#src/win2d/context-2d/image-data.js";
+import { bufferOf } from "#src/winrt-buffers.js";
 import { PropertyType } from "#winui/windows/foundation/PropertyType";
 import { PropertyValue } from "#winui/windows/foundation/PropertyValue";
 import { BitmapAlphaMode } from "#winui/windows/graphics/imaging/BitmapAlphaMode";
@@ -15,14 +16,13 @@ import { BitmapTransform } from "#winui/windows/graphics/imaging/BitmapTransform
 import { BitmapTypedValue } from "#winui/windows/graphics/imaging/BitmapTypedValue";
 import { ColorManagementMode } from "#winui/windows/graphics/imaging/ColorManagementMode";
 import { ExifOrientationMode } from "#winui/windows/graphics/imaging/ExifOrientationMode";
-import { DataReader } from "#winui/windows/storage/streams/DataReader";
+import { SoftwareBitmap } from "#winui/windows/graphics/imaging/SoftwareBitmap";
 import { InMemoryRandomAccessStream } from "#winui/windows/storage/streams/InMemoryRandomAccessStream";
 
 // BitmapDecoder and BitmapEncoder behind the ImageCodec interface. They need
 // no window and no package identity, only a started WinRT apartment.
 
 const DEFAULT_DPI = 96;
-const START = 0n;
 const QUALITY_KEY = "ImageQuality";
 const DEFAULT_JPEG_QUALITY = 0.92;
 const MIN_QUALITY = 0;
@@ -47,14 +47,6 @@ function encodingOptionsOf(request: ImageEncodeRequest) {
   const quality = BitmapTypedValue.create(PropertyValue.createSingle(qualityOf(request.quality)), PropertyType.Single);
   options.insert(QUALITY_KEY, quality);
   return options;
-}
-
-async function bytesOfStream(stream: InMemoryRandomAccessStream) {
-  const size = Number(stream.size);
-  stream.seek(START);
-  const reader = new DataReader(stream);
-  await reader.loadAsync(size);
-  return new Uint8Array(reader.readBytes(new Uint8Array(size)));
 }
 
 /**
@@ -124,16 +116,19 @@ export function windowsImageCodec() {
       const encoder = options === undefined
         ? await BitmapEncoder.createAsync(codecId, stream)
         : await BitmapEncoder.createAsync(codecId, stream, options);
-      encoder.setPixelData(
+      // setPixelData takes a byte array, which is marshalled byte by byte.
+      const bitmap = SoftwareBitmap.createCopyFromBuffer(
+        bufferOf(swapRedBlue(image.data)),
         BitmapPixelFormat.Bgra8,
-        BitmapAlphaMode.Straight,
         image.width,
         image.height,
-        DEFAULT_DPI,
-        DEFAULT_DPI,
-        swapRedBlue(image.data)
+        BitmapAlphaMode.Straight
       );
+      bitmap.dpiX = DEFAULT_DPI;
+      bitmap.dpiY = DEFAULT_DPI;
+      encoder.setSoftwareBitmap(bitmap);
       await encoder.flushAsync();
+      bitmap.close();
       return bytesOfStream(stream);
     }
   } satisfies ImageCodec;

@@ -7,7 +7,7 @@ import {
   GattWriteOption
 } from "./bindings.ts";
 import { addressText } from "./bluetooth-address.ts";
-import { bufferOf, bytesOf } from "./buffers.ts";
+import { bufferOf, bytesOf } from "#src/winrt-buffers.js";
 
 /** A Bluetooth LE call that did not succeed. */
 export class BluetoothLowEnergyError extends Error {

@@ -16,7 +16,7 @@ import {
 import type { NotifyingCharacteristic } from "./bluetooth-gatt.ts";
 import { BluetoothLowEnergyError, characteristicValues, subscribeToCharacteristic } from "./bluetooth-gatt.ts";
 import { isUuid, shortIdOfUuid, uuidOf, uuidOfShortId } from "./bluetooth-uuid.ts";
-import { bufferOf, bytesOf } from "./buffers.ts";
+import { bufferOf, bytesOf } from "#src/winrt-buffers.js";
 import { roInitialize } from "@microsoft/dynwinrt";
 import "#src/state/test-support/svelte-runes.js";
 import assert from "node:assert/strict";

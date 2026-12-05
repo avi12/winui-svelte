@@ -6,7 +6,7 @@ import {
   SerialParity,
   SerialStopBitCount
 } from "./hardware-bindings.ts";
-import { bufferOf, bytesOf } from "#src/devices/buffers.js";
+import { bufferOf, bytesOf } from "#src/winrt-buffers.js";
 import { deviceChanges, findAllDevices } from "#src/devices/enumeration.js";
 
 const PROPERTY_PORT_NAME = "System.DeviceInterface.Serial.PortName";

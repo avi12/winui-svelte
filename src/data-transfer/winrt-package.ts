@@ -11,6 +11,7 @@ import type { PackageSource, PackageTarget } from "./package-io.ts";
 import { streamOf } from "#src/components/byte-stream.js";
 import { unboxed } from "#src/renderer/host/values.js";
 import { PropertyValue, Uri } from "#src/winui.js";
+import { bytesOf } from "#src/winrt-buffers.js";
 import { DataPackage } from "#winui/windows/application-model/data-transfer/DataPackage";
 import type { DataPackageView } from "#winui/windows/application-model/data-transfer/DataPackageView";
 import type { DataProviderRequest } from "#winui/windows/application-model/data-transfer/DataProviderRequest";
@@ -46,12 +47,7 @@ async function bytesOfBitmap(view: DataPackageView) {
       break;
     }
 
-    // The generated type says Buffer; dynwinrt gives the bytes as a Node.js Buffer.
-    const chunk: unknown = reader.readBytes(new Uint8Array(loaded));
-    const isBytes = chunk instanceof Uint8Array;
-    if (isBytes) {
-      chunks.push(chunk);
-    }
+    chunks.push(bytesOf(reader.readBuffer(loaded)));
   }
 
   return Buffer.concat(chunks);

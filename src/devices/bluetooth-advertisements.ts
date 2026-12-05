@@ -7,7 +7,7 @@ import {
 import { addressText } from "./bluetooth-address.ts";
 import type { Uuid } from "./bluetooth-uuid.ts";
 import { uuidOf } from "./bluetooth-uuid.ts";
-import { bytesOf } from "./buffers.ts";
+import { bytesOf } from "#src/winrt-buffers.js";
 import { dateOfWindowsTime } from "./property-value.ts";
 
 /** A section of manufacturer data: the Bluetooth SIG company id, and its bytes. */

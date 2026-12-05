@@ -1,13 +1,13 @@
 import type { BoundedCache } from "./bounded-cache.ts";
 import { applyToPoint, invert, isInvertible } from "./transform-math.ts";
 import { multiply, rotation, scaling, translation } from "#src/win2d/matrix.js";
+import { bufferOf } from "#src/winrt-buffers.js";
 import { CanvasImageBrush } from "#winui/microsoft/graphics/canvas/brushes/CanvasImageBrush";
 import { CanvasAlphaMode } from "#winui/microsoft/graphics/canvas/CanvasAlphaMode";
 import { CanvasBitmap } from "#winui/microsoft/graphics/canvas/CanvasBitmap";
 import type { Color, Matrix3x2 } from "#winui/microsoft/graphics/canvas/CanvasDrawingSession";
 import type { ICanvasResourceCreator } from "#winui/microsoft/graphics/canvas/ICanvasResourceCreator";
 import { DirectXPixelFormat } from "#winui/microsoft/graphics/direct-x/DirectXPixelFormat";
-import { IBuffer } from "#winui/windows/storage/streams/IBuffer";
 
 // Win2D has no conic brush, so one is drawn into a square bitmap around its
 // center and painted through an image brush. The colors depend only on the
@@ -155,11 +155,10 @@ export function conicBrush({ creator, target, stops, startAngle, centerX, center
         stops,
         size
       });
-      // The generated createFromBytes sends a Uint8Array down its IBuffer path,
-      // and only IBuffer.fromBuffer copies this many bytes in milliseconds.
+      // The generated createFromBytes sends any object, a Uint8Array included, down its IBuffer path.
       return CanvasBitmap.createFromBytes(
         creator,
-        IBuffer.fromBuffer(pixels),
+        bufferOf(pixels),
         size,
         size,
         DirectXPixelFormat.B8G8R8A8UIntNormalized,

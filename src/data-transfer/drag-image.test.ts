@@ -10,9 +10,9 @@ import { initWindowsAppSdk } from "#src/window/bootstrap.js";
 import { CanvasElement } from "#src/win2d/context-2d/canvas-element.js";
 import { ImageData } from "#src/win2d/context-2d/image-data.js";
 import { roInitialize } from "@microsoft/dynwinrt";
+import { bytesOf } from "#src/winrt-buffers.js";
 import { BitmapAlphaMode } from "#winui/windows/graphics/imaging/BitmapAlphaMode";
 import type { SoftwareBitmap } from "#winui/windows/graphics/imaging/SoftwareBitmap";
-import { CryptographicBuffer } from "#winui/windows/security/cryptography/CryptographicBuffer";
 import { Buffer as WinrtBuffer } from "#winui/windows/storage/streams/Buffer";
 import assert from "node:assert/strict";
 import { test } from "node:test";
@@ -74,7 +74,7 @@ function bytesOfBitmap(bitmap: SoftwareBitmap | undefined) {
   assert.ok(bitmap);
   const buffer = new WinrtBuffer(RGBA.length);
   bitmap.copyToBuffer(buffer);
-  return [...CryptographicBuffer.copyToByteArray(buffer)];
+  return [...bytesOf(buffer)];
 }
 
 test("an ImageBitmap and a canvas become premultiplied BGRA software bitmaps at the hotspot", async () => {
