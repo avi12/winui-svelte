@@ -1,16 +1,8 @@
+import { ExtensionKind, WidgetSize } from "./extension-kinds.ts";
+import { associateFileTypes } from "./shell/file-handlers.ts";
 import { z } from "zod";
 
-/** The kinds of manifest extension an application can declare. */
-export const ExtensionKind = {
-  PROTOCOL: "protocol",
-  FILE_TYPE: "file-type",
-  SHARE_TARGET: "share-target",
-  COM_SERVER: "com-server",
-  EXPLORER_COMMAND: "explorer-command",
-  BACKGROUND_TASK: "background-task"
-} as const;
-/** One of `ExtensionKind`. */
-export type ExtensionKind = (typeof ExtensionKind)[keyof typeof ExtensionKind];
+export { ExtensionKind, WidgetSize };
 
 /** `sparse`: the package is identity only and the app's folder stays outside it. `full`: the app's folder is inside the MSIX. */
 export const PackageLayout = {
@@ -38,6 +30,24 @@ const comClassSchema = z.strictObject({
   id: z.guid(),
   displayName: text
 });
+
+const widgetDefinitionSchema = z.strictObject({
+  id: z.string().regex(/^[A-Za-z0-9_.-]{1,64}$/u, "up to 64 letters, digits, underscores, periods or hyphens"),
+  displayName: text,
+  description: text,
+  sizes: z.array(z.enum(WidgetSize)).min(1),
+  allowsMultiple: z.boolean(),
+  icon: z.string().min(1).optional(),
+  screenshot: z.string().min(1).optional()
+});
+
+function fileHandlerSchema<T extends ExtensionKind>(kind: T) {
+  return z.strictObject({
+    kind: z.literal(kind),
+    id: z.guid(),
+    fileTypes: z.array(fileExtension).min(1)
+  });
+}
 
 const extensionSchema = z.discriminatedUnion("kind", [
   z.strictObject({
@@ -70,8 +80,24 @@ const extensionSchema = z.discriminatedUnion("kind", [
   z.strictObject({
     kind: z.literal(ExtensionKind.BACKGROUND_TASK),
     id: z.guid()
-  })
+  }),
+  z.strictObject({
+    kind: z.literal(ExtensionKind.WIDGET_PROVIDER),
+    id: z.guid(),
+    definitions: z.array(widgetDefinitionSchema).min(1)
+  }),
+  fileHandlerSchema(ExtensionKind.PREVIEW_HANDLER),
+  fileHandlerSchema(ExtensionKind.THUMBNAIL_HANDLER)
 ]);
+
+const extensionsSchema = z.array(extensionSchema).superRefine((extensions, context) => {
+  for (const message of associateFileTypes(extensions).problems) {
+    context.addIssue({
+      code: "custom",
+      message
+    });
+  }
+});
 
 export const manifestSchema = z.strictObject({
   identity: z.strictObject({
@@ -87,7 +113,7 @@ export const manifestSchema = z.strictObject({
   applicationId: z.string().regex(/^[A-Za-z][A-Za-z0-9]{0,63}$/u, "letters and digits").default("App"),
   architecture: z.enum(PackageArchitecture),
   layout: z.enum(PackageLayout),
-  extensions: z.array(extensionSchema).default([]),
+  extensions: extensionsSchema.default([]),
   packageExtensions: z.string().default(""),
   hasSystemAiModels: z.boolean().default(false)
 });

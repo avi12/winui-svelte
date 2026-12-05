@@ -54,6 +54,9 @@ monorepo needs no build step (the repository is a pnpm workspace, see
 | `winui-svelte/downloads` | `src/downloads/index.ts` | `Downloads` (`chrome.downloads`), `fetchToFile()`, `markOfTheWeb()`, `DownloadError` (opt-in; see Downloads) |
 | `winui-svelte/updater` | `src/updater/index.ts` | `Updater`, `install()`, `uninstall()`, `createRelease()`, `fetchFeed()`, `compareVersions()`: Squirrel-style per-user install and updates (opt-in; see Updater) |
 | `winui-svelte/security` | `src/security/index.ts` | `protectData()`, `unprotectData()`, `wipe()`, `ProtectionScope`, `DataProtectionError`: Windows DPAPI, compatible with .NET `ProtectedData` (opt-in; see Security) |
+| `winui-svelte/app/widget-provider` | `src/app/com-server/widget-provider.ts` | `serveWidgetProvider`, `publishWidget` (see Widgets, previews and thumbnails) |
+| `winui-svelte/app/preview-handler` | `src/app/com-server/preview-handler.ts` | `servePreviewHandler`, `PreviewKind` |
+| `winui-svelte/app/thumbnail-handler` | `src/app/com-server/thumbnail-handler.ts` | `serveThumbnailHandler` |
 | `winui-svelte/dotnet` | `src/dotnet/index.ts` | `loadDotnet` and its errors (see .NET libraries) |
 | `winui-svelte/dotnet/main` | `src/dotnet/main.ts` | `armDotnetExit` |
 | `winui-svelte/dotnet/host-control` | `src/dotnet/host-control.ts` | `HostControl`, what generated components import |
@@ -847,6 +850,52 @@ parameters: "main.js"
   user's process
 - Not verified by this repository's tests: how Explorer's menu itself shows the
   command, a timer firing on its own, and ARM64
+
+### Widgets, previews and thumbnails
+
+Three more manifest extensions served by the same COM server; thumbnails by
+`winui-svelte-thumbnail.dll` in a surrogate process
+
+```ts
+extensions: [
+  {
+    kind: ExtensionKind.WIDGET_PROVIDER,
+    id: providerId,
+    definitions: [{
+      id: "Clock",
+      displayName: "Clock",
+      description: "The time",
+      sizes: [WidgetSize.SMALL, WidgetSize.MEDIUM],
+      allowsMultiple: false
+    }]
+  },
+  { kind: ExtensionKind.PREVIEW_HANDLER, id: previewId, fileTypes: [".abc"] },
+  { kind: ExtensionKind.THUMBNAIL_HANDLER, id: thumbnailId, fileTypes: [".abc"] }
+]
+```
+
+- A definition may name `icon` and `screenshot` files; the logo stands in
+- A preview and a thumbnail handler share a `FILE_TYPE` association when they
+  list exactly the same types; types that only overlap are refused
+- Any interactively signed-in user may activate the preview handler's server
+- `serveWidgetProvider` (`winui-svelte/app/widget-provider`) takes `classId`,
+  `content(request)`, and optionally `onAction`, `onDelete`, `onDeactivate` and
+  `publish`; content is `template` and `data` (Adaptive Card JSON) and
+  `customState`
+  `publishWidget` pushes new content to a `widgetId` at any time
+  The app lists `WidgetManager` and `WidgetUpdateRequestOptions` of
+  `Microsoft.Windows.Widgets.Providers` in `winapp.jsBindings`
+- `servePreviewHandler` (`winui-svelte/app/preview-handler`) takes `classId`
+  and `preview(path)`, which returns `{ kind: PreviewKind.TEXT, text }`,
+  `{ kind: PreviewKind.IMAGE, png }` or nothing
+- `serveThumbnailHandler` (`winui-svelte/app/thumbnail-handler`) takes
+  `classId` and `thumbnail({ path, size })`, which returns PNG bytes or nothing
+- The path a handler gets is a temporary copy of the file
+- `widgetAnswer` (with `WidgetRequestKind`), `previewAnswer`, `thumbnailAnswer`
+  and `REPLY_NONE` build the pipe replies, so a test can drive a handler without
+  Windows
+- Not verified by this repository's tests: the Widgets board and Explorer's own
+  panes showing the results, and ARM64
 
 ### Hot swap
 

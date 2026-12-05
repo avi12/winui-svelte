@@ -464,6 +464,18 @@
       "types": "./dist/app/com-server/explorer-command.d.ts",
       "default": "./dist/app/com-server/explorer-command.js"
     },
+    "./app/widget-provider": {
+      "types": "./dist/app/com-server/widget-provider.d.ts",
+      "default": "./dist/app/com-server/widget-provider.js"
+    },
+    "./app/preview-handler": {
+      "types": "./dist/app/com-server/preview-handler.d.ts",
+      "default": "./dist/app/com-server/preview-handler.js"
+    },
+    "./app/thumbnail-handler": {
+      "types": "./dist/app/com-server/thumbnail-handler.d.ts",
+      "default": "./dist/app/com-server/thumbnail-handler.js"
+    },
     "./dotnet": {
       "types": "./dist/dotnet/index.d.ts",
       "default": "./dist/dotnet/index.js"
@@ -768,6 +780,9 @@
     "!src/barcode/test-support",
     "shell-server/winui-svelte-shell-server.x64.exe",
     "shell-server/winui-svelte-shell-server.arm64.exe",
+    "shell-server/winui-svelte-thumbnail.x64.dll",
+    "shell-server/winui-svelte-thumbnail.arm64.dll",
+    "shell-server/Microsoft.Windows.Widgets.winmd",
     "dotnet-host/*.cs",
     "dotnet-host/WinuiSvelte.Host.props",
     "barcode-native/index.cjs",

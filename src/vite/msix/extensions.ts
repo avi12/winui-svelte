@@ -1,13 +1,9 @@
 import { ExtensionKind, type ParsedExtension } from "./options.ts";
+import { fileTypeElements } from "./shell/file-handlers.ts";
 import type { ShellServerKind } from "./shell-server.ts";
 import { escapeXml } from "#src/xml.js";
 
 // One function per kind: a new kind is a variant in options.ts and a case here.
-
-function fileTypeElements(fileTypes: readonly string[]) {
-  const listed = fileTypes.map(fileType => `<uap:FileType>${escapeXml(fileType)}</uap:FileType>`).join("");
-  return listed === "" ? "" : `<uap:SupportedFileTypes>${listed}</uap:SupportedFileTypes>`;
-}
 
 function uapExtension({ category, body }: {
   category: string;
@@ -23,7 +19,7 @@ function uapExtension({ category, body }: {
  * @returns The element.
  */
 export function extensionElement({ extension, executableName }: {
-  extension: Exclude<ParsedExtension, { kind: ShellServerKind }>;
+  extension: Exclude<ParsedExtension, { kind: ShellServerKind | typeof ExtensionKind.FILE_TYPE }>;
   executableName: string;
 }) {
   switch (extension.kind) {
@@ -32,14 +28,6 @@ export function extensionElement({ extension, executableName }: {
       return uapExtension({
         category: "windows.protocol",
         body: `<uap:Protocol Name="${escapeXml(extension.name)}">${label}</uap:Protocol>`
-      });
-    }
-
-    case ExtensionKind.FILE_TYPE: {
-      const types = fileTypeElements(extension.fileTypes);
-      return uapExtension({
-        category: "windows.fileTypeAssociation",
-        body: `<uap:FileTypeAssociation Name="${escapeXml(extension.name)}">${types}</uap:FileTypeAssociation>`
       });
     }
 

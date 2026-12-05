@@ -32,7 +32,8 @@ async function stage({ app, layout }: {
     architecture: manifest.architecture,
     extensions: manifest.extensions,
     executableName: manifest.executableName,
-    parameters: manifest.parameters ?? ""
+    parameters: manifest.parameters ?? "",
+    logo
   });
   return {
     serverPaths,

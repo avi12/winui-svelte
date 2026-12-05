@@ -1,6 +1,8 @@
 import { extensionElement } from "./extensions.ts";
-import { type ManifestOptions, manifestSchema, PackageLayout } from "./options.ts";
+import { ExtensionKind, type ManifestOptions, manifestSchema, PackageLayout } from "./options.ts";
 import { isShellExtension, shellServerElements } from "./shell-server.ts";
+import { fileAssociationElements } from "./shell/file-handlers.ts";
+import { widgetProxyElements } from "./shell/widgets.ts";
 import { escapeXml } from "#src/xml.js";
 
 /** Where the logo is, from the app's folder. */
@@ -11,7 +13,9 @@ export const MANIFEST_NAME = "appxmanifest.xml";
 
 const NAMESPACES = {
   uap: "http://schemas.microsoft.com/appx/manifest/uap/windows10",
+  uap3: "http://schemas.microsoft.com/appx/manifest/uap/windows10/3",
   uap10: "http://schemas.microsoft.com/appx/manifest/uap/windows10/10",
+  desktop2: "http://schemas.microsoft.com/appx/manifest/desktop/windows10/2",
   com: "http://schemas.microsoft.com/appx/manifest/com/windows10",
   desktop4: "http://schemas.microsoft.com/appx/manifest/desktop/windows10/4",
   desktop5: "http://schemas.microsoft.com/appx/manifest/desktop/windows10/5",
@@ -60,7 +64,7 @@ export function appxManifest(options: ManifestOptions) {
     : `EntryPoint="Windows.FullTrustApplication"`;
   const passed = parameters === undefined ? "" : ` uap10:Parameters="${escapeXml(parameters)}"`;
   const declared = [
-    ...extensions.flatMap(extension => isShellExtension(extension)
+    ...extensions.flatMap(extension => isShellExtension(extension) || extension.kind === ExtensionKind.FILE_TYPE
       ? []
       : [
           extensionElement({
@@ -68,19 +72,22 @@ export function appxManifest(options: ManifestOptions) {
             executableName
           })
         ]),
+    ...fileAssociationElements(extensions),
     ...shellServerElements({
       extensions,
-      displayName
+      displayName,
+      logoPath: LOGO_PATH
     })
   ].join("\n        ");
   const applicationExtensions = declared === "" ? "" : `\n      <Extensions>\n        ${declared}\n      </Extensions>`;
-  const packageLevel = packageExtensions === "" ? "" : `\n  <Extensions>\n${packageExtensions}\n  </Extensions>`;
+  const packageDeclared = [...widgetProxyElements(extensions), packageExtensions].filter(Boolean).join("\n");
+  const packageLevel = packageDeclared === "" ? "" : `\n  <Extensions>\n${packageDeclared}\n  </Extensions>`;
   const aiCapability = hasSystemAiModels ? `
     <systemai:Capability Name="systemAIModels" />` : "";
   return `<?xml version="1.0" encoding="utf-8"?>
 <Package xmlns="http://schemas.microsoft.com/appx/manifest/foundation/windows10"
   ${namespaces}
-  IgnorableNamespaces="uap uap10 com desktop4 desktop5 rescap systemai">
+  IgnorableNamespaces="uap uap3 uap10 com desktop2 desktop4 desktop5 rescap systemai">
   <Identity Name="${identity.name}" Publisher="${escapeXml(identity.publisher)}" Version="${identity.version}" ProcessorArchitecture="${architecture}" />
   <Properties>
     <DisplayName>${escapeXml(displayName)}</DisplayName>

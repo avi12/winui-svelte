@@ -7,27 +7,22 @@
 use std::ffi::c_void;
 
 use windows::core::{implement, IUnknown, Interface, Ref, BOOL, GUID};
-use windows::ApplicationModel::Background::IBackgroundTask;
 use windows::Win32::Foundation::CLASS_E_NOAGGREGATION;
 use windows::Win32::System::Com::{IClassFactory, IClassFactory_Impl};
-use windows::Win32::UI::Shell::IExplorerCommand;
 
-use crate::command::ExplorerCommand;
-use crate::config::{App, Class, Kind};
-use crate::link::Link;
-use crate::task::BackgroundTask;
+type Make = Box<dyn Fn() -> IUnknown + Send + Sync>;
 
 #[implement(IClassFactory)]
-pub(crate) struct Factory {
-    class: Class,
-    link: Link,
+struct Factory {
+    make: Make,
 }
 
-impl Factory {
-    pub(crate) fn new(class: Class, user: &str, app: App) -> Self {
-        let link = Link::new(class.id, user, app);
-        Self { class, link }
+/// A factory that answers each activation with a new object from `make`.
+pub fn factory(make: impl Fn() -> IUnknown + Send + Sync + 'static) -> IClassFactory {
+    Factory {
+        make: Box::new(make),
     }
+    .into()
 }
 
 impl IClassFactory_Impl for Factory_Impl {
@@ -41,14 +36,7 @@ impl IClassFactory_Impl for Factory_Impl {
             return Err(CLASS_E_NOAGGREGATION.into());
         }
 
-        let link = self.link.clone();
-        let instance: IUnknown = match &self.class.kind {
-            Kind::Command { title } => {
-                IExplorerCommand::from(ExplorerCommand::new(self.class.id, title.clone(), link))
-                    .into()
-            }
-            Kind::Task => IBackgroundTask::from(BackgroundTask::new(link)).into(),
-        };
+        let instance = (self.make)();
         // SAFETY: COM passes a valid `iid` and out pointer to `CreateInstance`
         unsafe { instance.query(iid, object) }.ok()
     }

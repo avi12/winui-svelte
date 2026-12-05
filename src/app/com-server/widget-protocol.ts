@@ -1,0 +1,140 @@
+/** The sizes a widget is shown in. */
+export const WidgetSize = {
+  SMALL: "small",
+  MEDIUM: "medium",
+  LARGE: "large"
+} as const;
+/** One of `WidgetSize`. */
+export type WidgetSize = (typeof WidgetSize)[keyof typeof WidgetSize];
+
+/** What the Widgets Board tells a provider. */
+export const WidgetRequestKind = {
+  CREATE: "create",
+  CONTEXT: "context",
+  ACTIVATE: "activate",
+  DELETE: "delete",
+  ACTION: "action",
+  DEACTIVATE: "deactivate"
+} as const;
+
+/** A widget was pinned, resized or came into view. */
+export interface WidgetShown {
+  readonly kind: typeof WidgetRequestKind.CREATE | typeof WidgetRequestKind.CONTEXT | typeof WidgetRequestKind.ACTIVATE;
+  readonly widgetId: string;
+  readonly definitionId: string;
+  readonly size: WidgetSize;
+}
+
+/** The user unpinned a widget. */
+export interface WidgetDeleted {
+  readonly kind: typeof WidgetRequestKind.DELETE;
+  readonly widgetId: string;
+  readonly customState: string;
+}
+
+/** The user chose an action of a widget's card. */
+export interface WidgetAction {
+  readonly kind: typeof WidgetRequestKind.ACTION;
+  readonly widgetId: string;
+  readonly definitionId: string;
+  readonly verb: string;
+  readonly data: string;
+  readonly customState: string;
+}
+
+/** A widget went out of view. */
+export interface WidgetDeactivated {
+  readonly kind: typeof WidgetRequestKind.DEACTIVATE;
+  readonly widgetId: string;
+}
+
+/** One request of the shell server about a widget. */
+export type WidgetRequest = WidgetShown | WidgetDeleted | WidgetAction | WidgetDeactivated;
+
+const ESCAPE_PATTERN = /\\([\\nrt])/gu;
+const escapedCharacters = new Map([["\\", "\\"], ["t", "\t"], ["r", "\r"], ["n", "\n"]]);
+
+function unescapeField(field: string) {
+  return field.replaceAll(ESCAPE_PATTERN, (match, code: string) => escapedCharacters.get(code) ?? match);
+}
+
+function parseShown({ kind, fields }: {
+  kind: WidgetShown["kind"];
+  fields: readonly string[];
+}) {
+  const [widgetId, definitionId, sizeName] = fields;
+  const size = Object.values(WidgetSize).find(value => value === sizeName);
+  const isMalformed = widgetId === undefined || definitionId === undefined || size === undefined;
+  if (isMalformed) {
+    throw new Error(`malformed widget request: ${kind}`);
+  }
+
+  return {
+    kind,
+    widgetId,
+    definitionId,
+    size
+  };
+}
+
+/**
+ * Reads the tab-separated fields of a request line, undoing their escapes.
+ *
+ * @param line - The request's fields, the kind first.
+ * @returns The request.
+ * @throws {Error} When the kind is unknown or a field is missing.
+ */
+export function parseWidgetRequest(line: readonly string[]) {
+  const [kind, ...fields] = line.map(unescapeField);
+  const [widgetId, second, third, fourth, fifth] = fields;
+  const malformed = new Error(`malformed widget request: ${kind}`);
+  if (widgetId === undefined) {
+    throw malformed;
+  }
+
+  switch (kind) {
+    case WidgetRequestKind.CREATE:
+    case WidgetRequestKind.CONTEXT:
+    case WidgetRequestKind.ACTIVATE: {
+      return parseShown({
+        kind,
+        fields
+      });
+    }
+    case WidgetRequestKind.DELETE: {
+      if (second === undefined) {
+        throw malformed;
+      }
+
+      return {
+        kind,
+        widgetId,
+        customState: second
+      };
+    }
+    case WidgetRequestKind.ACTION: {
+      const isShort = second === undefined || third === undefined || fourth === undefined || fifth === undefined;
+      if (isShort) {
+        throw malformed;
+      }
+
+      return {
+        kind,
+        widgetId,
+        definitionId: second,
+        verb: third,
+        data: fourth,
+        customState: fifth
+      };
+    }
+    case WidgetRequestKind.DEACTIVATE: {
+      return {
+        kind,
+        widgetId
+      };
+    }
+    default: {
+      throw malformed;
+    }
+  }
+}

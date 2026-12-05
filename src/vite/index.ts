@@ -5,7 +5,7 @@ export type { ModuleServerOptions } from "./dev/server.ts";
 export { startModuleServer } from "./dev/server.ts";
 export { appxManifest } from "./msix/manifest.ts";
 export type { AppIdentityOptions, ManifestExtension, ManifestOptions, PackageAppOptions, SigningCertificate } from "./msix/options.ts";
-export { ExtensionKind, PackageArchitecture, PackageLayout } from "./msix/options.ts";
+export { ExtensionKind, PackageArchitecture, PackageLayout, WidgetSize } from "./msix/options.ts";
 export { packageApp, registerAppIdentity } from "./msix/package.ts";
 export type { PluginOptions } from "./plugins/plugin.ts";
 export { WINDOW_ENVIRONMENT, winuiPluginOptions, winuiSvelte } from "./plugins/plugin.ts";

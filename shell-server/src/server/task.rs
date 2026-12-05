@@ -8,26 +8,33 @@
 use std::thread;
 use std::time::Duration;
 
-use windows::core::{implement, Error, Ref};
+use windows::core::{implement, Error, IUnknown, Ref};
 use windows::ApplicationModel::Background::{
     IBackgroundTask, IBackgroundTaskInstance, IBackgroundTask_Impl,
 };
 use windows::Win32::Foundation::{E_OUTOFMEMORY, E_POINTER};
+use windows::Win32::System::Com::IClassFactory;
 
-use crate::link::Link;
-use crate::live::Hold;
+use winui_svelte_thumbnail::link::Link;
+use winui_svelte_thumbnail::live::Hold;
 
 /// A little under the ten minutes Windows gives a task.
 const TASK_WAIT: Duration = Duration::from_mins(9);
 
 #[implement(IBackgroundTask)]
-pub(crate) struct BackgroundTask {
+struct BackgroundTask {
     link: Link,
     _hold: Hold,
 }
 
+pub(crate) fn factory(link: Link) -> IClassFactory {
+    winui_svelte_thumbnail::factory::factory(move || -> IUnknown {
+        IBackgroundTask::from(BackgroundTask::new(link.clone())).into()
+    })
+}
+
 impl BackgroundTask {
-    pub(crate) fn new(link: Link) -> Self {
+    fn new(link: Link) -> Self {
         Self {
             link,
             _hold: Hold::new(),

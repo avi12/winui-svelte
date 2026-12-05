@@ -70,7 +70,8 @@ fn user_sid(process: HANDLE) -> windows::core::Result<String> {
     Ok(sid?)
 }
 
-pub(crate) fn current_user_sid() -> windows::core::Result<String> {
+/// The SID of the user this process runs as.
+pub fn current_user_sid() -> windows::core::Result<String> {
     // SAFETY: the pseudo handle needs no closing
     user_sid(unsafe { GetCurrentProcess() })
 }

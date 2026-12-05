@@ -8,29 +8,36 @@
 use std::thread;
 use std::time::Duration;
 
-use windows::core::{implement, Error, Ref, BOOL, GUID, PWSTR};
+use windows::core::{implement, Error, IUnknown, Ref, BOOL, GUID, PWSTR};
 use windows::Win32::Foundation::{E_NOTIMPL, E_OUTOFMEMORY};
-use windows::Win32::System::Com::{CoTaskMemFree, IBindCtx};
+use windows::Win32::System::Com::{CoTaskMemFree, IBindCtx, IClassFactory};
 use windows::Win32::UI::Shell::{
     IEnumExplorerCommand, IExplorerCommand, IExplorerCommand_Impl, IShellItemArray, SHStrDupW,
     ECS_ENABLED, SIGDN_FILESYSPATH,
 };
 
-use crate::link::Link;
-use crate::live::Hold;
+use winui_svelte_thumbnail::link::Link;
+use winui_svelte_thumbnail::live::Hold;
 
 const INVOKE_WAIT: Duration = Duration::from_secs(10);
 
 #[implement(IExplorerCommand)]
-pub(crate) struct ExplorerCommand {
+struct ExplorerCommand {
     id: GUID,
     title: String,
     link: Link,
     _hold: Hold,
 }
 
+pub(crate) fn factory(id: GUID, title: String, link: Link) -> IClassFactory {
+    winui_svelte_thumbnail::factory::factory(move || -> IUnknown {
+        let command = ExplorerCommand::new(id, title.clone(), link.clone());
+        IExplorerCommand::from(command).into()
+    })
+}
+
 impl ExplorerCommand {
-    pub(crate) fn new(id: GUID, title: String, link: Link) -> Self {
+    fn new(id: GUID, title: String, link: Link) -> Self {
         Self {
             id,
             title,

@@ -6,20 +6,19 @@ import {
   lateClasses
 } from "#scripts/codegen/tables.ts";
 import { filesIn } from "#scripts/files-in.ts";
-import { WINAPP_BINARIES, WINAPP_BINDINGS, WINAPP_LOCK } from "#scripts/winapp-paths.ts";
+import { winmdNamed, winmdsOfLock } from "#scripts/winapp-lock.ts";
+import { WINAPP_BINARIES, WINAPP_BINDINGS } from "#scripts/winapp-paths.ts";
 import { execFileSync } from "node:child_process";
 import {
   copyFileSync,
   existsSync,
   mkdirSync,
   mkdtempSync,
-  readFileSync,
   rmSync,
   writeFileSync
 } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
-import { z } from "zod";
 
 // The bindings of the classes winapp's run cannot make, from the packages of
 // extraPackages in scripts/codegen/tables.ts: WebView2 (its events name
@@ -45,10 +44,6 @@ const runtimeFolders = new Map([
 // The entry files of a generated tree: winapp's run made the one that counts.
 const ENTRY_FILE = /^(index|lifetime|package)\./u;
 
-const lockSchema = z.object({
-  packages: z.array(z.object({ winmds: z.array(z.string()) }))
-});
-
 type ExtraPackage = (typeof extraPackages)[number];
 
 // The listed classes are all in the controls namespace, which the generator takes once.
@@ -61,24 +56,6 @@ function listedClassNames() {
 
     return fullName.slice(CONTROLS_PREFIX.length);
   });
-}
-
-function winmdsOfLock() {
-  const lock = lockSchema.parse(JSON.parse(readFileSync(WINAPP_LOCK, "utf8")));
-  return lock.packages.flatMap(entry => entry.winmds);
-}
-
-function winmdNamed({ winmds, name }: {
-  winmds: string[];
-  name: string;
-}) {
-  const found = winmds.find(winmd => path.basename(winmd).toLowerCase() === name.toLowerCase());
-  const isFound = found !== undefined;
-  if (!isFound) {
-    throw new Error(`${WINAPP_LOCK} must name ${name}: run winapp restore`);
-  }
-
-  return found;
 }
 
 // One run of the generator: the winmds to emit (by file name), and the classes
