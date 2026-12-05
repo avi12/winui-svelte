@@ -112,6 +112,17 @@ function portChannel(port: MessagePort) {
   const client: HotChannelClient = {
     send: payload => port.postMessage(payload)
   };
+  function receive(message: unknown) {
+    const payload = customPayloadSchema.safeParse(message);
+    if (!payload.success) {
+      return;
+    }
+
+    for (const listener of listeners.get(payload.data.event) ?? []) {
+      listener(payload.data.data, client);
+    }
+  }
+
   const channel: HotChannel = {
     // Only this process can reach the port.
     skipFsCheck: true,
@@ -130,19 +141,13 @@ function portChannel(port: MessagePort) {
       }
     },
     listen() {
-      port.on("message", message => {
-        const payload = customPayloadSchema.safeParse(message);
-        if (!payload.success) {
-          return;
-        }
-
-        for (const listener of listeners.get(payload.data.event) ?? []) {
-          listener(payload.data.data, client);
-        }
-      });
+      port.on("message", receive);
     },
+    // A server that restarts itself (a changed config) closes the old channel and
+    // opens a new one on the same port, so closing only stops listening. The port
+    // is its owner's to close.
     close() {
-      port.close();
+      port.off("message", receive);
     }
   };
   return channel;

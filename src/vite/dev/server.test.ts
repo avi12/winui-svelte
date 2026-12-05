@@ -66,3 +66,41 @@ test("a root inside a worktrees folder is still watched", async () => {
     });
   }
 });
+
+test("the window's channel still answers after the server restarts itself", async () => {
+  const root = mkdtempSync(path.join(tmpdir(), "winui-server-"));
+  writeFileSync(path.join(root, "file.ts"), "export const a = 1;\n");
+  const channel = new MessageChannel();
+  const server = await startModuleServer({
+    root,
+    port: channel.port1
+  });
+  try {
+    // A changed vite.config or .env does this.
+    await server.restart();
+    const answer = new Promise((resolve, reject) => {
+      const giveUp = setTimeout(() => reject(new Error("no answer")), WATCH_SETTLE_MILLISECONDS * 4);
+      channel.port2.once("message", message => {
+        clearTimeout(giveUp);
+        resolve(message);
+      });
+    });
+    channel.port2.postMessage({
+      type: "custom",
+      event: "vite:invoke",
+      data: {
+        name: "fetchModule",
+        id: "send:restart",
+        data: ["/file.ts"]
+      }
+    });
+    assert.ok(await answer);
+  } finally {
+    await server.close();
+    channel.port2.close();
+    rmSync(root, {
+      recursive: true,
+      force: true
+    });
+  }
+});

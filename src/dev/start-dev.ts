@@ -116,5 +116,6 @@ export async function startDev({ component, props = {}, window = {}, host, ...se
     worker.on("exit", resolve);
   });
   await server.close();
+  modules.port1.close();
   return process.exitCode ?? code;
 }
