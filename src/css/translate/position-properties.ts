@@ -2,6 +2,7 @@ import { SIDES } from "./box-properties.ts";
 import { setter } from "./property-kit.ts";
 import type { GroupInput, Output, PropertyGroup } from "./property-kit.ts";
 import { expandBox } from "./shorthands.ts";
+import { STICKY_TARGET, writeSticky } from "./sticky-write.ts";
 import type { Reader } from "#src/css/parse/reader.js";
 
 const OFFSETS = SIDES;
@@ -10,6 +11,11 @@ const INSET = "inset";
 const AUTO = "auto";
 const ABSOLUTE_POSITIONS = new Set(["absolute", "fixed"]);
 const STATIC_POSITIONS = new Set(["static", "relative", "sticky", ...ABSOLUTE_POSITIONS]);
+// What also moves the element, so a sticky one cannot have them.
+const STICKY_CONFLICTS = ["translate", "transform"] as const;
+const Z_INDEX = "z-index";
+// A later sibling paints over an earlier one; CSS paints a positioned element above them.
+const STICKY_Z_INDEX = "1";
 
 /** The members `position` is lowered from: the offsets are longhands, `inset` expands to them. */
 export const POSITION_MEMBERS = [POSITION, INSET, ...OFFSETS];
@@ -111,6 +117,51 @@ function relative(input: GroupInput) {
   })];
 }
 
+function sticky({ input, reader }: {
+  input: GroupInput;
+  reader: Reader;
+}) {
+  const [top, right, bottom, left] = OFFSETS.map(side => offsetOf({
+    input,
+    side
+  })?.pixels ?? null);
+  const insets = {
+    top: top ?? null,
+    right: right ?? null,
+    bottom: bottom ?? null,
+    left: left ?? null
+  };
+  const isNeverStuck = Object.values(insets).every(inset => inset === null);
+  if (isNeverStuck) {
+    reader.error("position: sticky needs top, right, bottom or left: without one the element never sticks");
+    return [];
+  }
+
+  const conflict = STICKY_CONFLICTS.find(property => input.computed.has(property));
+  const hasConflict = conflict !== undefined;
+  if (hasConflict) {
+    reader.error(`position: sticky holds the element with Translation, which ${conflict} would fight; put ${conflict} on a child`);
+    return [];
+  }
+
+  const pin: Output = {
+    kind: "write",
+    target: STICKY_TARGET,
+    value: writeSticky(insets)
+  };
+  const outputs: Output[] = [pin];
+  if (!input.computed.has(Z_INDEX)) {
+    outputs.push(
+      setter({
+        property: "Canvas.ZIndex",
+        value: STICKY_Z_INDEX
+      })
+    );
+  }
+
+  return outputs;
+}
+
 function describeOffsets(input: GroupInput) {
   return OFFSETS.flatMap(side => input.readers.get(side) ?? []);
 }
@@ -125,10 +176,12 @@ function lowerPosition(input: GroupInput) {
   }
 
   const [offsetReader] = describeOffsets(input);
-  const isSticky = word === "sticky";
+  const isSticky = word === "sticky" && positionReader !== undefined;
   if (isSticky) {
-    positionReader?.error("position: sticky has no WinUI meaning (a ScrollViewer does not pin its children)");
-    return [];
+    return sticky({
+      input,
+      reader: positionReader
+    });
   }
 
   const isAbsolute = word !== undefined && ABSOLUTE_POSITIONS.has(word);
@@ -145,7 +198,7 @@ function lowerPosition(input: GroupInput) {
   return [];
 }
 
-/** `position` and `top`, `left`, `right`, `bottom`, `inset`: a canvas child's place, or a relative offset. */
+/** `position` and `top`, `left`, `right`, `bottom`, `inset`: a canvas child's place, a relative offset, or the insets a sticky element holds at. */
 function positionGroup() {
   return {
     members: [POSITION, ...OFFSETS],

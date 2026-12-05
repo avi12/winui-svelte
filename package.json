@@ -301,6 +301,10 @@
       "types": "./dist/css/resources.d.ts",
       "default": "./dist/css/resources.js"
     },
+    "./css/sticky": {
+      "types": "./dist/css/sticky.d.ts",
+      "default": "./dist/css/sticky.js"
+    },
     "./css/scroll-timeline": {
       "types": "./dist/css/scroll-timeline.d.ts",
       "default": "./dist/css/scroll-timeline.js"

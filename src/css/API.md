@@ -211,6 +211,7 @@ window in, with or without a `<style>` that uses the property
 | `winui-svelte/css/surface` | `-winui-elevation`, `box-shadow` | Elevation |
 | `winui-svelte/css/shadow` | `-winui-shadow`, `-winui-shadow-receiver`, `-winui-shadow-cast-on` (and the `box-shadow` they read) | Composition shadows and receivers (`shadowGroups`) |
 | `winui-svelte/css/position` | `position`, `top`, `left`, `right`, `bottom`, `inset` | Position |
+| `winui-svelte/css/sticky` | `position: sticky` (a group with no property of its own, beside `/css/position`, `stickyGroups`) | Position |
 | `winui-svelte/css/queries` | `@media`, `@container` and `@starting-style` rules (a group with no property of its own) | Responsive rules |
 | `winui-svelte/css/environment` | the `@media` features beyond the size (preferences, display, input; a group with no property of its own) | Media features |
 | `winui-svelte/css/compat` | `text-transform`, `word-break`, `user-select`, `object-fit`, `line-clamp`, `box-sizing` | Unsupported |
@@ -1058,10 +1059,31 @@ Offsets are lengths in px (or `auto`)
 | `inset: a b c d` | the four offsets, top right bottom left |
 | `position: static` | nothing |
 | `right`, `bottom` on an absolute element | error: a canvas places from the top left; use `justify-self: end` / `align-self: end` in a grid cell |
-| `position: sticky` | error: a ScrollViewer does not pin its children |
+| `position: sticky` with `top`, `right`, `bottom`, `left` | the element holds at those distances from the edges of the nearest `ScrollViewer` (see below) |
 | offsets without `position` | warning, ignored (as in CSS) |
 
 `z-index` is `Canvas.ZIndex`
+
+### `position: sticky`
+
+A sheet that says `sticky` also imports `winui-svelte/css/sticky`
+An `ExpressionAnimation` over the scroll viewer's manipulation property set
+moves the element's Translation, so no JavaScript runs while it scrolls
+The distances are measured again after a layout, and the animation is released
+when the class goes or the element leaves the tree
+
+- the containing block is the parent element's box (its padding is not
+  subtracted, nor are the element's margins or the scroll viewer's padding)
+- without a `ScrollViewer` among the ancestors the element stays where it is
+- when both insets of an axis cannot be met, `top` and `left` win
+- the element gets `Canvas.ZIndex` 1 unless the same elements have a `z-index`
+- errors at build: no inset at all, a % or other non-px inset, and `translate`
+  or `transform` on the same elements
+- do not animate `translate` on a sticky element, nor set it in a `style`
+  attribute: both move the same Translation
+- XAML hit tests an element where the layout put it, and a Composition
+  animation does not change that; whether a stuck element takes the pointer
+  where it is drawn has not been checked in a window
 
 ## Lengths that depend on the layout
 
@@ -1543,7 +1565,7 @@ Declarations like these fail the build with it:
 
 | Property | Why |
 |---|---|
-| `position`, `top`, `left`, `right`, `bottom`, `inset` in a style attribute | they are read from a component's `<style>` block (see Position); `right`, `bottom` and `position: sticky` have no WinUI counterpart |
+| `position`, `top`, `left`, `right`, `bottom`, `inset` in a style attribute | they are read from a component's `<style>` block (see Position); `right` and `bottom` have no WinUI counterpart |
 | `filter`, `backdrop-filter`, `mix-blend-mode`, `mask`, `mask-image` in a style attribute | they are read from a component's `<style>` block, which opts the window into `winui-svelte/css/filter` (see Filters, blends and masks); `url()` filters, `mask-position`, `mask-size`, `mask-repeat` and `mask-mode` have no counterpart |
 | `clip-path` as `rect()`, `xywh()` or `url()` | `inset()`, `circle()`, `ellipse()`, `polygon()` and `path()` have one (see Clip shapes) |
 | `cursor` as a `url()` image, `none`, `zoom-in` and `zoom-out` | WinUI's cursors are the sixteen system shapes of `InputSystemCursorShape` and the cursor resources of a loaded module; the other keywords have one of those (see Cursor) |

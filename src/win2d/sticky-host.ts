@@ -1,0 +1,174 @@
+import { isFrameworkElement } from "./element-guard.ts";
+import { nearestScrollViewer } from "./scroll-host.ts";
+import { scrollOffset } from "./scroll-link.ts";
+import { ScrollAxis } from "#src/css/parse/scroll-timeline.js";
+import { stickyExpression, StickyParameter, StickyProperty, stickyRange } from "#src/css/translate/sticky-geometry.js";
+import { keepPinned } from "#src/css/translate/sticky-lifecycle.js";
+import type { StickyHost } from "#src/css/translate/sticky-properties.js";
+import type { StickyInsets } from "#src/css/translate/sticky-write.js";
+import { projectAs, releaseProjected } from "#winui/lifetime";
+import type { Compositor } from "#winui/microsoft/ui/composition/Compositor";
+import type { Visual } from "#winui/microsoft/ui/composition/Visual";
+import type { ScrollViewer } from "#winui/microsoft/ui/xaml/controls/ScrollViewer";
+import { FrameworkElement } from "#winui/microsoft/ui/xaml/FrameworkElement";
+import { ElementCompositionPreview } from "#winui/microsoft/ui/xaml/hosting/ElementCompositionPreview";
+import { VisualTreeHelper } from "#winui/microsoft/ui/xaml/media/VisualTreeHelper";
+
+// What `position: sticky` means in a window: an ExpressionAnimation over the
+// scroll viewer's manipulation property set moves the element's Translation, so
+// the compositor holds it while the UI thread is idle. The numbers the
+// expression reads are measured again only after a layout.
+
+const TRANSLATION = "Translation";
+const ZERO = {
+  x: 0,
+  y: 0,
+  z: 0
+};
+const ORIGIN = {
+  x: 0,
+  y: 0
+};
+
+interface Pinned {
+  readonly element: FrameworkElement;
+  readonly container: FrameworkElement;
+  readonly scroller: ScrollViewer;
+}
+
+function geometryOf({ pinned, axis, insets }: {
+  pinned: Pinned;
+  axis: ScrollAxis;
+  insets: StickyInsets;
+}) {
+  const { element, container, scroller } = pinned;
+  const isHorizontal = axis === ScrollAxis.HORIZONTAL;
+  const offset = scrollOffset({
+    scroller,
+    axis
+  });
+  function startOf(target: FrameworkElement) {
+    const position = target.transformToVisual(scroller).transformPoint(ORIGIN);
+    return (isHorizontal ? position.x : position.y) + offset;
+  }
+
+  return {
+    start: startOf(element),
+    size: isHorizontal ? element.actualWidth : element.actualHeight,
+    containerStart: startOf(container),
+    containerSize: isHorizontal ? container.actualWidth : container.actualHeight,
+    viewport: isHorizontal ? scroller.viewportWidth : scroller.viewportHeight,
+    near: isHorizontal ? insets.left : insets.top,
+    far: isHorizontal ? insets.right : insets.bottom
+  };
+}
+
+function pinAxis({ compositor, visual, pinned, axis, insets }: {
+  compositor: Compositor;
+  visual: Visual;
+  pinned: Pinned;
+  axis: ScrollAxis;
+  insets: StickyInsets;
+}) {
+  const target = `${TRANSLATION}.${axis === ScrollAxis.HORIZONTAL ? "X" : "Y"}`;
+  const numbers = compositor.createPropertySet();
+  const written = new Map<string, number>();
+  function refresh() {
+    const geometry = geometryOf({
+      pinned,
+      axis,
+      insets
+    });
+    const range = stickyRange(geometry);
+    for (const property of Object.values(StickyProperty)) {
+      const value = range[property];
+      const isChanged = written.get(property) !== value;
+      if (isChanged) {
+        numbers.insertScalar(property, value);
+        written.set(property, value);
+      }
+    }
+  }
+
+  refresh();
+  const animation = compositor.createExpressionAnimation(stickyExpression(axis));
+  const scrollProperties = ElementCompositionPreview.getScrollViewerManipulationPropertySet(pinned.scroller);
+  animation.setReferenceParameter(StickyParameter.SCROLLER, scrollProperties);
+  animation.setReferenceParameter(StickyParameter.PIN, numbers);
+  visual.startAnimation(target, animation);
+  return {
+    refresh,
+    release() {
+      visual.stopAnimation(target);
+      animation.close();
+      numbers.close();
+    }
+  };
+}
+
+function attach({ element, insets }: {
+  element: FrameworkElement;
+  insets: StickyInsets;
+}) {
+  const scroller = nearestScrollViewer(element);
+  if (scroller === null) {
+    return null;
+  }
+
+  const pinned = {
+    element,
+    scroller,
+    container: projectAs(VisualTreeHelper.getParent(element), FrameworkElement)
+  };
+  const visual = ElementCompositionPreview.getElementVisual(element);
+  ElementCompositionPreview.setIsTranslationEnabled(element, true);
+  visual.properties.insertVector3(TRANSLATION, ZERO);
+  const isVertical = insets.top !== null || insets.bottom !== null;
+  const isHorizontal = insets.left !== null || insets.right !== null;
+  const axes = [
+    ...isVertical ? [ScrollAxis.VERTICAL] : [],
+    ...isHorizontal ? [ScrollAxis.HORIZONTAL] : []
+  ].map(axis => pinAxis({
+    compositor: visual.compositor,
+    visual,
+    pinned,
+    axis,
+    insets
+  }));
+  return {
+    refresh() {
+      for (const each of axes) {
+        each.refresh();
+      }
+    },
+    release() {
+      for (const each of axes) {
+        each.release();
+      }
+
+      visual.properties.insertVector3(TRANSLATION, ZERO);
+      releaseProjected(pinned.container);
+      releaseProjected(scroller);
+    }
+  };
+}
+
+/** What the CSS runtime pins `position: sticky` elements with in a window. */
+export const nativeStickyHost = {
+  pin({ control, insets }) {
+    if (!isFrameworkElement(control)) {
+      throw new TypeError("position: sticky applies to a FrameworkElement");
+    }
+
+    return keepPinned({
+      isLoaded: () => control.isLoaded,
+      onLoaded: handler => control.onLoaded(handler),
+      onUnloaded: handler => control.onUnloaded(handler),
+      onLayoutUpdated: handler => control.onLayoutUpdated(handler),
+      attach: () => attach({
+        element: control,
+        insets
+      })
+    });
+  }
+} satisfies StickyHost;

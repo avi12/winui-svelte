@@ -153,6 +153,25 @@ test("a sheet opts into the scroll-timeline module only for a scroll or view tim
   assert.doesNotMatch(timed?.code ?? "", /css\/scroll-timeline/u);
 });
 
+test("a sheet opts into the sticky module only for position: sticky", () => {
+  const stuck = moduleFor(
+    `<border class="card"></border>
+<style>
+  .card { position: sticky; top: 0 }
+</style>
+`
+  );
+  assert.match(stuck?.code ?? "", /import \{ stickyGroups as \w+ \} from "winui-svelte\/css\/sticky"/u);
+  const relative = moduleFor(
+    `<border class="card"></border>
+<style>
+  .card { position: relative; top: 1px }
+</style>
+`
+  );
+  assert.doesNotMatch(relative?.code ?? "", /css\/sticky/u);
+});
+
 test("a sheet opts into the transform module for a transition", () => {
   const transitioned = moduleFor(
     `<border class="card"></border>

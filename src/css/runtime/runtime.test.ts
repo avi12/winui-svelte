@@ -26,7 +26,10 @@ import { containerGroups } from "#src/css/translate/container-properties.js";
 import { focusGroups } from "#src/css/translate/focus-properties.js";
 import { queryGroups } from "#src/css/translate/query-properties.js";
 import { resourceGroups } from "#src/css/translate/resource-properties.js";
+import { positionGroups } from "#src/css/translate/position-properties.js";
 import { scrollTimelineGroups } from "#src/css/translate/scroll-timeline-properties.js";
+import { stickyGroups } from "#src/css/translate/sticky-properties.js";
+import type { StickyHost } from "#src/css/translate/sticky-properties.js";
 import type { ScrollHost } from "#src/css/translate/scroll-timeline-properties.js";
 import { transformGroups } from "#src/css/translate/transform-properties.js";
 import { translateStyleSheet } from "#src/css/translate/translate.js";
@@ -923,6 +926,34 @@ test("an animation on a scroll timeline links with its host and unlinks when the
   element.dispose();
   assert.deepEqual(calls.slice(-2), ["undefine --page", "undefine --card"]);
   unregisterStyleSheet("scrolled.svelte");
+});
+
+test("a sticky element is pinned with its class and let go without it", () => {
+  const calls: string[] = [];
+  registerPropertyGroups(positionGroups());
+  const host = {
+    pin({ insets }) {
+      calls.push(`pin ${insets.top} ${insets.bottom}`);
+      return () => calls.push("release");
+    }
+  } satisfies StickyHost;
+  registerPropertyGroups(stickyGroups(host));
+  registerStyleSheet(
+    sheet({
+      id: "stuck.svelte",
+      css: ".stuck { position: sticky; top: 4px }"
+    })
+  );
+  const element = styledElement({
+    control: control(),
+    elementType: "border"
+  });
+  element.setClasses("stuck");
+  element.setClasses("");
+  element.setClasses("stuck");
+  element.dispose();
+  assert.deepEqual(calls, ["pin 4 null", "release", "pin 4 null", "release"]);
+  unregisterStyleSheet("stuck.svelte");
 });
 
 // What a window would draw with, as the calls it was given.

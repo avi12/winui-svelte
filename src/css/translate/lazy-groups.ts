@@ -15,6 +15,7 @@ import { SCROLL_TIMELINE_MEMBERS, scrollTimelineGroups } from "./scroll-timeline
 import { SHADOW_MEMBERS, shadowGroups } from "./shadow-properties.ts";
 import { SHAPE_MEMBERS, shapeGroups } from "./shape-properties.ts";
 import { STATE_TARGETS, VISUAL_STATE_MEMBERS } from "./state-properties.ts";
+import { stickyGroups } from "./sticky-properties.ts";
 import { SURFACE_MEMBERS, surfaceGroups } from "./surface-properties.ts";
 import { CONTROL_MEMBERS, controlGroups } from "./text-control-properties.ts";
 import { transformGroups } from "./transform-properties.ts";
@@ -42,6 +43,10 @@ function usesProperties(members: readonly string[]) {
 
 function usesConicGradient(rule: Rule) {
   return rule.declarations.some(({ property, value }) => property === "background-image" && value.toLowerCase().includes("conic-gradient("));
+}
+
+function usesSticky(rule: Rule) {
+  return rule.declarations.some(({ property, value }) => property === "position" && value.toLowerCase().includes("sticky"));
 }
 
 const usesVisualStateMembers = usesProperties(VISUAL_STATE_MEMBERS);
@@ -160,6 +165,12 @@ export const LAZY_GROUPS: readonly LazyGroups[] = [
     subpath: "/position",
     exportName: "positionGroups",
     groups: positionGroups
+  },
+  {
+    isNeededBy: usesSticky,
+    subpath: "/sticky",
+    exportName: "stickyGroups",
+    groups: stickyGroups
   },
   {
     isNeededBy: usesProperties(CONTAINER_MEMBERS),
