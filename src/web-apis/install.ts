@@ -35,6 +35,43 @@ export function defineProperty({ name, value, target = globalThis }: {
   };
 }
 
+// A runtime with no page gets one that Svelte's shim can sit on top of: it
+// takes the document there is as its prototype and listens for events on it.
+function emptyDocument() {
+  return {
+    addEventListener() {},
+    removeEventListener() {}
+  };
+}
+
+/**
+ * Defines a property on `document`, such as `fonts`, making an empty
+ * `document` first in a runtime that has none.
+ *
+ * @param options - The property's name and value.
+ * @returns The function that takes it, and a `document` it made, away again.
+ */
+export function defineDocumentProperty({ name, value }: {
+  name: string;
+  value: unknown;
+}) {
+  const hasDocument = typeof globalThis.document === "object";
+  const target = hasDocument ? globalThis.document : emptyDocument();
+  const restoreMember = defineProperty({
+    name,
+    value,
+    target
+  });
+  const restoreDocument = hasDocument ? null : defineProperty({
+    name: "document",
+    value: target
+  });
+  return () => {
+    restoreMember();
+    restoreDocument?.();
+  };
+}
+
 /**
  * Defines a property on `navigator`, such as `geolocation`.
  *

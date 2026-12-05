@@ -1,6 +1,6 @@
 import { bytesOfBufferSource } from "./buffer-source.ts";
 import { DomErrorName, domException } from "./dom-exception.ts";
-import { defineProperty } from "./install.ts";
+import { defineDocumentProperty, defineProperty } from "./install.ts";
 import { registerFont } from "#src/font-files.js";
 import { unregisterFont } from "#src/font-registry.js";
 import { createHash } from "node:crypto";
@@ -18,7 +18,6 @@ const URL_SOURCE = /^url\(\s*(?:"([^"]*)"|'([^']*)'|([^)]*?))\s*\)$/iu;
 const BYTES_FOLDER = "winui-svelte-fonts";
 const BYTES_EXTENSION = ".ttf";
 const HASH_ALGORITHM = "sha1";
-const DOCUMENT_PROPERTY = "document";
 
 /** The values of `FontFace.status` and `FontFaceSet.status`. */
 export const FontLoadStatus = {
@@ -246,27 +245,16 @@ export class FontFaceSet {
  */
 export function installFontFaces() {
   const fonts = new FontFaceSet();
-  const hasDocument = typeof globalThis.document === "object";
-  const target = hasDocument ? globalThis.document : {};
   const restores = [
     defineProperty({
       name: "FontFace",
       value: FontFace
     }),
-    defineProperty({
+    defineDocumentProperty({
       name: "fonts",
-      value: fonts,
-      target
+      value: fonts
     })
   ];
-  if (!hasDocument) {
-    restores.push(
-      defineProperty({
-        name: DOCUMENT_PROPERTY,
-        value: target
-      })
-    );
-  }
 
   return () => {
     fonts.clear();

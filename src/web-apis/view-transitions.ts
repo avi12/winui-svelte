@@ -1,5 +1,5 @@
 import { DomErrorName, domException } from "./dom-exception.ts";
-import { defineProperty } from "./install.ts";
+import { defineDocumentProperty, defineProperty } from "./install.ts";
 import type { ConnectedAnimationHost } from "#src/renderer/host/connected-animation.js";
 import { connectElement } from "#src/renderer/host/connected-animation.js";
 import type { ConnectedAnimationKind } from "#src/renderer/host/connected-configuration.js";
@@ -16,8 +16,6 @@ import type { UIElement } from "#winui/microsoft/ui/xaml/UIElement";
 // every element with a `view-transition-name` (src/css/view-transition.ts) is
 // prepared under its name before the update, and the element named alike after
 // it starts the animation, which flies a picture of the first to the second.
-
-const DOCUMENT_PROPERTY = "document";
 
 /** One of WinUI's connected animations as a transition plays it: `ConnectedAnimation`, or a test's stand-in. */
 export interface TransitionAnimation {
@@ -378,27 +376,16 @@ export function installViewTransitions(options: ViewTransitionsInstallOptions = 
     settle,
     active: null
   };
-  const hasDocument = typeof globalThis.document === "object";
-  const target = hasDocument ? globalThis.document : {};
   const restores = [
     defineProperty({
       name: "ViewTransition",
       value: ViewTransition
     }),
-    defineProperty({
+    defineDocumentProperty({
       name: "startViewTransition",
-      value: startWith(context),
-      target
+      value: startWith(context)
     })
   ];
-  if (!hasDocument) {
-    restores.push(
-      defineProperty({
-        name: DOCUMENT_PROPERTY,
-        value: target
-      })
-    );
-  }
 
   return () => {
     context.active?.skipTransition();
