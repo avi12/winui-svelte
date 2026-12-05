@@ -1023,13 +1023,6 @@ Stated plainly, so nobody finds them by surprise:
   `ShareUnavailableError` from a plain Node.js or Electron process, and the
   clipboard and launcher calls run on the UI thread
 
-- **MediaPlayer events do not reach JavaScript.** `MediaPlayer` raises all of
-  its events (`MediaOpened`, `MediaEnded`, `CurrentStateChanged`, ...) on a
-  thread of its own, and dynwinrt does not deliver a callback raised on another
-  thread
-  `createMediaPlayer` keeps a `state` that it reads again every 100 ms on the
-  UI thread (`playbackState`, `position`, `naturalDuration`, `isEnded`), which
-  is what an app relies on
 - **No `WriteableBitmap` component.** A `WriteableBitmap` takes its size when it
   is made, so `writeableBitmapOf({ width, height, pixels })` from
   `winui-svelte/media` makes one from RGBA bytes

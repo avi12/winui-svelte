@@ -7880,14 +7880,13 @@ sets `autoPlay`, `isLoopingEnabled`, `isMuted`, `volume`, `playbackRate` and
 - `dispose()`, which unsubscribes and closes the player
 
 `mediaSourceOfBytes({ bytes, contentType })` makes a source from an in-memory
-file; `observePlayback({ player, poll })` fills a `PlaybackState` from any
-object shaped like a player
+file; `observePlayback({ player, onChange })` fills a `PlaybackState` from any
+object shaped like a player, and runs `onChange` after each event it read
 
-`MediaPlayer` raises all of its events on a thread of its own, and the
-bindings do not deliver an event raised on another thread
-The handlers in the options therefore run only where WinUI raises on the UI
-thread; `state` is read again every 100 ms on the UI thread and is what to
-rely on
+The handlers in the options run on the UI thread, and what they change is
+applied after them
+`state` follows the events; `canSeek` has none of its own and is read with the
+others
 
 ## Win2D (`winui-svelte/win2d`)
 
@@ -8483,8 +8482,7 @@ the UI thread
 `OfflineLicensesChanged` and the `PackageCatalog` events come from a thread of
 their own, so they may never arrive
 `watchLicense` takes `pollMilliseconds` to read the licence on a UI-thread timer
-and raise the same event when it changed (as `winui-svelte/media` polls the
-player); `install`'s `onprogress` is an async progress callback and does arrive
+and raise the same event when it changed; `install`'s `onprogress` is an async progress callback and does arrive
 Treat `watchPackages` as a hint, not a guarantee
 
 What was checked from `node.exe` with no package identity: `hasPackage()` is

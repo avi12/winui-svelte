@@ -77,6 +77,20 @@ class FakePlayer implements ObservedPlayer {
     });
   }
 
+  onMediaOpened(callback: Listener) {
+    return this.listen({
+      name: "opened",
+      callback
+    });
+  }
+
+  onSourceChanged(callback: Listener) {
+    return this.listen({
+      name: "source",
+      callback
+    });
+  }
+
   listen({ name, callback }: {
     name: string;
     callback: Listener;
@@ -133,29 +147,22 @@ test("volume and mute follow their own events", () => {
   stop();
 });
 
-test("a poll refreshes the state without an event, and stops with the state", () => {
+test("onChange runs after each read an event caused, until stopped", () => {
   const player = new FakePlayer();
-  function idle() {}
-  let tick = idle;
-  let isPolling = false;
+  const positions: number[] = [];
   const { state, stop } = observePlayback({
     player,
-    poll(refresh) {
-      tick = refresh;
-      isPolling = true;
-      return () => {
-        isPolling = false;
-      };
-    }
+    onChange: () => positions.push(state.position)
   });
-  player.naturalDuration = TICKS_PER_SECOND;
   player.position = TICKS_PER_SECOND;
   player.playbackState = PAUSED;
-  assert.equal(state.isEnded, false, "nothing was raised, so nothing is known yet");
-  tick();
+  player.naturalDuration = TICKS_PER_SECOND;
+  player.raise("opened");
+  assert.deepEqual(positions, [1000]);
   assert.equal(state.isEnded, true, "paused at the end of a known duration");
   stop();
-  assert.equal(isPolling, false);
+  player.raise("source");
+  assert.deepEqual(positions, [1000]);
 });
 
 test("a read of the buffering progress that fails keeps the last value and the others still update", () => {

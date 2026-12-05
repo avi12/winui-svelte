@@ -108,7 +108,10 @@
     pixels: rawPixels
   });
   const natives = new SvelteMap<string, ImageControl>();
+  const CHANGED_VOLUME = 0.01;
+  const CHANGED_RATE = 2;
   const opened = new SvelteSet<string>();
+  const mediaEvents = new SvelteSet<string>();
   let player: ReturnType<typeof createMediaPlayer> | undefined;
 
   function track(name: string) {
@@ -186,12 +189,46 @@
 
   async function playTone() {
     player?.dispose();
-    player = createMediaPlayer({ volume: 0 });
+    mediaEvents.clear();
+    function seen(name: string) {
+      return () => {
+        mediaEvents.add(name);
+      };
+    }
+
+    player = createMediaPlayer({
+      volume: 0,
+      onSourceChanged: seen("sourceChanged"),
+      onMediaOpened: seen("mediaOpened"),
+      onCurrentStateChanged: seen("currentStateChanged"),
+      onMediaEnded: seen("mediaEnded"),
+      onVolumeChanged: seen("volumeChanged"),
+      onIsMutedChanged: seen("isMutedChanged"),
+      onMediaPlayerRateChanged: seen("mediaPlayerRateChanged"),
+      onSeekCompleted: seen("seekCompleted"),
+      onMediaFailed: seen("mediaFailed")
+    });
     player.player.source = await mediaSourceOfBytes({
       bytes: sineWav(TONE_MILLISECONDS),
       contentType: "audio/wav"
     });
     player.player.play();
+  }
+
+  // Raises the events the playback itself does not, then a source that cannot open.
+  async function changeAudio() {
+    if (!player) {
+      return;
+    }
+
+    player.player.volume = CHANGED_VOLUME;
+    player.player.isMuted = true;
+    player.player.playbackRate = CHANGED_RATE;
+    player.player.playbackSession.position = { duration: 0n };
+    player.player.source = await mediaSourceOfBytes({
+      bytes: new Uint8Array(1),
+      contentType: "audio/wav"
+    });
   }
 
   function reportAudio() {
@@ -200,7 +237,10 @@
       playbackState: player?.state.playbackState ?? null,
       position: player?.state.position ?? null,
       naturalDuration: player?.state.naturalDuration ?? null,
-      isEnded: player?.state.isEnded ?? false
+      isEnded: player?.state.isEnded ?? false,
+      volume: player?.state.volume ?? null,
+      isMuted: player?.state.isMuted ?? null,
+      events: [...mediaEvents].sort()
     });
   }
 
@@ -216,6 +256,7 @@
     ["repaint", repaint],
     ["play", () => playTone().then(reportAudio).catch(reportError)],
     ["audio", reportAudio],
+    ["change", () => changeAudio().then(reportAudio).catch(reportError)],
     ["close", () => exitApplication()]
   ]);
   // svelte-ignore state_referenced_locally

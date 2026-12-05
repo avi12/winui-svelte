@@ -16,6 +16,8 @@ export interface ObservedPlayer {
   readonly isMuted: boolean;
   onVolumeChanged: Subscribe;
   onIsMutedChanged: Subscribe;
+  onMediaOpened: Subscribe;
+  onSourceChanged: Subscribe;
   readonly playbackSession: {
     readonly playbackState: MediaPlaybackState;
     readonly position: { readonly duration: bigint };
@@ -68,7 +70,7 @@ export class PlaybackState {
 
 // While the media is still opening (state Opening, duration 0), Media Foundation
 // answers BufferingProgress with E_NOINTERFACE for a moment; the next read
-// works. A throw here would end the poll tick and, uncaught, the process.
+// works. A throw here would leave the rest unread and, uncaught, end the process.
 function bufferingProgressOf(session: ObservedPlayer["playbackSession"]) {
   try {
     return session.bufferingProgress;
@@ -79,16 +81,16 @@ function bufferingProgressOf(session: ObservedPlayer["playbackSession"]) {
 
 /**
  * Fills a {@link PlaybackState} from a player now, and again each time the
- * player says a value changed, and on each tick of `poll`. The polling is
- * there because the bindings drop an event WinUI raises on a thread of its own
- * (MediaPlayer raises all of its events there): a poll on the UI thread is
- * what keeps the state true.
+ * player says a value changed. `canSeek` has no event of its own, so it is
+ * read with the others, at the latest when the media opens.
  *
- * @returns The state, and `stop`, which unsubscribes and stops the poll.
+ * `onChange` runs after each read an event caused, such as `flush`.
+ *
+ * @returns The state, and `stop`, which unsubscribes.
  */
-export function observePlayback({ player, poll }: {
+export function observePlayback({ player, onChange }: {
   player: ObservedPlayer;
-  poll?: (refresh: () => void) => () => void;
+  onChange?: () => void;
 }) {
   const state = new PlaybackState();
   const { playbackSession: session } = player;
@@ -102,15 +104,21 @@ export function observePlayback({ player, poll }: {
     state.isMuted = player.isMuted;
   }
 
+  function update() {
+    read();
+    onChange?.();
+  }
+
   read();
   const subscriptions = [
-    session.onPlaybackStateChanged(read),
-    session.onPositionChanged(read),
-    session.onNaturalDurationChanged(read),
-    session.onBufferingProgressChanged(read),
-    player.onVolumeChanged(read),
-    player.onIsMutedChanged(read),
-    ...poll ? [poll(read)] : []
+    session.onPlaybackStateChanged(update),
+    session.onPositionChanged(update),
+    session.onNaturalDurationChanged(update),
+    session.onBufferingProgressChanged(update),
+    player.onVolumeChanged(update),
+    player.onIsMutedChanged(update),
+    player.onMediaOpened(update),
+    player.onSourceChanged(update)
   ];
   return {
     state,

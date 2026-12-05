@@ -4,14 +4,12 @@ import { mediaPlaybackSourceOf } from "#src/components/convert.js";
 import type { MediaPlaybackSourceInput } from "#src/components/convert.js";
 import { call, read } from "#src/renderer/host/reflect.js";
 import { flush } from "#src/scheduling.js";
-import { startTimer } from "#src/window/timers.js";
 import type { MediaPlayerElement } from "#winui/microsoft/ui/xaml/controls/MediaPlayerElement";
 import { MediaSource } from "#winui/windows/media/core/MediaSource";
 import { IMediaPlaybackSource } from "#winui/windows/media/playback/IMediaPlaybackSource";
 import { MediaPlayer } from "#winui/windows/media/playback/MediaPlayer";
 
 // The class wrapper keeps its native value here; the interface is cast from that.
-const POLL_MILLISECONDS = 100;
 const NATIVE_OBJECT = "_obj";
 
 const PLAYER_EVENTS = [
@@ -58,10 +56,9 @@ const PLAIN_KEYS = ["autoPlay", "isLoopingEnabled", "isMuted", "volume", "playba
  * A `Windows.Media.Playback.MediaPlayer` with no window: the way to play audio
  * from Svelte. The player is WinUI's own, so every member it has
  * (`play()`, `pause()`, `playbackSession`, `source`) is there; `state` holds
- * its position, duration and state as runes, read again every 100 ms.
- * MediaPlayer raises its events on a thread of its own, and the bindings do
- * not deliver an event raised there: the handlers in `options` run only
- * where WinUI raises on the UI thread, so rely on `state` and not on them.
+ * its position, duration and state as runes, read again on each event that
+ * reports a change. The handlers in `options` run on the UI thread, and what
+ * they change is applied after them.
  * Call it on the UI thread, and `dispose` when the player is no longer wanted.
  * Show it in a MediaPlayerElement with `attachTo(element)`, not with the
  * element's own `setMediaPlayer`: `dispose` then lets the element go first. A
@@ -83,13 +80,7 @@ export function createMediaPlayer(options: MediaPlayerOptions = {}) {
   const unsubscriptions: (() => void)[] = [];
   const { state, stop } = observePlayback({
     player,
-    poll: refresh => startTimer({
-      milliseconds: POLL_MILLISECONDS,
-      onTick() {
-        refresh();
-        flush();
-      }
-    })
+    onChange: flush
   });
   unsubscriptions.push(stop);
   unsubscriptions.push(
@@ -137,8 +128,16 @@ function subscribeAll({ player, handlers }: {
     const handler = handlers[name];
     const unsubscribe = handler === undefined ? undefined : call(player, name, handler);
     const isSubscribed = typeof unsubscribe === "function";
-    if (isSubscribed) {
-      subscriptions.push(() => unsubscribe());
+    if (!isSubscribed) {
+      continue;
+    }
+
+    subscriptions.push(() => unsubscribe());
+    // Subscribed after the handler, so it applies the state the handler changed.
+    const unsubscribeFlush = call(player, name, () => flush());
+    const isFlushSubscribed = typeof unsubscribeFlush === "function";
+    if (isFlushSubscribed) {
+      subscriptions.push(() => unsubscribeFlush());
     }
   }
 

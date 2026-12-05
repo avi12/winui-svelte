@@ -34,6 +34,14 @@ async function hasAudioOutput() {
 
 const CAN_PLAY_AUDIO = await hasAudioOutput();
 
+function missingEvents({ report, expected }: {
+  report: Record<string, unknown>;
+  expected: string[];
+}) {
+  const seen = Array.isArray(report["events"]) ? report["events"] : [];
+  return expected.filter(name => !seen.includes(name));
+}
+
 function isNear({ actual, expected }: {
   actual: unknown;
   expected: number[];
@@ -184,6 +192,44 @@ test("a MediaPlayer with no window plays a WAV: state and position advance to th
     assert.ok(Number(report["naturalDuration"]) > 0, "the duration is known");
     assert.ok(Number(report["position"]) >= Number(report["naturalDuration"]), "the position reached the duration");
     assert.ok(states.has(PLAYING) || Number(report["position"]) > 0, "the player played");
+
+    assert.deepEqual(
+      missingEvents({
+        report,
+        expected: ["currentStateChanged", "mediaEnded", "mediaOpened", "sourceChanged"]
+      }), []
+    );
+
+    await example.ask({
+      command: {
+         cmd: "change" 
+      },
+      kind: "audio"
+    });
+    const changes = ["isMutedChanged", "mediaFailed", "mediaPlayerRateChanged", "seekCompleted", "volumeChanged"];
+    const changesDeadline = Date.now() + ENDED_WAIT_MILLISECONDS;
+    do {
+      await new Promise(resolve => setTimeout(resolve, POLL_MILLISECONDS));
+      report = await example.ask({
+        command: {
+           cmd: "audio" 
+        },
+        kind: "audio"
+      });
+    } while (
+      missingEvents({
+        report,
+        expected: changes
+      }).length > 0 && Date.now() < changesDeadline
+    );
+
+    assert.deepEqual(
+      missingEvents({
+        report,
+        expected: changes
+      }), []
+    );
+    assert.equal(report["isMuted"], true, "state follows IsMutedChanged");
 
     example.send({ cmd: "close" });
     assert.equal(await example.exited, 0);

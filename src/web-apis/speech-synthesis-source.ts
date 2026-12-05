@@ -242,7 +242,7 @@ async function play({ request, listener, control }: {
  * The backend over Windows' `SpeechSynthesizer`: each utterance is rendered
  * into a `SpeechSynthesisStream` and played by a `MediaPlayer` of its own,
  * with the stream's markers raised as the position passes them (polled on the
- * UI thread, because MediaPlayer raises its events on a thread of its own).
+ * UI thread).
  *
  * @returns The backend.
  */
