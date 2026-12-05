@@ -39,8 +39,15 @@ const STREAM_LIMIT_BYTES: u64 = 64 * 1024 * 1024;
 const MAXIMUM_PICTURE_SIDE: u32 = 4096;
 const REPLY_WAIT: Duration = Duration::from_secs(30);
 
-// Used only on the apartment's thread
-#[implement(IPreviewHandler, IInitializeWithStream, IOleWindow, IObjectWithSite)]
+// Used only on the apartment's thread: not agile, or calls would arrive on any
+// thread, where the child window cannot be destroyed
+#[implement(
+    IPreviewHandler,
+    IInitializeWithStream,
+    IOleWindow,
+    IObjectWithSite,
+    Agile = false
+)]
 struct PreviewHandler {
     link: Link,
     mailbox: Mailbox,
