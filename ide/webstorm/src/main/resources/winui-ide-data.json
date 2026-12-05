@@ -3776,6 +3776,7 @@
     {"owner":"TaskbarOverlayOptions","name":"icon","forms":["string"],"components":[]},
     {"owner":"TaskbarPictures","name":"forDarkTaskbar","forms":["string"],"components":[]},
     {"owner":"TaskbarPictures","name":"forLightTaskbar","forms":["string"],"components":[]},
+    {"owner":"ThumbnailButton","name":"icon","forms":["string"],"components":[]},
     {"owner":"TrayIconChanges","name":"icon","forms":["string","pair"],"components":[]},
     {"owner":"TrayIconOptions","name":"icon","forms":["string","pair"],"components":["TrayIcon"]},
     {"owner":"WindowProps","name":"icon","forms":["string"],"components":["Window"]}

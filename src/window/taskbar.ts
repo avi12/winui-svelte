@@ -221,3 +221,6 @@ export function createTaskbarButton(hwnd: bigint) {
     backend: createTaskbarNative()
   });
 }
+
+export { createThumbnailToolbar, ThumbnailButtonClickEvent, ThumbnailToolbar } from "./thumbnail-toolbar/toolbar.ts";
+export type { ThumbnailButton, ThumbnailToolbarBackend } from "./thumbnail-toolbar/toolbar.ts";

@@ -3244,8 +3244,8 @@ const hwnd = user32.foreground();
 Entries in the Tasks section of the taskbar button's right-click menu
 (`ICustomDestinationList`, `IObjectCollection` and `IShellLink`)
 No package identity is needed; an opt-in subpath
-Thumbnail toolbar buttons cannot be built from Node (their click is a sent
-message that no hook receives), so a task is the way to put a command there
+For buttons under the window's thumbnail, see the thumbnail toolbar of
+`winui-svelte/window/taskbar`
 
 ```ts
 import { startActivation } from "winui-svelte/app/activation";
@@ -4400,8 +4400,8 @@ handle.taskbar.flash({ count: 2 });
   shows all of it; whole numbers with a positive size, else a `TypeError`
   `SetThumbnailClip` gets `E_NOTIMPL` on a desktop of its own, so only a fake
   tests it
-- Thumbnail toolbar buttons are not offered: their click is a sent message
-  that Node cannot receive; use jump list tasks (`winui-svelte/app/jump-list`)
+- `createThumbnailToolbar(hwnd)`: up to seven buttons under the window's
+  thumbnail, see below
 - `createTaskbarButton(hwnd)` and `TaskbarButton` take a window handle
   (`appWindow.id.value`) directly; `taskbarBadgeBackend(button)` is the
   `fallback` for `installBadging`
@@ -4411,6 +4411,35 @@ handle.taskbar.flash({ count: 2 });
 - The shell offers no way to read a bar or an overlay back, so the window test
   (`test/taskbar.test.ts`, on the default desktop with an off-screen window)
   checks that every call returns `S_OK`
+
+#### Thumbnail toolbar
+
+```ts
+import { createThumbnailToolbar } from "winui-svelte/window/taskbar";
+
+const toolbar = createThumbnailToolbar(handle.appWindow.id.value);
+toolbar.addEventListener("click", event => console.log(event));
+toolbar.onclick = ({ action }) => console.log(action);
+toolbar.setButtons([{ action: "pause", title: "Pause", icon: "C:\app\pause.ico" }]);
+```
+
+- A button is `{ action, title, icon, isEnabled?, shouldDismissOnClick? }`;
+  `action` is unique and is what a click reports, `title` is the tooltip (259
+  characters at most), `icon` is the path of an .ico file
+- `setButtons` replaces the buttons shown (seven at most, else a `RangeError`;
+  a repeated `action` is a `TypeError`); an empty list hides them all
+- It returns a `ThumbnailToolbar`, an `EventTarget`
+- A click is a `ThumbnailButtonClickEvent` (`type` `click`) with the button's
+  `action`
+- `close()` hides the buttons and stops listening; it is final, because the
+  shell adds a window's toolbar only once, so make one toolbar per window
+- Call it on the UI thread, once the window is on the taskbar; clicks are heard
+  only under `runWindow`'s message pump
+- x64 only: elsewhere `createThumbnailToolbar` throws
+- Nothing is polled: the shell's `WM_COMMAND` is a sent message, so a comctl32
+  subclass of a few bytes of machine code posts it back to the window's queue,
+  where the pump hears it; the same path adds the buttons again when explorer
+  restarts (`TaskbarButtonCreated`)
 
 ### Localization: what works unpackaged
 

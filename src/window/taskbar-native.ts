@@ -11,9 +11,9 @@ import { createIconFileCalls, createPixelIconCalls } from "#src/win32-icons.js";
 // with CoCreateInstance on the UI thread, which WinUI has already put in an
 // apartment.
 
-const CLSID_TASKBAR_LIST = "56FDF344-FD6D-11d0-958A-006097C9A090";
-const IID_TASKBAR_LIST_3 = WinGuid.parse("ea1afb91-9e28-4b86-90e9-9e9f8a5eefaf");
-const HR_INIT_SLOT = 3;
+export const CLSID_TASKBAR_LIST = "56FDF344-FD6D-11d0-958A-006097C9A090";
+export const IID_TASKBAR_LIST_3 = WinGuid.parse("ea1afb91-9e28-4b86-90e9-9e9f8a5eefaf");
+export const HR_INIT_SLOT = 3;
 const SET_PROGRESS_VALUE_SLOT = 9;
 const SET_PROGRESS_STATE_SLOT = 10;
 const SET_OVERLAY_ICON_SLOT = 18;

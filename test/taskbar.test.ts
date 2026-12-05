@@ -1,4 +1,5 @@
 import { ExampleProcess, IS_WINDOWS_APP_SDK_RESTORED } from "./example-process.ts";
+import { writeIconFile } from "#examples/tray/icon-file.ts";
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
@@ -7,7 +8,8 @@ import { test } from "node:test";
 // shell through ITaskbarList3 and FlashWindowEx; a failing HRESULT throws in
 // the example and comes back as the report's error, so no error is the
 // shell's own S_OK. The shell offers no way to read a progress bar or an
-// overlay back, so that is all Windows can be asked. It sends no input and is
+// overlay back, so that is all Windows can be asked. A thumbnail button click is the
+// WM_COMMAND the example sends its own window, heard through the real pump. It sends no input and is
 // driven only by the example's own commands. Skipped where the Windows App SDK
 // was not restored.
 
@@ -16,7 +18,7 @@ const HALF = 0.5;
 const UNREAD = 7;
 const FLASHES = 2;
 
-test("the taskbar button takes progress, an overlay, a badge fallback and a flash", {
+test("the taskbar button takes progress, an overlay, a badge, a flash and thumbnail buttons", {
   skip: !IS_WINDOWS_APP_SDK_RESTORED,
   timeout: TIMEOUT_MILLISECONDS
 }, async () => {
@@ -65,6 +67,28 @@ test("the taskbar button takes progress, an overlay, a badge fallback and a flas
       });
       assert.equal(report["error"], null, `${String(command.cmd)} failed`);
     }
+
+    const icon = writeIconFile({
+      name: "thumbnail",
+      red: 0,
+      green: 0,
+      blue: 0
+    });
+    const shown = await example.ask({
+      command: {
+        cmd: "toolbar",
+        icon
+      },
+      kind: "done"
+    });
+    assert.equal(shown["error"], null, "the thumbnail buttons were refused");
+    const clicked = await example.ask({
+      command: {
+        cmd: "clickToolbar"
+      },
+      kind: "clicked"
+    });
+    assert.equal(clicked["action"], "pause");
   } finally {
     await example.stop();
   }

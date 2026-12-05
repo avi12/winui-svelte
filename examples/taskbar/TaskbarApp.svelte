@@ -10,7 +10,9 @@
   import type { WindowHandle } from "winui-svelte/components";
   import { installBadging } from "winui-svelte/web-apis/badging";
   import { exitApplication, startTimer } from "winui-svelte/window";
-  import { taskbarBadgeBackend, TaskbarProgressState } from "winui-svelte/window/taskbar";
+  import { bindDll } from "winui-svelte/win32";
+  import { createThumbnailToolbar, taskbarBadgeBackend, TaskbarProgressState } from "winui-svelte/window/taskbar";
+  import type { ThumbnailToolbar } from "winui-svelte/window/taskbar";
 
   const WINDOW_WIDTH = 420;
   const WINDOW_HEIGHT = 300;
@@ -18,6 +20,9 @@
   const STEP = 0.04;
   const FULL = 1;
   const PERCENT = 100;
+  const WM_COMMAND = 0x111;
+  // HIWORD THBN_CLICKED, LOWORD the first button's id: the message the shell sends for a click.
+  const FIRST_BUTTON_CLICKED = 0x18000000n;
 
   const { host }: { host: ExampleHost } = $props();
 
@@ -27,6 +32,7 @@
   let unread = $state(0);
   let stopTimer: (() => void) | undefined;
   let uninstallBadging: (() => void) | undefined;
+  let toolbar: ThumbnailToolbar | undefined;
 
   function requireWindow() {
     const current = handle;
@@ -92,6 +98,32 @@
     uninstallBadging ??= installBadging({ fallback: taskbarBadgeBackend(requireWindow().taskbar) });
   }
 
+  function showToolbar(icon: string) {
+    toolbar ??= createThumbnailToolbar(requireWindow().appWindow.id.value);
+    toolbar.onclick = event => {
+      host.report({
+        kind: "clicked",
+        action: event.action
+      });
+    };
+    toolbar.setButtons([{
+      action: "pause",
+      title: "Pause",
+      icon
+    }]);
+  }
+
+  // Sends the window what the shell sends for a click, so no pointer is moved.
+  function clickToolbar() {
+    const user32 = bindDll({
+      dll: "user32.dll",
+      functions: {
+        send: ["SendMessageW", ["pointer", "u32", "i64", "i64"], "pointer"]
+      }
+    });
+    user32.send(requireWindow().appWindow.id.value, WM_COMMAND, FIRST_BUTTON_CLICKED, 0n);
+  }
+
   async function run(action: () => unknown) {
     try {
       await action();
@@ -124,6 +156,8 @@
     ["clearOverlay", () => requireWindow().taskbar.clearOverlay()],
     ["flash", command => requireWindow().taskbar.flash({ count: Number(command["count"]) })],
     ["stopFlashing", () => requireWindow().taskbar.stopFlashing()],
+    ["toolbar", command => showToolbar(String(command["icon"]))],
+    ["clickToolbar", () => clickToolbar()],
     ["close", () => exitApplication()]
   ]);
   // svelte-ignore state_referenced_locally
