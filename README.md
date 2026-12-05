@@ -416,6 +416,8 @@ await packageApp({
 
 A `share-target` extension makes the app receive shares, read with
 `shareTargetActivation()` from `winui-svelte/app/activation`
+Windows AI is in `winui-svelte/web-apis/built-in-ai`, as Chrome's
+`LanguageModel`, `Summarizer` and `Rewriter`
 
 Layouts, extensions and limits are in [`API.md`](API.md)
 

@@ -12,7 +12,8 @@ const NAMESPACES = {
   uap: "http://schemas.microsoft.com/appx/manifest/uap/windows10",
   uap10: "http://schemas.microsoft.com/appx/manifest/uap/windows10/10",
   com: "http://schemas.microsoft.com/appx/manifest/com/windows10",
-  rescap: "http://schemas.microsoft.com/appx/manifest/foundation/windows10/restrictedcapabilities"
+  rescap: "http://schemas.microsoft.com/appx/manifest/foundation/windows10/restrictedcapabilities",
+  systemai: "http://schemas.microsoft.com/appx/manifest/systemai/windows10"
 };
 const FRAMEWORK = {
   name: "Microsoft.WindowsAppRuntime.2",
@@ -22,6 +23,8 @@ const FRAMEWORK = {
 // uap10 (external content, Parameters) starts at Windows 10 2004.
 const MINIMUM_WINDOWS = "10.0.19041.0";
 const TESTED_WINDOWS = "10.0.26100.0";
+// The system AI models capability is refused below this tested version.
+const TESTED_WINDOWS_WITH_AI = "10.0.26226.0";
 
 /**
  * Writes the AppxManifest of a full-trust app that depends on the Windows App
@@ -43,7 +46,8 @@ export function appxManifest(options: ManifestOptions) {
     architecture,
     layout,
     extensions,
-    packageExtensions
+    packageExtensions,
+    hasSystemAiModels
   } = manifestSchema.parse(options);
   const isSparse = layout === PackageLayout.SPARSE;
   const namespaces = Object.entries(NAMESPACES).map(([prefix, uri]) => `xmlns:${prefix}="${uri}"`).join("\n  ");
@@ -58,10 +62,12 @@ export function appxManifest(options: ManifestOptions) {
   })).join("\n        ");
   const applicationExtensions = declared === "" ? "" : `\n      <Extensions>\n        ${declared}\n      </Extensions>`;
   const packageLevel = packageExtensions === "" ? "" : `\n  <Extensions>\n${packageExtensions}\n  </Extensions>`;
+  const aiCapability = hasSystemAiModels ? `
+    <systemai:Capability Name="systemAIModels" />` : "";
   return `<?xml version="1.0" encoding="utf-8"?>
 <Package xmlns="http://schemas.microsoft.com/appx/manifest/foundation/windows10"
   ${namespaces}
-  IgnorableNamespaces="uap uap10 com rescap">
+  IgnorableNamespaces="uap uap10 com rescap systemai">
   <Identity Name="${identity.name}" Publisher="${escapeXml(identity.publisher)}" Version="${identity.version}" ProcessorArchitecture="${architecture}" />
   <Properties>
     <DisplayName>${escapeXml(displayName)}</DisplayName>
@@ -69,7 +75,7 @@ export function appxManifest(options: ManifestOptions) {
     <Logo>${LOGO_PATH}</Logo>${external}
   </Properties>
   <Dependencies>
-    <TargetDeviceFamily Name="Windows.Desktop" MinVersion="${MINIMUM_WINDOWS}" MaxVersionTested="${TESTED_WINDOWS}" />
+    <TargetDeviceFamily Name="Windows.Desktop" MinVersion="${MINIMUM_WINDOWS}" MaxVersionTested="${hasSystemAiModels ? TESTED_WINDOWS_WITH_AI : TESTED_WINDOWS}" />
     <PackageDependency Name="${FRAMEWORK.name}" MinVersion="${FRAMEWORK.minVersion}" Publisher="${FRAMEWORK.publisher}" />
   </Dependencies>
   <Resources>
@@ -81,7 +87,7 @@ export function appxManifest(options: ManifestOptions) {
     </Application>
   </Applications>${packageLevel}
   <Capabilities>
-    <rescap:Capability Name="runFullTrust" />
+    <rescap:Capability Name="runFullTrust" />${aiCapability}
   </Capabilities>
 </Package>
 `;

@@ -42,6 +42,7 @@ monorepo needs no build step (the repository is a pnpm workspace, see
 | `winui-svelte/app` | `src/app/index.ts` | `ensureSingleInstance()`, `claimInstance()`, `isInstanceRunning()`, `notify()`, `activateInstance()`, `activateOrLaunch()`, `launchApp()`, `startTray()`, `relaunch()`, `restartAfterCrash()` (opt-in; see App lifecycle) |
 | `winui-svelte/app/shell` | `src/app/shell/index.ts` | `trash()`, `openWith()`, `createShortcut()`, `readShortcut()`, `registerAppPath()`, `ShellFailure` (opt-in; see Shell verbs) |
 | `winui-svelte/app/activation` | `src/app/activation/index.ts` | `installProtocolHandlers()`, `registerFileTypes()`, `launchAtLogin()`, `startActivation()`, `shareTargetActivation()`, `ActivationKind` (opt-in; see Activation) |
+| `winui-svelte/web-apis/built-in-ai` | `src/web-apis/built-in-ai/index.ts` | `LanguageModel`, `Summarizer`, `Rewriter`, `windowsAiStatus()`, `unlockWindowsAiFeature()` (opt-in; see Built-in AI) |
 | `winui-svelte/app/recovery` | `src/app/recovery/index.ts` | `createRecoveryState()` (opt-in; see Recovery state) |
 | `winui-svelte/app/native-messaging` | `src/app/native-messaging/index.ts` | `registerNativeMessagingHost()`, `unregisterNativeMessagingHost()`, `NativeMessagingBrowser` (opt-in; see Native messaging host) |
 | `winui-svelte/win32` | `src/win32/index.ts` | `bindDll()`, `bind()`, `hasPackageIdentity()` and the memory helpers (opt-in escape hatch; see Win32 seam) |
@@ -745,6 +746,7 @@ interface ManifestOptions {
   layout: PackageLayout;                   // "sparse" | "full"
   extensions?: ManifestExtension[];
   packageExtensions?: string;              // your own XML, unescaped (win2dActivatableClasses())
+  hasSystemAiModels?: boolean;             // the systemAIModels capability, for Windows AI
 }
 
 const ExtensionKind = { PROTOCOL: "protocol", FILE_TYPE: "file-type", SHARE_TARGET: "share-target", COM_SERVER: "com-server" } as const;
@@ -7703,6 +7705,33 @@ the five properties
 - Extra: `commitButtonText` in the options
 - `ContactChooser` is the one interface the real picker (`windowsContactChooser`)
   and the tests implement
+
+## Built-in AI (`winui-svelte/web-apis/built-in-ai`)
+
+Chrome's built-in AI classes over Windows AI (`Microsoft.Windows.AI.Text`);
+opt in by importing the subpath, nothing is installed on `window`
+
+```ts
+LanguageModel.availability(): Promise<"unavailable" | "downloadable" | "downloading" | "available">;
+LanguageModel.create({ initialPrompts? }): Promise<LanguageModel>;   // one system prompt
+session.prompt(input, { signal? }): Promise<string>;
+session.promptStreaming(input, { signal? }): ReadableStream<string>;
+Summarizer.create() -> summarize(input, { signal? });
+Rewriter.create({ tone? }) -> rewrite(input, { signal? });           // "as-is" | "more-formal" | "more-casual"
+session.destroy();
+const Availability = { UNAVAILABLE, DOWNLOADABLE, DOWNLOADING, AVAILABLE };
+const RewriterTone = { AS_IS, MORE_FORMAL, MORE_CASUAL };
+windowsAiBackend(): AiBackend;                                        // the default backend
+windowsAiStatus(): { availability; reason };                          // why, see AiReason
+unlockWindowsAiFeature({ featureId, token, attestation }): boolean;   // Limited Access Features
+```
+
+- Needs a Copilot+ PC, a package identity with `hasSystemAiModels`, and for the
+  language model a Limited Access Feature token from Microsoft
+- Nothing is ever downloaded: a missing model is `downloadable` and `create()`
+  rejects with `NotSupportedError`; a refusal rejects with `NotAllowedError`
+- Sessions keep no conversation; Chrome's other create options are refused
+- Every call takes `backend` (a fake in tests)
 
 ## Accessibility (`winui-svelte/accessibility`)
 

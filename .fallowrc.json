@@ -77,6 +77,7 @@
     "src/web-apis/storage.ts",
     "src/web-apis/file-system.ts",
     "src/web-apis/share.ts",
+    "src/web-apis/built-in-ai/index.ts",
     "src/web-apis/clipboard.ts",
     "src/web-apis/page.ts",
     "test/page-window.ts",
@@ -261,6 +262,13 @@
   // DisplayCapture, held in an interface property.
   "usedClassMembers": [
     "onchange",
+    "destroy",
+    "availability",
+    "create",
+    "prompt",
+    "promptStreaming",
+    "summarize",
+    "rewrite",
     "addListener",
     "removeListener",
     "sendMalformed",

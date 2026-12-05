@@ -76,7 +76,8 @@ export const manifestSchema = z.strictObject({
   architecture: z.enum(PackageArchitecture),
   layout: z.enum(PackageLayout),
   extensions: z.array(extensionSchema).default([]),
-  packageExtensions: z.string().default("")
+  packageExtensions: z.string().default(""),
+  hasSystemAiModels: z.boolean().default(false)
 });
 
 /** What an application declares beyond its identity. */

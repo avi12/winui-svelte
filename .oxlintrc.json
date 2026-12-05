@@ -380,6 +380,7 @@
         "src/win2d/context-2d/paint.ts",
         "src/win2d/context-2d/canvas-element.ts",
         "src/web-apis/*.ts",
+        "src/web-apis/built-in-ai/*.ts",
         "examples/interaction/InteractionApp.svelte",
         "ide/vscode/utils/convert-commands.ts",
         "scripts/codegen/binding-list.ts",

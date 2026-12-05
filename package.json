@@ -585,6 +585,10 @@
       "types": "./dist/web-apis/bluetooth.d.ts",
       "default": "./dist/web-apis/bluetooth.js"
     },
+    "./web-apis/built-in-ai": {
+      "types": "./dist/web-apis/built-in-ai/index.d.ts",
+      "default": "./dist/web-apis/built-in-ai/index.js"
+    },
     "./web-apis/clipboard": {
       "types": "./dist/web-apis/clipboard.d.ts",
       "default": "./dist/web-apis/clipboard.js"
@@ -1358,6 +1362,12 @@
             "FileOpenPicker",
             "FileSavePicker",
             "FolderPicker"
+          ]
+        },
+        {
+          "namespace": "Windows.ApplicationModel",
+          "classes": [
+            "LimitedAccessFeatures"
           ]
         },
         {
