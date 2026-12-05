@@ -222,36 +222,19 @@ export class Linker {
     for (const key of Object.keys(converters)) {
       const isConverted = isKeyOf(converters, key);
       if (isConverted) {
-        this.followConverted({
+        const convert = converters[key];
+        this.follow({
           props,
-          control,
           key,
-          convert: converters[key]
+          apply(value) {
+            if (convert) {
+              Object.assign(control, { [key]: convert(value) });
+            }
+          },
+          isBlocked: () => false
         });
       }
     }
-  }
-
-  private followConverted<
-    Props extends object,
-    Target extends object,
-    Key extends keyof Props & keyof Target
-  >({ props, control, key, convert }: {
-    props: Props;
-    control: Target;
-    key: Key;
-    convert: ((input: Written<Props[Key]>) => Target[Key]) | undefined;
-  }) {
-    this.follow({
-      props,
-      key,
-      apply(value) {
-        if (convert) {
-          Object.assign(control, { [key]: convert(value) });
-        }
-      },
-      isBlocked: () => false
-    });
   }
 
   /**

@@ -24,8 +24,8 @@ export function isStructureSyncing() {
   return depth > 0;
 }
 
-let flushes = 0;
-let flushDepth = 0;
+// A new object for each flush, shared by the flushes nested in it.
+let currentFlush: object | undefined;
 
 /**
  * Runs `action`, a flush of pending state changes. Until it returns, the
@@ -34,16 +34,16 @@ let flushDepth = 0;
  * @param action - What flushes.
  */
 export function duringFlush(action: () => void) {
-  flushes++;
-  flushDepth++;
+  const outer = currentFlush;
+  currentFlush ??= {};
   try {
     action();
   } finally {
-    flushDepth--;
+    currentFlush = outer;
   }
 }
 
-/** Which flush is running, a different number for each; `undefined` outside one. */
+/** Which flush is running, a different value for each; `undefined` outside one. */
 export function runningFlush() {
-  return flushDepth > 0 ? flushes : undefined;
+  return currentFlush;
 }

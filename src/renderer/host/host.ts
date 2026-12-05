@@ -485,7 +485,7 @@ function keyOf(control: object) {
 }
 
 // The flush each `placed` was last read back from its collection in.
-const resyncedIn = new WeakMap<object[], number>();
+const resyncedIn = new WeakMap<object[], object>();
 
 // A control can reorder (a tab strip's tabs, a tree's nodes) or drop its own
 // items without telling the renderer. `placed` is put back in the collection's
@@ -499,13 +499,12 @@ function resyncPlaced({ placed, collection }: {
   collection: NativeValue;
 }) {
   const flush = runningFlush();
-  const isCurrent = flush !== undefined && resyncedIn.get(placed) === flush;
-  if (isCurrent) {
-    return;
-  }
+  if (flush) {
+    const isCurrent = resyncedIn.get(placed) === flush;
+    if (isCurrent) {
+      return;
+    }
 
-  const isFlushing = flush !== undefined;
-  if (isFlushing) {
     resyncedIn.set(placed, flush);
   }
 
