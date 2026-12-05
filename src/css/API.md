@@ -194,7 +194,7 @@ window in, with or without a `<style>` that uses the property
 | Module | Properties | Section |
 |---|---|---|
 | `winui-svelte/css/gradients` | `background-image` | Gradients |
-| `winui-svelte/css/conic-gradient` | `background-image` with `conic-gradient()` | The conic painter |
+| `winui-svelte/css/conic-gradient` | `background-image` with `conic-gradient()` | The conic painter, `conicGradientGroups` |
 | `winui-svelte/css/transform` | `transform`, `translate`, `scale`, `rotate`, `transform-origin`, `transition` | Transforms |
 | `winui-svelte/css/animation` | `animation`, `animation-*`, `@keyframes` | Animations |
 | `winui-svelte/css/scroll-timeline` | `animation-timeline`, `animation-range*`, `scroll-timeline*`, `view-timeline*` | Scroll-driven animation |
