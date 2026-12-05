@@ -240,7 +240,8 @@ function removeStale() {
 // lint, test and the package check each ask for a build, and only one pays.
 const STAMP_FILE = path.join(PACKAGE_ROOT, ".verify", "build-stamp");
 const FORCE_FLAG = "--force";
-const BUILD_INFO = path.join(PACKAGE_ROOT, ".verify", "build.tsbuildinfo");
+// tsconfig.json's `tsBuildInfoFile`.
+const BUILD_INFO = path.join(PACKAGE_ROOT, ".verify", "tsc", "tsconfig.tsbuildinfo");
 // What dist/ holds that no source produces: the copied bindings and libraries.
 const KEPT_FOLDERS = [SHIPPED_BINDINGS, SHIPPED_BOOTSTRAPPERS];
 const COMPILED_SUFFIXES = [".d.ts.map", ".d.ts", ".js.map", ".js"];
