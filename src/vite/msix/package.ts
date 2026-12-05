@@ -1,5 +1,6 @@
 import { appxManifest, LOGO_PATH, MANIFEST_NAME } from "./manifest.ts";
 import { type AppIdentityOptions, appSchema, type PackageAppOptions, PackageLayout, packageSchema } from "./options.ts";
+import { stageShellServer } from "./shell-server.ts";
 import { assertPublisherMatches, removeSignature, signFile, winappAt } from "./winapp.ts";
 import { copyFile, mkdir, writeFile } from "node:fs/promises";
 import path from "node:path";
@@ -26,7 +27,15 @@ async function stage({ app, layout }: {
     copyFile(logo, logoPath),
     writeFile(manifestPath, text)
   ]);
+  const serverPaths = await stageShellServer({
+    folder,
+    architecture: manifest.architecture,
+    extensions: manifest.extensions,
+    executableName: manifest.executableName,
+    parameters: manifest.parameters ?? ""
+  });
   return {
+    serverPaths,
     folder,
     executablePath,
     manifestPath,
@@ -86,7 +95,7 @@ export async function packageApp(options: PackageAppOptions) {
     });
   }
 
-  const { folder, executablePath, manifestPath, winapp } = await stage({
+  const { folder, executablePath, manifestPath, serverPaths, winapp } = await stage({
     app,
     layout
   });
@@ -102,12 +111,15 @@ export async function packageApp(options: PackageAppOptions) {
   }
 
   if (certificate !== undefined) {
-    await signFile({
-      winapp,
-      file: executablePath,
-      certificate,
-      timestampUrl
-    });
+    // One at a time: each signing may unlock the certificate's key
+    for (const file of [executablePath, ...serverPaths]) {
+      await signFile({
+        winapp,
+        file,
+        certificate,
+        timestampUrl
+      });
+    }
   }
 
   const output = path.resolve(packagePath);

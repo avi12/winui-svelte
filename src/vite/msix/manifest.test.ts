@@ -48,3 +48,24 @@ test("a value XML cannot carry or a path for an executable is refused", () => {
     executableName: "..\\app.exe"
   }));
 });
+
+test("commands and tasks share one server, and commands are listed per item type", () => {
+  const manifest = appxManifest({
+    ...OPTIONS,
+    extensions: [
+      {
+        kind: ExtensionKind.EXPLORER_COMMAND,
+        id: "6f1c2a8e-6a1d-4b5e-9a57-3b9a2f0c7d12",
+        title: "Command",
+        itemTypes: ["*", "Directory"]
+      },
+      {
+        kind: ExtensionKind.BACKGROUND_TASK,
+        id: "6f1c2a8e-6a1d-4b5e-9a57-3b9a2f0c7d13"
+      }
+    ]
+  });
+  assert.equal(manifest.split("<com:ExeServer ").length, 2, manifest);
+  assert.equal(manifest.split("<desktop5:Verb ").length, 3, manifest);
+  assert.ok(manifest.includes('<desktop5:ItemType Type="Directory">'), manifest);
+});

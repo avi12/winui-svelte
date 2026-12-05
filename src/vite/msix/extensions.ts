@@ -1,4 +1,5 @@
-import { ExtensionKind, type ManifestExtension } from "./options.ts";
+import { ExtensionKind, type ParsedExtension } from "./options.ts";
+import type { ShellServerKind } from "./shell-server.ts";
 import { escapeXml } from "#src/xml.js";
 
 // One function per kind: a new kind is a variant in options.ts and a case here.
@@ -22,7 +23,7 @@ function uapExtension({ category, body }: {
  * @returns The element.
  */
 export function extensionElement({ extension, executableName }: {
-  extension: ManifestExtension;
+  extension: Exclude<ParsedExtension, { kind: ShellServerKind }>;
   executableName: string;
 }) {
   switch (extension.kind) {
@@ -43,8 +44,8 @@ export function extensionElement({ extension, executableName }: {
     }
 
     case ExtensionKind.SHARE_TARGET: {
-      const types = fileTypeElements(extension.fileTypes ?? []);
-      const formats = (extension.dataFormats ?? []).map(format => `<uap:DataFormat>${escapeXml(format)}</uap:DataFormat>`).join("");
+      const types = fileTypeElements(extension.fileTypes);
+      const formats = extension.dataFormats.map(format => `<uap:DataFormat>${escapeXml(format)}</uap:DataFormat>`).join("");
       return uapExtension({
         category: "windows.shareTarget",
         body: `<uap:ShareTarget>${types}${formats}</uap:ShareTarget>`

@@ -5,7 +5,9 @@ export const ExtensionKind = {
   PROTOCOL: "protocol",
   FILE_TYPE: "file-type",
   SHARE_TARGET: "share-target",
-  COM_SERVER: "com-server"
+  COM_SERVER: "com-server",
+  EXPLORER_COMMAND: "explorer-command",
+  BACKGROUND_TASK: "background-task"
 } as const;
 /** One of `ExtensionKind`. */
 export type ExtensionKind = (typeof ExtensionKind)[keyof typeof ExtensionKind];
@@ -58,6 +60,16 @@ const extensionSchema = z.discriminatedUnion("kind", [
     displayName: text,
     arguments: text.optional(),
     classes: z.array(comClassSchema).min(1)
+  }),
+  z.strictObject({
+    kind: z.literal(ExtensionKind.EXPLORER_COMMAND),
+    id: z.guid(),
+    title: text,
+    itemTypes: z.array(z.string().regex(/^(\*|Directory|Directory\\Background|\.[a-z0-9_.-]+)$/u, "*, Directory, Directory\\Background or an extension")).min(1).default(["*"])
+  }),
+  z.strictObject({
+    kind: z.literal(ExtensionKind.BACKGROUND_TASK),
+    id: z.guid()
   })
 ]);
 
@@ -82,6 +94,9 @@ export const manifestSchema = z.strictObject({
 
 /** What an application declares beyond its identity. */
 export type ManifestExtension = z.input<typeof extensionSchema>;
+
+/** An extension as validated, defaults filled in. */
+export type ParsedExtension = z.output<typeof extensionSchema>;
 
 /** What `appxManifest` writes into the manifest. */
 export type ManifestOptions = z.input<typeof manifestSchema>;

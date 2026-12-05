@@ -77,6 +77,16 @@ test("packs an unsigned full package and a signed sparse one", {
             id: "6f1c2a8e-6a1d-4b5e-9a57-3b9a2f0c7d11",
             displayName: "Class"
           }]
+        },
+        {
+          kind: ExtensionKind.EXPLORER_COMMAND,
+          id: "6f1c2a8e-6a1d-4b5e-9a57-3b9a2f0c7d12",
+          title: "Command",
+          itemTypes: ["*", "Directory", "Directory\\Background", ".packtest"]
+        },
+        {
+          kind: ExtensionKind.BACKGROUND_TASK,
+          id: "6f1c2a8e-6a1d-4b5e-9a57-3b9a2f0c7d13"
         }
       ]
     };

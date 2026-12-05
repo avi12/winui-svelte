@@ -1,5 +1,6 @@
 import { extensionElement } from "./extensions.ts";
 import { type ManifestOptions, manifestSchema, PackageLayout } from "./options.ts";
+import { isShellExtension, shellServerElements } from "./shell-server.ts";
 import { escapeXml } from "#src/xml.js";
 
 /** Where the logo is, from the app's folder. */
@@ -12,6 +13,8 @@ const NAMESPACES = {
   uap: "http://schemas.microsoft.com/appx/manifest/uap/windows10",
   uap10: "http://schemas.microsoft.com/appx/manifest/uap/windows10/10",
   com: "http://schemas.microsoft.com/appx/manifest/com/windows10",
+  desktop4: "http://schemas.microsoft.com/appx/manifest/desktop/windows10/4",
+  desktop5: "http://schemas.microsoft.com/appx/manifest/desktop/windows10/5",
   rescap: "http://schemas.microsoft.com/appx/manifest/foundation/windows10/restrictedcapabilities",
   systemai: "http://schemas.microsoft.com/appx/manifest/systemai/windows10"
 };
@@ -56,10 +59,20 @@ export function appxManifest(options: ManifestOptions) {
     ? `uap10:TrustLevel="mediumIL" uap10:RuntimeBehavior="win32App"`
     : `EntryPoint="Windows.FullTrustApplication"`;
   const passed = parameters === undefined ? "" : ` uap10:Parameters="${escapeXml(parameters)}"`;
-  const declared = extensions.map(extension => extensionElement({
-    extension,
-    executableName
-  })).join("\n        ");
+  const declared = [
+    ...extensions.flatMap(extension => isShellExtension(extension)
+      ? []
+      : [
+          extensionElement({
+            extension,
+            executableName
+          })
+        ]),
+    ...shellServerElements({
+      extensions,
+      displayName
+    })
+  ].join("\n        ");
   const applicationExtensions = declared === "" ? "" : `\n      <Extensions>\n        ${declared}\n      </Extensions>`;
   const packageLevel = packageExtensions === "" ? "" : `\n  <Extensions>\n${packageExtensions}\n  </Extensions>`;
   const aiCapability = hasSystemAiModels ? `
@@ -67,7 +80,7 @@ export function appxManifest(options: ManifestOptions) {
   return `<?xml version="1.0" encoding="utf-8"?>
 <Package xmlns="http://schemas.microsoft.com/appx/manifest/foundation/windows10"
   ${namespaces}
-  IgnorableNamespaces="uap uap10 com rescap systemai">
+  IgnorableNamespaces="uap uap10 com desktop4 desktop5 rescap systemai">
   <Identity Name="${identity.name}" Publisher="${escapeXml(identity.publisher)}" Version="${identity.version}" ProcessorArchitecture="${architecture}" />
   <Properties>
     <DisplayName>${escapeXml(displayName)}</DisplayName>
