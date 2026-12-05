@@ -775,6 +775,7 @@
     "src/**/*.ts",
     "!src/**/*.test.ts",
     "!src/state/test-support",
+    "!src/app/com-server/test-support",
     "!src/devices/test-support",
     "!src/dotnet/test-support",
     "!src/barcode/test-support",

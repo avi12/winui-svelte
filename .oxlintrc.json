@@ -236,6 +236,7 @@
     },
     {
       "files": [
+        "src/app/com-server/test-support/**",
         "src/barcode/test-support/**",
         "src/dotnet/test-support/**",
         "src/renderer/testing/**",
@@ -496,6 +497,7 @@
       "files": [
         "src/state/test-support/**",
         "src/devices/test-support/**",
+        "src/app/com-server/test-support/**",
         "src/barcode/test-support/**",
         "src/dotnet/test-support/**",
         "src/renderer/testing/**",

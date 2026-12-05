@@ -1,19 +1,14 @@
 import { ExplorerCommandState } from "./explorer-command.ts";
 import { shellPipeName } from "./link.ts";
+import { CLIENT, dist, POLL_MILLISECONDS, run, throwawayPackage } from "./test-support/throwaway-package.ts";
 import { currentUserSid } from "#src/app/instance-pipe.js";
 import { ExtensionKind } from "#src/vite/msix/options.js";
 import { registerAppIdentity } from "#src/vite/msix/package.js";
 import assert from "node:assert/strict";
-import { execFile, execFileSync } from "node:child_process";
 import { randomUUID } from "node:crypto";
-import { existsSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
-import { rm } from "node:fs/promises";
-import { tmpdir } from "node:os";
+import { existsSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { test } from "node:test";
-import { setTimeout as delay } from "node:timers/promises";
-import { pathToFileURL } from "node:url";
-import { promisify } from "node:util";
 
 // Registers a throwaway sparse package for the current user (Developer Mode),
 // activates its command through COM as Explorer would (no window, no UI) and
@@ -21,19 +16,7 @@ import { promisify } from "node:util";
 // Needs `pnpm build`, `pnpm build:shell-server` and, for the client,
 // `cargo build --release --examples` in shell-server/.
 
-const ROOT = path.resolve(import.meta.dirname, "..", "..", "..");
-const CLIENT = path.join(ROOT, "shell-server", "target", "release", "examples", "client.exe");
 const TIMEOUT_MILLISECONDS = 180_000;
-const WAIT_MILLISECONDS = 60_000;
-const POLL_MILLISECONDS = 100;
-// A 1 by 1 transparent PNG.
-const LOGO_PNG = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4nGNgYGD4DwABBAEAX+XDSwAAAABJRU5ErkJggg==", "base64");
-
-const run = promisify(execFile);
-
-function dist(file: string) {
-  return JSON.stringify(pathToFileURL(path.join(ROOT, "dist", "app", "com-server", file)).href);
-}
 
 // The app: logs what reaches it, and ends when the test writes `stop`.
 function appSource({ commandId, taskId }: {
@@ -81,29 +64,6 @@ setInterval(() => {
 `;
 }
 
-async function until<T>({ read, what }: {
-  read: () => T | undefined;
-  what: string;
-}) {
-  const deadline = Date.now() + WAIT_MILLISECONDS;
-  for (;;) {
-    const value = read();
-    if (value !== undefined) {
-      return value;
-    }
-
-    assert.ok(Date.now() < deadline, `timed out waiting for ${what}`);
-    await delay(POLL_MILLISECONDS);
-  }
-}
-
-function powershell(command: string) {
-  return execFileSync("pwsh", ["-NoProfile", "-NonInteractive", "-Command", command], {
-    encoding: "utf8",
-    windowsHide: true
-  }).trim();
-}
-
 test("a pipe name takes only a class id", () => {
   assert.throws(() => shellPipeName({
     classId: "..\\other",
@@ -115,36 +75,17 @@ test("Explorer's command and a background task reach the app, starting it when c
   skip: process.platform !== "win32" || !existsSync(CLIENT),
   timeout: TIMEOUT_MILLISECONDS
 }, async context => {
-  const scratch = mkdtempSync(path.join(tmpdir(), "winui-svelte-shell-"));
-  const folder = path.join(scratch, "app");
-  const logFile = path.join(folder, "log.txt");
-  const name = `WinuiSvelte.ShellTest.${randomUUID().slice(0, 8)}`;
+  const app = throwawayPackage();
+  const { scratch, folder, logged } = app;
   const commandId = randomUUID();
   const taskId = randomUUID();
-  const logged = (prefix: string) => until({
-    read() {
-      const text = existsSync(logFile) ? readFileSync(logFile, "utf8") : "";
-      return text.split("\n").find(line => line.startsWith(prefix));
-    },
-    what: `"${prefix}" in the app's log`
-  });
   const client = async (parameters: string[]) => {
     const { stdout } = await run(CLIENT, [commandId, ...parameters], { windowsHide: true });
     return stdout.trim();
   };
   try {
-    const logo = path.join(scratch, "logo.png");
-    writeFileSync(logo, LOGO_PNG);
     await registerAppIdentity({
-      appDirectory: folder,
-      logo,
-      identity: {
-        name,
-        publisher: "CN=WinuiSvelteThrowaway",
-        version: "1.0.0.0"
-      },
-      displayName: "winui-svelte shell test",
-      publisherDisplayName: "winui-svelte",
+      ...app.identity,
       executableName: "shell-test.exe",
       parameters: "main.mjs",
       extensions: [
@@ -167,7 +108,7 @@ test("Explorer's command and a background task reach the app, starting it when c
 
     // Closed: the configured title, and nothing is started for it
     assert.equal(await client(["title"]), "Closed title");
-    assert.ok(!existsSync(logFile));
+    assert.equal(app.log(), "");
 
     const target = path.join(scratch, "run-task");
     writeFileSync(target, "");
@@ -181,20 +122,7 @@ test("Explorer's command and a background task reach the app, starting it when c
     await run(CLIENT, [registered.slice("registered ".length), "task"], { windowsHide: true });
     assert.equal(await logged("task "), "task throwaway-task");
   } finally {
-    if (existsSync(folder)) {
-      writeFileSync(path.join(folder, "stop"), "");
-    }
-
-    context.diagnostic(existsSync(logFile) ? readFileSync(logFile, "utf8") : "no log");
-    const left = powershell(`Get-AppxPackage -Name '${name}' | Remove-AppxPackage; @(Get-AppxPackage -Name '${name}').Count`);
-    context.diagnostic(`packages left after removal: ${left}`);
-    assert.equal(left, "0");
-    // The server leaves a few seconds after its last use, and the app after `stop`
-    await rm(scratch, {
-      recursive: true,
-      force: true,
-      maxRetries: 50,
-      retryDelay: 400
-    });
+    context.diagnostic(app.log());
+    assert.equal(await app.remove(), "0");
   }
 });
