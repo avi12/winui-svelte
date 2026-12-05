@@ -29,7 +29,11 @@ function childrenOf(node: SyntaxNode) {
   return children;
 }
 
-function descendantsOf(node: SyntaxNode) {
+/**
+ * A node and every node under it.
+ * @param node The node to walk.
+ */
+export function nodesOf(node: SyntaxNode) {
   const found: SyntaxNode[] = [];
   const pending = [node];
   for (let current = pending.pop(); current !== undefined; current = pending.pop()) {
@@ -46,7 +50,7 @@ function descendantsOf(node: SyntaxNode) {
  */
 export function identifierNames(node: SyntaxNode) {
   const names = new Set<string>();
-  for (const { type, name } of descendantsOf(node)) {
+  for (const { type, name } of nodesOf(node)) {
     const isIdentifier = type === "Identifier" && typeof name === "string";
     if (isIdentifier) {
       names.add(name);
@@ -97,5 +101,5 @@ export function isMadeByCall(node: ESTree.Expression | null) {
  * @param node The class.
  */
 export function hasPrivateMembers(node: SyntaxNode) {
-  return descendantsOf(node).some(candidate => candidate.type === "PrivateIdentifier");
+  return nodesOf(node).some(candidate => candidate.type === "PrivateIdentifier");
 }

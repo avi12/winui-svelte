@@ -1,8 +1,7 @@
 import { createWindowModuleRunner, LOG_EVENT, SWAPPED_EVENT } from "#src/vite/dev/runner.js";
 import { startModuleServer } from "#src/vite/dev/server.js";
 import assert from "node:assert/strict";
-import { mkdtempSync, realpathSync, rmSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { after, before, test } from "node:test";
 import { MessageChannel } from "node:worker_threads";
@@ -130,14 +129,53 @@ const FRAGILE_V1 = `export function value() {
 }
 `;
 
-// It handles its own updates (it declines them), so the hot swap leaves it as
-// it is, and with no importer to accept it, a change is a full reload.
+// It handles its own updates (it declines them), so the hot swap does not make
+// it accept itself, and with no importer to accept it, a change is a full reload.
 const PLAIN_V1 = `// import.meta.hot.decline() is the module's own business
 export const value = 1;
 `;
 
+// A rune module: its signals are made by calls, so they are kept.
+const RUNES_V1 = `let count = $state(0);
+export const items = $state<string[]>([]);
+export function add(item: string) {
+  count += 1;
+  items.push(item);
+}
+export function read() {
+  return \`v1 \${count}\`;
+}
+`;
+
+// It declines updates and undoes what it made: the log is kept, the handle
+// its dispose callback stops is made again.
+const OWN_V1 = `export const log = new Array<string>();
+export const timer = Object.assign({ stopped: false });
+function stop() {
+  timer.stopped = true;
+}
+export function version() {
+  return 1;
+}
+if (import.meta.hot) {
+  import.meta.hot.decline();
+  import.meta.hot.dispose(stop);
+}
+`;
+
 before(async () => {
-  root = realpathSync.native(mkdtempSync(path.join(tmpdir(), "winui-hot-swap-")));
+  // Inside the repository, so that a rune module finds Svelte's runtime.
+  const parent = path.join(import.meta.dirname, "..", "..", "..", ".verify");
+  mkdirSync(parent, { recursive: true });
+  root = realpathSync.native(mkdtempSync(path.join(parent, "hot-swap-")));
+  write({
+    name: "runes.svelte.ts",
+    code: RUNES_V1
+  });
+  write({
+    name: "own.ts",
+    code: OWN_V1
+  });
   write({
     name: "counter.ts",
     code: COUNTER_V1
@@ -302,4 +340,50 @@ test("a change no module accepts evaluates again in place, never through the ent
 
   assert.deepEqual(files, [fileOf("plain.ts")]);
   assert.equal(plain.value, 2);
+});
+
+interface Runes {
+  items: string[];
+  add: (item: string) => void;
+  read: () => string;
+}
+
+test("a runes module swaps and keeps its state", async () => {
+  const runes = await load<Runes>("runes.svelte.ts");
+  const { add, read, items } = runes;
+  add("a");
+
+  await edit({
+    name: "runes.svelte.ts",
+    code: RUNES_V1.replace("v1", "v2")
+  });
+
+  assert.equal(read(), "v2 1");
+  add("b");
+  assert.equal(read(), "v2 2");
+  assert.equal(runes.items, items);
+  assert.deepEqual([...items], ["a", "b"]);
+});
+
+interface Own {
+  log: string[];
+  timer: { stopped: boolean };
+  version: () => number;
+}
+
+test("a module with its own hot handling keeps its state, and makes again what it disposes", async () => {
+  const own = await load<Own>("own.ts");
+  const { log, timer, version } = own;
+  log.push("kept");
+
+  await edit({
+    name: "own.ts",
+    code: OWN_V1.replace("return 1", "return 2")
+  });
+
+  assert.equal(own.log, log);
+  assert.deepEqual(log, ["kept"]);
+  assert.equal(version(), 2);
+  assert.notEqual(own.timer, timer);
+  assert.equal(own.timer.stopped, false);
 });

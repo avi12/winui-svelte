@@ -1,11 +1,11 @@
-import { handlesOwnUpdates, rewriteForHotSwap } from "./transform.ts";
+import { rewriteForHotSwap } from "./transform.ts";
 import path from "node:path";
 import type { Plugin } from "vite";
 
 /**
  * The dev server's hot swap for plain modules: every JavaScript or TypeScript
- * module of the app (not a Svelte component, which Svelte's own HMR swaps, and
- * not a dependency) is rewritten by `transform.ts` to take its updates in
+ * module of the app, `.svelte.ts` rune modules included (not a Svelte
+ * component, which Svelte's own HMR swaps, and not a dependency) is rewritten by `transform.ts` to take its updates in
  * place, so a saved file never needs the window restarted. Serve only, and
  * only in the window's module environment.
  */
@@ -16,7 +16,6 @@ const HOT_SWAP_PLUGIN_NAME = "winui-svelte:hot-swap";
 const LATE = "post";
 const SERVE_COMMAND = "serve";
 const scriptModule = /\.[cm]?[jt]sx?$/u;
-const svelteModule = /\.svelte(?:\.[jt]s)?$/u;
 const NODE_MODULES_SEGMENT = "/node_modules/";
 const VIRTUAL_PREFIX = "\0";
 const QUERY_MARK = "?";
@@ -36,7 +35,7 @@ function isInside({ file, folder }: {
 
 function isSwappable(id: string) {
   const isSpecial = id.startsWith(VIRTUAL_PREFIX) || id.includes(QUERY_MARK);
-  const isAppScript = scriptModule.test(id) && !svelteModule.test(id) && !id.includes(NODE_MODULES_SEGMENT);
+  const isAppScript = scriptModule.test(id) && !id.includes(NODE_MODULES_SEGMENT);
   return !isSpecial && isAppScript && !isInside({
     file: path.resolve(id),
     folder: PACKAGE_CODE_FOLDER
@@ -52,8 +51,7 @@ export function hotSwap(environment: string) {
     enforce: LATE,
     applyToEnvironment: candidate => candidate.name === environment,
     transform(code, id) {
-      const isRewritten = isSwappable(id) && !handlesOwnUpdates(code);
-      if (!isRewritten) {
+      if (!isSwappable(id)) {
         return null;
       }
 

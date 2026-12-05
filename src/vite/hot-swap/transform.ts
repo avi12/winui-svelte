@@ -1,6 +1,8 @@
+import { disposedNames } from "./disposal.ts";
 import { BEGIN_SWAP, DEFAULT_KEY, DEFAULT_LOCAL, forwardCall, heldValue, keptCall, namedValue, PATTERN_KEY_PREFIX, quoted, SWAP } from "./emit.ts";
 import type { Declarator, SyntaxNode } from "./syntax.ts";
-import { fingerprint, hasPrivateMembers, identifierNames, isFunctionLike, isMadeByCall } from "./syntax.ts";
+import { createSigner } from "./signatures.ts";
+import { hasPrivateMembers, identifierNames, isFunctionLike, isMadeByCall } from "./syntax.ts";
 import MagicString from "magic-string";
 import type { ESTree } from "vite";
 
@@ -18,7 +20,9 @@ import type { ESTree } from "vite";
  * - re-exports (`export * from`, `export { x } from`) pass through.
  *
  * A module that handles its own updates (`import.meta.hot.accept`,
- * `acceptExports` or `decline`) is left as it is.
+ * `acceptExports` or `decline`) is rewritten the same way, and is not made to
+ * accept itself: when it updates stays its own business. What a `dispose` or
+ * `prune` callback reaches is never kept (`disposal.ts`).
  */
 export interface HotSwapSource {
   /** The module's JavaScript, with TypeScript already stripped. */
@@ -44,19 +48,18 @@ class ModuleRewrite {
   private readonly hoisted: string[] = [];
   private readonly readers: string[] = [];
   private readonly trailer: string[] = [];
-  // The source of each top-level variable's initialiser, which a kept
-  // value's fingerprint takes in when it reads that variable.
-  private readonly variableSources = new Map<string, string>();
-
   private readonly source: HotSwapSource;
+  private readonly disposed: ReadonlySet<string>;
+  private readonly signatureOf: ReturnType<typeof createSigner>;
 
   constructor(source: HotSwapSource) {
     this.source = source;
     this.output = new MagicString(source.code);
+    this.disposed = disposedNames(source);
+    this.signatureOf = createSigner(source);
   }
 
   run() {
-    this.collectVariableSources();
     for (const statement of this.source.program.body) {
       this.rewriteStatement(statement);
     }
@@ -69,11 +72,12 @@ class ModuleRewrite {
     this.output.prepend(`${preamble.join("\n")}\n`);
     const ending = [
       ...this.trailer,
-      `${SWAP}.commit([${this.readers.join(", ")}]);`,
-      "if (import.meta.hot) {",
-      "  import.meta.hot.accept();",
-      "}"
+      `${SWAP}.commit([${this.readers.join(", ")}]);`
     ];
+    if (!OWN_HOT_HANDLING.test(this.source.code)) {
+      ending.push("if (import.meta.hot) {", "  import.meta.hot.accept();", "}");
+    }
+
     this.output.append(`\n${ending.join("\n")}\n`);
     return {
       code: this.output.toString(),
@@ -87,51 +91,6 @@ class ModuleRewrite {
 
   private text(node: SyntaxNode) {
     return this.source.code.slice(node.start, node.end);
-  }
-
-  private collectVariableSources() {
-    for (const statement of this.source.program.body) {
-      const declaration = statement.type === "ExportNamedDeclaration" ? statement.declaration : statement;
-      const isVariables = declaration?.type === "VariableDeclaration";
-      if (!isVariables) {
-        continue;
-      }
-
-      for (const { id, init } of declaration.declarations) {
-        if (init === null || isFunctionLike(init)) {
-          continue;
-        }
-
-        for (const name of identifierNames(id)) {
-          this.variableSources.set(name, this.text(init));
-        }
-      }
-    }
-  }
-
-  // The initialiser's source, and that of the module's variables it reads
-  // (transitively): editing a table a kept `new Set(TABLE)` is made from
-  // makes it again.
-  private signatureOf(init: SyntaxNode | null) {
-    if (init === null) {
-      return fingerprint("");
-    }
-
-    const parts = [this.text(init)];
-    const seen = new Set<string>();
-    const pending = [...identifierNames(init)];
-    for (let name = pending.pop(); name !== undefined; name = pending.pop()) {
-      const variableSource = this.variableSources.get(name);
-      const isNewVariable = variableSource !== undefined && !seen.has(name);
-      if (!isNewVariable) {
-        continue;
-      }
-
-      seen.add(name);
-      parts.push(variableSource);
-    }
-
-    return fingerprint(parts.join("\n"));
   }
 
   private rewriteStatement(statement: ESTree.Program["body"][number]) {
@@ -236,6 +195,11 @@ class ModuleRewrite {
         });
       }
 
+      return;
+    }
+
+    const isDisposed = [...identifierNames(id)].some(name => this.disposed.has(name));
+    if (isDisposed) {
       return;
     }
 
@@ -401,11 +365,6 @@ class ModuleRewrite {
     this.output.overwrite(statement.start, statement.end, `const ${DEFAULT_LOCAL} = ${value};`);
     this.trailer.push(`export { ${DEFAULT_LOCAL} as default };`);
   }
-}
-
-/** Whether a module handles its own hot updates, so the swap leaves it alone. */
-export function handlesOwnUpdates(code: string) {
-  return OWN_HOT_HANDLING.test(code);
 }
 
 /** The module rewritten to swap in place, with its source map. */

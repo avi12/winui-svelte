@@ -706,7 +706,7 @@ restart while you work
   stays; the failure is reported with its file and line, and the next good
   save swaps as usual, so a run of broken saves never blanks the window
 - Every other JavaScript or TypeScript module of the app (not `node_modules`,
-  not the package itself, not a `.svelte.ts` runes module) is rewritten by the
+  not the package itself; `.svelte.ts` runes modules included) is rewritten by the
   `winui-svelte:hot-swap` plugin (serve only, the `winui` environment only) to
   accept its own updates:
   - its top-level functions and classes, exported or not, declared or held by
@@ -728,8 +728,15 @@ restart while you work
     (every older exports object is re-pointed to the newest evaluation)
   - `export default`, `export { a as b }` and `export const` are handled;
     `export * from` and `export { x } from` pass through untouched
+  - a rune module's `$state` and `$derived` are values made by a call, so they
+    are kept like any other
   - a module that handles its own updates (`import.meta.hot.accept`,
-    `acceptExports` or `decline`) is left as it is
+    `acceptExports` or `decline`) is rewritten the same way but is not made to
+    accept itself, so when it updates stays its own business
+  - what an `import.meta.hot.dispose` or `prune` callback reaches (through the
+    module's functions too) is never kept: it is made again, since the old one
+    was just disposed; to carry such a value over, put it in
+    `import.meta.hot.data`
 - A swap whose new code throws while evaluating is rolled back: the old code
   keeps running, and the line printed is `file:line:column: message`
 - The file that calls `startDev` is Node's own entry, outside the dev server:
