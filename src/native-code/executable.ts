@@ -9,7 +9,6 @@ const PAGE_ALIGNMENT = 16;
 const COMMIT_AND_RESERVE = 0x3000;
 const READ_WRITE = 0x04;
 const EXECUTE_READ = 0x20;
-const CURRENT_PROCESS = -1n;
 const RELEASE = 0x8000;
 const IMMEDIATE_BYTES = 8;
 const X64_ARCHITECTURE = "x64";
@@ -21,7 +20,6 @@ function kernel32Calls() {
       allocate: ["VirtualAlloc", ["pointer", "i64", "u32", "u32"], "pointer"],
       release: ["VirtualFree", ["pointer", "i64", "u32"], "i32"],
       protect: ["VirtualProtect", ["pointer", "i64", "u32", "pointer"], "i32"],
-      flush: ["FlushInstructionCache", ["i64", "pointer", "i64"], "i32"],
       moduleHandle: ["GetModuleHandleW", ["pointer"], "pointer"],
       procedureAddress: ["GetProcAddress", ["pointer", "pointer"], "pointer"]
     }
@@ -75,7 +73,7 @@ export function procedureAddress({ dll, name }: {
 
 /**
  * Copies machine code (one page at most) into memory that is writable and then executable, never both;
- * `release` frees it once nothing calls it.
+ * `release` frees it once nothing calls it. x64 keeps its instruction cache coherent, so none is flushed.
  */
 export function loadMachineCode(code: Buffer) {
   const kernel32 = kernel32Calls();
@@ -92,10 +90,9 @@ export function loadMachineCode(code: Buffer) {
   });
   if (!isExecutable) {
     release();
-    throw new Error("the machine code's memory could not be made executable");
+    throw new Error("not executable");
   }
 
-  kernel32.flush(CURRENT_PROCESS, address, PAGE_BYTES);
   return {
     address,
     release
