@@ -8144,7 +8144,7 @@ Not tried: the events need a real pointer, which a test must not inject
 | --- | --- |
 | State | `save`, `restore`, `reset`, `isContextLost`, `getContextAttributes`, `canvas`, `drawFocusIfNeeded` (a no-op: there is no element to focus) |
 | Styles | `fillStyle`, `strokeStyle` (any CSS color the CSS part reads, `CanvasGradient`, `CanvasPattern`), `globalAlpha`, `lineWidth`, `lineCap`, `lineJoin`, `miterLimit`, `setLineDash`, `getLineDash`, `lineDashOffset` |
-| Compositing | `globalCompositeOperation`: `source-over`, `source-in`, `source-out`, `source-atop`, `destination-over`, `destination-in`, `destination-out`, `destination-atop`, `lighter`, `copy`, `xor` |
+| Compositing | `globalCompositeOperation`: `source-over`, `source-in`, `source-out`, `source-atop`, `destination-over`, `destination-in`, `destination-out`, `destination-atop`, `lighter`, `copy`, `xor`, and the blend modes `multiply`, `screen`, `overlay`, `darken`, `lighten`, `color-dodge`, `color-burn`, `hard-light`, `soft-light`, `difference`, `exclusion`, `hue`, `saturation`, `color`, `luminosity` |
 | Shadows | `shadowColor`, `shadowBlur`, `shadowOffsetX`, `shadowOffsetY` (a Win2D shadow effect of the drawing) |
 | Transforms | `scale`, `rotate`, `translate`, `transform`, `setTransform` (six numbers or a matrix object), `resetTransform`, `getTransform` |
 | Paths | `beginPath`, `closePath`, `moveTo`, `lineTo`, `bezierCurveTo`, `quadraticCurveTo`, `arc`, `arcTo`, `ellipse`, `rect`, `roundRect`, `fill` (`nonzero` or `evenodd`, current path or `Path2D`), `stroke`, `clip`, `isPointInPath`, `isPointInStroke` |
@@ -8186,13 +8186,20 @@ Not tried: the events need a real pointer, which a test must not inject
 - A shape drawn with a pattern, a gradient, a shadow or a compositing operation
   costs a Win2D brush, effect or command list per call, so a drawing of
   thousands of shapes is slower than in a browser
+- A blend mode costs about 0.7 ms per shape (against 0.05 ms for
+  `source-over`), whatever the size of the shape or the canvas: Direct2D must
+  finish the drawing, copy the covered pixels aside and run a blend effect for
+  each one (measured with `fillRect` on canvases of 512 x 512 and
+  1920 x 1080); draw many shapes into a second canvas and blend that once with
+  `drawImage`
+- A canvas that has used a blend mode keeps a second surface of its own size
+  until it is resized
 
 **Not supported:**
 
 | Member | Why |
 | --- | --- |
 | `createConicGradient` | Win2D has no conic gradient brush; it throws |
-| `globalCompositeOperation` of `multiply`, `screen`, `overlay`, `darken`, `lighten`, `color-dodge`, `color-burn`, `hard-light`, `soft-light`, `difference`, `exclusion`, `hue`, `saturation`, `color`, `luminosity` | Win2D blends an effect's inputs, not a shape with the canvas; the value is ignored |
 | `filter` | it is always `none`; use a Win2D effect on the image |
 | `letterSpacing`, `wordSpacing`, `fontKerning`, `fontStretch`, `fontVariantCaps`, `textRendering` | No Win2D equivalent set per draw call |
 | `drawImage` of an `HTMLImageElement`, `HTMLVideoElement` or `OffscreenCanvas` | There is no DOM; decode with `loadBitmap`, or draw another `CanvasElement`; an `ImageBitmap` from `winui-svelte/web-apis/images` draws |

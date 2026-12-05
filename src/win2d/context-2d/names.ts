@@ -70,7 +70,27 @@ export const Repetition = {
 /** How a pattern repeats its image. */
 export type Repetition = typeof Repetition[keyof typeof Repetition];
 
+/** The CSS blend modes: the operations that mix a drawing's colors with the canvas's. */
+export const BlendModeName = {
+  MULTIPLY: "multiply",
+  SCREEN: "screen",
+  OVERLAY: "overlay",
+  DARKEN: "darken",
+  LIGHTEN: "lighten",
+  COLOR_DODGE: "color-dodge",
+  COLOR_BURN: "color-burn",
+  HARD_LIGHT: "hard-light",
+  SOFT_LIGHT: "soft-light",
+  DIFFERENCE: "difference",
+  EXCLUSION: "exclusion",
+  HUE: "hue",
+  SATURATION: "saturation",
+  COLOR: "color",
+  LUMINOSITY: "luminosity"
+} as const;
+
 export const CompositeOperation = {
+  ...BlendModeName,
   SOURCE_OVER: "source-over",
   SOURCE_IN: "source-in",
   SOURCE_OUT: "source-out",
@@ -83,7 +103,7 @@ export const CompositeOperation = {
   COPY: "copy",
   XOR: "xor"
 } as const;
-/** How a shape combines with what is drawn (the Porter-Duff operations Win2D has, and `lighter`). */
+/** How a shape combines with what is drawn: the Porter-Duff operations, `lighter` and the blend modes. */
 export type CompositeOperation = typeof CompositeOperation[keyof typeof CompositeOperation];
 
 /** The member of a closed set that a value equals, or undefined. */

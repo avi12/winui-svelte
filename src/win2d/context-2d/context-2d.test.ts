@@ -565,7 +565,7 @@ test("globalCompositeOperation and clearRect combine with what is drawn", { skip
     }),
     expected: RED
   });
-  context.globalCompositeOperation = "multiply";
+  context.globalCompositeOperation = "plus-darker";
   assert.equal(context.globalCompositeOperation, "destination-over");
 });
 

@@ -1,4 +1,5 @@
 import type { CanvasElement } from "./canvas-element.ts";
+import { blendModeOf, blendOnto, recordList } from "./blend.ts";
 import { colorFromCss, cssFromColor, withOpacity } from "./css-color.ts";
 import { parseFont } from "./font.ts";
 import { buildGeometry, ellipseGeometry } from "./geometry.ts";
@@ -51,10 +52,11 @@ import {
 } from "#src/win2d/matrix.js";
 import { createRenderTarget } from "#src/win2d/resources.js";
 import { CanvasBitmap } from "#winui/microsoft/graphics/canvas/CanvasBitmap";
-import { CanvasCommandList } from "#winui/microsoft/graphics/canvas/CanvasCommandList";
+import type { CanvasCommandList } from "#winui/microsoft/graphics/canvas/CanvasCommandList";
 import { CanvasComposite } from "#winui/microsoft/graphics/canvas/CanvasComposite";
 import type { CanvasDrawingSession, Matrix3x2 } from "#winui/microsoft/graphics/canvas/CanvasDrawingSession";
 import { CanvasImageInterpolation } from "#winui/microsoft/graphics/canvas/CanvasImageInterpolation";
+import type { BlendEffectMode } from "#winui/microsoft/graphics/canvas/effects/BlendEffectMode";
 import { ShadowEffect } from "#winui/microsoft/graphics/canvas/effects/ShadowEffect";
 import { CanvasGeometry } from "#winui/microsoft/graphics/canvas/geometry/CanvasGeometry";
 import { CanvasGeometryCombine } from "#winui/microsoft/graphics/canvas/geometry/CanvasGeometryCombine";
@@ -867,6 +869,17 @@ export class Context2D {
     composite?: CompositeOperation;
     isShadowed?: boolean;
   }) {
+    const mode = blendModeOf(composite);
+    const isBlended = mode !== undefined;
+    if (isBlended) {
+      this.emitBlended({
+        render,
+        mode,
+        isShadowed
+      });
+      return;
+    }
+
     const isDirect = composite === CompositeOperation.SOURCE_OVER && !isShadowed;
     this.surface.draw(session => {
       if (isDirect) {
@@ -896,23 +909,21 @@ export class Context2D {
     composite: CompositeOperation;
     isShadowed: boolean;
   }) {
-    const device = this.surface.device;
-    const list = new CanvasCommandList(device);
-    const listSession = list.createDrawingSession();
     const isClippedFirst = composite !== CompositeOperation.SOURCE_OVER;
-    const paintList = () => {
-      if (isClippedFirst) {
-        this.clipped({
-          session: listSession,
-          run: () => render(listSession)
-        });
-        return;
-      }
+    const list = recordList({
+      device: this.surface.device,
+      record: listSession => {
+        if (isClippedFirst) {
+          this.clipped({
+            session: listSession,
+            run: () => render(listSession)
+          });
+          return;
+        }
 
-      render(listSession);
-    };
-    paintList();
-    listSession.close();
+        render(listSession);
+      }
+    });
     const place = () => {
       if (isShadowed) {
         this.drawShadow({
@@ -939,6 +950,51 @@ export class Context2D {
       });
     }
 
+    list.close();
+  }
+
+  // A blend mode applies to the shadow and then to the shape, each clipped, as
+  // two drawings of their own.
+  private emitBlended({ render, mode, isShadowed }: {
+    render: (session: CanvasDrawingSession) => void;
+    mode: BlendEffectMode;
+    isShadowed: boolean;
+  }) {
+    const device = this.surface.device;
+    const list = recordList({
+      device,
+      record: render
+    });
+    const blendClipped = (place: (session: CanvasDrawingSession) => void) => {
+      const foreground = recordList({
+        device,
+        record: session => this.clipped({
+          session,
+          run: () => place(session)
+        })
+      });
+      blendOnto({
+        surface: this.surface,
+        foreground,
+        mode
+      });
+      foreground.close();
+    };
+    if (isShadowed) {
+      blendClipped(session => this.drawShadow({
+        session,
+        list,
+        composite: CompositeOperation.SOURCE_OVER
+      }));
+    }
+
+    blendClipped(session => this.drawComposited({
+      session,
+      image: list,
+      offsetX: 0,
+      offsetY: 0,
+      composite: CompositeOperation.SOURCE_OVER
+    }));
     list.close();
   }
 

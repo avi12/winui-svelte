@@ -1024,6 +1024,9 @@ Stated plainly, so nobody finds them by surprise:
   `ShareUnavailableError` from a plain Node.js or Electron process, and the
   clipboard and launcher calls run on the UI thread
 
+- **Blend modes on `Canvas2D` are not free.** `multiply`, `screen` and the
+  other blend modes cost about 0.7 ms per shape and a second surface of the
+  canvas's size; thousands of blended shapes a frame will not keep up
 - **No `WriteableBitmap` component.** A `WriteableBitmap` takes its size when it
   is made, so `writeableBitmapOf({ width, height, pixels })` from
   `winui-svelte/media` makes one from RGBA bytes

@@ -47,6 +47,7 @@ export type SurfaceCommand = (session: CanvasDrawingSession) => void;
 export class Surface {
   private bitmap: CanvasRenderTarget;
   private session: CanvasDrawingSession | undefined;
+  private scratch: CanvasRenderTarget | undefined;
   private canvasDevice: CanvasDevice;
   private readonly listeners = new Set<() => void>();
 
@@ -66,6 +67,32 @@ export class Surface {
   /** The device the pixels live on. */
   get device() {
     return this.canvasDevice;
+  }
+
+  /** The width and height in pixels, without finishing the drawing. */
+  get size() {
+    return this.bitmap.sizeInPixels;
+  }
+
+  /**
+   * A copy of the pixels in a region, at the same place on a second surface of
+   * the same size; made on first use and kept until the size or device changes.
+   */
+  backdrop({ x, y, width, height }: {
+    x: number;
+    y: number;
+    width: number;
+    height: number;
+  }) {
+    this.flush();
+    const { width: surfaceWidth, height: surfaceHeight } = this.size;
+    this.scratch ??= allocate({
+      device: this.canvasDevice,
+      width: surfaceWidth,
+      height: surfaceHeight
+    });
+    this.scratch.copyPixelsFromBitmap(this.bitmap, x, y, x, y, width, height);
+    return this.scratch;
   }
 
   /** Whether a bitmap is this surface's own pixels (Direct2D cannot draw a surface onto itself). */
@@ -102,6 +129,8 @@ export class Surface {
   }) {
     this.flush();
     this.bitmap.close();
+    this.scratch?.close();
+    this.scratch = undefined;
     this.canvasDevice = device;
     this.bitmap = allocate({
       device,
