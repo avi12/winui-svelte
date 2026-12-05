@@ -41,6 +41,8 @@ export interface Level {
   hasBlock: boolean;
   /** Whether a component, a snippet render or other markup that is not an element is among them. */
   hasOpaque: boolean;
+  /** Whether a block among them holds such markup. */
+  hasNestedOpaque: boolean;
 }
 
 type TemplateNode = AST.Fragment["nodes"][number];
@@ -126,7 +128,8 @@ function addElement({ walk, node, parent, level }: {
     isStatic: true,
     isOrdered: true,
     hasBlock: false,
-    hasOpaque: false
+    hasOpaque: false,
+    hasNestedOpaque: false
   };
   const element: TemplateElement = {
     name: node.name.toLowerCase(),
@@ -208,18 +211,21 @@ function addNodes({ walk, nodes, parent, level }: {
     level.hasBlock ||= isBlock;
     level.hasOpaque ||= !isBlock;
     for (const fragment of isBlock ? fragments : []) {
+      const inner: Level = {
+        items: [],
+        isStatic: false,
+        isOrdered: false,
+        hasBlock: false,
+        hasOpaque: false,
+        hasNestedOpaque: false
+      };
       addNodes({
         walk,
         nodes: fragment?.nodes ?? [],
         parent,
-        level: {
-          items: [],
-          isStatic: false,
-          isOrdered: false,
-          hasBlock: false,
-          hasOpaque: false
-        }
+        level: inner
       });
+      level.hasNestedOpaque ||= inner.hasOpaque || inner.hasNestedOpaque;
     }
   }
 }
@@ -242,7 +248,8 @@ export function templateElements({ root, source }: {
       isStatic: false,
       isOrdered: false,
       hasBlock: false,
-      hasOpaque: false
+      hasOpaque: false,
+      hasNestedOpaque: false
     }
   });
   return walk.elements;

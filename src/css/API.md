@@ -1380,7 +1380,8 @@ surroundings is resolved at build time, against the component's markup:
 
 The build parses the component (Svelte's own parser), finds the elements each
 descendant, child and sibling selector, `:first-child`, `:last-child`,
-`:only-child`, `:nth-child()`, `:nth-last-child()` and `:is()` can match, adds a
+`:only-child`, `:nth-child()`, `:nth-last-child()`, `:is()` and `:has()` can
+match, adds a
 generated class (`wsc-1`, in the element's `class`) to exactly those, and the
 selector names that class instead, keeping a state of the last compound
 (`.item:first-child:hover` is `.wsc-1:hover`)
@@ -1394,7 +1395,9 @@ It is a build error, with the line, where the markup does not decide:
 - a position (`:first-child`, `:nth-child()`, `+`, `~`) of an element whose siblings
   depend on an `{#if}`, an `{#each}`, a component or a snippet, or of the root of the
   component (its neighbours are the parent's);
-- `:has()`, a state (`:hover`) on an element other than the styled one, and an id,
+- a `:has()` whose match is only inside an `{#if}`, an `{#each}`, or content a
+  component or snippet renders, or whose argument is a sibling or a chain;
+- a state (`:hover`) on an element other than the styled one, and an id,
   attribute or pseudo-element
 
 Elements inside a component's children, a snippet or `<svelte:element>` are not

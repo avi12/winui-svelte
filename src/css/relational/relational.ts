@@ -127,20 +127,7 @@ function cssBlocks(css: string) {
  * is what Svelte and the sheet translation should both compile.
  *
  * A selector that depends on what the markup does not fix (a class set by an
- * expression, siblings in an `{#each}` or beside a component, `:has()`) comes
- * back as a diagnostic with the line, and stays as written.
- */
-/**
- * Rewrites a component so a Style can express what a selector says about an
- * element's surroundings. A Style applies to one element by its type and classes;
- * the markup is known at build time, so each descendant, child or sibling
- * selector, `:first-child`, `:last-child`, `:only-child`, `:nth-child()` and
- * `:is()` is matched against the template and its subject elements are given a
- * generated class (`wsc-1`), which the selector then names. The returned source
- * is what Svelte and the sheet translation should both compile.
- *
- * A selector that depends on what the markup does not fix (a class set by an
- * expression, siblings in an `{#each}` or beside a component, `:has()`) comes
+ * expression, siblings in an `{#each}` or beside a component) comes
  * back as a diagnostic with the line, and stays as written.
  */
 export function resolveRelationalSelectors({ source, file }: {

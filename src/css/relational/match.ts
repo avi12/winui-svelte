@@ -1,4 +1,6 @@
+import { candidatesOf, hasArguments, hasUnseenContent, isAlwaysInside } from "./has-argument.ts";
 import type { TemplateElement } from "./template-elements.ts";
+import { UnresolvableSelector } from "./unresolvable.ts";
 import {
   Combinator,
   parseComplexSelector,
@@ -7,8 +9,7 @@ import {
 } from "#src/css/parse/complex-selector.js";
 import type { Compound } from "#src/css/parse/complex-selector.js";
 
-/** A selector whose match cannot be told from the markup alone, with why. */
-export class UnresolvableSelector extends Error {}
+export { UnresolvableSelector };
 
 /** Whether an element matches: yes, no, or not knowable from the markup (with why). */
 type Match =
@@ -252,7 +253,46 @@ function positionMatch({ element, name, argument }: {
   return matchOf(results.get(name) ?? false);
 }
 
-function pseudoMatch({ element, name, argument, isSubject }: {
+// `:has()` without a state: what is inside the element, as far as the markup fixes it.
+function hasMatch({ element, argument, elements }: {
+  element: TemplateElement;
+  argument: string;
+  elements: readonly TemplateElement[];
+}) {
+  const matches = hasArguments(argument).flatMap(({ isChildOnly, compound, state }) => {
+    if (state !== null) {
+      throw new UnresolvableSelector(`:has(:${state}) works only on the element the rule styles, with every selector of the list asking for a state`);
+    }
+
+    const found = candidatesOf({
+      element,
+      elements,
+      isChildOnly
+    }).map(candidate => {
+      const own = compoundMatch({
+        element: candidate,
+        compound,
+        isSubject: false,
+        elements
+      });
+      const isSometimes = own.kind === "yes" && !isAlwaysInside({
+        element: candidate,
+        container: element
+      });
+      return isSometimes ? maybe(`${describe(element)} holds ${describe(candidate)} only sometimes ({#if}, {#each} or a component's content), so :has() cannot be told at build time`) : own;
+    });
+    const isUnseen = hasUnseenContent({
+      element,
+      elements,
+      isChildOnly
+    });
+    return isUnseen ? [...found, maybe(`${describe(element)} renders a component, a snippet or other markup this file does not write, so :has() cannot be told at build time`)] : found;
+  });
+  return anyOf(matches);
+}
+
+function pseudoMatch({ element, name, argument, isSubject, elements }: {
+  elements: readonly TemplateElement[];
   element: TemplateElement;
   name: string;
   argument: string | null;
@@ -279,12 +319,19 @@ function pseudoMatch({ element, name, argument, isSubject }: {
   }
 
   const isHas = name === "has";
-  throw new UnresolvableSelector(
-    isHas ? ":has() has no WinUI meaning (a Style cannot depend on what an element contains: give the element a class)" : `:${name} has no WinUI meaning in a selector`
-  );
+  if (isHas) {
+    return hasMatch({
+      element,
+      argument: argument ?? "",
+      elements
+    });
+  }
+
+  throw new UnresolvableSelector(`:${name} has no WinUI meaning in a selector`);
 }
 
-function compoundMatch({ element, compound, isSubject }: {
+function compoundMatch({ element, compound, isSubject, elements }: {
+  elements: readonly TemplateElement[];
   element: TemplateElement;
   compound: Compound;
   isSubject: boolean;
@@ -302,7 +349,8 @@ function compoundMatch({ element, compound, isSubject }: {
     element,
     name,
     argument,
-    isSubject
+    isSubject,
+    elements
   }));
   return allOf([...classes, ...pseudoClasses]);
 }
@@ -364,7 +412,7 @@ function relation({ element, combinator, earlier }: {
  * The elements a complex selector styles, matched left to right against the
  * markup. Throws UnresolvableSelector where the markup does not decide (a class
  * set by an expression on an element that otherwise matches, siblings in an
- * `{#each}`, `:has()`).
+ * `{#each}`, a `:has()` of content that is only sometimes there).
  */
 export function matchingElements({ compounds, elements }: {
   compounds: readonly Compound[];
@@ -377,7 +425,8 @@ export function matchingElements({ compounds, elements }: {
       const own = compoundMatch({
         element,
         compound,
-        isSubject: index === compounds.length - 1
+        isSubject: index === compounds.length - 1,
+        elements
       });
       const related = index === 0 ? YES : relation({
         element,

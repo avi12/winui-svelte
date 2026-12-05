@@ -1120,14 +1120,13 @@ Stated plainly, so nobody finds them by surprise:
   has the table): `display: flex` is a `<stack-panel>`, `display: grid` a
   `<grid>` (tracks in `fr`, `px`, `auto`, `minmax()`), `position: absolute` a
   `<canvas>` child, `@media (min-width...)` restyles as the window resizes, and descendant, child
-  and sibling selectors, `:first-child`, `:nth-child()` and `:is()` are resolved
+  and sibling selectors, `:first-child`, `:nth-child()`, `:is()` and `:has()` are resolved
   against the component's markup at build time
   A Style cannot reach an element's parent, children or siblings, so these are
   build errors that say what to write instead: `float`, `position: sticky`,
   `right` and `bottom`, `flex-wrap` (WinUI has no wrapping panel; see "Wrapping chips"), a % size other than
   100%, `calc()` with a % or a variable, any unit but px, deg, s, ms, fr, auto and unitless numbers (the compiler and
-  stylelint both refuse it), container style queries, `:has()`, `:focus-within`,
-  `clip-path` as
+  stylelint both refuse it), container style queries, `clip-path` as
   `rect()` or `xywh()`, `mask-position`, `mask-size`, `mask-repeat` and `url()`
   filters
   A container's `align-items`, `justify-content`, `place-items`, its children's

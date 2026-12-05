@@ -74,18 +74,12 @@ test("a position among siblings that an {#each}, a component or the root leaves 
   }
 });
 
-test("a class set by an expression, :has() and the state of an ancestor are errors", () => {
+test("a class set by an expression and the state of an ancestor are errors", () => {
   const dynamic = resolve({
     markup: "<stack-panel><border class={x}/></stack-panel>",
     css: "stack-panel > .item { opacity: 1 }"
   });
   assert.match(dynamic.diagnostics[0]?.message ?? "", /set by an expression/u);
-  assert.match(
-    resolve({
-      markup: LIST,
-      css: ".list:has(.item) { opacity: 1 }"
-    }).diagnostics[0]?.message ?? "", /:has\(\) has no WinUI meaning/u
-  );
   assert.match(
     resolve({
       markup: LIST,
