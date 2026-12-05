@@ -1,6 +1,6 @@
 import { barrelImports } from "./barrel.ts";
 import { WINUI_COMPILE_OPTIONS } from "#src/vite/compile/compile.js";
-import { trayDevelopmentPlugin } from "#src/vite/entrypoints/tray-dev-plugin.js";
+import { trayDevelopmentPlugin } from "#src/vite/entrypoints/tray-dev/plugin.js";
 import { hasSideEffects } from "./externals.ts";
 import { hotSwap } from "#src/vite/hot-swap/plugin.js";
 import { svelteCompiler } from "./svelte-plugin.ts";

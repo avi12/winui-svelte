@@ -1146,11 +1146,12 @@ Stated plainly, so nobody finds them by surprise:
   visual
   A custom property on a class applies when the class is on the element
   as it is created: WinUI reads a theme resource again only on a theme change
-- **A hot update to a component that is not self-contained** (a changed `.ts`
-  module no component accepts) cannot be applied in place; the dev server says
-  so and the window must be restarted
-  A hot update that cannot compile is
-  reported and the window keeps its code
+- **Under the dev server nothing is restarted**: components, `.ts` and
+  `.svelte.ts` modules and the tray swap in place (see "Hot swap" in
+  `API.md`)
+  A hot update that cannot compile or evaluate is reported and the window keeps
+  its code; an edit of the file that calls `startDev` is reported as pending
+  until you start that process again
 - **A component's new root control after a hot update** replaces the old one in
   a panel's children, a border's child or a content control's content
   A host

@@ -1,8 +1,6 @@
 import { discoverEntrypoints } from "./discover.ts";
 import { extractTrayManifests } from "./extract-tray.ts";
 import { TRAY_VIRTUAL_ID, trayWrapperSource } from "./tray-module.ts";
-import { restartTray, trayDevelopment } from "./tray-process.ts";
-import type { TrayProcessSeams } from "./tray-process.ts";
 import { startTray, trayInstanceKey } from "#src/app/tray-instance.js";
 import { parseTrayManifestFile, processGuidOf, trayManifestFileOf } from "#src/tray/tray-manifest.js";
 import assert from "node:assert/strict";
@@ -10,8 +8,6 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { test } from "node:test";
-
-function noop() {}
 
 function appFolder(files: readonly string[]) {
   const root = mkdtempSync(path.join(tmpdir(), "entrypoints-"));
@@ -134,90 +130,6 @@ test("tray.json is the single manifest for one tray and { trays } for several, a
   assert.deepEqual(trayManifestFileOf([first, second]), { trays: [first, second] });
   assert.deepEqual(parseTrayManifestFile(trayManifestFileOf([first])), [first]);
   assert.equal(processGuidOf(parseTrayManifestFile({ trays: [first, second] })), "g1");
-});
-
-function fakeSeams({ stale, imageName }: {
-  stale?: number | undefined;
-  imageName?: string | undefined;
-}) {
-  const calls: string[] = [];
-  const seams: TrayProcessSeams = {
-    readPid: () => stale,
-    savePid: pid => calls.push(`save ${pid}`),
-    imageNameOf(pid) {
-      calls.push(`image ${pid}`);
-      return imageName;
-    },
-    kill: pid => calls.push(`kill ${pid}`),
-    spawn() {
-      calls.push("spawn");
-      return 99;
-    }
-  };
-  return {
-    seams,
-    calls
-  };
-}
-
-test("a restart stops the stale tray (a Node process) and saves the new pid", () => {
-  const { seams, calls } = fakeSeams({
-    stale: 7,
-    imageName: "Node.exe"
-  });
-  restartTray(seams);
-  assert.deepEqual(calls, ["image 7", "kill 7", "spawn", "save 99"]);
-});
-
-test("a restart stops a stale tray that ran under Bun", () => {
-  const { seams, calls } = fakeSeams({
-    stale: 7,
-    imageName: "bun.exe"
-  });
-  restartTray(seams);
-  assert.deepEqual(calls, ["image 7", "kill 7", "spawn", "save 99"]);
-});
-
-test("a restart never kills a pid that is not a JavaScript runtime's or no longer runs", () => {
-  for (const imageName of ["chrome.exe", undefined]) {
-    const { seams, calls } = fakeSeams({
-      stale: 7,
-      imageName
-    });
-    restartTray(seams);
-    assert.deepEqual(calls, ["image 7", "spawn", "save 99"]);
-  }
-});
-
-test("a first start has no pid to stop", () => {
-  const { seams, calls } = fakeSeams({});
-  restartTray(seams);
-  assert.deepEqual(calls, ["spawn", "save 99"]);
-});
-
-test("a change to the tray rebuilds and restarts, another file does nothing, and changes during a build fold into one more", async () => {
-  const calls: string[] = [];
-  let release: () => void = noop;
-  const development = trayDevelopment({
-    build() {
-      calls.push("build");
-      return new Promise<void>(resolve => {
-        release = resolve;
-      });
-    },
-    restart: () => calls.push("restart"),
-    isTrayFile: file => file === "tray.ts"
-  });
-  await development.changed("other.ts");
-  assert.deepEqual(calls, []);
-  const first = development.changed("tray.ts");
-  void development.changed("tray.ts");
-  void development.changed("tray.ts");
-  release();
-  await new Promise(resolve => setImmediate(resolve));
-  release();
-  await first;
-  assert.deepEqual(calls, ["build", "restart", "build", "restart"]);
 });
 
 test("startTray hands the guid-derived key and the tray.js command to the activation", async () => {

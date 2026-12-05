@@ -4268,12 +4268,18 @@ export default defineTray({
   optional, for an installer, a launcher or the app's own start; it reads
   `tray.json` for the `guid`, so the key is derived in one place
   (`trayInstanceKey(guid)`); `activateOrLaunch` is how the tray reaches the app
-- Under the dev server the tray is built into `.winui/tray` and started; a
-  change to it rebuilds and restarts the process (no HMR, as WXT's background)
-  after stopping the Node process whose pid `.winui/tray.pid` holds
-- The icon of a stopped process stays in the notification area until the
-  pointer passes over it; that is how Windows handles an icon whose process
-  was ended
+- Under the dev server the tray is built into `.winui/tray` and started once;
+  a change to it rebuilds `tray-entry.js`, and the running process loads it
+  again on a request over a named pipe, making its icons anew in place; the
+  process is never stopped, and a later dev server finds it by the same pipe
+  - the entrypoint's modules evaluate again, so their state starts over, and
+    what their top-level code started (a timer, a server) is not stopped
+  - an entrypoint that fails to build or load keeps the icons on screen, and
+    the dev server says the change is pending
+  - pending until you quit the tray yourself: a tray started by an older
+    winui-svelte, or another process holding its `guid`, and an update of
+    winui-svelte itself, which the running process loaded at its start
+- A production build is one `tray.js`, with the entrypoint inside it
 - The bundle holds no component and no window runtime; most of its size is
   zod, which a bundle for Node carries (`scripts/pack/tray-entrypoint.test.ts`
   keeps its budget)

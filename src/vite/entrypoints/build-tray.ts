@@ -1,6 +1,8 @@
 import { isInsideFolder } from "./discover.ts";
 import { extractTrayManifests } from "./extract-tray.ts";
+import { ENTRY_BUNDLE_FILE } from "./tray-dev/protocol.ts";
 import { TRAY_VIRTUAL_ID, trayModule } from "./tray-module.ts";
+import type { TrayDevelopmentBuild } from "./tray-module.ts";
 import { traySourceOf } from "./tray-source.ts";
 import { TRAY_BUNDLE_FILE, TRAY_MANIFEST_FILE, trayManifestFileOf } from "#src/tray/tray-manifest.js";
 import { hasSideEffects, NATIVE_MODULE } from "#src/vite/plugins/externals.js";
@@ -22,6 +24,11 @@ export interface BuildTrayOptions {
   isMinified: boolean;
   /** Vite settings merged over these. */
   config?: InlineConfig | undefined;
+  /**
+   * The dev server's build: the entrypoint is a bundle of its own
+   * (`tray-entry.js`), which the running `tray.js` loads again on each update.
+   */
+  development?: TrayDevelopmentBuild | undefined;
 }
 
 /**
@@ -36,7 +43,7 @@ export interface BuildTrayOptions {
  * @returns The names of the files written, relative to `outDirectory`.
  * @throws {Error} When the file is not a readable `defineTray`, or an icon leaves its folder.
  */
-export async function buildTray({ root, file, outDirectory, isFirst, isMinified, config = {} }: BuildTrayOptions) {
+export async function buildTray({ root, file, outDirectory, isFirst, isMinified, config = {}, development }: BuildTrayOptions) {
   const manifests = extractTrayManifests(traySourceOf(file));
   const icons = [...new Set(manifests.map(manifest => manifest.icon))];
   for (const icon of icons) {
@@ -49,38 +56,64 @@ export async function buildTray({ root, file, outDirectory, isFirst, isMinified,
     }
   }
 
-  await build(
-    mergeConfig({
-      configFile: false,
-      root,
-      logLevel: "warn",
-      plugins: [trayModule(file)],
-      ssr: {
-        noExternal: true
-      },
-      build: {
-        ssr: true,
-        outDir: outDirectory,
-        emptyOutDir: isFirst,
-        minify: isMinified,
-        target: "node24",
-        rollupOptions: {
-          external: [NATIVE_MODULE],
-          treeshake: {
-            moduleSideEffects: hasSideEffects
-          },
-          input: {
-            tray: TRAY_VIRTUAL_ID
-          },
-          output: {
-            format: "es",
-            entryFileNames: "[name].js",
-            codeSplitting: false
+  function bundle({ name, input, isEmptied }: {
+    name: string;
+    input: string;
+    isEmptied: boolean;
+  }) {
+    const isEntry = input === file;
+    return build(
+      mergeConfig({
+        configFile: false,
+        root,
+        logLevel: "warn",
+        plugins: [trayModule({
+          file,
+          development
+        })],
+        ssr: {
+          noExternal: true
+        },
+        build: {
+          ssr: true,
+          outDir: outDirectory,
+          emptyOutDir: isEmptied,
+          minify: isMinified,
+          target: "node24",
+          rollupOptions: {
+            external: [NATIVE_MODULE],
+            treeshake: {
+              moduleSideEffects: hasSideEffects
+            },
+            ...isEntry ? { preserveEntrySignatures: "strict" } : {},
+            input: {
+              [name]: input
+            },
+            output: {
+              format: "es",
+              entryFileNames: "[name].js",
+              codeSplitting: false
+            }
           }
         }
-      }
-    } satisfies InlineConfig, config)
-  );
+      } satisfies InlineConfig, config)
+    );
+  }
+
+  const isLive = development !== undefined;
+  if (isLive) {
+    await bundle({
+      name: path.parse(ENTRY_BUNDLE_FILE).name,
+      input: file,
+      isEmptied: isFirst
+    });
+  }
+
+  await bundle({
+    name: "tray",
+    input: TRAY_VIRTUAL_ID,
+    isEmptied: isFirst && !isLive
+  });
   for (const icon of icons) {
     const target = path.join(outDirectory, icon);
     mkdirSync(path.dirname(target), { recursive: true });

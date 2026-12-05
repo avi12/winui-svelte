@@ -1,3 +1,4 @@
+import { ENTRY_BUNDLE_FILE } from "./tray-dev/protocol.ts";
 import { SVELTE_EXTENSION, traySourceOf } from "./tray-source.ts";
 import { stripTypes } from "#src/strip-types.js";
 import path from "node:path";
@@ -8,6 +9,36 @@ import { normalizePath } from "vite";
 export const TRAY_VIRTUAL_ID = "virtual:winui-svelte/tray";
 
 const RESOLVED_ID = `\0${TRAY_VIRTUAL_ID}`;
+
+// One tray's options, as the standalone renderer takes them: a left click
+// without `onclick` activates the app.
+const TRAY_OPTIONS = "{ ...tray, onclick: tray.onclick ?? tray.onactivate }";
+// The dev tray's own module, which sits in tray-dev/, compiled to .js in dist.
+const LIVE_HOST_FILE = path.join(import.meta.dirname, "tray-dev", `host${path.extname(import.meta.filename)}`);
+
+/** What the dev server's `tray.js` needs besides the entrypoint. */
+export interface TrayDevelopmentBuild {
+  /** The pipe the running tray listens on for updates. */
+  readonly pipeName: string;
+}
+
+// The dev server's `tray.js`: it holds no entrypoint of its own, but loads the
+// entry bundle beside it, again on each update.
+function liveWrapperSource({ pipeName }: TrayDevelopmentBuild) {
+  return [
+    `import { claimTrayInstance } from "winui-svelte/app";`,
+    `import { createStandaloneTray } from "winui-svelte/tray/standalone";`,
+    `import { entryLoader, serveLiveTray } from ${JSON.stringify(normalizePath(LIVE_HOST_FILE))};`,
+    ``,
+    `serveLiveTray({`,
+    `  pipeName: ${JSON.stringify(pipeName)},`,
+    `  load: entryLoader(new URL(${JSON.stringify(ENTRY_BUNDLE_FILE)}, import.meta.url)),`,
+    `  claim: claimTrayInstance,`,
+    `  create: tray => createStandaloneTray(${TRAY_OPTIONS})`,
+    `});`,
+    ``
+  ].join("\n");
+}
 
 /**
  * The source of `tray.js` before bundling: it imports the user's default
@@ -27,7 +58,7 @@ export function trayWrapperSource(file: string) {
     `const trays = [entrypoint].flat();`,
     `if (claimTrayInstance({ guid: trays[0].guid })) {`,
     `  for (const tray of trays) {`,
-    `    createStandaloneTray({ ...tray, onclick: tray.onclick ?? tray.onactivate });`,
+    `    createStandaloneTray(${TRAY_OPTIONS});`,
     `  }`,
     `}`,
     ``
@@ -39,10 +70,14 @@ export function trayWrapperSource(file: string) {
  * virtual background entrypoint, and the lowered code of a `tray.svelte` as the
  * text of its file.
  *
- * @param file - The absolute path of the user's `entrypoints/tray.ts`.
+ * @param options - The absolute path of the user's `entrypoints/tray.ts`, and
+ * `development` for the dev server's build.
  * @returns The Vite plugin.
  */
-export function trayModule(file: string) {
+export function trayModule({ file, development }: {
+  file: string;
+  development?: TrayDevelopmentBuild | undefined;
+}) {
   const isMarkup = path.extname(file) === SVELTE_EXTENSION;
   const plugin: Plugin = {
     name: "winui-svelte:tray-entrypoint",
@@ -52,7 +87,7 @@ export function trayModule(file: string) {
     load(id) {
       const isWrapper = id === RESOLVED_ID;
       if (isWrapper) {
-        return trayWrapperSource(file);
+        return development === undefined ? trayWrapperSource(file) : liveWrapperSource(development);
       }
 
       const isLoweredFile = isMarkup && id === normalizePath(file);
