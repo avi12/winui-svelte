@@ -1138,7 +1138,7 @@ Stated plainly, so nobody finds them by surprise:
   color animation on the border brush
   `cursor` works through `winui-svelte/css/cursor` (the system cursor shapes;
   a `url()` cursor image has no WinUI counterpart)
-  Gradients are `linear-gradient()` and `radial-gradient()` only
+  Gradients are linear and radial (repeating or not) only
   (no repeating or conic ones, no stop in `px`), and replace `background-color`
   `@media (prefers-color-scheme)` and `@media (forced-colors: active)` can
   declare custom properties only (a Style cannot depend on the scheme)

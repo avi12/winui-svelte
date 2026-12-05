@@ -271,6 +271,7 @@ What maps, and how:
 | `radial-gradient([ellipse] [size] [at position], ...)` | `Center`, `GradientOrigin` (= center), `RadiusX`, `RadiusY` as fractions of the bounding box: exact at every size. `size` is `closest-side`, `farthest-side`, `closest-corner`, `farthest-corner` (default) or two percentages. `position` is keywords or percentages |
 | `radial-gradient(circle ...)` | the radii of the circle in a square box; warns (an ellipse on any other box) |
 | stops `color`, `color 20%`, `color 20% 40%` | `GradientStop` (a two-position stop is two stops); missing positions are spread evenly, a stop never sits before the one ahead of it (CSS's fix-up) |
+| `repeating-linear-gradient()`, `repeating-radial-gradient()` | the brush covers the span from the first stop to the last and repeats it (`SpreadMethod="Repeat"`); a radial one, which starts at its center, has its stops rolled over to a period that starts there |
 | `transparent` (or any fully transparent color) as a stop | the neighbouring stop's color at no opacity, so the fade keeps its hue as it does in CSS |
 | `background-image: none` | nothing is set |
 
@@ -283,7 +284,8 @@ is WinUI's
 
 An error (with the declaration's line) for what a WinUI gradient cannot say:
 
-- `repeating-linear-gradient()`, `repeating-radial-gradient()`, `conic-gradient()`
+- `conic-gradient()`, `repeating-conic-gradient()`
+- a repeating gradient whose first and last stops are at one place, or as a `mask-image`
 - a stop position or radius in `px` (the brush maps to the element's size, so a length has no fixed place), a color hint (a lone percentage between stops), a stop outside 0% to 100%
 - `var()` as a stop color (a declaration holds one resolved resource, and a stop needs a Color)
 - several comma-separated images, `url()`, `image-set()`: an image cannot be a Background in a Style, use an Image element

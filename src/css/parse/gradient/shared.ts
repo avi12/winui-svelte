@@ -22,6 +22,8 @@ export type Gradient =
     readonly end: GradientPoint;
     readonly stops: readonly GradientStop[];
     readonly warnings: readonly string[];
+    /** Set on a repeating gradient: the brush repeats the span its stops cover */
+    readonly spread?: "Repeat";
   }
   | {
     readonly kind: "radial";
@@ -30,6 +32,8 @@ export type Gradient =
     readonly radiusY: number;
     readonly stops: readonly GradientStop[];
     readonly warnings: readonly string[];
+    /** Set on a repeating gradient: the brush repeats the span its stops cover */
+    readonly spread?: "Repeat";
   };
 
 interface Failure {

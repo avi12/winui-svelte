@@ -16,16 +16,17 @@ function pair({ x, y }: {
 function gradientXaml(gradient: Gradient) {
   const stops = gradient.stops.map(stop => `<GradientStop Color="${stop.color}" Offset="${stop.offset}"/>`).join("");
   const isLinear = gradient.kind === "linear";
+  const spread = gradient.spread === undefined ? "" : ` SpreadMethod="${gradient.spread}"`;
   if (isLinear) {
-    return `<LinearGradientBrush StartPoint="${pair(gradient.start)}" EndPoint="${pair(gradient.end)}">${stops}</LinearGradientBrush>`;
+    return `<LinearGradientBrush StartPoint="${pair(gradient.start)}" EndPoint="${pair(gradient.end)}"${spread}>${stops}</LinearGradientBrush>`;
   }
 
   const center = pair(gradient.center);
-  return `<RadialGradientBrush Center="${center}" GradientOrigin="${center}" RadiusX="${gradient.radiusX}" RadiusY="${gradient.radiusY}">${stops}</RadialGradientBrush>`;
+  return `<RadialGradientBrush Center="${center}" GradientOrigin="${center}" RadiusX="${gradient.radiusX}" RadiusY="${gradient.radiusY}"${spread}>${stops}</RadialGradientBrush>`;
 }
 
 /**
- * `background-image`: one `linear-gradient()` or `radial-gradient()`, set as
+ * `background-image`: one linear or radial gradient, repeating or not, set as
  * the Background brush. `none` sets nothing. A WinUI Background is one brush,
  * so a gradient replaces `background-color` where both are written.
  */

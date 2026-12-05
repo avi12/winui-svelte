@@ -1,4 +1,5 @@
 import { parseGradient } from "./gradients.ts";
+import type { Gradient } from "./gradients.ts";
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
@@ -290,7 +291,7 @@ test("malformed gradients say what is wrong", () => {
     ["linear-gradient(red 1% 2% 3%, blue)", /^expected a color stop/u],
     ["linear-gradient(red, 50%, blue)", /^a color hint \("50%"\) has no WinUI meaning/u],
     ["linear-gradient(var(--a), blue)", /^var\(--a\) cannot be a gradient stop/u],
-    ["repeating-linear-gradient(red, blue 10%)", /^repeating-linear-gradient has no WinUI meaning/u],
+    ["repeating-linear-gradient(red 50%, blue 50%)", /^a repeating gradient needs its first and last stops at different places$/u],
     ["conic-gradient(red, blue)", /^conic-gradient has no WinUI meaning/u],
     ["url(a.png)", /^expected linear-gradient\(\) or radial-gradient\(\), found "url\(a\.png\)"/u],
     ["radial-gradient(50px, red, blue)", /^"50px" is not a radius WinUI can use/u],
@@ -304,4 +305,33 @@ test("malformed gradients say what is wrong", () => {
   for (const [text, pattern] of cases) {
     assert.match(reasonOf(text), pattern, text);
   }
+});
+
+function brushOf(text: string) {
+  const gradient = gradientOf(text);
+  assert.equal(gradient.spread, "Repeat");
+  return gradient;
+}
+
+function placed(stops: Gradient["stops"]) {
+  return stops.map(({ color, offset }) => `${color} ${offset}`);
+}
+
+test("a repeating linear gradient spans its first to its last stop and repeats", () => {
+  const gradient = brushOf("repeating-linear-gradient(to right, #ff0000 10%, #0000ff 30%)");
+  assert.equal(gradient.kind, "linear");
+  assert.deepEqual(gradient.kind === "linear" ? [gradient.start.x, gradient.end.x] : [], [0.1, 0.3]);
+  assert.deepEqual(placed(gradient.stops), ["#FF0000 0", "#0000FF 1"]);
+});
+
+test("a repeating radial gradient shrinks its radii to the period", () => {
+  const gradient = brushOf("repeating-radial-gradient(closest-side, #ff0000, #0000ff 20%)");
+  assert.equal(gradient.kind, "radial");
+  assert.equal(gradient.kind === "radial" ? gradient.radiusX : 0, 0.1);
+  assert.deepEqual(placed(gradient.stops), ["#FF0000 0", "#0000FF 1"]);
+});
+
+test("a repeating radial gradient that starts away from the center rolls its stops over", () => {
+  const gradient = brushOf("repeating-radial-gradient(closest-side, #000000 10%, #ffffff 30%)");
+  assert.deepEqual(placed(gradient.stops), ["#7F7F7F 0", "#FFFFFF 0.5", "#000000 0.5", "#7F7F7F 1"]);
 });

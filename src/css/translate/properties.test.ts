@@ -761,7 +761,7 @@ const failures: [string, string | null, string, RegExp][] = [
   ["a gradient stop in px", null, "background: linear-gradient(red 10px, blue)", /background-image: "10px" is not a stop position/u],
   ["a gradient stop from var()", null, "background-image: linear-gradient(var(--a), blue)", /background-image: var\(--a\) cannot be a gradient stop/u],
   ["a conic gradient", null, "background: conic-gradient(red, blue)", /background-image: conic-gradient has no WinUI meaning/u],
-  ["a repeating gradient", null, "background-image: repeating-linear-gradient(red, blue 10%)", /background-image: repeating-linear-gradient has no WinUI meaning/u],
+  ["a repeating gradient with no period", null, "background-image: repeating-linear-gradient(red 5%, blue 5%)", /background-image: a repeating gradient needs its first and last stops at different places/u],
   ["layered images", null, "background-image: linear-gradient(red, blue), linear-gradient(blue, red)", /background-image: several images have no WinUI meaning/u],
   ["a unitless line height", null, "line-height: 1.5", /a multiple of the font size has no WinUI meaning/u],
   ["opacity out of range", null, "opacity: 2", /opacity: expected a number from 0 to 1/u],
