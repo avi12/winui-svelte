@@ -36,6 +36,13 @@ export interface DevOptions {
   /** The app's Vite config, whose plugins should include `winuiSvelte()`; the plugin's defaults serve without one. */
   configFile?: string;
 
+  /**
+   * Lets a local tool read the running app's element tree and props
+   * (`winui-svelte/dev/inspector`): a server on loopback with a token of this
+   * run. Off by default.
+   */
+  inspector?: boolean;
+
   /** Modules Node loads itself rather than Vite: an app's own native modules. */
   isNative?: (file: string) => boolean;
 }
@@ -68,6 +75,20 @@ function linkTo(host: "stdio" | Transport) {
   return link;
 }
 
+// Loaded only when asked for, so an app without the inspector pays nothing.
+async function openInspector(root: string) {
+  const { startInspectorServer } = await import("./inspector/server.ts");
+  const channel = new MessageChannel();
+  const server = await startInspectorServer({
+    port: channel.port1,
+    root
+  });
+  return {
+    server,
+    window: channel.port2
+  };
+}
+
 /**
  * Opens the app in a window and keeps it live: a saved `.svelte` or `.ts`
  * file updates the open window without a restart. The file that calls this is
@@ -87,7 +108,7 @@ function linkTo(host: "stdio" | Transport) {
  *
  * @returns The exit code, once the window has closed and the dev server has stopped.
  */
-export async function startDev({ component, props = {}, window = {}, host, ...serverOptions }: DevOptions) {
+export async function startDev({ component, props = {}, window = {}, host, inspector: isInspected = false, ...serverOptions }: DevOptions) {
   const link = host === undefined ? null : linkTo(host);
   initWindowsAppSdk();
   const modules = new MessageChannel();
@@ -100,9 +121,11 @@ export async function startDev({ component, props = {}, window = {}, host, ...se
     watcher: server.watcher,
     report: line => process.stderr.write(line)
   });
+  const inspection = isInspected ? await openInspector(serverOptions.root) : null;
   const data: DevWindowData = {
     modules: modules.port2,
     link: link?.port2 ?? null,
+    inspector: inspection?.window ?? null,
     component,
     props,
     window
@@ -113,7 +136,7 @@ export async function startDev({ component, props = {}, window = {}, host, ...se
       moduleUrl: pathToFileURL(WINDOW_MODULE).href,
       data
     },
-    transferList: link === null ? [modules.port2] : [modules.port2, link.port2]
+    transferList: [modules.port2, link?.port2, inspection?.window].filter(port => port !== undefined)
   });
   worker.on("error", error => {
     process.stderr.write(`${error.stack ?? String(error)}\n`);
@@ -122,6 +145,7 @@ export async function startDev({ component, props = {}, window = {}, host, ...se
   const code = await new Promise<number>(resolve => {
     worker.on("exit", resolve);
   });
+  inspection?.server.close();
   await server.close();
   modules.port1.close();
   return process.exitCode ?? code;

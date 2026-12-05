@@ -643,6 +643,45 @@ still updates the open window
 `runOnUiThread` creates the module runner and the window; a host that needs its
 own (a second window, a message link) uses those pieces directly
 
+### Inspector (`winui-svelte/dev/inspector`)
+
+`startDev({ ..., inspector: true })` lets a local tool read the running app;
+off by default, and no part of it is in a production build
+
+```ts
+function listInspectors(): InspectorAddress[]; // { pid, root, port, token }
+function inspectApp(options: {
+  address: InspectorAddress;
+  request: { kind: "tree" } | { kind: "element"; id: number };
+}): Promise<InspectResponse>;
+
+type InspectResponse =
+  | { kind: "tree"; roots: InspectEntry[] }
+  | { kind: "element"; element: InspectDetails }
+  | { kind: "error"; message: string };
+
+interface Summary {
+  id: number;
+  type: string;                 // the element's tag
+  name: string;                 // its name prop
+  automationName: string;       // empty for a collapsed element or one with no control
+  controlType: string;          // UI Automation's
+  source: { file: string; line: number; column: number } | null;
+}
+type InspectEntry = Summary & { children: InspectEntry[] };
+type InspectDetails = Summary & {
+  props: Record<string, Json>;  // current; a function or native object is named
+  size: { width: number; height: number } | null;
+};
+```
+
+Without TypeScript, send the request as the JSON body of
+`POST http://127.0.0.1:<port>/inspect` with `Authorization: Bearer <token>`;
+`<pid>.json` in `winui-svelte-inspector` under the temp folder holds both
+The server listens on loopback only, and refuses a request that has an `Origin`
+header or another `Host`
+The tree is read when asked, so it follows hot swaps
+
 ## Vite (`winui-svelte/vite`)
 
 ```ts

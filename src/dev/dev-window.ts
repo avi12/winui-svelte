@@ -1,3 +1,4 @@
+import type * as InspectorModule from "./inspector/window.ts";
 import type { Json } from "#src/messaging/json.js";
 import type * as StateModule from "#src/state/index.js";
 import { createWindowModuleRunner } from "#src/vite/dev/runner.js";
@@ -14,6 +15,8 @@ export interface DevWindowData {
   modules: MessagePort;
   /** The host's end of the link, when the app has one: the component then gets a `channel` prop. */
   link: MessagePort | null;
+  /** The inspector server's end, when `startDev` was asked for one. */
+  inspector: MessagePort | null;
   component: string;
   props: Record<string, Json>;
   window: DevWindowChrome;
@@ -28,6 +31,12 @@ export async function runDevWindow(data: DevWindowData) {
   await runOnUiThread(async () => {
     const { runner } = createWindowModuleRunner(data.modules);
     const { createWindow, exitWhenHostEnds, runWindow } = await runner.import<typeof WindowModule>("winui-svelte/window");
+    // Before the component loads, so every element it makes is followed.
+    if (data.inspector !== null) {
+      const { serveInspection } = await runner.import<typeof InspectorModule>("winui-svelte/dev/inspector/window");
+      serveInspection(data.inspector);
+    }
+
     const { default: component } = await runner.import(data.component);
     const { createHostChannel, createMessagePortTransport } = await runner.import<typeof StateModule>(
       "winui-svelte/state"
