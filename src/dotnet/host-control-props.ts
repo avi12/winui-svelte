@@ -1,4 +1,5 @@
 import type { DotnetEventHandlers, DotnetPropertyValue } from "#src/dotnet/bound-control.js";
+import type { Snippet } from "svelte";
 import type { FrameworkElement } from "#winui/microsoft/ui/xaml/FrameworkElement";
 
 /** A control that crosses to .NET: any `FrameworkElement`. */
@@ -12,4 +13,6 @@ export interface HostControlProps {
   readonly library: string;
   readonly properties: Readonly<Record<string, DotnetPropertyValue<DotnetElement>>>;
   readonly events: DotnetEventHandlers;
+  /** Svelte content the control shows as its `Content`, in a `Grid` made for it. */
+  readonly children?: Snippet | undefined;
 }

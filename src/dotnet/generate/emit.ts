@@ -1,6 +1,7 @@
 import type { DotnetDescription } from "#src/dotnet/contract.js";
 import {
   eventPropNameOf,
+  hasContent,
   identifierOf,
   isFlagsProperty,
   propNameOf,
@@ -78,12 +79,14 @@ function componentOf({ control, header, libraryPath }: {
       name: "events",
       entries: events
     }),
+    ...hasContent(control) ? ["  children={props.children}"] : [],
     "/>"
   ].join("\n")}\n`;
 }
 
 function propsDeclarationOf(control: DotnetControl) {
   const members = [
+    ...hasContent(control) ? ["  children?: Snippet | undefined;"] : [],
     ...control.properties.map(property => `  ${propNameOf(property)}?: ${propTypeOf(property)} | undefined;`),
     ...control.events.map(({ name }) => {
       const handler = `((eventArguments: ${RUNTIME_NAMES.EVENT_ARGUMENTS}) => void)`;
@@ -104,7 +107,8 @@ function declarationOf({ control, header }: {
   const declaration = propsDeclarationOf(control);
   const runtimeTypes = [RUNTIME_NAMES.ELEMENT, RUNTIME_NAMES.EVENT_ARGUMENTS]
     .filter(name => new RegExp(`\\b${name}\\b`, "u").test(declaration));
-  const imports = ["import type { Component } from \"svelte\";"];
+  const snippet = hasContent(control) ? ", Snippet" : "";
+  const imports = [`import type { Component${snippet} } from "svelte";`];
   if (runtimeTypes.length > 0) {
     imports.push(`import type { ${runtimeTypes.join(", ")} } from "${RUNTIME_MODULE}";`);
   }
@@ -138,7 +142,8 @@ export function emitComponents({ description, libraryPath }: EmitComponentsOptio
   const files: GeneratedFile[] = controls.flatMap(control => {
     assertUnique([
       ...control.properties.map(property => propNameOf(property)),
-      ...control.events.map(({ name }) => eventPropNameOf(name))
+      ...control.events.map(({ name }) => eventPropNameOf(name)),
+      ...hasContent(control) ? ["children"] : []
     ]);
     return [
       {

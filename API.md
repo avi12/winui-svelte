@@ -1726,7 +1726,9 @@ await runWindow(options);
   (`winui-svelte/dotnet/generate`, optional `libraryPath` and `command`) writes a
   typed Svelte component for each control
   The components render `HostControl` from `winui-svelte/dotnet/host-control`
-- C# controls have properties and events, no children
+- A control with an element `Content` (such as `SettingsCard`) takes Svelte children:
+  they are drawn in a `Grid` that becomes its `Content`; a control without one
+  has properties and events only
 - Changing C# needs a restart; a loaded assembly cannot be swapped
 - The app lists `XamlControlsResources` and `ResourceManager` in
   `winapp.jsBindings`

@@ -44,6 +44,16 @@ export function eventPropNameOf(eventName: string) {
   return `${EVENT_PREFIX}${identifierOf(eventName).toLowerCase()}`;
 }
 
+const CONTENT_PROPERTY = "Content";
+
+/** Whether a control has a `Content` that holds an element, so a component can take Svelte children. */
+export function hasContent(control: DotnetControl) {
+  return control.properties.some(({ name, kind }) => {
+    const isElementKind = kind === DOTNET_PROPERTY_KINDS.ELEMENT || kind === DOTNET_PROPERTY_KINDS.OBJECT;
+    return name === CONTENT_PROPERTY && isElementKind;
+  });
+}
+
 /** Whether a property takes several members of its enum. */
 export function isFlagsProperty(property: DotnetControlProperty) {
   return property.kind === DOTNET_PROPERTY_KINDS.ENUM && property.isFlags;

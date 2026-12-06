@@ -39,6 +39,7 @@ export declare const HostControl: Component<{
   library: string;
   properties: Readonly<Record<string, boolean | number | string | DotnetElement | null | undefined>>;
   events: Readonly<Record<string, ((eventArguments: DotnetEventArguments) => void) | undefined>>;
+  children?: import("svelte").Snippet | undefined;
 }>;
 `;
 
@@ -80,26 +81,30 @@ test("emits the golden files of the fixture", () => {
     HeaderIcon: props.headerIcon,
     IsClickEnabled: props.isClickEnabled,
     ContentAlignment: props.contentAlignment,
-    Padding: props.padding
+    Padding: props.padding,
+    Content: props.content
   }}
   events={{
     Click: props.onclick
   }}
+  children={props.children}
 />
 `
   );
   assert.equal(
     files.get("SettingsCard.d.svelte.ts"), `// ${HEADER}
 
-import type { Component } from "svelte";
+import type { Component, Snippet } from "svelte";
 import type { DotnetElement, DotnetEventArguments } from "winui-svelte/dotnet/host-control";
 
 export interface SettingsCardProps {
+  children?: Snippet | undefined;
   header?: boolean | number | string | DotnetElement | null | undefined;
   headerIcon?: DotnetElement | null | undefined;
   isClickEnabled?: boolean | undefined;
   contentAlignment?: "Right" | "Left" | "Vertical" | undefined;
   padding?: string | undefined;
+  content?: boolean | number | string | DotnetElement | null | undefined;
   onclick?: ((eventArguments: DotnetEventArguments) => void) | undefined;
 }
 

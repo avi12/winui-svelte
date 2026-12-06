@@ -30,7 +30,11 @@
           "type": "CommunityToolkit.WinUI.Controls.ContentAlignment",
           "isNullable": false,
           "kind": "enum",
-          "values": ["Right", "Left", "Vertical"],
+          "values": [
+            "Right",
+            "Left",
+            "Vertical"
+          ],
           "isFlags": false
         },
         {
@@ -38,6 +42,12 @@
           "type": "Microsoft.UI.Xaml.Thickness",
           "isNullable": false,
           "kind": "converted"
+        },
+        {
+          "name": "Content",
+          "type": "System.Object",
+          "isNullable": true,
+          "kind": "object"
         }
       ],
       "events": [
