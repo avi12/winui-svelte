@@ -690,6 +690,10 @@ header or another `Host`
 as it is now; it is the live half of a designer, the change lasts until the
 component sets that prop again, and the element's `source` is where a tool
 writes it into the markup
+`writeAttribute({ source, name, value })` writes the same edit into the
+`.svelte` file at the element's `source` (a string is quoted, a number or
+boolean becomes `{value}`), and the dev server hot swaps it; it returns false
+when no start tag is there
 The tree is read when asked, so it follows hot swaps
 `InspectKind` names the `kind` values
 `serveInspection(port)` (`winui-svelte/dev/inspector/window`) is the window's
