@@ -6987,11 +6987,17 @@ give) or a control; entries arrive after the current event, on the dispatcher
   `attributeOldValue`) and text of the renderer's tree, with `subtree`; a record's
   `type` is a `MutationRecordType` (`childList`, `attributes`,
   `characterData`); the tree is hooked only while an observer watches
-- Not covered: `IntersectionObserver` `trackVisibility`, which promises that
-  nothing covers or distorts the element, and WinUI cannot say what is drawn over
-  it, another window included; the option is ignored and an entry has no
-  `isVisible`, as in a browser without it, so `"isVisible" in
-  IntersectionObserverEntry.prototype` is false
+- `trackVisibility` raises `delay` to at least 100 and gives each entry's
+  `isVisible`, true only when the element intersects and nothing can be covering
+  or distorting it: no open popup, a transform that only moves or scales up
+  evenly, it and its ancestors visible, fully opaque and without a projection, 3D
+  transform or composition child visual (a blur, for example), no element
+  painted later over it, and no visible window above over it; whatever cannot be
+  read is `false`
+- `isVisible` is measured with the intersection (size, viewport, window and, when
+  tracking, `LayoutUpdated`); nothing is polled, so a change that raises none of
+  these (an opacity set alone, another window moved over the app) is reported at
+  the next one, and `isVisible` is not a guarantee against clickjacking
 
 #### Animations (`winui-svelte/web-apis/animations`)
 

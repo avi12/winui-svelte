@@ -1,5 +1,5 @@
 import type { MutationObserver } from "./mutation.ts";
-import type { ObserverTimer } from "./geometry.ts";
+import type { ObservedBox, ObservedControl, ObserverTimer } from "./geometry.ts";
 import type { TreeRenderer } from "#src/renderer/tree/dom.js";
 
 /** What the installed observers run on. */
@@ -8,6 +8,10 @@ export interface ObserversContext {
   readonly hooked: Map<TreeRenderer<unknown>, () => void>;
   readonly mutationObservers: Set<MutationObserver>;
   readonly timer: ObserverTimer;
+  readonly isUnobscured: (options: {
+    control: ObservedControl;
+    box: ObservedBox;
+  }) => boolean;
   // What calls off each wait for a `delay` that is still running.
   readonly waits: Set<() => void>;
 }

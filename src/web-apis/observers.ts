@@ -1,9 +1,10 @@
 import { setContext } from "./observers/context.ts";
 import type { ObserversContext } from "./observers/context.ts";
-import type { ObserverTimer } from "./observers/geometry.ts";
+import type { ObservedBox, ObservedControl, ObserverTimer } from "./observers/geometry.ts";
 import { IntersectionObserver, IntersectionObserverEntry } from "./observers/intersection.ts";
 import { MutationObserver } from "./observers/mutation.ts";
 import { ResizeObserver, ResizeObserverEntry } from "./observers/resize.ts";
+import { createVisibilityCheck } from "./observers/visibility-native.ts";
 import { defineProperty } from "./install.ts";
 import { dispatch } from "#src/scheduling.js";
 import { startTimer } from "#src/window/timers.js";
@@ -22,6 +23,14 @@ export interface ObserversInstallOptions {
   readonly schedule?: (work: () => void) => void;
   /** The clock an `IntersectionObserver`'s `delay` is kept by: default, the UI thread's timers. */
   readonly timer?: ObserverTimer;
+  /**
+   * What `trackVisibility` asks, of the part of an element that intersects:
+   * is it certainly seen as it is? Default: WinUI's tree and the window stack.
+   */
+  readonly isUnobscured?: (options: {
+    control: ObservedControl;
+    box: ObservedBox;
+  }) => boolean;
 }
 
 const uiTimer = {
@@ -45,7 +54,7 @@ const uiTimer = {
  * both the control's `ActualWidth` by `ActualHeight`. Records and entries
  * arrive after the current event, on the UI thread's dispatcher.
  *
- * @param options - Where deferred work runs, and the clock of a `delay`.
+ * @param options - Where deferred work runs, the clock of a `delay` and the visibility check.
  * @returns A function that removes the three classes and the tree hooks.
  */
 export function installObservers(options: ObserversInstallOptions = {}) {
@@ -54,6 +63,7 @@ export function installObservers(options: ObserversInstallOptions = {}) {
     hooked: new Map(),
     mutationObservers: new Set(),
     timer: options.timer ?? uiTimer,
+    isUnobscured: options.isUnobscured ?? createVisibilityCheck(),
     waits: new Set()
   };
   setContext(installed);

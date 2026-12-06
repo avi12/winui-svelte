@@ -24,6 +24,7 @@ export interface ObservedControl {
   readonly actualWidth: number;
   readonly actualHeight: number;
   onSizeChanged(listener: () => void): () => void;
+  onLayoutUpdated?(listener: () => void): () => void;
   onEffectiveViewportChanged?(listener: (sender: unknown, args: ViewportChange) => void): () => void;
   transformToVisual?(visual: object | null): { transformBounds(rect: ObservedBox): ObservedBox };
   readonly xamlRoot?: {

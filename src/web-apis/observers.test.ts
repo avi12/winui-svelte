@@ -514,3 +514,46 @@ test("unobserve, disconnect and uninstalling call off a delay still running", ()
     delayed.uninstall();
   }
 });
+
+test("trackVisibility raises the delay to 100 and reports isVisible as it changes", () => {
+  let now = 0;
+  let isClear = true;
+  const waits: (() => void)[] = [];
+  const queue: (() => void)[] = [];
+  const uninstall = installObservers({
+    schedule: work => queue.push(work),
+    timer: {
+      now: () => now,
+      after({ work }) {
+        waits.push(work);
+        return () => undefined;
+      }
+    },
+    isUnobscured: () => isClear
+  });
+  const control = new FakeControl();
+  control.place({
+    x: 0,
+    y: 0,
+    width: SQUARE,
+    height: SQUARE
+  });
+  const seen: boolean[] = [];
+  const observer = new IntersectionObserver(entries => seen.push(...entries.map(entry => entry.isVisible)), {
+    trackVisibility: true
+  });
+  assert.equal(observer.delay, 100);
+  assert.equal(observer.trackVisibility, true);
+  observer.observe(control);
+  queue.shift()?.();
+  isClear = false;
+  now = 200;
+  control.place({
+    x: 0,
+    y: 0,
+    width: SQUARE,
+    height: SQUARE
+  });
+  assert.deepEqual(seen, [true, false]);
+  uninstall();
+});

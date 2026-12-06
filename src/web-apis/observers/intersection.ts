@@ -8,6 +8,8 @@ const MAX_MARGIN_VALUES = 4;
 const PERCENT = 100;
 const MARGIN_VALUE = /^(-?\d+(?:\.\d+)?)(px|%)$/u;
 const DEFAULT_ROOT_MARGIN = "0px";
+// The least `delay` of an observer that tracks visibility.
+const VISIBILITY_DELAY = 100;
 
 /** The options of `new IntersectionObserver(callback, options)`. */
 export interface IntersectionObserverInit {
@@ -16,6 +18,8 @@ export interface IntersectionObserverInit {
   readonly threshold?: number | readonly number[];
   /** The least time in milliseconds between two measurements of one element; default 0. */
   readonly delay?: number;
+  /** Whether entries say `isVisible`; raises `delay` to at least 100. */
+  readonly trackVisibility?: boolean;
 }
 
 /** What an `IntersectionObserver` reports about one element. */
@@ -27,6 +31,8 @@ export class IntersectionObserverEntry {
   readonly intersectionRect: ObservedRectangle;
   readonly isIntersecting: boolean;
   readonly intersectionRatio: number;
+  /** True only when `trackVisibility` is on and nothing can be covering or distorting the element. */
+  readonly isVisible: boolean;
 
   constructor(init: {
     time: number;
@@ -36,6 +42,7 @@ export class IntersectionObserverEntry {
     intersectionRect: ObservedBox;
     isIntersecting: boolean;
     intersectionRatio: number;
+    isVisible: boolean;
   }) {
     this.time = init.time;
     this.target = init.target;
@@ -44,6 +51,7 @@ export class IntersectionObserverEntry {
     this.intersectionRect = rectangleOf(init.intersectionRect);
     this.isIntersecting = init.isIntersecting;
     this.intersectionRatio = init.intersectionRatio;
+    this.isVisible = init.isVisible;
   }
 }
 
@@ -54,6 +62,7 @@ interface IntersectionObservation {
   viewport: ObservedBox | null;
   previousIndex: number;
   previousIsIntersecting: boolean;
+  previousIsVisible: boolean;
   measuredAt: number;
   cancelWait: (() => void) | null;
 }
@@ -166,6 +175,7 @@ export class IntersectionObserver {
   readonly rootMargin: string;
   readonly thresholds: readonly number[];
   readonly delay: number;
+  private readonly isTrackingVisibility: boolean;
   private readonly context: ObserversContext;
   private readonly callback: (entries: IntersectionObserverEntry[], observer: IntersectionObserver) => void;
   private readonly observations = new Map<object, IntersectionObservation>();
@@ -178,11 +188,18 @@ export class IntersectionObserver {
   ) {
     this.context = requireContext();
     this.callback = callback;
-    this.delay = delayOf(init.delay);
+    this.isTrackingVisibility = init.trackVisibility ?? false;
+    const delay = delayOf(init.delay);
+    this.delay = this.isTrackingVisibility ? Math.max(delay, VISIBILITY_DELAY) : delay;
     this.root = init.root ?? null;
     this.rootMargin = init.rootMargin ?? DEFAULT_ROOT_MARGIN;
     this.margin = parseMargin(this.rootMargin);
     this.thresholds = thresholdsOf(init.threshold);
+  }
+
+  /** Whether entries say `isVisible`. */
+  get trackVisibility() {
+    return this.isTrackingVisibility;
   }
 
   /** Starts watching the element; its state is reported once as soon as it is measured. */
@@ -196,6 +213,7 @@ export class IntersectionObserver {
       viewport: null,
       previousIndex: -1,
       previousIsIntersecting: false,
+      previousIsVisible: false,
       measuredAt: Number.NEGATIVE_INFINITY,
       cancelWait: null
     };
@@ -207,7 +225,9 @@ export class IntersectionObserver {
     });
     const stopRoot = this.rootControl()?.onSizeChanged(remeasure);
     const stopWindow = control.xamlRoot?.onChanged(remeasure);
-    for (const stop of [stopViewport, stopRoot, stopWindow]) {
+    // A layout pass can move something over the element; `delay` spaces the measurements.
+    const stopLayout = this.isTrackingVisibility ? control.onLayoutUpdated?.(remeasure) : undefined;
+    for (const stop of [stopViewport, stopRoot, stopWindow, stopLayout]) {
       const hasStop = stop !== undefined;
       if (hasStop) {
         observation.stops.push(stop);
@@ -328,13 +348,19 @@ export class IntersectionObserver {
     const isMeasurable = isIntersecting && area > 0;
     const ratio = isMeasurable ? intersection.width * intersection.height / area : Number(isIntersecting);
     const index = isIntersecting ? this.thresholds.filter(value => value <= ratio).length : 0;
-    const isUnchanged = index === observation.previousIndex && isIntersecting === observation.previousIsIntersecting;
+    const isVisible = this.isTrackingVisibility && isIntersecting && this.context.isUnobscured({
+      control,
+      box: intersection
+    });
+    const isUnchanged = index === observation.previousIndex &&
+      isIntersecting === observation.previousIsIntersecting && isVisible === observation.previousIsVisible;
     if (isUnchanged) {
       return;
     }
 
     observation.previousIndex = index;
     observation.previousIsIntersecting = isIntersecting;
+    observation.previousIsVisible = isVisible;
     this.records.push(
       new IntersectionObserverEntry({
         time: this.context.timer.now(),
@@ -343,7 +369,8 @@ export class IntersectionObserver {
         boundingClientRect: target,
         intersectionRect: intersection,
         isIntersecting,
-        intersectionRatio: ratio
+        intersectionRatio: ratio,
+        isVisible
       })
     );
     this.deliver();
