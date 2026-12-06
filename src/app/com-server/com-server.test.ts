@@ -2,6 +2,7 @@ import { ExplorerCommandState } from "./explorer-command.ts";
 import { shellPipeName } from "./link.ts";
 import { CLIENT, dist, POLL_MILLISECONDS, run, throwawayPackage } from "./test-support/throwaway-package.ts";
 import { currentUserSid } from "#src/app/instance-pipe.js";
+import { BackgroundTrigger } from "./background-task.ts";
 import { ExtensionKind } from "#src/vite/msix/options.js";
 import { registerAppIdentity } from "#src/vite/msix/package.js";
 import assert from "node:assert/strict";
@@ -27,7 +28,12 @@ function appSource({ commandId, taskId }: {
 import { appendFileSync, existsSync } from "node:fs";
 import path from "node:path";
 import { serveExplorerCommand, ExplorerCommandState } from ${dist("explorer-command.js")};
-import { serveBackgroundTask, registerBackgroundTask } from ${dist("background-task.js")};
+import {
+  serveBackgroundTask,
+  registerBackgroundTask,
+  BackgroundCondition,
+  BackgroundTrigger
+} from ${dist("background-task.js")};
 
 const here = import.meta.dirname;
 const log = line => appendFileSync(path.join(here, "log.txt"), line + "\\n");
@@ -40,6 +46,15 @@ function register() {
   });
   log("registered " + registration.id);
 }
+function registerEveryKind() {
+  const task = { classId: "${taskId}", name: "throwaway-kind" };
+  for (const trigger of Object.values(BackgroundTrigger)) {
+    registerBackgroundTask({ ...task, trigger }).unregister();
+    log("accepted " + trigger);
+  }
+  registerBackgroundTask({ ...task, minutes: 30, conditions: Object.values(BackgroundCondition) }).unregister();
+  log("accepted conditions");
+}
 serveBackgroundTask({
   classId: "${taskId}",
   run: name => log("task " + name)
@@ -49,6 +64,7 @@ serveExplorerCommand({
   onInvoke: paths => {
     log("invoke " + paths.join("|"));
     if (paths[0].endsWith("run-task")) {
+      registerEveryKind();
       register();
     }
   },
@@ -119,6 +135,9 @@ test("Explorer's command and a background task reach the app, starting it when c
     assert.equal(await client(["state"]), String(ExplorerCommandState.DISABLED));
 
     const registered = await logged("registered ");
+    const accepted = app.log().split("\n").filter(line => line.startsWith("accepted "));
+    const kinds = [...Object.values(BackgroundTrigger), "conditions"];
+    assert.deepEqual(accepted, kinds.map(kind => `accepted ${kind}`));
     await run(CLIENT, [registered.slice("registered ".length), "task"], { windowsHide: true });
     assert.equal(await logged("task "), "task throwaway-task");
   } finally {

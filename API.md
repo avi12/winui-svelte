@@ -840,9 +840,20 @@ parameters: "main.js"
   150 ms for the last two, and uses the manifest's title while the app is closed
 - `serveBackgroundTask` (`winui-svelte/app/background-task`) takes `classId` and
   `run(name)`; the task ends when its promise settles
-- `registerBackgroundTask` takes `classId`, `name`, `minutes` (15 or more) and
-  optionally `isOneShot`, and returns `id` and `unregister`
-  Windows refuses application triggers for these tasks
+- `registerBackgroundTask` takes `classId`, `name`, either `minutes` (15 or
+  more) or a `trigger`, and optionally `conditions`; it returns `id` and
+  `unregister`
+  - `BackgroundTrigger`: `INTERNET_AVAILABLE`, `PUSH_NOTIFICATION`,
+    `TOAST_ACTION`, `TOAST_HISTORY_CHANGED`; `run` gets only the name, not the
+    trigger's details
+  - `BackgroundCondition`: `USER_PRESENT`, `USER_NOT_PRESENT`,
+    `INTERNET_AVAILABLE`, `INTERNET_NOT_AVAILABLE`, `SESSION_CONNECTED`,
+    `SESSION_DISCONNECTED`, `FREE_NETWORK_AVAILABLE`,
+    `BACKGROUND_WORK_COST_NOT_HIGH`
+  - `isOneShot` applies to `minutes` and `INTERNET_AVAILABLE`
+  - Windows refuses application and maintenance triggers, the other system
+    triggers, and user notification, content prefetch, location, visit and
+    activity sensor triggers for these tasks
   The registration outlives the process: keep the `id` for
   `unregisterBackgroundTask(id)`
 - Serving the same class again swaps its handlers on the same pipe
