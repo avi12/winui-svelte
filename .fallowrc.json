@@ -88,6 +88,7 @@
     "src/web-apis/view-transitions.ts",
     "src/web-apis/dialogs.ts",
     "src/web-apis/observers.ts",
+    "src/web-apis/observers/*.ts",
     "src/web-apis/timing.ts",
     "src/web-apis/media-devices.ts",
     "src/web-apis/speech.ts",

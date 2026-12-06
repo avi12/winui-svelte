@@ -1,0 +1,29 @@
+import type { MutationObserver } from "./mutation.ts";
+import type { ObserverTimer } from "./geometry.ts";
+import type { TreeRenderer } from "#src/renderer/tree/dom.js";
+
+/** What the installed observers run on. */
+export interface ObserversContext {
+  readonly schedule: (work: () => void) => void;
+  readonly hooked: Map<TreeRenderer<unknown>, () => void>;
+  readonly mutationObservers: Set<MutationObserver>;
+  readonly timer: ObserverTimer;
+  // What calls off each wait for a `delay` that is still running.
+  readonly waits: Set<() => void>;
+}
+
+let context: ObserversContext | undefined;
+
+/** Sets, or with nothing clears, what the installed observers run on. */
+export function setContext(next?: ObserversContext) {
+  context = next;
+}
+
+/** The installed context; throws before `installObservers()`. */
+export function requireContext() {
+  if (!context) {
+    throw new DOMException("the observers are not installed: call installObservers() first", "InvalidStateError");
+  }
+
+  return context;
+}
