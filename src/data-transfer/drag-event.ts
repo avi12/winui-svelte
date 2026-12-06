@@ -27,6 +27,8 @@ export interface DragEventInit {
   offset: Position;
   /** The `DragDropModifiers` flags. */
   modifiers: number;
+  /** The other control of a `dragenter` or `dragleave`; null when there is none. */
+  relatedTarget?: object | null;
   /** WinUI's drag visual, when the event has one to drive. */
   feedback?: DragFeedback;
 }
@@ -41,8 +43,8 @@ export class DragEvent {
   readonly type: string;
   readonly target: object;
   readonly currentTarget: object;
-  /** Always null: WinUI does not say where the drag came from. */
-  readonly relatedTarget = null;
+  /** In `dragenter`, the drop target the drag came from; in `dragleave`, the one it went to; else null. */
+  readonly relatedTarget: object | null;
   readonly dataTransfer: DataTransfer;
   readonly clientX: number;
   readonly clientY: number;
@@ -59,6 +61,7 @@ export class DragEvent {
     this.type = init.type;
     this.target = init.target;
     this.currentTarget = init.target;
+    this.relatedTarget = init.relatedTarget ?? null;
     this.dataTransfer = init.dataTransfer;
     this.clientX = init.client.x;
     this.clientY = init.client.y;

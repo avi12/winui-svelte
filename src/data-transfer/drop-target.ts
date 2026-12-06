@@ -14,7 +14,7 @@ import { DragEvent } from "./drag-event.ts";
 import type { DragEventHandler } from "./drag-event.ts";
 import type { PackageSource } from "./package-io.ts";
 import { previewOf, snapshotOf } from "./package-io.ts";
-import { joinWindow } from "./window-drop.ts";
+import { controlUnder, joinWindow } from "./window-drop.ts";
 import type { WindowControl } from "./window-drop.ts";
 import { dataPackageOf, sourceOf } from "./winrt-package.ts";
 import { projectAs } from "#winui/lifetime";
@@ -43,6 +43,8 @@ export interface DropArgs {
   readonly modifiers: number;
   readonly dragUIOverride: DragFeedback;
   handled: boolean;
+  /** The drop target a leaving drag goes to, when the caller knows it; else it is looked up under the pointer. */
+  readonly destination?: object | null;
   getPosition(relativeTo: object): Position;
   getDeferral(): {
     complete(): void;
@@ -116,6 +118,10 @@ function pointRelativeTo({ args, target }: {
   };
 }
 
+// The control the drag is over, or has just left for another target: where the
+// next `dragenter` comes from. WinUI raises the leave before that enter.
+let dragOrigin: DropControl | null = null;
+
 class DropBinding {
   readonly handlers: Handlers = {
     dragenter: new Set(),
@@ -165,6 +171,11 @@ class DropBinding {
 
   release() {
     this.leaveWindow();
+    const isOrigin = dragOrigin === this.control;
+    if (isOrigin) {
+      dragOrigin = null;
+    }
+
     for (const stop of this.stops) {
       stop();
     }
@@ -190,15 +201,29 @@ class DropBinding {
     }
   }
 
-  private makeEvent({ type, args, transfer }: {
+  private destinationOf(args: DropArgs) {
+    if (args.destination !== undefined) {
+      return args.destination;
+    }
+
+    const content = this.control.xamlRoot?.content;
+    return content ? controlUnder({
+      control: this.control,
+      local: args.getPosition(content)
+    }) : null;
+  }
+
+  private makeEvent({ type, args, transfer, relatedTarget = null }: {
     type: DropEventType;
     args: DropArgs;
     transfer: DataTransfer;
+    relatedTarget?: object | null;
   }) {
     const root = this.control.xamlRoot?.content ?? this.control;
     return new DragEvent({
       type,
       target: this.control,
+      relatedTarget,
       dataTransfer: transfer,
       client: pointRelativeTo({
         args,
@@ -288,13 +313,16 @@ class DropBinding {
     const transfer = previewOf(source);
     transfer.effectAllowed = effectAllowedOf(args.allowedOperations);
     transfer.dropEffect = effectOf(args.allowedOperations);
+    const isEntering = type === DropEventType.dragenter;
+    const isFromElsewhere = isEntering && dragOrigin !== this.control;
     const event = this.makeEvent({
       type,
       args,
-      transfer
+      transfer,
+      relatedTarget: isFromElsewhere ? dragOrigin : null
     });
-    const isEntering = type === DropEventType.dragenter;
     if (isEntering) {
+      dragOrigin = this.control;
       this.setOver(true);
     }
 
@@ -327,18 +355,26 @@ class DropBinding {
     }
 
     const transfer = previewOf(source);
+    const destination = this.destinationOf(args);
+    const isGone = destination === null && dragOrigin === this.control;
+    if (isGone) {
+      dragOrigin = null;
+    }
+
     void this.dispatch({
       type: DropEventType.dragleave,
       event: this.makeEvent({
         type: DropEventType.dragleave,
         args,
-        transfer
+        transfer,
+        relatedTarget: destination
       })
     });
   }
 
   async drop(args: unknown) {
     this.setOver(false);
+    dragOrigin = null;
 
     if (!isDropArgs(args)) {
       return;

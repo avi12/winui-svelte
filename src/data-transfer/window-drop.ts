@@ -125,7 +125,8 @@ class WindowDrop implements OleDropHandler {
       drag.entry.zone.leave(
         this.argsOf({
           drag,
-          call: null
+          call: null,
+          destination: null
         })
       );
     }
@@ -167,7 +168,8 @@ class WindowDrop implements OleDropHandler {
       drag.entry?.zone.leave(
         this.argsOf({
           drag,
-          call
+          call,
+          destination: found?.control ?? null
         })
       );
     }
@@ -201,11 +203,23 @@ class WindowDrop implements OleDropHandler {
       return null;
     }
 
-    const local = clientDipOf({
-      hwnd: this.hwnd,
-      point,
-      scale: this.root.rasterizationScale ?? FALLBACK_SCALE
-    });
+    return this.entryAt(
+      clientDipOf({
+        hwnd: this.hwnd,
+        point,
+        scale: this.root.rasterizationScale ?? FALLBACK_SCALE
+      })
+    );
+  }
+
+  /** The zone under a point of the window's content, in device-independent pixels. */
+  entryAt(local: Position) {
+    const { content } = this.root;
+    const hasNoContent = content === null;
+    if (hasNoContent) {
+      return null;
+    }
+
     const subtree = projectAs(content, UIElement);
     // The generated dispatch cannot tell the point overload from the rectangle one (both take two
     // arguments), so a one-pixel rectangle stands for the point.
@@ -236,9 +250,10 @@ class WindowDrop implements OleDropHandler {
     return null;
   }
 
-  private argsOf({ drag, call }: {
+  private argsOf({ drag, call, destination }: {
     drag: OpenDrag;
     call: OleDragCall | null;
+    destination?: WindowControl | null;
   }) {
     const dragUIOverride: DragFeedback = {
       caption: "",
@@ -262,6 +277,9 @@ class WindowDrop implements OleDropHandler {
       modifiers: modifiersOf(call?.keys ?? 0),
       dragUIOverride,
       handled: false,
+      ...destination !== undefined && {
+         destination 
+      },
       getPosition: relativeTo => positionIn({
         content,
         relativeTo,
@@ -342,6 +360,21 @@ function positionIn({ content, relativeTo, local }: {
 }
 
 const windows = new Map<bigint, WindowDrop>();
+
+/**
+ * The drop target under a point of a control's window.
+ *
+ * @param options - A control of the window, and the point in its content.
+ * @returns The nearest control that takes drops there, or null.
+ */
+export function controlUnder({ control, local }: {
+  control: WindowControl;
+  local: Position;
+}) {
+  const hwnd = control.xamlRoot?.contentIslandEnvironment?.appWindowId.value;
+  const state = hwnd === undefined ? undefined : windows.get(hwnd);
+  return state?.entryAt(local)?.control ?? null;
+}
 
 function attach(entry: Entry) {
   const root = entry.control.xamlRoot;

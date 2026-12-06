@@ -5972,8 +5972,10 @@ link) and the handler may change it; the cursor and the source's
 `event.setFeedback({ caption, isGlyphVisible, isContentVisible })` changes
 WinUI's drag visual while over a target
 
-`DragEvent` has `type`, `target`, `currentTarget`, `relatedTarget` (always
-null), `dataTransfer`, `clientX`/`clientY` (window content, in device-independent
+`DragEvent` has `type`, `target`, `currentTarget`, `relatedTarget` (in
+`dragenter` the drop target the drag came from, in `dragleave` the one under the
+pointer; null elsewhere, and when the drag comes from or goes outside every drop
+target), `dataTransfer`, `clientX`/`clientY` (window content, in device-independent
 pixels), `offsetX`/`offsetY` (the control), `altKey`, `ctrlKey`, `shiftKey`,
 `defaultPrevented`, `preventDefault()` and `stopPropagation()`
 
