@@ -15,6 +15,40 @@ export const CompositeOperation = {
 /** A name in `CompositeOperation`. */
 export type CompositeOperation = typeof CompositeOperation[keyof typeof CompositeOperation];
 
+/** The values of `iterationComposite`. */
+export const IterationCompositeOperation = {
+  REPLACE: "replace",
+  ACCUMULATE: "accumulate"
+} as const;
+
+/** A name in `IterationCompositeOperation`. */
+export type IterationCompositeOperation = typeof IterationCompositeOperation[keyof typeof IterationCompositeOperation];
+
+const iterationOperations: readonly unknown[] = Object.values(IterationCompositeOperation);
+
+function isIterationCompositeOperation(value: unknown): value is IterationCompositeOperation {
+  return iterationOperations.includes(value);
+}
+
+/**
+ * Reads the `iterationComposite` of an effect, as the web does.
+ *
+ * @param value - What was given: an operation or nothing, which is `replace`.
+ * @returns The operation.
+ * @throws {TypeError} For anything else.
+ */
+export function readIterationComposite(value: unknown) {
+  if (value === undefined) {
+    return IterationCompositeOperation.REPLACE;
+  }
+
+  if (!isIterationCompositeOperation(value)) {
+    throw new TypeError(`"${String(value)}" is not an iteration composite operation: use replace or accumulate`);
+  }
+
+  return value;
+}
+
 /** A keyframe's `composite` that leaves the choice to the effect. */
 const AUTO_COMPOSITE = "auto";
 
@@ -76,14 +110,16 @@ const numberBounds = new Map<PoseField, (sum: number) => number>([
 ]);
 
 // A scale is counted from 1: `accumulate` sums how far each is from it.
-function accumulateScales({ first, second }: {
+// `times` lets one step stand for that many iterations already gone by.
+function accumulateScales({ first, second, times = 1 }: {
   first: Vector;
   second: Vector;
+  times?: number;
 }) {
   return {
-    x: first.x + second.x - 1,
-    y: first.y + second.y - 1,
-    z: first.z + second.z - 1
+    x: second.x + (first.x - 1) * times,
+    y: second.y + (first.y - 1) * times,
+    z: second.z + (first.z - 1) * times
   };
 }
 
@@ -174,4 +210,81 @@ export function compositePose({ underlying, pose, operation }: {
   }
 
   return joined;
+}
+
+function scaleVector({ vector, times }: {
+  vector: Vector;
+  times: number;
+}) {
+  return {
+    x: vector.x * times,
+    y: vector.y * times,
+    z: vector.z * times
+  };
+}
+
+function accumulateValue({ field, last, value, times }: {
+  field: PoseField;
+  last: PoseValue | undefined;
+  value: PoseValue;
+  times: number;
+}) {
+  const isNumbers = typeof last === "number" && typeof value === "number";
+  if (isNumbers) {
+    const bound = numberBounds.get(field);
+    const isSummable = bound !== undefined && Number.isFinite(last) && Number.isFinite(value);
+    return isSummable ? bound(value + last * times) : value;
+  }
+
+  const isVectors = typeof last === "object" && typeof value === "object";
+  if (!isVectors) {
+    return value;
+  }
+
+  const isScale = field === PoseField.SCALE;
+  if (isScale) {
+    return accumulateScales({
+      first: last,
+      second: value,
+      times
+    });
+  }
+
+  const isTranslation = field === PoseField.TRANSLATION;
+  return isTranslation ? addVectors({
+    first: scaleVector({
+      vector: last,
+      times
+    }),
+    second: value
+  }) : value;
+}
+
+/**
+ * A keyframe's pose with the final keyframe's added once for every iteration
+ * gone by, for `iterationComposite: "accumulate"`.
+ *
+ * @param options - The pose, the final keyframe's pose and the iterations gone by.
+ * @returns The pose of this iteration.
+ */
+export function accumulatePose({ pose, final, times }: {
+  pose: Pose;
+  final: Pose;
+  times: number;
+}) {
+  const accumulated: Pose = {};
+  for (const field of Object.values(PoseField)) {
+    const value = pose[field];
+    const isSet = value !== undefined;
+    if (isSet) {
+      accumulated[field] = accumulateValue({
+        field,
+        last: final[field],
+        value,
+        times
+      });
+    }
+  }
+
+  return accumulated;
 }

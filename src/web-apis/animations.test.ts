@@ -473,3 +473,33 @@ test("uninstalling takes the web classes away and leaves the engine's own handle
   const animate = read(element, "animate");
   assert.ok(animate === undefined || typeof animate === "function");
 });
+
+test("iterationComposite accumulate adds the final keyframe once per iteration gone by", () => {
+  const { clock, control, element, uninstall } = setup();
+  const animation = animateOn({
+    element,
+    keyframes: {
+       translate: ["0px", "10px"] 
+    },
+    options: {
+      duration: DURATION,
+      iterations: 3,
+      iterationComposite: "accumulate"
+    }
+  });
+  clock.advance(DURATION + HALF);
+  assertNear({
+    actual: control.translation.x,
+    expected: 15
+  });
+
+  const { effect } = animation;
+  assert.ok(effect);
+  effect.iterationComposite = "replace";
+  assertNear({
+    actual: control.translation.x,
+    expected: 5
+  });
+  assert.throws(() => new KeyframeEffect(element, FADE, JSON.parse(`{"iterationComposite":"add"}`)), TypeError);
+  uninstall();
+});

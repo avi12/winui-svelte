@@ -7032,7 +7032,10 @@ tree's elements `animate()` and `getAnimations()`, `document` its own
   rotation, size, margin, padding, border, shape dashes); the keyframes are
   evenly spaced, so a keyframe `offset` or `easing` is ignored, and anything
   else warns once
-- Not covered: `iterationComposite` and pseudo-elements; a scroll-linked
+- `iterationComposite` (`IterationCompositeOperation`: `replace`, `accumulate`),
+  on the effect and in the options: with `accumulate` each iteration adds the
+  final keyframe once for every iteration gone by, before `composite` applies
+- Not covered: pseudo-elements; a scroll-linked
   animation always replaces and is not listed; scroll timelines are `winui-svelte/scroll-timeline`, below
 - Extras (WinUI only): `element.prepareConnectedAnimation(key)` and
   `element.startConnectedAnimation(key)` over `ConnectedAnimationService`;

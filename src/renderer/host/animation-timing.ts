@@ -162,6 +162,30 @@ export function progressAt({ timing, time }: {
   timing: EffectTiming;
   time: number;
 }) {
+  const position = positionAt({
+    timing,
+    time
+  });
+  if (position === null) {
+    return null;
+  }
+
+  const { iteration, inIteration } = position;
+  const directed = isReversed({
+    direction: timing.direction,
+    iteration
+  }) ? 1 - inIteration : inIteration;
+  return ease({
+    easing: parseEasing(timing.easing) ?? LINEAR,
+    progress: directed
+  });
+}
+
+/** Which iteration shows at a time, counted from 0, and how far through it; null while nothing shows. */
+export function positionAt({ timing, time }: {
+  timing: EffectTiming;
+  time: number;
+}) {
   const total = activeDuration(timing);
   const isBefore = time < timing.delay;
   const isAfter = time >= timing.delay + total;
@@ -177,12 +201,8 @@ export function progressAt({ timing, time }: {
   const isWhole = overall === Math.floor(overall) && overall > 0 && activeTime === total;
   const iteration = isWhole ? overall - 1 : Math.floor(overall);
   const inIteration = isWhole ? 1 : overall - iteration;
-  const directed = isReversed({
-    direction: timing.direction,
-    iteration
-  }) ? 1 - inIteration : inIteration;
-  return ease({
-    easing: parseEasing(timing.easing) ?? LINEAR,
-    progress: directed
-  });
+  return {
+    iteration,
+    inIteration
+  };
 }

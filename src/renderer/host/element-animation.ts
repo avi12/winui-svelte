@@ -1,6 +1,13 @@
 import type { EffectTiming, EffectTimingInput } from "./animation-timing.ts";
-import { endTime, progressAt, resolveTiming } from "./animation-timing.ts";
-import { CompositeOperation, compositePose, readComposite } from "./composite.ts";
+import { endTime, positionAt, progressAt, resolveTiming } from "./animation-timing.ts";
+import {
+  accumulatePose,
+  CompositeOperation,
+  compositePose,
+  IterationCompositeOperation,
+  readComposite,
+  readIterationComposite
+} from "./composite.ts";
 import type { AnimationClock } from "./frame-clock.ts";
 import { dispatcherClock } from "./frame-clock.ts";
 import type { Keyframe, Pose, PoseValue, Vector } from "./keyframes.ts";
@@ -137,12 +144,16 @@ export interface ElementAnimationHandle {
   updateTiming(input: EffectTimingInput): void;
   /** How its keyframes join what is underneath, for those that do not say. */
   composite: CompositeOperation;
+  /** Whether each iteration builds on the ones before it. */
+  iterationComposite: IterationCompositeOperation;
 }
 
 /** What `animate()` takes besides the keyframes. */
 export interface AnimateOptions extends EffectTimingInput {
   /** Default `replace`. */
   readonly composite?: CompositeOperation;
+  /** Default `replace`. */
+  readonly iterationComposite?: IterationCompositeOperation;
 }
 
 interface Point {
@@ -687,6 +698,9 @@ function createEngine({ clock, onFrame, warn, createDashes, isMotionReduced, set
     const poses = readings.map(reading => reading.pose);
     const frameComposites = keyframes.map(keyframe => readComposite(keyframe["composite"]));
     let composite = readComposite(options.composite) ?? CompositeOperation.REPLACE;
+    let iterationComposite: IterationCompositeOperation = readIterationComposite(options.iterationComposite);
+    // The iterations gone by at the moment shown.
+    let iteration = 0;
     // How far through the keyframes it is; null while it shows nothing.
     let progress: number | null = null;
     const isSkipped = isMotionReduced() && !keepsMotion(node);
@@ -721,6 +735,10 @@ function createEngine({ clock, onFrame, warn, createDashes, isMotionReduced, set
         timing,
         time
       });
+      iteration = positionAt({
+        timing,
+        time
+      })?.iteration ?? 0;
       render(state);
     }
 
@@ -732,9 +750,17 @@ function createEngine({ clock, onFrame, warn, createDashes, isMotionReduced, set
         return {};
       }
 
+      const isAccumulating = iterationComposite === IterationCompositeOperation.ACCUMULATE && iteration > 0 &&
+        Number.isFinite(iteration);
+      const final = poses.at(-1) ?? {};
+      const iterationPoses = isAccumulating ? poses.map(pose => accumulatePose({
+        pose,
+        final,
+        times: iteration
+      })) : poses;
       const isReplacing = frameComposites.every(own => (own ?? composite) === CompositeOperation.REPLACE);
       return poseAt({
-        poses: isReplacing ? poses : poses.map((pose, i) => compositePose({
+        poses: isReplacing ? iterationPoses : iterationPoses.map((pose, i) => compositePose({
           underlying,
           pose,
           operation: frameComposites[i] ?? composite
@@ -812,6 +838,13 @@ function createEngine({ clock, onFrame, warn, createDashes, isMotionReduced, set
       run(isRestart ? startTime() : time);
     }
 
+    function repaint() {
+      const isShown = playState !== PlayState.IDLE;
+      if (isShown) {
+        show(timeNow());
+      }
+    }
+
     const animation: ElementAnimationHandle = {
       onfinish: null,
       oncancel: null,
@@ -858,11 +891,14 @@ function createEngine({ clock, onFrame, warn, createDashes, isMotionReduced, set
       },
       set composite(next: CompositeOperation) {
         composite = next;
-
-        const isShown = playState !== PlayState.IDLE;
-        if (isShown) {
-          show(timeNow());
-        }
+        repaint();
+      },
+      get iterationComposite() {
+        return iterationComposite;
+      },
+      set iterationComposite(next: IterationCompositeOperation) {
+        iterationComposite = next;
+        repaint();
       },
       play() {
         const isRunning = playState === PlayState.RUNNING && !isAtEnd(timeNow());
