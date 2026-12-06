@@ -55,12 +55,34 @@ test("a widget provider is an app extension with its class, assets and proxy", (
     `<com:Class Id="${WIDGET_ID}"`,
     'DisplayName="A &amp; B" Description="Time" AllowMultiple="false"',
     '<Size Name="large" />',
+    'InterfaceId="38C3A963-DD93-479D-9276-04BF84EE1816"',
     '<Icon Path="Assets\\Widgets\\Clock-icon.png" />',
     '<Screenshot Path="Assets\\Logo.png"',
     "windows.activatableClass.proxyStub"
   ]) {
     assert.ok(manifest.includes(expected), expected);
   }
+});
+
+test("only a customizable definition says so", () => {
+  const customizable = appxManifest({
+    ...OPTIONS,
+    extensions: [
+      {
+        ...WIDGET,
+        definitions: WIDGET.definitions.map(definition => ({
+          ...definition,
+          isCustomizable: true
+        }))
+      }
+    ]
+  });
+  assert.ok(customizable.includes('IsCustomizable="true"'), customizable);
+  const plain = appxManifest({
+    ...OPTIONS,
+    extensions: [WIDGET]
+  });
+  assert.ok(!plain.includes("IsCustomizable"), plain);
 });
 
 test("handlers share the association of their file types, in the right servers", () => {

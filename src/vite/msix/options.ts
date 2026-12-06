@@ -37,6 +37,7 @@ const widgetDefinitionSchema = z.strictObject({
   description: text,
   sizes: z.array(z.enum(WidgetSize)).min(1),
   allowsMultiple: z.boolean(),
+  isCustomizable: z.boolean().optional(),
   icon: z.string().min(1).optional(),
   screenshot: z.string().min(1).optional()
 });

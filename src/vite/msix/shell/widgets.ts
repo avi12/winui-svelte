@@ -13,10 +13,26 @@ export const WIDGETS_METADATA_NAME = "Microsoft.Windows.Widgets.winmd";
 const PUBLIC_FOLDER = "Public";
 const ASSETS_FOLDER = "Assets\\Widgets";
 const PROXY_STUB_CLASS = "00000355-0000-0000-C000-000000000046";
-const PROVIDER_INTERFACE = {
-  name: "Microsoft.Windows.Widgets.Providers.IWidgetProvider",
-  id: "5C5774CC-72A0-452D-B9ED-075C0DD25EED"
-};
+const PROVIDERS_NAMESPACE = "Microsoft.Windows.Widgets.Providers";
+// Every interface the board calls the provider through
+const PROVIDER_INTERFACES = [
+  {
+    name: "IWidgetProvider",
+    id: "5C5774CC-72A0-452D-B9ED-075C0DD25EED"
+  },
+  {
+    name: "IWidgetProvider2",
+    id: "38C3A963-DD93-479D-9276-04BF84EE1816"
+  },
+  {
+    name: "IWidgetProviderAnalytics",
+    id: "661985A5-D187-482D-9EEF-6FDA05D21845"
+  },
+  {
+    name: "IWidgetProviderErrors",
+    id: "90C1B5F0-0D3A-4AC6-ABB7-C97B367B8FCC"
+  }
+];
 
 const ImageRole = {
   ICON: "icon",
@@ -45,7 +61,8 @@ function definitionElement({ definition, logoPath }: {
   definition: Definition;
   logoPath: string;
 }) {
-  const { id, displayName, description, sizes, allowsMultiple } = definition;
+  const { id, displayName, description, sizes, allowsMultiple, isCustomizable } = definition;
+  const customization = isCustomizable ? ' IsCustomizable="true"' : "";
   const [icon, screenshot] = [ImageRole.ICON, ImageRole.SCREENSHOT].map(role => {
     const target = imagePath({
       definition,
@@ -56,7 +73,7 @@ function definitionElement({ definition, logoPath }: {
   });
   const capabilities = sizes.map(size => `<Capability><Size Name="${size}" /></Capability>`).join("");
   const theme = `<Icons><Icon Path="${icon}" /></Icons><Screenshots><Screenshot Path="${screenshot}" DisplayAltText="${escapeXml(displayName)}" /></Screenshots><DarkMode /><LightMode />`;
-  return `<Definition Id="${escapeXml(id)}" DisplayName="${escapeXml(displayName)}" Description="${escapeXml(description)}" AllowMultiple="${allowsMultiple}"><Capabilities>${capabilities}</Capabilities><ThemeResources>${theme}</ThemeResources></Definition>`;
+  return `<Definition Id="${escapeXml(id)}" DisplayName="${escapeXml(displayName)}" Description="${escapeXml(description)}" AllowMultiple="${allowsMultiple}"${customization}><Capabilities>${capabilities}</Capabilities><ThemeResources>${theme}</ThemeResources></Definition>`;
 }
 
 /** The widgets app extension of each provider. */
@@ -76,15 +93,15 @@ export function widgetElements({ extensions, displayName, logoPath }: {
   });
 }
 
-/** The package-level extension that marshals the provider interface to the widget host. */
+/** The package-level extension that marshals the provider interfaces to the widget host. */
 export function widgetProxyElements(extensions: readonly ParsedExtension[]) {
   const isUnused = providersOf(extensions).length === 0;
   if (isUnused) {
     return [];
   }
 
-  const { name, id } = PROVIDER_INTERFACE;
-  return [`<Extension Category="windows.activatableClass.proxyStub"><ProxyStub ClassId="${PROXY_STUB_CLASS}"><Path>${WIDGETS_METADATA_NAME}</Path><Interface Name="${name}" InterfaceId="${id}" /></ProxyStub></Extension>`];
+  const interfaces = PROVIDER_INTERFACES.map(({ name, id }) => `<Interface Name="${PROVIDERS_NAMESPACE}.${name}" InterfaceId="${id}" />`).join("");
+  return [`<Extension Category="windows.activatableClass.proxyStub"><ProxyStub ClassId="${PROXY_STUB_CLASS}"><Path>${WIDGETS_METADATA_NAME}</Path>${interfaces}</ProxyStub></Extension>`];
 }
 
 /** Puts the metadata, the public folder and the definitions' images into the app's folder. */
