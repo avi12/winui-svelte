@@ -15,6 +15,7 @@ import { z } from "zod";
 // neither the type check nor a bundler may require.
 const RUNTIME_PACKAGE = "node-api-dotnet";
 const DEFAULT_TARGET_FRAMEWORK = "net10.0";
+const DOTNET_ROOT_VARIABLE = "DOTNET_ROOT";
 const MISSING_MODULE_CODES = new Set(["ERR_MODULE_NOT_FOUND", "MODULE_NOT_FOUND"]);
 
 // A record, so a method added to the contract fails to compile until listed.
@@ -54,6 +55,7 @@ const moduleSchema = z.object({ default: runtimeSchema });
 /** What loading touches outside itself; a test replaces it. */
 export interface DotnetEnvironment {
   readonly versions: Readonly<Record<string, string | undefined>>;
+  readonly variables: Record<string, string | undefined>;
   assertArmed(): void;
   importModule(specifier: string): Promise<unknown>;
 }
@@ -61,6 +63,7 @@ export interface DotnetEnvironment {
 /** The process as it is. */
 export const processEnvironment: DotnetEnvironment = {
   versions: process.versions,
+  variables: process.env,
   assertArmed: assertDotnetExitArmed,
   importModule: specifier => import(specifier)
 };
@@ -96,8 +99,9 @@ async function startRuntime({ targetFramework, environment }: {
 }
 
 /** Starts .NET in this process and returns the C# host of `hostAssembly`. */
-export async function loadDotnetHost({ hostAssembly, targetFramework = DEFAULT_TARGET_FRAMEWORK, environment }: {
+export async function loadDotnetHost({ hostAssembly, targetFramework = DEFAULT_TARGET_FRAMEWORK, runtimeFolder, environment }: {
   readonly hostAssembly: string;
+  readonly runtimeFolder?: string | undefined;
   readonly targetFramework?: string | undefined;
   readonly environment: DotnetEnvironment;
 }) {
@@ -106,6 +110,11 @@ export async function loadDotnetHost({ hostAssembly, targetFramework = DEFAULT_T
   const isForeignHost = environment.versions["electron"] !== undefined;
   if (isForeignHost) {
     throw new DotnetUnsupportedHost(".NET cannot run inside Electron: run the window in a Node.js process of its own");
+  }
+
+  if (runtimeFolder !== undefined) {
+    // hostfxr looks here before the machine's install, so the app's own runtime wins
+    environment.variables[DOTNET_ROOT_VARIABLE] = runtimeFolder;
   }
 
   const runtime = await startRuntime({

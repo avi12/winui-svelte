@@ -20,6 +20,11 @@ export interface LoadDotnetOptions {
   readonly hostAssembly: string;
   /** The least .NET version, as `node-api-dotnet` names it; `net10.0` when omitted. */
   readonly targetFramework?: string;
+  /**
+   * A folder made by `bundleDotnetRuntime` (`winui-svelte/dotnet/generate`): the app's own .NET,
+   * used in place of an installed one; set before the first load.
+   */
+  readonly runtimeFolder?: string;
   /** A PRI file to resolve XAML resources from, in place of the default. */
   readonly resourcePriPath?: string;
 }
@@ -28,10 +33,11 @@ export interface LoadDotnetOptions {
  * Starts .NET on the XAML thread. Call it once, before `runWindow`, after the
  * main thread has called `armDotnetExit()`.
  */
-export async function loadDotnet({ hostAssembly, targetFramework, resourcePriPath }: LoadDotnetOptions) {
+export async function loadDotnet({ hostAssembly, targetFramework, runtimeFolder, resourcePriPath }: LoadDotnetOptions) {
   const host = await loadDotnetHost({
     hostAssembly,
     targetFramework,
+    runtimeFolder,
     environment: processEnvironment
   });
   assertInstalled(

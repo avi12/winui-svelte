@@ -24,6 +24,7 @@ const Host = Object.fromEntries(METHODS.map(name => [name, () => name]));
 function environmentOf(overrides: Partial<DotnetEnvironment> = {}) {
   const environment: DotnetEnvironment = {
     versions: {},
+    variables: {},
     assertArmed() {},
     importModule: async () => ({
       default: {
@@ -92,4 +93,30 @@ test("refuses an assembly without the host class", async () => {
   }
 
   await assert.rejects(load(environmentOf({ importModule })), DotnetContractMismatch);
+});
+
+test("runtimeFolder points DOTNET_ROOT at the app's own runtime before the import", async () => {
+  const variables: Record<string, string | undefined> = {};
+  let rootAtImport: string | undefined;
+  await loadDotnetHost({
+    hostAssembly: "host.dll",
+    runtimeFolder: "app-dotnet",
+    environment: environmentOf({
+      variables,
+      async importModule() {
+        rootAtImport = variables["DOTNET_ROOT"];
+        return environmentOf().importModule("");
+      }
+    })
+  });
+  assert.equal(rootAtImport, "app-dotnet");
+});
+
+test("without runtimeFolder DOTNET_ROOT is left alone", async () => {
+  const variables: Record<string, string | undefined> = { DOTNET_ROOT: "kept" };
+  await loadDotnetHost({
+    hostAssembly: "host.dll",
+    environment: environmentOf({ variables })
+  });
+  assert.equal(variables["DOTNET_ROOT"], "kept");
 });
