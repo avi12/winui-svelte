@@ -1,3 +1,5 @@
+export { bundleDotnetRuntime } from "./bundle-runtime.ts";
+export type { BundleDotnetRuntimeOptions } from "./bundle-runtime.ts";
 import { describeAssembly } from "./describe.ts";
 import type { DescribeAssemblyOptions } from "./describe.ts";
 import { emitComponents } from "./emit.ts";

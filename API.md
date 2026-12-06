@@ -905,6 +905,13 @@ extensions: [
 - `servePreviewHandler` (`winui-svelte/app/preview-handler`) takes `classId`
   and `preview(path)`, which returns `{ kind: PreviewKind.TEXT, text }`,
   `{ kind: PreviewKind.IMAGE, png }` or nothing
+- `renderPreviewImage({ element })` (`winui-svelte/app/render-preview`) draws a
+  control of your own, Svelte UI in a window's tree (a tool window placed off
+  screen does), once it has loaded and drawn a frame, and returns it as a
+  `PreviewKind.IMAGE` preview
+  The preview is a picture: it cannot be clicked in Explorer's pane
+  Not run against a real window by this repository's tests; only the pixel
+  conversion is
 - `serveThumbnailHandler` (`winui-svelte/app/thumbnail-handler`) takes
   `classId` and `thumbnail({ path, size })`, which returns PNG bytes or nothing
 - The path a handler gets is a temporary copy of the file
@@ -1730,6 +1737,23 @@ await runWindow(options);
   they are drawn in a `Grid` that becomes its `Content`; a control without one
   has properties and events only
 - Changing C# needs a restart; a loaded assembly cannot be swapped
+- Shipping the runtime: `bundleDotnetRuntime({ outputFolder })`
+  (`winui-svelte/dotnet/generate`, at build time) copies the newest installed
+  .NET 10 (`host/fxr` and `shared/Microsoft.NETCore.App`, about 80 MB) into the
+  app's folder, and `loadDotnet({ hostAssembly, runtimeFolder })` sets
+  `DOTNET_ROOT` to it before the load, so the app runs with no .NET installed
+  `packageApp` packs the folder with the rest of the app
+  A self-contained publish of the host does not help: `node-api-dotnet` starts
+  the CLR with its own framework-dependent `runtimeconfig.json` and loads the
+  host as a library into it, so the host's own runtime is never used
+  Verified: with `DOTNET_ROOT` set, the process loads `hostfxr.dll` and
+  `coreclr.dll` from that folder; without it, from `Program Files`
+  The Windows App SDK stays framework-dependent (`WindowsAppSDKSelfContained`
+  is false)
+- Electron stays unsupported: the CLR ends the process with `TerminateProcess`
+  on exit, which Electron's main process cannot allow, and `node-api-dotnet`
+  does not support Electron's V8 sandbox; run the window in a Node.js process
+  of its own
 - The app lists `XamlControlsResources` and `ResourceManager` in
   `winapp.jsBindings`
 

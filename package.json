@@ -476,6 +476,10 @@
       "types": "./dist/app/com-server/preview-handler.d.ts",
       "default": "./dist/app/com-server/preview-handler.js"
     },
+    "./app/render-preview": {
+      "types": "./dist/app/com-server/render-preview.d.ts",
+      "default": "./dist/app/com-server/render-preview.js"
+    },
     "./app/thumbnail-handler": {
       "types": "./dist/app/com-server/thumbnail-handler.d.ts",
       "default": "./dist/app/com-server/thumbnail-handler.js"
