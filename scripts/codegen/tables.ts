@@ -1172,6 +1172,26 @@ export const coreClasses: TypeName[] = [
 export const featureClasses: TypeName[] = [
   {
     namespace: "Windows.ApplicationModel.Background",
+    name: "SystemTrigger"
+  },
+  {
+    namespace: "Windows.ApplicationModel.Background",
+    name: "SystemCondition"
+  },
+  {
+    namespace: "Windows.ApplicationModel.Background",
+    name: "PushNotificationTrigger"
+  },
+  {
+    namespace: "Windows.ApplicationModel.Background",
+    name: "ToastNotificationActionTrigger"
+  },
+  {
+    namespace: "Windows.ApplicationModel.Background",
+    name: "ToastNotificationHistoryChangedTrigger"
+  },
+  {
+    namespace: "Windows.ApplicationModel.Background",
     name: "TimeTrigger"
   },
   {

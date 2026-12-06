@@ -1440,7 +1440,18 @@
         {
           "namespace": "Windows.ApplicationModel.Background",
           "classes": [
-            "TimeTrigger"
+            "ActivitySensorTrigger",
+            "ContentPrefetchTrigger",
+            "GeovisitTrigger",
+            "LocationTrigger",
+            "MaintenanceTrigger",
+            "PushNotificationTrigger",
+            "SystemCondition",
+            "SystemTrigger",
+            "TimeTrigger",
+            "ToastNotificationActionTrigger",
+            "ToastNotificationHistoryChangedTrigger",
+            "UserNotificationChangedTrigger"
           ]
         },
         {
