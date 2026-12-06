@@ -16,7 +16,10 @@ use winui_svelte_thumbnail::link::Link;
 use winui_svelte_thumbnail::live::Hold;
 
 use super::abi::{
-    IWidgetActionInvokedArgs, IWidgetContext, IWidgetContextChangedArgs, IWidgetProvider,
+    IWidgetActionInvokedArgs, IWidgetAnalyticsInfoReportedArgs, IWidgetContext,
+    IWidgetContextChangedArgs, IWidgetCustomizationRequestedArgs, IWidgetErrorInfoReportedArgs,
+    IWidgetProvider, IWidgetProvider2, IWidgetProvider2_Impl, IWidgetProviderAnalytics,
+    IWidgetProviderAnalytics_Impl, IWidgetProviderErrors, IWidgetProviderErrors_Impl,
     IWidgetProvider_Impl,
 };
 use super::name::named;
@@ -39,7 +42,13 @@ named!(
     "Microsoft.Windows.Widgets.Providers.IWidgetProvider"
 );
 
-#[implement(ProviderName, IWidgetProvider)]
+#[implement(
+    ProviderName,
+    IWidgetProvider,
+    IWidgetProvider2,
+    IWidgetProviderAnalytics,
+    IWidgetProviderErrors
+)]
 struct Provider {
     queue: Sender<Message>,
     _hold: Hold,
@@ -83,13 +92,31 @@ fn ids(context: &IWidgetContext) -> windows::core::Result<(String, String)> {
     Ok((id, definition))
 }
 
-fn context_request(verb: &str, context: &IWidgetContext) -> windows::core::Result<String> {
+/// `verb`, the context's ids and size, then `rest`.
+fn context_line(
+    verb: &str,
+    context: &IWidgetContext,
+    rest: Option<&str>,
+) -> windows::core::Result<String> {
     let (id, definition) = ids(context)?;
     let mut size = 0;
     // SAFETY: `context` is live and `size` is writable
     unsafe { context.size(&raw mut size) }.ok()?;
     let size = size_name(size).ok_or(E_FAIL)?;
-    Ok(line(verb, &[&id, &definition, size]))
+    let mut fields = vec![id.as_str(), &definition, size];
+    fields.extend(rest);
+    Ok(line(verb, &fields))
+}
+
+/// The request of arguments that hold a context and one string.
+fn detail_request(
+    verb: &str,
+    context: impl FnOnce(*mut Option<IWidgetContext>) -> HRESULT,
+    detail: impl FnOnce(*mut HSTRING) -> HRESULT,
+) -> windows::core::Result<String> {
+    let mut value = None;
+    context(&raw mut value).ok()?;
+    context_line(verb, &value.ok_or(E_POINTER)?, Some(&text(detail)?))
 }
 
 fn action_request(arguments: &IWidgetActionInvokedArgs) -> windows::core::Result<String> {
@@ -126,7 +153,7 @@ impl Provider_Impl {
     fn send_context(&self, verb: &str, context: Option<&IWidgetContext>) -> HRESULT {
         let request = context
             .ok_or_else(|| E_POINTER.into())
-            .and_then(|context| context_request(verb, context));
+            .and_then(|context| context_line(verb, context, None));
         self.send(request, true)
     }
 }
@@ -187,5 +214,104 @@ impl IWidgetProvider_Impl for Provider_Impl {
     unsafe fn deactivate(&self, id: ManuallyDrop<HSTRING>) -> HRESULT {
         let request = line("deactivate", &[&id.to_string_lossy()]);
         self.send(Ok(request), false)
+    }
+}
+
+impl IWidgetProvider2_Impl for Provider_Impl {
+    unsafe fn get_iids(&self, _count: *mut u32, _ids: *mut *mut GUID) -> HRESULT {
+        E_NOTIMPL
+    }
+
+    unsafe fn get_runtime_class_name(&self, _name: *mut HSTRING) -> HRESULT {
+        E_NOTIMPL
+    }
+
+    unsafe fn get_trust_level(&self, _level: *mut i32) -> HRESULT {
+        E_NOTIMPL
+    }
+
+    unsafe fn on_customization_requested(
+        &self,
+        arguments: Ref<'_, IWidgetCustomizationRequestedArgs>,
+    ) -> HRESULT {
+        let request = arguments
+            .as_ref()
+            .ok_or_else(|| E_POINTER.into())
+            .and_then(|arguments| {
+                detail_request(
+                    "customize",
+                    // SAFETY: `arguments` is live and the out pointer is writable
+                    |value| unsafe { arguments.widget_context(value) },
+                    // SAFETY: as above
+                    |value| unsafe { arguments.custom_state(value) },
+                )
+            });
+        self.send(request, true)
+    }
+}
+
+impl IWidgetProviderAnalytics_Impl for Provider_Impl {
+    unsafe fn get_iids(&self, _count: *mut u32, _ids: *mut *mut GUID) -> HRESULT {
+        E_NOTIMPL
+    }
+
+    unsafe fn get_runtime_class_name(&self, _name: *mut HSTRING) -> HRESULT {
+        E_NOTIMPL
+    }
+
+    unsafe fn get_trust_level(&self, _level: *mut i32) -> HRESULT {
+        E_NOTIMPL
+    }
+
+    unsafe fn on_analytics_info_reported(
+        &self,
+        arguments: Ref<'_, IWidgetAnalyticsInfoReportedArgs>,
+    ) -> HRESULT {
+        let request = arguments
+            .as_ref()
+            .ok_or_else(|| E_POINTER.into())
+            .and_then(|arguments| {
+                detail_request(
+                    "analytics",
+                    // SAFETY: `arguments` is live and the out pointer is writable
+                    |value| unsafe { arguments.widget_context(value) },
+                    // SAFETY: as above
+                    |value| unsafe { arguments.analytics_json(value) },
+                )
+            });
+        self.send(request, false)
+    }
+}
+
+impl IWidgetProviderErrors_Impl for Provider_Impl {
+    unsafe fn get_iids(&self, _count: *mut u32, _ids: *mut *mut GUID) -> HRESULT {
+        E_NOTIMPL
+    }
+
+    unsafe fn get_runtime_class_name(&self, _name: *mut HSTRING) -> HRESULT {
+        E_NOTIMPL
+    }
+
+    unsafe fn get_trust_level(&self, _level: *mut i32) -> HRESULT {
+        E_NOTIMPL
+    }
+
+    unsafe fn on_error_info_reported(
+        &self,
+        arguments: Ref<'_, IWidgetErrorInfoReportedArgs>,
+    ) -> HRESULT {
+        let request = arguments
+            .as_ref()
+            .ok_or_else(|| E_POINTER.into())
+            .and_then(|arguments| {
+                detail_request(
+                    "error",
+                    // SAFETY: `arguments` is live and the out pointer is writable
+                    |value| unsafe { arguments.widget_context(value) },
+                    // SAFETY: as above
+                    |value| unsafe { arguments.error_json(value) },
+                )
+            });
+        self.send(request, false)
     }
 }

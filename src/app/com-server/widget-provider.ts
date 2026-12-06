@@ -1,13 +1,30 @@
 import { serveClass } from "./link.ts";
 import { parseWidgetRequest, WidgetRequestKind } from "./widget-protocol.ts";
-import type { WidgetAction, WidgetDeactivated, WidgetDeleted, WidgetRequest, WidgetShown } from "./widget-protocol.ts";
+import type {
+  WidgetAction,
+  WidgetAnalytics,
+  WidgetCustomization,
+  WidgetDeactivated,
+  WidgetDeleted,
+  WidgetError,
+  WidgetRequest,
+  WidgetShown
+} from "./widget-protocol.ts";
 import { publishWidget } from "./widget-publish.ts";
 import type { WidgetContent, WidgetUpdate } from "./widget-publish.ts";
 import { reportUiError } from "#src/ui-errors.js";
 
 export { publishWidget };
 export { WidgetRequestKind, WidgetSize } from "./widget-protocol.ts";
-export type { WidgetAction, WidgetDeactivated, WidgetDeleted, WidgetShown } from "./widget-protocol.ts";
+export type {
+  WidgetAction,
+  WidgetAnalytics,
+  WidgetCustomization,
+  WidgetDeactivated,
+  WidgetDeleted,
+  WidgetError,
+  WidgetShown
+} from "./widget-protocol.ts";
 export type { WidgetContent, WidgetUpdate };
 
 type ContentResult = WidgetContent | undefined | Promise<WidgetContent | undefined>;
@@ -23,6 +40,15 @@ export interface WidgetProviderHandlers {
   onDelete?(request: WidgetDeleted): void | Promise<void>;
 
   onDeactivate?(request: WidgetDeactivated): void | Promise<void>;
+
+  /** The user chose to customise; return the card that edits the widget's settings. */
+  onCustomize?(request: WidgetCustomization): ContentResult;
+
+  /** Usage reported by the board; a closed app is not started for it. */
+  onAnalytics?(request: WidgetAnalytics): void | Promise<void>;
+
+  /** A failure to show a widget; a closed app is not started for it. */
+  onError?(request: WidgetError): void | Promise<void>;
 
   /** Replaces how content reaches Windows. */
   publish?(update: WidgetUpdate): void;
@@ -43,6 +69,17 @@ async function contentFor({ request, handlers }: {
     }
     case WidgetRequestKind.ACTION: {
       return handlers.onAction?.(request);
+    }
+    case WidgetRequestKind.CUSTOMIZE: {
+      return handlers.onCustomize?.(request);
+    }
+    case WidgetRequestKind.ANALYTICS: {
+      await handlers.onAnalytics?.(request);
+      return undefined;
+    }
+    case WidgetRequestKind.ERROR: {
+      await handlers.onError?.(request);
+      return undefined;
     }
     default: {
       return handlers.content(request);

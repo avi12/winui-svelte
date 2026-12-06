@@ -14,7 +14,10 @@ export const WidgetRequestKind = {
   ACTIVATE: "activate",
   DELETE: "delete",
   ACTION: "action",
-  DEACTIVATE: "deactivate"
+  DEACTIVATE: "deactivate",
+  CUSTOMIZE: "customize",
+  ANALYTICS: "analytics",
+  ERROR: "error"
 } as const;
 
 /** A widget was pinned, resized or came into view. */
@@ -48,8 +51,40 @@ export interface WidgetDeactivated {
   readonly widgetId: string;
 }
 
+/** What identifies a widget and how it is shown. */
+interface WidgetPlacement {
+  readonly widgetId: string;
+  readonly definitionId: string;
+  readonly size: WidgetSize;
+}
+
+/** The user chose "Customize widget"; only definitions with `isCustomizable` offer it. */
+export interface WidgetCustomization extends WidgetPlacement {
+  readonly kind: typeof WidgetRequestKind.CUSTOMIZE;
+  readonly customState: string;
+}
+
+/** The board reported how a widget was used. */
+export interface WidgetAnalytics extends WidgetPlacement {
+  readonly kind: typeof WidgetRequestKind.ANALYTICS;
+  readonly analyticsJson: string;
+}
+
+/** The board could not show what a widget published. */
+export interface WidgetError extends WidgetPlacement {
+  readonly kind: typeof WidgetRequestKind.ERROR;
+  readonly errorJson: string;
+}
+
 /** One request of the shell server about a widget. */
-export type WidgetRequest = WidgetShown | WidgetDeleted | WidgetAction | WidgetDeactivated;
+export type WidgetRequest =
+  | WidgetShown
+  | WidgetDeleted
+  | WidgetAction
+  | WidgetDeactivated
+  | WidgetCustomization
+  | WidgetAnalytics
+  | WidgetError;
 
 const ESCAPE_PATTERN = /\\([\\nrt])/gu;
 const escapedCharacters = new Map([["\\", "\\"], ["t", "\t"], ["r", "\r"], ["n", "\n"]]);
@@ -58,8 +93,8 @@ function unescapeField(field: string) {
   return field.replaceAll(ESCAPE_PATTERN, (match, code: string) => escapedCharacters.get(code) ?? match);
 }
 
-function parseShown({ kind, fields }: {
-  kind: WidgetShown["kind"];
+function parsePlacement<T extends WidgetRequest["kind"]>({ kind, fields }: {
+  kind: T;
   fields: readonly string[];
 }) {
   const [widgetId, definitionId, sizeName] = fields;
@@ -75,6 +110,19 @@ function parseShown({ kind, fields }: {
     definitionId,
     size
   };
+}
+
+// The string that follows a placement's three fields
+function detailOf({ kind, fields }: {
+  kind: string;
+  fields: readonly string[];
+}) {
+  const detail = fields[3];
+  if (detail === undefined) {
+    throw new Error(`malformed widget request: ${kind}`);
+  }
+
+  return detail;
 }
 
 /**
@@ -96,10 +144,46 @@ export function parseWidgetRequest(line: readonly string[]) {
     case WidgetRequestKind.CREATE:
     case WidgetRequestKind.CONTEXT:
     case WidgetRequestKind.ACTIVATE: {
-      return parseShown({
+      return parsePlacement({
         kind,
         fields
       });
+    }
+    case WidgetRequestKind.CUSTOMIZE: {
+      return {
+        ...parsePlacement({
+          kind,
+          fields
+        }),
+        customState: detailOf({
+          kind,
+          fields
+        })
+      };
+    }
+    case WidgetRequestKind.ANALYTICS: {
+      return {
+        ...parsePlacement({
+          kind,
+          fields
+        }),
+        analyticsJson: detailOf({
+          kind,
+          fields
+        })
+      };
+    }
+    case WidgetRequestKind.ERROR: {
+      return {
+        ...parsePlacement({
+          kind,
+          fields
+        }),
+        errorJson: detailOf({
+          kind,
+          fields
+        })
+      };
     }
     case WidgetRequestKind.DELETE: {
       if (second === undefined) {

@@ -23,7 +23,7 @@ test("widget fields are unescaped", () => {
 });
 
 test("malformed widget requests throw", () => {
-  for (const fields of [["create", "w", "d", "huge"], ["delete", "w"], ["action", "w"], ["nope", "w"], ["deactivate"]]) {
+  for (const fields of [["create", "w", "d", "huge"], ["delete", "w"], ["action", "w"], ["nope", "w"], ["deactivate"], ["customize", "w", "d", "small"], ["error", "w", "d", "huge", "{}"]]) {
     assert.throws(() => parseWidgetRequest(fields), /malformed/u);
   }
 });
