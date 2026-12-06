@@ -886,13 +886,17 @@ extensions: [
 ```
 
 - A definition may name `icon` and `screenshot` files; the logo stands in
+- `isCustomizable: true` makes the board offer "Customize widget" for it
 - A preview and a thumbnail handler share a `FILE_TYPE` association when they
   list exactly the same types; types that only overlap are refused
 - Any interactively signed-in user may activate the preview handler's server
 - `serveWidgetProvider` (`winui-svelte/app/widget-provider`) takes `classId`,
-  `content(request)`, and optionally `onAction`, `onDelete`, `onDeactivate` and
-  `publish`; content is `template` and `data` (Adaptive Card JSON) and
+  `content(request)`, and optionally `onAction`, `onCustomize`, `onDelete`,
+  `onDeactivate`, `onAnalytics`, `onError` and `publish`; content is `template` and `data` (Adaptive Card JSON) and
   `customState`
+  `onCustomize(request)` returns the card that edits the widget's settings;
+  `onAnalytics` and `onError` get the board's JSON (`analyticsJson`,
+  `errorJson`) and never start a closed app
   `publishWidget` pushes new content to a `widgetId` at any time
   The app lists `WidgetManager` and `WidgetUpdateRequestOptions` of
   `Microsoft.Windows.Widgets.Providers` in `winapp.jsBindings`
