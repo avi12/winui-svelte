@@ -54,7 +54,7 @@ monorepo needs no build step (the repository is a pnpm workspace, see
 | `winui-svelte/downloads` | `src/downloads/index.ts` | `Downloads` (`chrome.downloads`), `fetchToFile()`, `markOfTheWeb()`, `DownloadError` (opt-in; see Downloads) |
 | `winui-svelte/updater` | `src/updater/index.ts` | `Updater`, `install()`, `uninstall()`, `createRelease()`, `fetchFeed()`, `compareVersions()`: Squirrel-style per-user install and updates (opt-in; see Updater) |
 | `winui-svelte/security` | `src/security/index.ts` | `protectData()`, `unprotectData()`, `wipe()`, `ProtectionScope`, `DataProtectionError`: Windows DPAPI, compatible with .NET `ProtectedData` (opt-in; see Security) |
-| `winui-svelte/app/widget-provider` | `src/app/com-server/widget-provider.ts` | `serveWidgetProvider`, `publishWidget` (see Widgets, previews and thumbnails) |
+| `winui-svelte/app/widget-provider` | `src/app/com-server/widget-provider.ts` | `serveWidgetProvider`, `publishWidget`, `sendWidgetMessage` (see Widgets, previews and thumbnails) |
 | `winui-svelte/app/preview-handler` | `src/app/com-server/preview-handler.ts` | `servePreviewHandler`, `PreviewKind` |
 | `winui-svelte/app/thumbnail-handler` | `src/app/com-server/thumbnail-handler.ts` | `serveThumbnailHandler` |
 | `winui-svelte/dotnet` | `src/dotnet/index.ts` | `loadDotnet` and its errors (see .NET libraries) |
@@ -892,11 +892,13 @@ extensions: [
 - Any interactively signed-in user may activate the preview handler's server
 - `serveWidgetProvider` (`winui-svelte/app/widget-provider`) takes `classId`,
   `content(request)`, and optionally `onAction`, `onCustomize`, `onDelete`,
-  `onDeactivate`, `onAnalytics`, `onError` and `publish`; content is `template` and `data` (Adaptive Card JSON) and
+  `onDeactivate`, `onAnalytics`, `onError`, `onMessage` and `publish`; content is `template` and `data` (Adaptive Card JSON) and
   `customState`
   `onCustomize(request)` returns the card that edits the widget's settings;
   `onAnalytics` and `onError` get the board's JSON (`analyticsJson`,
   `errorJson`) and never start a closed app
+  `onMessage` gets what the page of a web widget posted (`message`), and
+  `sendWidgetMessage({ widgetId, message })` posts back to that page
   `publishWidget` pushes new content to a `widgetId` at any time
   The app lists `WidgetManager` and `WidgetUpdateRequestOptions` of
   `Microsoft.Windows.Widgets.Providers` in `winapp.jsBindings`

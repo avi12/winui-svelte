@@ -18,8 +18,9 @@ use winui_svelte_thumbnail::live::Hold;
 use super::abi::{
     IWidgetActionInvokedArgs, IWidgetAnalyticsInfoReportedArgs, IWidgetContext,
     IWidgetContextChangedArgs, IWidgetCustomizationRequestedArgs, IWidgetErrorInfoReportedArgs,
-    IWidgetProvider, IWidgetProvider2, IWidgetProvider2_Impl, IWidgetProviderAnalytics,
-    IWidgetProviderAnalytics_Impl, IWidgetProviderErrors, IWidgetProviderErrors_Impl,
+    IWidgetMessageReceivedArgs, IWidgetProvider, IWidgetProvider2, IWidgetProvider2_Impl,
+    IWidgetProviderAnalytics, IWidgetProviderAnalytics_Impl, IWidgetProviderErrors,
+    IWidgetProviderErrors_Impl, IWidgetProviderMessage, IWidgetProviderMessage_Impl,
     IWidgetProvider_Impl,
 };
 use super::name::named;
@@ -47,7 +48,8 @@ named!(
     IWidgetProvider,
     IWidgetProvider2,
     IWidgetProviderAnalytics,
-    IWidgetProviderErrors
+    IWidgetProviderErrors,
+    IWidgetProviderMessage
 )]
 struct Provider {
     queue: Sender<Message>,
@@ -313,5 +315,38 @@ impl IWidgetProviderErrors_Impl for Provider_Impl {
                 )
             });
         self.send(request, false)
+    }
+}
+
+impl IWidgetProviderMessage_Impl for Provider_Impl {
+    unsafe fn get_iids(&self, _count: *mut u32, _ids: *mut *mut GUID) -> HRESULT {
+        E_NOTIMPL
+    }
+
+    unsafe fn get_runtime_class_name(&self, _name: *mut HSTRING) -> HRESULT {
+        E_NOTIMPL
+    }
+
+    unsafe fn get_trust_level(&self, _level: *mut i32) -> HRESULT {
+        E_NOTIMPL
+    }
+
+    unsafe fn on_message_received(
+        &self,
+        arguments: Ref<'_, IWidgetMessageReceivedArgs>,
+    ) -> HRESULT {
+        let request = arguments
+            .as_ref()
+            .ok_or_else(|| E_POINTER.into())
+            .and_then(|arguments| {
+                detail_request(
+                    "message",
+                    // SAFETY: `arguments` is live and the out pointer is writable
+                    |value| unsafe { arguments.widget_context(value) },
+                    // SAFETY: as above
+                    |value| unsafe { arguments.message(value) },
+                )
+            });
+        self.send(request, true)
     }
 }

@@ -103,6 +103,7 @@ serveWidgetProvider({
     log(["customize", request.widgetId, request.definitionId, request.size, request.customState].join(" "));
     return { template: "{}", data: "{}", customState: request.customState };
   },
+  onMessage: request => log("message " + request.widgetId + " " + request.message),
   onAnalytics: request => log("analytics " + request.widgetId + " " + request.analyticsJson),
   onError: request => log("error " + request.widgetId + " " + request.errorJson),
   onDelete: request => log("delete " + request.widgetId + " " + request.customState)
@@ -200,12 +201,13 @@ test("a widget, a thumbnail and a preview reach the app, starting it when closed
     });
     await run(board, [widgetId, "widget"], { windowsHide: true });
     await logged("delete ");
-    const calls = app.log().split("\n").filter(line => /^(?:content|publish|customize|analytics|error|delete) /u.test(line));
+    const calls = app.log().split("\n").filter(line => /^(?:content|publish|customize|message|analytics|error|delete) /u.test(line));
     assert.deepEqual(calls, [
       "content create test-widget test-definition medium",
       "publish test-widget",
       "customize test-widget test-definition medium kept state",
       "publish test-widget",
+      "message test-widget from the page",
       'analytics test-widget {"seen":1}',
       'error test-widget {"failed":true}',
       "delete test-widget kept state"

@@ -31,6 +31,10 @@ const PROVIDER_INTERFACES = [
   {
     name: "IWidgetProviderErrors",
     id: "90C1B5F0-0D3A-4AC6-ABB7-C97B367B8FCC"
+  },
+  {
+    name: "IWidgetProviderMessage",
+    id: "EA4DC186-9E24-4B35-A5EF-A9F5DF72D6AC"
   }
 ];
 

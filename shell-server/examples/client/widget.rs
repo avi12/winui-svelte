@@ -1,5 +1,5 @@
 //! The widgets board: it hands the provider a context, asks it to customise,
-//! reports to it and later unpins it.
+//! sends it a web message, reports to it and later unpins it.
 //! The provider's proxies are made from `Microsoft.Windows.Widgets.winmd`, which
 //! only a packaged board finds for every interface: the test gives it a package.
 #![expect(
@@ -16,8 +16,9 @@ use windows::Win32::System::Com::{CoCreateInstance, CLSCTX_LOCAL_SERVER};
 use crate::abi::{
     IWidgetAnalyticsInfoReportedArgs, IWidgetAnalyticsInfoReportedArgs_Impl, IWidgetContext,
     IWidgetContext_Impl, IWidgetCustomizationRequestedArgs, IWidgetCustomizationRequestedArgs_Impl,
-    IWidgetErrorInfoReportedArgs, IWidgetErrorInfoReportedArgs_Impl, IWidgetProvider,
-    IWidgetProvider2, IWidgetProviderAnalytics, IWidgetProviderErrors,
+    IWidgetErrorInfoReportedArgs, IWidgetErrorInfoReportedArgs_Impl, IWidgetMessageReceivedArgs,
+    IWidgetMessageReceivedArgs_Impl, IWidgetProvider, IWidgetProvider2, IWidgetProviderAnalytics,
+    IWidgetProviderErrors, IWidgetProviderMessage,
 };
 use crate::name::named;
 use crate::Outcome;
@@ -149,6 +150,23 @@ named!(
 #[implement(FailureName, IWidgetErrorInfoReportedArgs)]
 struct Failure;
 
+named!(
+    MessageName,
+    MessageName_Vtbl,
+    0x5f1a_83d2_c6b4_4709_b2e5_9d30_7a1c_48f6,
+    "Microsoft.Windows.Widgets.Providers.IWidgetMessageReceivedArgs"
+);
+
+#[implement(MessageName, IWidgetMessageReceivedArgs)]
+struct Message;
+
+arguments!(
+    Message_Impl,
+    IWidgetMessageReceivedArgs_Impl,
+    message,
+    "from the page"
+);
+
 arguments!(
     Customization_Impl,
     IWidgetCustomizationRequestedArgs_Impl,
@@ -181,6 +199,10 @@ pub(super) fn pin_and_unpin(id: GUID) -> Outcome<()> {
     let customization: IWidgetCustomizationRequestedArgs = Customization.into();
     // SAFETY: both interfaces are live
     unsafe { customizable.on_customization_requested(Ref::from(&customization)) }.ok()?;
+    let messaging: IWidgetProviderMessage = provider.cast()?;
+    let message: IWidgetMessageReceivedArgs = Message.into();
+    // SAFETY: as above
+    unsafe { messaging.on_message_received(Ref::from(&message)) }.ok()?;
     let analytics: IWidgetProviderAnalytics = provider.cast()?;
     let report: IWidgetAnalyticsInfoReportedArgs = Analytics.into();
     // SAFETY: as above

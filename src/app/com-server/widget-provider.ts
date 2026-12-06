@@ -7,14 +7,15 @@ import type {
   WidgetDeactivated,
   WidgetDeleted,
   WidgetError,
+  WidgetMessage,
   WidgetRequest,
   WidgetShown
 } from "./widget-protocol.ts";
-import { publishWidget } from "./widget-publish.ts";
+import { publishWidget, sendWidgetMessage } from "./widget-publish.ts";
 import type { WidgetContent, WidgetUpdate } from "./widget-publish.ts";
 import { reportUiError } from "#src/ui-errors.js";
 
-export { publishWidget };
+export { publishWidget, sendWidgetMessage };
 export { WidgetRequestKind, WidgetSize } from "./widget-protocol.ts";
 export type {
   WidgetAction,
@@ -23,6 +24,7 @@ export type {
   WidgetDeactivated,
   WidgetDeleted,
   WidgetError,
+  WidgetMessage,
   WidgetShown
 } from "./widget-protocol.ts";
 export type { WidgetContent, WidgetUpdate };
@@ -49,6 +51,9 @@ export interface WidgetProviderHandlers {
 
   /** A failure to show a widget; a closed app is not started for it. */
   onError?(request: WidgetError): void | Promise<void>;
+
+  /** The page of a web widget posted a message; answer with `sendWidgetMessage`. */
+  onMessage?(request: WidgetMessage): void | Promise<void>;
 
   /** Replaces how content reaches Windows. */
   publish?(update: WidgetUpdate): void;
@@ -79,6 +84,10 @@ async function contentFor({ request, handlers }: {
     }
     case WidgetRequestKind.ERROR: {
       await handlers.onError?.(request);
+      return undefined;
+    }
+    case WidgetRequestKind.MESSAGE: {
+      await handlers.onMessage?.(request);
       return undefined;
     }
     default: {

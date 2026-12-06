@@ -65,6 +65,15 @@ pub(super) unsafe trait IWidgetErrorInfoReportedArgs: IUnknown {
     pub(super) unsafe fn error_json(&self, value: *mut HSTRING) -> HRESULT;
 }
 
+#[interface("2261cb2b-c741-5f96-9adb-fb3a7667bcb6")]
+pub(super) unsafe trait IWidgetMessageReceivedArgs: IUnknown {
+    pub(super) unsafe fn get_iids(&self, count: *mut u32, ids: *mut *mut GUID) -> HRESULT;
+    pub(super) unsafe fn get_runtime_class_name(&self, name: *mut HSTRING) -> HRESULT;
+    pub(super) unsafe fn get_trust_level(&self, level: *mut i32) -> HRESULT;
+    pub(super) unsafe fn widget_context(&self, value: *mut Option<IWidgetContext>) -> HRESULT;
+    pub(super) unsafe fn message(&self, value: *mut HSTRING) -> HRESULT;
+}
+
 // The string arguments stay the caller's, so they are never dropped here
 #[interface("5c5774cc-72a0-452d-b9ed-075c0dd25eed")]
 pub(super) unsafe trait IWidgetProvider: IUnknown {
@@ -119,5 +128,16 @@ pub(super) unsafe trait IWidgetProviderErrors: IUnknown {
     pub(super) unsafe fn on_error_info_reported(
         &self,
         arguments: Ref<'_, IWidgetErrorInfoReportedArgs>,
+    ) -> HRESULT;
+}
+
+#[interface("ea4dc186-9e24-4b35-a5ef-a9f5df72d6ac")]
+pub(super) unsafe trait IWidgetProviderMessage: IUnknown {
+    pub(super) unsafe fn get_iids(&self, count: *mut u32, ids: *mut *mut GUID) -> HRESULT;
+    pub(super) unsafe fn get_runtime_class_name(&self, name: *mut HSTRING) -> HRESULT;
+    pub(super) unsafe fn get_trust_level(&self, level: *mut i32) -> HRESULT;
+    pub(super) unsafe fn on_message_received(
+        &self,
+        arguments: Ref<'_, IWidgetMessageReceivedArgs>,
     ) -> HRESULT;
 }

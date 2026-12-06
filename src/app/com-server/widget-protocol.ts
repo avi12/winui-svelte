@@ -17,7 +17,8 @@ export const WidgetRequestKind = {
   DEACTIVATE: "deactivate",
   CUSTOMIZE: "customize",
   ANALYTICS: "analytics",
-  ERROR: "error"
+  ERROR: "error",
+  MESSAGE: "message"
 } as const;
 
 /** A widget was pinned, resized or came into view. */
@@ -76,6 +77,12 @@ export interface WidgetError extends WidgetPlacement {
   readonly errorJson: string;
 }
 
+/** The page of a web widget posted a message. */
+export interface WidgetMessage extends WidgetPlacement {
+  readonly kind: typeof WidgetRequestKind.MESSAGE;
+  readonly message: string;
+}
+
 /** One request of the shell server about a widget. */
 export type WidgetRequest =
   | WidgetShown
@@ -84,7 +91,8 @@ export type WidgetRequest =
   | WidgetDeactivated
   | WidgetCustomization
   | WidgetAnalytics
-  | WidgetError;
+  | WidgetError
+  | WidgetMessage;
 
 const ESCAPE_PATTERN = /\\([\\nrt])/gu;
 const escapedCharacters = new Map([["\\", "\\"], ["t", "\t"], ["r", "\r"], ["n", "\n"]]);
@@ -180,6 +188,18 @@ export function parseWidgetRequest(line: readonly string[]) {
           fields
         }),
         errorJson: detailOf({
+          kind,
+          fields
+        })
+      };
+    }
+    case WidgetRequestKind.MESSAGE: {
+      return {
+        ...parsePlacement({
+          kind,
+          fields
+        }),
+        message: detailOf({
           kind,
           fields
         })

@@ -32,3 +32,16 @@ export function publishWidget({ widgetId, template, data, customState }: WidgetU
   options.customState = customState;
   WidgetManager.getDefault().updateWidget(options);
 }
+
+/**
+ * Posts a message to the page of a pinned web widget; the app needs a package identity.
+ *
+ * @param options - The widget and the message.
+ */
+export function sendWidgetMessage({ widgetId, message }: {
+  readonly widgetId: string;
+  readonly message: string;
+}) {
+  roInitialize();
+  WidgetManager.getDefault().sendMessageToContent(widgetId, message);
+}
