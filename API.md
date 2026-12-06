@@ -6380,6 +6380,26 @@ A loading footer, an error row or a "no more" line is markup of the app, beside
 the list, from `source.state`; the list has no footer snippet of its own
 The example is `examples/incremental-list`
 
+## Pen ink (`winui-svelte/input/ink`)
+
+`createInk` records strokes from a canvas's pointer events and draws them as
+they grow; pen pressure sets the width
+
+```svelte
+<script lang="ts">
+  import { createInk } from "winui-svelte/input/ink";
+  import { Canvas2D } from "winui-svelte/win2d/context-2d";
+
+  const ink = createInk({ width: 3, isPenOnly: true });
+</script>
+```
+
+- Pass `{ event, context }` to `ink.down` and `ink.move`, and the event to
+  `ink.up` on `pointerup` and `pointercancel`
+- `ink.undo()` and `ink.clear()` change `ink.strokes`; clear the canvas, then
+  `ink.redraw(context)`
+- There is no handwriting recognition, eraser or saved ink format
+
 ## Input events and focus (`winui-svelte/input`)
 
 The web's pointer, wheel, keyboard and focus events on any element, and focus

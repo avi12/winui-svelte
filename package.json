@@ -239,6 +239,10 @@
       "svelte": "./dist/input/index.js",
       "default": "./dist/input/index.js"
     },
+    "./input/ink": {
+      "types": "./dist/input/ink.d.ts",
+      "default": "./dist/input/ink.js"
+    },
     "./media": {
       "types": "./dist/media/index.d.ts",
       "svelte": "./dist/media/index.js",
