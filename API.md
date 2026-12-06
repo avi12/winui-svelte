@@ -969,6 +969,8 @@ restart while you work
 - A change no module accepts (Vite's full reload) evaluates the changed file
   again in place; its importers read the new exports, and a file that cannot
   swap is named with the reason
+  Vite's own reloads name their cause too (a changed `tsconfig.json`, a file
+  the window has not loaded); none of them reloads the window
 - Top-level side effects run again on each swap; undo them with
   `import.meta.hot.dispose`:
 

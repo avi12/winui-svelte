@@ -4,7 +4,7 @@ import { LOG_EVENT } from "./runner.ts";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
 import type { MessagePort } from "node:worker_threads";
-import type { HotChannel, HotChannelClient, ResolvedConfig } from "vite";
+import type { HotChannel, HotChannelClient, HotPayload, Plugin, ResolvedConfig } from "vite";
 import { createServer, DevEnvironment } from "vite";
 import type { FetchFunctionOptions } from "vite/module-runner";
 import { z } from "zod";
@@ -107,7 +107,47 @@ type Listener = (data: RunnerData, client: HotChannelClient) => void;
 
 // Vite's hot channel over a MessagePort: what the runner sends arrives as
 // custom events (module fetches among them), and the server's updates go back.
-function portChannel(port: MessagePort) {
+// Vite asks for some full reloads without naming a file (a changed
+// tsconfig.json); it does so while its watcher is still reporting the change.
+function reloadCause() {
+  let changed: string | undefined;
+  function record(file: string) {
+    changed = file;
+    queueMicrotask(() => {
+      changed = undefined;
+    });
+  }
+
+  return {
+    plugin: {
+      name: "winui-svelte:reload-cause",
+      configureServer({ watcher }) {
+        // Ahead of Vite's own listeners, which send the reload at once
+        for (const event of ["add", "change", "unlink"] as const) {
+          watcher.prependListener(event, record);
+        }
+      }
+    } satisfies Plugin,
+    named(payload: HotPayload) {
+      const file = changed;
+      const isUnnamed = payload.type === "full-reload" && payload.triggeredBy === undefined;
+      const isKept = !isUnnamed || file === undefined;
+      if (isKept) {
+        return payload;
+      }
+
+      return {
+        ...payload,
+        triggeredBy: file
+      };
+    }
+  };
+}
+
+function portChannel({ port, named }: {
+  port: MessagePort;
+  named: (payload: HotPayload) => HotPayload;
+}) {
   const listeners = new Map<string, Set<Listener>>();
   const client: HotChannelClient = {
     send: payload => port.postMessage(payload)
@@ -126,7 +166,7 @@ function portChannel(port: MessagePort) {
   const channel: HotChannel = {
     // Only this process can reach the port.
     skipFsCheck: true,
-    send: payload => port.postMessage(payload),
+    send: payload => port.postMessage(named(payload)),
     on(event: string, listener: Listener) {
       const forEvent = listeners.get(event) ?? new Set();
       forEvent.add(listener);
@@ -156,10 +196,15 @@ function portChannel(port: MessagePort) {
 class WindowEnvironment extends DevEnvironment {
   private readonly isNative: (file: string) => boolean;
 
-  constructor(name: string, config: ResolvedConfig, port: MessagePort, isNative: (file: string) => boolean) {
+  constructor({ name, config, channel, isNative }: {
+    name: string;
+    config: ResolvedConfig;
+    channel: HotChannel;
+    isNative: (file: string) => boolean;
+  }) {
     super(name, config, {
       hot: true,
-      transport: portChannel(port)
+      transport: channel
     });
     this.isNative = isNative;
     this.hot.on(LOG_EVENT, (line: string) => {
@@ -196,6 +241,7 @@ export async function startModuleServer(options: ModuleServerOptions) {
   }
 
   const hasConfigFile = options.configFile !== undefined;
+  const cause = reloadCause();
   const server = await createServer({
     configFile: options.configFile ?? false,
     root: options.root,
@@ -212,11 +258,19 @@ export async function startModuleServer(options: ModuleServerOptions) {
         }))
       }
     },
-    plugins: hasConfigFile ? [] : winuiSvelte(),
+    plugins: [cause.plugin, ...hasConfigFile ? [] : winuiSvelte()],
     environments: {
       [WINDOW_ENVIRONMENT]: {
         dev: {
-          createEnvironment: (name, config) => new WindowEnvironment(name, config, options.port, isNative)
+          createEnvironment: (name, config) => new WindowEnvironment({
+            name,
+            config,
+            channel: portChannel({
+              port: options.port,
+              named: cause.named
+            }),
+            isNative
+          })
         }
       }
     }

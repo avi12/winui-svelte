@@ -5,6 +5,7 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { test } from "node:test";
 import { MessageChannel } from "node:worker_threads";
+import { z } from "zod";
 
 // The dev server watches the window's sources, not the folders beside them
 // that hold thousands of files of other things.
@@ -95,6 +96,40 @@ test("the window's channel still answers after the server restarts itself", asyn
       }
     });
     assert.ok(await answer);
+  } finally {
+    await server.close();
+    channel.port2.close();
+    rmSync(root, {
+      recursive: true,
+      force: true
+    });
+  }
+});
+
+test("a full reload Vite sends for a changed tsconfig names that file", async () => {
+  const root = realpathSync.native(mkdtempSync(path.join(tmpdir(), "winui-server-")));
+  const tsconfig = path.join(root, "tsconfig.json");
+  writeFileSync(tsconfig, "{}\n");
+  const channel = new MessageChannel();
+  const server = await startModuleServer({
+    root,
+    port: channel.port1
+  });
+  try {
+    await new Promise(resolve => setTimeout(resolve, WATCH_SETTLE_MILLISECONDS));
+    const reload = new Promise<unknown>((resolve, reject) => {
+      const giveUp = setTimeout(() => reject(new Error("no reload")), WATCH_SETTLE_MILLISECONDS * 10);
+      channel.port2.on("message", message => {
+        clearTimeout(giveUp);
+        resolve(message);
+      });
+    });
+    writeFileSync(tsconfig, "{ \"compilerOptions\": {} }\n");
+    const message = z.object({
+      type: z.literal("full-reload"),
+      triggeredBy: z.string()
+    }).parse(await reload);
+    assert.equal(path.relative(tsconfig, message.triggeredBy), "");
   } finally {
     await server.close();
     channel.port2.close();

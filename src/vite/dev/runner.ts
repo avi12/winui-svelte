@@ -116,19 +116,22 @@ export function createWindowModuleRunner(port: MessagePort) {
     });
   }
 
-  function reportReload(triggeredBy: string | undefined) {
-    log(`${triggeredBy ?? "a module"}: Vite asked for a full reload, which would start the window again; nothing was swapped, so restart the window to see it`);
-  }
-
   // A change no module accepts: the changed file evaluates again in place
   // (its importers see the new exports), instead of the window's entry.
   async function reloadInPlace(triggeredBy: string | undefined) {
     if (triggeredBy === undefined) {
-      reportReload(triggeredBy);
+      log("Vite asked for a full reload with no file changed (it dropped its transform cache, as after optimizing dependencies); nothing reloads, and the window keeps its code");
       return;
     }
 
     const nodes = [...runner.evaluatedModules.getModulesByFile(posixPath(triggeredBy)) ?? []];
+    const isUnloaded = nodes.length === 0;
+    if (isUnloaded) {
+      log(`${triggeredBy} changed: Vite asked for a full reload, but the window has not loaded this file; nothing reloads, and each module takes new settings at its next change`);
+      return;
+    }
+
+    log(`${triggeredBy} changed: no module accepts it, so it is evaluated again in place instead of a full reload`);
     for (const node of nodes) {
       runner.evaluatedModules.invalidateModule(node);
       try {
