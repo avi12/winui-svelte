@@ -657,7 +657,8 @@ off by default, and no part of it is in a production build
 function listInspectors(): InspectorAddress[]; // { pid, root, port, token }
 function inspectApp(options: {
   address: InspectorAddress;
-  request: { kind: "tree" } | { kind: "element"; id: number };
+  request: { kind: "tree" } | { kind: "element"; id: number }
+    | { kind: "set"; id: number; name: string; value: string | number | boolean };
 }): Promise<InspectResponse>;
 
 type InspectResponse =
@@ -685,6 +686,10 @@ Without TypeScript, send the request as the JSON body of
 `<pid>.json` in `winui-svelte-inspector` under the temp folder holds both
 The server listens on loopback only, and refuses a request that has an `Origin`
 header or another `Host`
+`kind: "set"` changes one prop of a live element and answers with the element
+as it is now; it is the live half of a designer, the change lasts until the
+component sets that prop again, and the element's `source` is where a tool
+writes it into the markup
 The tree is read when asked, so it follows hot swaps
 `InspectKind` names the `kind` values
 `serveInspection(port)` (`winui-svelte/dev/inspector/window`) is the window's

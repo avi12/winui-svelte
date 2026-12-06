@@ -79,10 +79,15 @@ export function createInspection<Native>({ renderer, describe }: Inspection<Nati
     };
   }
 
-  function details(id: number) {
+  function attachedElement(id: number) {
     const element = made.get(id)?.deref();
     const isAttached = element !== undefined && element.parent !== null;
-    if (!isAttached) {
+    return isAttached ? element : null;
+  }
+
+  function details(id: number) {
+    const element = attachedElement(id);
+    if (element === null) {
       return {
         kind: InspectKind.ERROR,
         message: `no element ${id} is in the tree`
@@ -103,9 +108,32 @@ export function createInspection<Native>({ renderer, describe }: Inspection<Nati
     };
   }
 
+  // A live edit: it shows at once and lasts until the component sets the prop again.
+  // The element's `source` says where a tool writes the change into the markup.
+  function change({ id, name, value }: {
+    id: number;
+    name: string;
+    value: string | number | boolean;
+  }) {
+    attachedElement(id)?.setAttribute(name, value);
+    return details(id);
+  }
+
   return {
     answer(request: InspectRequest) {
-      const response: InspectResponse = request.kind === InspectKind.TREE ? tree() : details(request.id);
+      let response: InspectResponse;
+      switch (request.kind) {
+        case InspectKind.TREE:
+          response = tree();
+          break;
+        case InspectKind.SET:
+          response = change(request);
+          break;
+        case InspectKind.ELEMENT:
+          response = details(request.id);
+          break;
+      }
+
       return response;
     }
   };

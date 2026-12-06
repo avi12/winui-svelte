@@ -4,6 +4,7 @@ import { z } from "zod";
 export const InspectKind = {
   TREE: "tree",
   ELEMENT: "element",
+  SET: "set",
   ERROR: "error"
 } as const;
 
@@ -50,6 +51,12 @@ export const requestSchema = z.discriminatedUnion("kind", [
   z.strictObject({
     kind: z.literal(InspectKind.ELEMENT),
     id: z.number().int().positive()
+  }),
+  z.strictObject({
+    kind: z.literal(InspectKind.SET),
+    id: z.number().int().positive(),
+    name: z.string().min(1),
+    value: z.union([z.string(), z.number(), z.boolean()])
   })
 ]);
 
@@ -68,7 +75,7 @@ export const responseSchema = z.discriminatedUnion("kind", [
   })
 ]);
 
-/** A question for a running app: its element tree, or one element by the id the tree gave it. */
+/** A question for a running app: its element tree, one element by the id the tree gave it, or a prop to set on it. */
 export type InspectRequest = z.infer<typeof requestSchema>;
 
 /** The answer to an `InspectRequest`. */

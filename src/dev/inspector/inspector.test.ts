@@ -89,6 +89,34 @@ test("the tree and an element tell the current props, source and size", () => {
   assert.equal(gone.kind, InspectKind.ERROR);
 });
 
+test("a prop can be set on an element that is in the tree", () => {
+  const { inspection, button } = fakeApp();
+  const id = inspection.answer({
+    kind: InspectKind.TREE
+  });
+  assert.ok(id.kind === InspectKind.TREE);
+  const entry = id.roots[0]?.children[0];
+  assert.ok(entry);
+  const changed = inspection.answer({
+    kind: InspectKind.SET,
+    id: entry.id,
+    name: "isEnabled",
+    value: false
+  });
+  assert.ok(changed.kind === InspectKind.ELEMENT);
+  assert.equal(changed.element.props["isEnabled"], false);
+  assert.equal(button.attributes.get("isEnabled"), false);
+
+  button.remove();
+  const gone = inspection.answer({
+    kind: InspectKind.SET,
+    id: entry.id,
+    name: "isEnabled",
+    value: true
+  });
+  assert.equal(gone.kind, InspectKind.ERROR);
+});
+
 function statusOf({ address, headers, body }: {
   address: InspectorAddress;
   headers: Record<string, string>;
