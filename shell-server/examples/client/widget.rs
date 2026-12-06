@@ -1,6 +1,7 @@
-//! The widgets board: it hands the provider a context and later unpins it.
-//! The provider's proxy is made from `Microsoft.Windows.Widgets.winmd`, which
-//! must lie beside this executable, since it has no package.
+//! The widgets board: it hands the provider a context, asks it to customise,
+//! reports to it and later unpins it.
+//! The provider's proxies are made from `Microsoft.Windows.Widgets.winmd`, which
+//! only a packaged board finds for every interface: the test gives it a package.
 #![expect(
     clippy::ref_as_ptr,
     clippy::inline_always,
@@ -8,11 +9,16 @@
 )]
 use std::mem::ManuallyDrop;
 
-use windows::core::{implement, Ref, GUID, HRESULT, HSTRING};
+use windows::core::{implement, Interface, Ref, GUID, HRESULT, HSTRING};
 use windows::Win32::Foundation::{E_NOTIMPL, E_POINTER, S_OK};
 use windows::Win32::System::Com::{CoCreateInstance, CLSCTX_LOCAL_SERVER};
 
-use crate::abi::{IWidgetContext, IWidgetContext_Impl, IWidgetProvider};
+use crate::abi::{
+    IWidgetAnalyticsInfoReportedArgs, IWidgetAnalyticsInfoReportedArgs_Impl, IWidgetContext,
+    IWidgetContext_Impl, IWidgetCustomizationRequestedArgs, IWidgetCustomizationRequestedArgs_Impl,
+    IWidgetErrorInfoReportedArgs, IWidgetErrorInfoReportedArgs_Impl, IWidgetProvider,
+    IWidgetProvider2, IWidgetProviderAnalytics, IWidgetProviderErrors,
+};
 use crate::name::named;
 use crate::Outcome;
 
@@ -79,6 +85,91 @@ impl IWidgetContext_Impl for Context_Impl {
     }
 }
 
+/// Arguments holding the context and one string.
+macro_rules! arguments {
+    ($implementation:ident, $trait:ident, $method:ident, $text:literal) => {
+        impl $trait for $implementation {
+            unsafe fn get_iids(&self, _count: *mut u32, _ids: *mut *mut GUID) -> HRESULT {
+                E_NOTIMPL
+            }
+
+            unsafe fn get_runtime_class_name(&self, _name: *mut HSTRING) -> HRESULT {
+                E_NOTIMPL
+            }
+
+            unsafe fn get_trust_level(&self, _level: *mut i32) -> HRESULT {
+                E_NOTIMPL
+            }
+
+            unsafe fn widget_context(&self, value: *mut Option<IWidgetContext>) -> HRESULT {
+                if value.is_null() {
+                    return E_POINTER;
+                }
+
+                // SAFETY: checked above; COM passes an empty out pointer
+                unsafe { value.write(Some(Context.into())) };
+                S_OK
+            }
+
+            unsafe fn $method(&self, value: *mut HSTRING) -> HRESULT {
+                // SAFETY: COM passes an empty out string
+                unsafe { give(value, $text) }
+            }
+        }
+    };
+}
+
+named!(
+    CustomizationName,
+    CustomizationName_Vtbl,
+    0x4a2e_91c7_5b0d_4e38_8f12_a6d3_09bc_7e51,
+    "Microsoft.Windows.Widgets.Providers.IWidgetCustomizationRequestedArgs"
+);
+
+#[implement(CustomizationName, IWidgetCustomizationRequestedArgs)]
+struct Customization;
+
+named!(
+    AnalyticsName,
+    AnalyticsName_Vtbl,
+    0x93b5_0c6e_2f47_4d91_a08c_5e1b_d724_3a6f,
+    "Microsoft.Windows.Widgets.Providers.IWidgetAnalyticsInfoReportedArgs"
+);
+
+#[implement(AnalyticsName, IWidgetAnalyticsInfoReportedArgs)]
+struct Analytics;
+
+named!(
+    FailureName,
+    FailureName_Vtbl,
+    0xc81f_6d24_7a93_40b5_92e7_1f4c_8ab0_5d23,
+    "Microsoft.Windows.Widgets.Providers.IWidgetErrorInfoReportedArgs"
+);
+
+#[implement(FailureName, IWidgetErrorInfoReportedArgs)]
+struct Failure;
+
+arguments!(
+    Customization_Impl,
+    IWidgetCustomizationRequestedArgs_Impl,
+    custom_state,
+    "kept state"
+);
+
+arguments!(
+    Analytics_Impl,
+    IWidgetAnalyticsInfoReportedArgs_Impl,
+    analytics_json,
+    r#"{"seen":1}"#
+);
+
+arguments!(
+    Failure_Impl,
+    IWidgetErrorInfoReportedArgs_Impl,
+    error_json,
+    r#"{"failed":true}"#
+);
+
 pub(super) fn pin_and_unpin(id: GUID) -> Outcome<()> {
     // SAFETY: COM is initialised and no aggregation is asked for
     let provider: IWidgetProvider =
@@ -86,6 +177,18 @@ pub(super) fn pin_and_unpin(id: GUID) -> Outcome<()> {
     let context: IWidgetContext = Context.into();
     // SAFETY: both interfaces are live
     unsafe { provider.create_widget(Ref::from(&context)) }.ok()?;
+    let customizable: IWidgetProvider2 = provider.cast()?;
+    let customization: IWidgetCustomizationRequestedArgs = Customization.into();
+    // SAFETY: both interfaces are live
+    unsafe { customizable.on_customization_requested(Ref::from(&customization)) }.ok()?;
+    let analytics: IWidgetProviderAnalytics = provider.cast()?;
+    let report: IWidgetAnalyticsInfoReportedArgs = Analytics.into();
+    // SAFETY: as above
+    unsafe { analytics.on_analytics_info_reported(Ref::from(&report)) }.ok()?;
+    let errors: IWidgetProviderErrors = provider.cast()?;
+    let failure: IWidgetErrorInfoReportedArgs = Failure.into();
+    // SAFETY: as above
+    unsafe { errors.on_error_info_reported(Ref::from(&failure)) }.ok()?;
     let widget = ManuallyDrop::new(HSTRING::from(WIDGET_ID));
     let state = ManuallyDrop::new(HSTRING::from("kept state"));
     // SAFETY: the callee only borrows the strings; this short-lived process leaks them

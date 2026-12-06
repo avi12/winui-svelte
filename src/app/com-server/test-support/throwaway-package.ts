@@ -83,7 +83,7 @@ export function throwawayPackage() {
       }
     },
     /**
-     * Stops the app, unregisters the package and removes the folder and the
+     * Stops the app, unregisters the package (and any named after it) and removes the folder and the
      * per-user keys Windows leaves behind.
      *
      * @param fileTypes - The extensions the package registered.
@@ -98,10 +98,10 @@ export function throwawayPackage() {
       const policies = `${classes}\\Local Settings\\Software\\Microsoft\\Windows\\CurrentVersion\\AppModel\\PolicyCache`;
       const keys = fileTypes.map(fileType => `'${classes}\\${fileType}'`);
       const removal = [
-        `Get-AppxPackage -Name '${name}' | Remove-AppxPackage`,
-        `Get-ChildItem '${policies}' -ErrorAction Ignore | Where-Object PSChildName -like '${name}_*' | Remove-Item -Recurse`,
+        `Get-AppxPackage -Name '${name}*' | Remove-AppxPackage`,
+        `Get-ChildItem '${policies}' -ErrorAction Ignore | Where-Object PSChildName -like '${name}*_*' | Remove-Item -Recurse`,
         ...keys.map(key => `if (Test-Path ${key}) { Remove-Item ${key} -Recurse }`),
-        `@(Get-AppxPackage -Name '${name}').Count`
+        `@(Get-AppxPackage -Name '${name}*').Count`
       ];
       const left = powershell(removal.join("; "));
       process.chdir(home);

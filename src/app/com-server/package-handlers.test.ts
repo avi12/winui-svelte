@@ -1,9 +1,10 @@
 import { CLIENT, dist, POLL_MILLISECONDS, run, throwawayPackage } from "./test-support/throwaway-package.ts";
 import { ExtensionKind, WidgetSize } from "#src/vite/msix/options.js";
+import type { AppIdentityOptions } from "#src/vite/msix/options.js";
 import { registerAppIdentity } from "#src/vite/msix/package.js";
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
-import { copyFileSync, existsSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, rmSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { test } from "node:test";
 
@@ -15,7 +16,43 @@ import { test } from "node:test";
 const TIMEOUT_MILLISECONDS = 240_000;
 const THUMBNAIL_COLOR = "1e90c8";
 const THUMBNAIL_SIDE = 64;
-const WIDGETS_METADATA = "Microsoft.Windows.Widgets.winmd";
+// The board's stand-in has a package of its own, as the real board does: only a
+// packaged client finds the proxies of every provider interface
+async function registerBoard({ scratch, identity }: {
+  scratch: string;
+  identity: Omit<AppIdentityOptions, "executableName" | "extensions">;
+}) {
+  const folder = path.join(scratch, "board");
+  const name = `${identity.identity.name}.Board`;
+  const { executablePath } = await registerAppIdentity({
+    ...identity,
+    appDirectory: folder,
+    identity: {
+      ...identity.identity,
+      name
+    },
+    executableName: "board.exe",
+    runtimeExecutable: CLIENT,
+    extensions: [
+      {
+        kind: ExtensionKind.WIDGET_PROVIDER,
+        id: randomUUID(),
+        definitions: [
+          {
+            id: "unused",
+            displayName: "Unused",
+            description: "Declares the board's proxies",
+            sizes: [WidgetSize.MEDIUM],
+            allowsMultiple: false
+          }
+        ]
+      }
+    ]
+  });
+  const msix = `<msix xmlns="urn:schemas-microsoft-com:msix.v1" publisher="${identity.identity.publisher}" packageName="${name}" applicationId="App"/>`;
+  writeFileSync(`${executablePath}.manifest`, `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><assembly xmlns="urn:schemas-microsoft-com:asm.v1" manifestVersion="1.0"><assemblyIdentity type="win32" name="board" version="1.0.0.0"/>${msix}</assembly>`);
+  return executablePath;
+}
 
 // The app: logs what reaches it, and ends when the test writes `stop`.
 function appSource({ widgetId, previewId, thumbnailId }: {
@@ -62,6 +99,12 @@ serveWidgetProvider({
     return { template: "{}", data: "{}", customState: "" };
   },
   publish: update => log("publish " + update.widgetId),
+  onCustomize(request) {
+    log(["customize", request.widgetId, request.definitionId, request.size, request.customState].join(" "));
+    return { template: "{}", data: "{}", customState: request.customState };
+  },
+  onAnalytics: request => log("analytics " + request.widgetId + " " + request.analyticsJson),
+  onError: request => log("error " + request.widgetId + " " + request.errorJson),
   onDelete: request => log("delete " + request.widgetId + " " + request.customState)
 });
 serveThumbnailHandler({
@@ -127,7 +170,8 @@ test("a widget, a thumbnail and a preview reach the app, starting it when closed
               displayName: "Test widget",
               description: "A throwaway widget",
               sizes: [WidgetSize.MEDIUM],
-              allowsMultiple: false
+              allowsMultiple: false,
+              isCustomizable: true
             }
           ]
         },
@@ -150,17 +194,20 @@ test("a widget, a thumbnail and a preview reach the app, starting it when closed
     });
     writeFileSync(path.join(folder, "main.mjs"), source);
 
-    // The board's stand-in has no package: it reads the interface's metadata
-    // from its own folder
-    const board = path.join(scratch, "board.exe");
-    copyFileSync(CLIENT, board);
-    copyFileSync(path.join(folder, WIDGETS_METADATA), path.join(scratch, WIDGETS_METADATA));
+    const board = await registerBoard({
+      scratch,
+      identity
+    });
     await run(board, [widgetId, "widget"], { windowsHide: true });
     await logged("delete ");
-    const calls = app.log().split("\n").filter(line => /^(?:content|publish|delete) /u.test(line));
+    const calls = app.log().split("\n").filter(line => /^(?:content|publish|customize|analytics|error|delete) /u.test(line));
     assert.deepEqual(calls, [
       "content create test-widget test-definition medium",
       "publish test-widget",
+      "customize test-widget test-definition medium kept state",
+      "publish test-widget",
+      'analytics test-widget {"seen":1}',
+      'error test-widget {"failed":true}',
       "delete test-widget kept state"
     ]);
     await close();
