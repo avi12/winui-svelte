@@ -7,6 +7,7 @@ import type { MessagePort } from "node:worker_threads";
 import type { HotPayload } from "vite";
 import type { HMRLogger, ModuleRunnerTransport } from "vite/module-runner";
 import { createNodeImportMeta } from "vite/module-runner";
+import { guardFailedSwaps } from "./failed-swap-guard.ts";
 
 /**
  * The window thread's side of `server.ts`: a module runner that loads the
@@ -220,6 +221,7 @@ export function createWindowModuleRunner(port: MessagePort) {
         }
       }
     });
+    guardFailedSwaps(hmrClient);
     hmrClient.customListenersMap.set(AFTER_UPDATE_EVENT, [
       ...hmrClient.customListenersMap.get(AFTER_UPDATE_EVENT) ?? [],
       notifySwapped

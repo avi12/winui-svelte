@@ -344,7 +344,16 @@ function mergeResources(registered: RegisteredSheet) {
 
 function refreshAll() {
   for (const element of elements) {
-    element.refresh();
+    // A sheet that changed with its component (a tag swapped for another) reaches the old element
+    // first, which may not take it. That element is about to be replaced: report it, and carry on
+    // to the others and to the swap, which an exception here would abort and leave wedged.
+    try {
+      element.refresh();
+    } catch (error) {
+      queueMicrotask(() => {
+        throw error;
+      });
+    }
   }
 }
 
