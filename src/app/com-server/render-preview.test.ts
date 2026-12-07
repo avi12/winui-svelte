@@ -1,4 +1,4 @@
-import { straightRgbaOf } from "./render-preview.ts";
+import { straightRgbaOf } from "./straight-rgba.ts";
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
