@@ -1,3 +1,4 @@
+import type { SelectionBound } from "./keys/key-selection.ts";
 import type { ItemRowsProps } from "./rows/item-rows.svelte.ts";
 import type { ItemsHostProps, ListHandle } from "./items-host.svelte.ts";
 import type { TreeHostProps } from "./tree-host.svelte.ts";
@@ -29,6 +30,10 @@ export type ListComponentProps<Item, ControlProps> = ItemsHostProps<Item>
 export type RepeaterComponentProps<Item, ControlProps> = ItemRowsProps<Item>
   & Omit<ControlProps, OwnedByComponent>;
 
+/** Every prop a repeater component that also selects its items takes. */
+export type SelectableRepeaterComponentProps<Item, ControlProps> = RepeaterComponentProps<Item, ControlProps>
+  & SelectionBound;
+
 /** Every prop a component that shows its items as a tree takes. */
 export type TreeComponentProps<Item, ControlProps> = TreeHostProps<Item> & Omit<ControlProps, OwnedByTree>;
 
@@ -51,6 +56,14 @@ export interface RepeaterComponent<ControlProps> {
     options: ComponentConstructorOptions<RepeaterComponentProps<Item, ControlProps>>
   ): SvelteComponent<RepeaterComponentProps<Item, ControlProps>>;
   <Item>(internals: ComponentInternals, props: RepeaterComponentProps<Item, ControlProps>): Record<string, never>;
+}
+
+/** A repeater component that selects its items, typed as `ListComponent` is. */
+export interface SelectableRepeaterComponent<ControlProps> {
+  new <Item>(
+    options: ComponentConstructorOptions<SelectableRepeaterComponentProps<Item, ControlProps>>
+  ): SvelteComponent<SelectableRepeaterComponentProps<Item, ControlProps>>;
+  <Item>(internals: ComponentInternals, props: SelectableRepeaterComponentProps<Item, ControlProps>): Record<string, never>;
 }
 
 /** A component that shows its items as a tree, typed as `ListComponent` is. */

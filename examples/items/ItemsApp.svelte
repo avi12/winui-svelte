@@ -21,13 +21,16 @@
   // svelte-ignore state_referenced_locally
   let rows = $state(makeItems(Number(host.options["rows"] ?? DEFAULT_ROWS)));
 
+  let selectedKey = $state<string | undefined>();
+
   function report(kind: string) {
     host.report({
       kind,
       rows: rows.length,
       created: rowStats.created,
       destroyed: rowStats.destroyed,
-      live: liveRows()
+      live: liveRows(),
+      selectedKey: selectedKey ?? null
     });
   }
 
@@ -45,6 +48,10 @@
     ["remove", command => {
       rows = rows.filter(row => row.id !== command["key"]);
       report("removed");
+    }],
+    ["select", command => {
+      selectedKey = String(command["key"]);
+      report("selected");
     }],
     ["clear", () => {
       rows = [];
@@ -67,7 +74,7 @@
   width={WINDOW_WIDTH}
 >
   {#if host.options["view"] === "itemsView"}
-    <ItemsView item={rowOf} items={rows} key={row => row.id} />
+    <ItemsView item={rowOf} items={rows} key={row => row.id} bind:selectedKey />
   {:else if host.options["view"] === "breadcrumb"}
     <BreadcrumbBar item={rowOf} items={rows} key={row => row.id} />
   {:else}

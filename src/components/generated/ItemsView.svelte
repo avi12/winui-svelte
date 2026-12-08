@@ -3,19 +3,32 @@
 <script generics="Item" lang="ts">
   import { untrack } from "svelte";
   import { ItemsView, ToolTipService } from "./bindings.ts";
-  import { attachRepeaterItems, RepeaterElement } from "../hand-written/items/repeater-host.svelte.ts";
-  import type { RepeaterComponentProps } from "../hand-written/items/items-props.ts";
+  import { attachItemsView } from "../hand-written/items/items-view-host.svelte.ts";
+  import type { SelectableRepeaterComponentProps } from "../hand-written/items/items-props.ts";
   import { attachmentsOf, control, isSnippet, registerControls } from "../runtime.ts";
   import type { ItemsViewComponentProps } from "./controls/ItemsView.svelte.ts";
   import { connectItemsView } from "./controls/ItemsView.svelte.ts";
 
-  let { class: className, style, ...rest }: RepeaterComponentProps<Item, ItemsViewComponentProps> = $props();
-  const bound = {};
+  let { selectedKey = $bindable(), selectedKeys = $bindable(), class: className, style, ...rest }: SelectableRepeaterComponentProps<Item, ItemsViewComponentProps> = $props();
+  const bound = {
+    get selectedKey() {
+      return selectedKey;
+    },
+    set selectedKey(next) {
+      selectedKey = next;
+    },
+    get selectedKeys() {
+      return selectedKeys;
+    },
+    set selectedKeys(next) {
+      selectedKeys = next;
+    }
+  };
   registerControls({ "items-view": ItemsView, "tool-tip-service": ToolTipService });
 
   function connect(native: ItemsView) {
     const disconnectProperties = connectItemsView(native, rest, bound);
-    const items = attachRepeaterItems({ owner: native, props: rest, kind: RepeaterElement.ITEM_CONTAINER });
+    const items = attachItemsView({ view: native, props: rest, selection: bound });
     return () => {
       items.dispose();
       disconnectProperties();

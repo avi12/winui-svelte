@@ -53,6 +53,19 @@ for (const view of views) {
         })
       );
 
+      const isSelectable = view === "itemsView";
+      if (isSelectable) {
+        // The key stays only when the control took the selection; it is cleared when the item goes.
+        const selected = await example.settled({
+          command: {
+            cmd: "select",
+            key: "row-0"
+          },
+          kind: "selected"
+        });
+        assert.equal(selected["selectedKey"], "row-0");
+      }
+
       const removed = await example.settled({
         command: {
           cmd: "remove",
@@ -66,6 +79,7 @@ for (const view of views) {
           field: "live"
         }) < shown, "the removed item kept its row"
       );
+      assert.equal(removed["selectedKey"], null);
 
       const cleared = await example.settled({
         command: {

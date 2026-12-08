@@ -48,13 +48,13 @@ const hosts = new Map<ItemsHost, {
   [
     ItemsHost.ITEM_CONTAINER,
     {
-      props: "RepeaterComponentProps",
-      component: "RepeaterComponent",
-      module: "repeater-host.svelte.ts",
-      imports: ["attachRepeaterItems", "RepeaterElement"],
-      attach: "attachRepeaterItems({ owner: native, props: rest, kind: RepeaterElement.ITEM_CONTAINER })",
+      props: "SelectableRepeaterComponentProps",
+      component: "SelectableRepeaterComponent",
+      module: "items-view-host.svelte.ts",
+      imports: ["attachItemsView"],
+      attach: "attachItemsView({ view: native, props: rest, selection: bound })",
       hasHandle: false,
-      bindables: [],
+      bindables: ["selectedKey", "selectedKeys"],
       owned: []
     }
   ],

@@ -1321,7 +1321,7 @@ says the component takes content (its WinUI content property: `Content`,
 | [`ItemsRepeater`](https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.itemsrepeater) | Controls | `background`, `horizontalCacheLength`, `itemsSource`, `itemTemplate`, `itemTransitionProvider`, `layout`, `verticalCacheLength` |  |  |
 | [`ItemsRepeaterScrollHost`](https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.itemsrepeaterscrollhost) | Controls | `horizontalAnchorRatio`, `scrollViewer`, `verticalAnchorRatio` |  |  |
 | [`ItemsStackPanel`](https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.itemsstackpanel) | Controls | `areStickyGroupHeadersEnabled`, `cacheLength`, `groupHeaderPlacement`, `groupPadding`, `itemsUpdatingScrollMode`, `orientation` |  | yes |
-| [`ItemsView`](https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.itemsview) | Controls | `isItemInvokedEnabled`, `itemsSource`, `itemTemplate`, `itemTransitionProvider`, `layout`, `selectionMode`, `verticalScrollController` |  |  |
+| [`ItemsView`](https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.itemsview) | Controls | `isItemInvokedEnabled`, `itemsSource`, `itemTemplate`, `itemTransitionProvider`, `layout`, `selectionMode`, `verticalScrollController` | `selectedKey`, `selectedKeys` |  |
 | [`ItemsWrapGrid`](https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.itemswrapgrid) | Controls | `areStickyGroupHeadersEnabled`, `cacheLength`, `groupHeaderPlacement`, `groupPadding`, `itemHeight`, `itemWidth`, `maximumRowsOrColumns`, `orientation` |  | yes |
 | [`KeyboardAccelerator`](https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.input.keyboardaccelerator) | Input | `isEnabled`, `key`, `modifiers`, `scopeOwner` |  |  |
 | [`KeySpline`](https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.media.animation.keyspline) | Media.Animation | `controlPoint1`, `controlPoint2` |  |  |
@@ -2341,7 +2341,8 @@ control's `selectedItem` and `selectedValue` hold the **boxed key**, not the
 item (read one with `unboxed`; setting them does not select, use
 `selectedKey`)
 `itemsSource`, `itemTemplate`, `items` and `children` are the component's
-`ItemsView` has no `selectedKey` yet
+`ItemsView` takes `bind:selectedKey` and `bind:selectedKeys` too, for its
+`Single`, `Multiple` and `Extended` selection modes
 
 How it works: the control's items are a vector of **boxed keys** (the
 control's drag reorder only commits a move to a list of plain values, not of

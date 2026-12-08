@@ -77,12 +77,13 @@ for (const name of ["ItemsRepeater", "BreadcrumbBar"]) {
   });
 }
 
-test("ItemsView attaches a repeater whose elements are item containers", () => {
+test("ItemsView attaches its items and binds the selected keys", () => {
   const component = emitComponent(hosted("ItemsView"));
-  assert.match(component, /kind: RepeaterElement\.ITEM_CONTAINER/u);
+  assert.match(component, /attachItemsView\(\{ view: native, props: rest, selection: bound \}\)/u);
+  assert.match(component, /selectedKey = \$bindable\(\)/u);
   assert.doesNotMatch(component, /handle/u);
   assert.doesNotMatch(component, /children/u);
-  assert.match(emitDeclaration(hosted("ItemsView")), /declare const ItemsView: RepeaterComponent<ItemsViewControlProps>;/u);
+  assert.match(emitDeclaration(hosted("ItemsView")), /declare const ItemsView: SelectableRepeaterComponent<ItemsViewControlProps>;/u);
 });
 
 test("TreeView renders none of the slots its host owns, and the others it keeps", () => {
