@@ -2,119 +2,46 @@ import {
   base64urlOf,
   bytesOfBase64url,
   bytesOfSource,
+  type CborValue,
   concatenate,
   encodeCbor,
-  parseRsaPublicKey,
   sha256Of
 } from "./credentials-codec.ts";
-import type { CborValue } from "./credentials-codec.ts";
+import {
+  attestedDataOf,
+  clientDataOf,
+  COSE_RS256,
+  counterBytes,
+  CREDENTIAL_ID_BYTES,
+  FLAG_ATTESTED,
+  FLAG_USER_PRESENT,
+  FLAG_USER_VERIFIED,
+  relyingPartyHash
+} from "#src/web-apis/credentials/credentials-authenticator/encoding.js";
+import {
+  type AuthenticatorContext,
+  type CredentialsBackend,
+  type PasskeyEntry,
+  passkeySchema,
+  UserVerificationResult
+} from "#src/web-apis/credentials/credentials-authenticator/types.js";
 import { DomErrorName, domException } from "#src/web-apis/events/dom-exception.js";
 import { randomBytes } from "node:crypto";
-import { z } from "zod";
 
-const COSE_RS256 = -257;
-const COSE_KEY_TYPE = 1;
-const COSE_ALGORITHM = 3;
-const COSE_RSA_MODULUS = -1;
-const COSE_RSA_EXPONENT = -2;
-const COSE_KEY_TYPE_RSA = 3;
-const FLAG_USER_PRESENT = 0x01;
-const FLAG_USER_VERIFIED = 0x04;
-const FLAG_ATTESTED = 0x40;
-const AAGUID_BYTES = 16;
-const CREDENTIAL_ID_BYTES = 32;
-const COUNTER_BYTES = 4;
-const LENGTH_BYTES = 2;
+export type {
+  AccountChooser,
+  AuthenticatorContext,
+  CredentialsBackend,
+  CredentialVault,
+  PlatformKeyStore,
+} from "#src/web-apis/credentials/credentials-authenticator/types.js";
+export { UserVerificationResult } from "#src/web-apis/credentials/credentials-authenticator/types.js";
+
 const RECORD_RESOURCE_PREFIX = "webauthn:";
+
 const KEY_NAME_PREFIX = "winui-svelte:";
+
 const LOCAL_HOST = "localhost";
-
-/** What asking Windows to check the user came back with. */
-export const UserVerificationResult = {
-  VERIFIED: "verified",
-  CANCELED: "canceled",
-  UNAVAILABLE: "unavailable",
-  BUSY: "busy",
-  RETRIES_EXHAUSTED: "retries-exhausted"
-} as const;
-/** One of the values of `UserVerificationResult`. */
-export type UserVerificationResult = (typeof UserVerificationResult)[keyof typeof UserVerificationResult];
-
-/** A secret store keyed by resource and user name: the Windows PasswordVault, or a fake. */
-export interface CredentialVault {
-  /** Adds an entry, replacing one with the same resource and user name. */
-  add(entry: {
-    readonly resource: string;
-    readonly userName: string;
-    readonly password: string;
-  }): void;
-
-  /** The entries of a resource, passwords included; none when the resource is unknown. */
-  list(resource: string): readonly {
-    readonly userName: string;
-    readonly password: string;
-  }[];
-
-  remove(entry: {
-    readonly resource: string;
-    readonly userName: string;
-  }): void;
-}
-
-/** Keys that live in the platform's hardware or Windows Hello: `KeyCredentialManager`, or a fake. */
-export interface PlatformKeyStore {
-  /** Whether Windows Hello is set up and can make keys. */
-  isAvailable(): Promise<boolean>;
-
-  /** Makes an RSA key and returns its DER `SubjectPublicKeyInfo`; rejects with a `DOMException` on cancel. */
-  createKey(options: { readonly name: string }): Promise<Uint8Array>;
-
-  /** Signs with RSASSA-PKCS1-v1_5 and SHA-256; rejects with a `DOMException` when the user cancels. */
-  sign(options: {
-    readonly name: string;
-    readonly data: Uint8Array;
-  }): Promise<Uint8Array>;
-  deleteKey(name: string): Promise<void>;
-
-  /** Asks Windows to check the user (a Hello prompt) showing the message. */
-  verifyUser(message: string): Promise<UserVerificationResult>;
-}
-
-/** Everything the credentials need from Windows. */
-export interface CredentialsBackend {
-  readonly vault: CredentialVault;
-  readonly keys: PlatformKeyStore;
-}
-
-/** One account the user can pick among. */
-export interface AccountChoice {
-  readonly id: string;
-  readonly name: string;
-  readonly displayName: string;
-}
-
-/** Shows an account chooser; resolves to the chosen `id`, or nothing when the user cancels. */
-export type AccountChooser = (accounts: readonly AccountChoice[]) => Promise<string | undefined>;
-
-const passkeySchema = z.object({
-  keyName: z.string(),
-  userHandle: z.string(),
-  userName: z.string(),
-  displayName: z.string(),
-  counter: z.number()
-});
-type Passkey = z.infer<typeof passkeySchema>;
-
-interface PasskeyEntry extends Passkey {
-  readonly credentialId: string;
-}
-
-/** What the authenticator runs against: Windows, the page's origin and the chooser. */
-export interface AuthenticatorContext {
-  readonly backend: CredentialsBackend;
-  readonly origin: string;
-  readonly chooseAccount: AccountChooser | undefined;
-}
 
 /**
  * The relying party id for a request: the one asked for when it is a suffix of
@@ -187,50 +114,6 @@ function saveEntry({ backend, relyingParty, entry }: {
     userName: credentialId,
     password: JSON.stringify(passkey)
   });
-}
-
-function clientDataOf({ type, challenge, origin }: {
-  type: string;
-  challenge: BufferSource;
-  origin: string;
-}) {
-  const json = JSON.stringify({
-    type,
-    challenge: base64urlOf(bytesOfSource(challenge)),
-    origin,
-    crossOrigin: false
-  });
-  return new Uint8Array(Buffer.from(json, "utf8"));
-}
-
-function relyingPartyHash(relyingParty: string) {
-  return sha256Of(new Uint8Array(Buffer.from(relyingParty, "utf8")));
-}
-
-function counterBytes(counter: number) {
-  const bytes = Buffer.alloc(COUNTER_BYTES);
-  bytes.writeUInt32BE(counter);
-  return new Uint8Array(bytes);
-}
-
-function coseKeyOf(spki: Uint8Array) {
-  const key = parseRsaPublicKey(spki);
-  const entries: [CborValue, CborValue][] = [
-    [COSE_KEY_TYPE, COSE_KEY_TYPE_RSA],
-    [COSE_ALGORITHM, COSE_RS256],
-    [COSE_RSA_MODULUS, key.modulus],
-    [COSE_RSA_EXPONENT, key.exponent]
-  ];
-  return encodeCbor(new Map(entries));
-}
-
-function attestedDataOf({ credentialId, spki }: {
-  credentialId: Uint8Array;
-  spki: Uint8Array;
-}) {
-  const length = Buffer.alloc(LENGTH_BYTES);
-  length.writeUInt16BE(credentialId.length);
-  return concatenate([new Uint8Array(AAGUID_BYTES), new Uint8Array(length), credentialId, coseKeyOf(spki)]);
 }
 
 function notAllowed(message: string) {

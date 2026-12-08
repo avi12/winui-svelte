@@ -1,114 +1,39 @@
 import { roInitialize } from "@microsoft/dynwinrt";
-import { createCanvas2D } from "#src/win2d/context-2d/element/canvas-element.js";
-import { ImageData } from "#src/win2d/context-2d/content/image-data.js";
+import {
+  BASE64_PNG_PREFIX,
+  BIG_QUALITY,
+  blobOf,
+  CHANNELS,
+  fakeCodec,
+  GIF_FRAMES,
+  GIF_SIGNATURE,
+  gradient,
+  IS_AVAILABLE,
+  JPEG_SIGNATURE,
+  pixelsEqual,
+  PNG_SIGNATURE,
+  SIZE,
+  SMALL_QUALITY
+} from "#src/web-apis/images/images/test-support/fixtures.js";
 import { pixelAt, readPixels } from "#src/win2d/canvas/resources.js";
+import { ImageData } from "#src/win2d/context-2d/content/image-data.js";
+import { createCanvas2D } from "#src/win2d/context-2d/element/canvas-element.js";
 import { initWindowsAppSdk } from "#src/window/bootstrap/bootstrap.js";
 import { BitmapEncoder } from "#winui/windows/graphics/imaging/BitmapEncoder";
 import { DataReader } from "#winui/windows/storage/streams/DataReader";
 import { InMemoryRandomAccessStream } from "#winui/windows/storage/streams/InMemoryRandomAccessStream";
 import assert from "node:assert/strict";
-import { existsSync } from "node:fs";
-import path from "node:path";
 import { test } from "node:test";
 
-// createImageBitmap, ImageDecoder and the canvas encoders. The logic runs over
-// a stand-in codec; the encoded bytes and the round trips run over Windows'
-// own codecs, headless. Skipped where the Win2D library was not restored
-// (pnpm restore) or the bindings were not built (pnpm build).
-
-const NATIVE_LIBRARY = path.join(import.meta.dirname, "..", "..", "..", ".winapp", "bin", process.arch, "Microsoft.Graphics.Canvas.dll");
-const BINDINGS = path.join(import.meta.dirname, "..", "..", "..", "dist", "bindings", "microsoft", "graphics", "canvas", "CanvasDevice.js");
-const IS_AVAILABLE = existsSync(NATIVE_LIBRARY) && existsSync(BINDINGS);
-const SIZE = 8;
-const CHANNELS = 4;
-const GIF_FRAMES = 2;
-const SMALL_QUALITY = 0.05;
-const BIG_QUALITY = 0.95;
-const PNG_SIGNATURE = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a];
-const JPEG_SIGNATURE = [0xff, 0xd8, 0xff];
-const GIF_SIGNATURE = "GIF8";
-const BASE64_PNG_PREFIX = "data:image/png;base64,";
 if (IS_AVAILABLE) {
   roInitialize();
   initWindowsAppSdk();
 }
 
-const { ImageBitmap, ImageDecoder, createImageBitmap, installImageCodecs } = await import("./images.ts");
-const { windowsImageCodec } = await import("./image-codec-windows.ts");
-const { pngBytesOf } = await import("./png-writer.ts");
 const { flattenedOverBlack, premultipliedBgra } = await import("./image-pixels.ts");
-
-// A picture whose pixels differ, so a flip, a crop and a resize are all visible.
-function gradient({ width = SIZE, height = SIZE, alpha = 255 } = {}) {
-  const image = new ImageData(width, height);
-  for (let row = 0; row < height; row++) {
-    for (let column = 0; column < width; column++) {
-      const index = (row * width + column) * CHANNELS;
-      image.data[index] = column * 30;
-      image.data[index + 1] = row * 30;
-      image.data[index + 2] = 100;
-      image.data[index + 3] = alpha;
-    }
-  }
-
-  return image;
-}
-
-function fakeCodec() {
-  const encoded: {
-    type: string;
-    quality: number | undefined;
-  }[] = [];
-  return {
-    encoded,
-    codec: {
-      canDecode: (type: string) => type === "image/png" || type === "image/gif",
-      canEncode: (type: string) => type === "image/png" || type === "image/jpeg",
-      async open(bytes: Uint8Array) {
-        const frames = bytes[0] ?? 1;
-        return {
-          type: "image/gif",
-          frameCount: frames,
-          async decodeFrame({ frameIndex, isOrientationApplied }: {
-            frameIndex: number;
-            isOrientationApplied: boolean;
-          }) {
-            const image = new ImageData(2, 1);
-            image.data[0] = frameIndex;
-            image.data[3] = isOrientationApplied ? 255 : 1;
-            return image;
-          }
-        };
-      },
-      async encode(request: {
-        type: string;
-        quality: number | undefined;
-      }) {
-        encoded.push({
-          type: request.type,
-          quality: request.quality
-        });
-        return new Uint8Array([request.type === "image/png" ? 1 : 2]);
-      }
-    }
-  };
-}
-
-function blobOf({ bytes, type = "" }: {
-  bytes: number[];
-  type?: string;
-}) {
-  return new Blob([new Uint8Array(bytes)], { type });
-}
-
-function pixelsEqual({ actual, expected }: {
-  actual: ImageData;
-  expected: ImageData;
-}) {
-  assert.equal(actual.width, expected.width);
-  assert.equal(actual.height, expected.height);
-  assert.deepEqual([...actual.data], [...expected.data]);
-}
+const { ImageBitmap, ImageDecoder, createImageBitmap, installImageCodecs } = await import("./images.ts");
+const { pngBytesOf } = await import("./png-writer.ts");
+const { windowsImageCodec } = await import("./image-codec-windows.ts");
 
 test("pixel helpers premultiply, flatten and swap channels", () => {
   const half = new ImageData(new Uint8ClampedArray([200, 100, 50, 128]), 1, 1);
