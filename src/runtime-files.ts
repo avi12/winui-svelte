@@ -17,7 +17,7 @@ export const BOOTSTRAPPER_NAME = "Microsoft.WindowsAppRuntime.Bootstrap.dll";
 /** The Windows App SDK release the package is built against. */
 export const WindowsAppSdkVersion = {
   MAJOR: 2,
-  MINOR: 2
+  MINOR: 7
 } as const;
 
 /** The runtime library whose presence beside the executable marks a self-contained app. */

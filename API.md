@@ -1123,7 +1123,7 @@ manifest declares the runtime's WinRT classes; start the app with it
 | Option | Default | Meaning |
 |---|---|---|
 | `executableName` | `app.exe` | The copy's file name |
-| `runtimePackage` | newest 2.2 in the NuGet cache | `Microsoft.WindowsAppRuntime.2.msix` |
+| `runtimePackage` | newest 2.7 in the NuGet cache | `Microsoft.WindowsAppRuntime.2.msix` |
 | `winappExecutable` | the installed `@microsoft/winappcli` | Edits the copy's manifest |
 
 - The copy of `node.exe` is left unsigned; sign it before shipping
@@ -2512,7 +2512,7 @@ changes or the window closes)
 with per-pixel alpha: the window gets a fully clear composition brush behind
 its content (`ICompositionSupportsSystemBackdrop`; the Windows App SDK's
 `TransparentTintBackdrop` is in no runtime from 2.3 to 2.6.5 and not in the
-metadata restored, 2.2, so it cannot be generated), and the whole window
+metadata restored, 2.7, so it cannot be generated), and the whole window
 becomes the window manager's frame (`DwmExtendFrameIntoClientArea` with every
 margin -1) with square corners (`DWMWA_WINDOW_CORNER_PREFERENCE` do-not-round),
 which also drops the outline and the shadow Windows 11 draws round a rounded
@@ -4024,7 +4024,7 @@ An app that does not import it does not bundle it
   second), is reloaded at the system DPI's small-icon size, and swaps on a
   light or dark taskbar
 
-How clicks are heard: dynwinrt (0.1.0-preview.23) binds Win32 functions to call,
+How clicks are heard: dynwinrt (0.1.0-preview.24) binds Win32 functions to call,
 but offers no way to turn a JavaScript function into a native function pointer
 (a window procedure, a hook, `SetWindowSubclass`), and a COM thunk needs its
 own object as `this`
@@ -6446,7 +6446,7 @@ keys (see Items), and the interface belongs on the collection itself, which
 would have to be a JavaScript-made `IBindableVector`,
 `INotifyCollectionChanged` and `ISupportIncrementalLoading` returning an
 `IAsyncOperation`
-dynwinrt (0.1.0-preview.23) can make a COM object from a callback
+dynwinrt (0.1.0-preview.24) can make a COM object from a callback
 (`createComObject`), but nothing in this package has proved that WinUI binds it
 as an items source, and the same table would have to answer a bindable vector's
 every call, so it was not built

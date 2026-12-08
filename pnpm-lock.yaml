@@ -12,8 +12,8 @@ importers:
   .:
     dependencies:
       '@microsoft/dynwinrt':
-        specifier: 0.1.0-preview.23
-        version: 0.1.0-preview.23
+        specifier: 0.1.0-preview.24
+        version: 0.1.0-preview.24
       magic-string:
         specifier: ^0.30.21
         version: 0.30.21
@@ -28,11 +28,11 @@ importers:
         specifier: ^0.18.5
         version: 0.18.5
       '@microsoft/dynwinrt-codegen':
-        specifier: 0.1.0-preview.23
-        version: 0.1.0-preview.23
+        specifier: 0.1.0-preview.24
+        version: 0.1.0-preview.24
       '@microsoft/winappcli':
-        specifier: 0.7.1
-        version: 0.7.1
+        specifier: 0.8.0
+        version: 0.8.0
       '@napi-rs/cli':
         specifier: 3.12.0
         version: 3.12.0(@emnapi/core@2.0.0-beta.3)(@emnapi/runtime@2.0.0-beta.3)(@types/node@24.19.2)(supports-color@10.2.2)
@@ -701,17 +701,17 @@ packages:
   '@loaderkit/resolve@1.0.6':
     resolution: {integrity: sha512-G8FdIoF5CypfwmD9rl8BXod5HDn8JqB0CCNBXDTaRZ+yRYhARrrSToX1zg1zy9jX3zLqigsELwhT4gNtkdQAUg==}
 
-  '@microsoft/dynwinrt-codegen@0.1.0-preview.23':
-    resolution: {integrity: sha512-C4UZdcYbRskYmau0Fm8F3jzqORgCHDx9GWzg8ENFDxldnu41OYwreCJs6KSowsWhR4EYRLednghNO2MmHaSu8w==}
+  '@microsoft/dynwinrt-codegen@0.1.0-preview.24':
+    resolution: {integrity: sha512-9/7xg/PNUofWaZi+2sgC0CnQZHfI8/cMMgS5aQq/hhoqFtM0UNskkAU/95uxSoE9KKwCRrDKdn45jx9N9VHc6A==}
     os: [win32]
     hasBin: true
 
-  '@microsoft/dynwinrt@0.1.0-preview.23':
-    resolution: {integrity: sha512-PTvLCL1CwnZiV38PyOaJFHMQ2WabxAAQkvC4ObgfF0zDgUqcvuvIRSGE0DKvkAQfNQNN1miWMT4MxIx+Q7buDQ==}
+  '@microsoft/dynwinrt@0.1.0-preview.24':
+    resolution: {integrity: sha512-qzr1+3csFQ6BJTxX8lzH+YQqYa4qmNoTAkgIc/nwIgfgeoVY6IuT8y/EivxosnKXzbFDuFF330QWi24A2UCUqQ==}
     engines: {node: '>=18.0.0'}
 
-  '@microsoft/winappcli@0.7.1':
-    resolution: {integrity: sha512-eyUWsTwpoYMZNwS2iNVC+E0nc/mM9diuKGjtwos1wVnNQByHEx9GKvbR7zlIbda3gMAPV4sozhPud6CEXJvUgQ==}
+  '@microsoft/winappcli@0.8.0':
+    resolution: {integrity: sha512-itOAuyhzWuvZcy/4EJjYhyT/vcj4QLjGDN6fQ0eFTkknDmkbcWf2VRoa7KJtQUZkgS98TBNvgxy4nsxnsNHaDg==}
     engines: {node: '>=18.0.0'}
     os: [win32]
     hasBin: true
@@ -3849,11 +3849,11 @@ snapshots:
     dependencies:
       '@braidai/lang': 1.1.2
 
-  '@microsoft/dynwinrt-codegen@0.1.0-preview.23': {}
+  '@microsoft/dynwinrt-codegen@0.1.0-preview.24': {}
 
-  '@microsoft/dynwinrt@0.1.0-preview.23': {}
+  '@microsoft/dynwinrt@0.1.0-preview.24': {}
 
-  '@microsoft/winappcli@0.7.1': {}
+  '@microsoft/winappcli@0.8.0': {}
 
   '@napi-rs/cli@3.12.0(@emnapi/core@2.0.0-beta.3)(@emnapi/runtime@2.0.0-beta.3)(@types/node@24.19.2)(supports-color@10.2.2)':
     dependencies:

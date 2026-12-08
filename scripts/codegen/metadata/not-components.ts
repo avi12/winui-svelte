@@ -149,6 +149,7 @@ const singles: [string, string, string][] = [
   [XAML, "DataTemplate", "the items hosts take a snippet instead"],
   [XAML, "DataTemplateKey", "a resource key of the XAML compiler"],
   [XAML, "DebugSettings", "a diagnostic switch reached through Application"],
+  [`${XAML}.Settings`, "XamlOptionalChanges", "process-wide switches a static class sets before XAML starts"],
   [XAML, "DependencyProperty", "a handle, not an object an app makes"],
   [XAML, "PropertyMetadata", "the metadata of a custom property, which needs a managed type"],
   [XAML, "DispatcherTimer", "JavaScript has its own timers"],

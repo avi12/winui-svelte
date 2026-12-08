@@ -24745,6 +24745,190 @@
               "description": "Gets or sets the ToolTipService.PlacementTarget XAML attached property value for the specified target element. The visual element that the tooltip is positioned relative to."
             },
             {
+              "name": "automationControlType",
+              "description": "Gets or sets the AutomationControlType for the specified UI element.\n\nType: `AutomationControlType`",
+              "value": {
+                "type": [
+                  "enum",
+                  {
+                    "module": "winui-svelte/enums",
+                    "name": "AutomationControlTypeName"
+                  },
+                  "number"
+                ]
+              },
+              "values": [
+                {
+                  "name": "Button",
+                  "description": "A button control."
+                },
+                {
+                  "name": "Calendar",
+                  "description": "A calendar control, such as a date picker."
+                },
+                {
+                  "name": "CheckBox",
+                  "description": "A check box control."
+                },
+                {
+                  "name": "ComboBox",
+                  "description": "A combo box control."
+                },
+                {
+                  "name": "Edit",
+                  "description": "An edit control, such as a text box."
+                },
+                {
+                  "name": "Hyperlink",
+                  "description": "A hyperlink control."
+                },
+                {
+                  "name": "Image",
+                  "description": "An image control."
+                },
+                {
+                  "name": "ListItem",
+                  "description": "A list item control, which is a child item of a list control."
+                },
+                {
+                  "name": "List",
+                  "description": "A list control, such as a list box."
+                },
+                {
+                  "name": "Menu",
+                  "description": "A menu control, such as a top-level menu in an application window."
+                },
+                {
+                  "name": "MenuBar",
+                  "description": "A menu bar control, which generally contains a set of top-level menus."
+                },
+                {
+                  "name": "MenuItem",
+                  "description": "A menu item control."
+                },
+                {
+                  "name": "ProgressBar",
+                  "description": "A progress bar control, which visually indicates the progress of a lengthy operation."
+                },
+                {
+                  "name": "RadioButton",
+                  "description": "A radio button control, which is a selection mechanism allowing exactly one selected item in a group."
+                },
+                {
+                  "name": "ScrollBar",
+                  "description": "A scroll bar control, such as a scroll bar in an application window."
+                },
+                {
+                  "name": "Slider",
+                  "description": "A slider control."
+                },
+                {
+                  "name": "Spinner",
+                  "description": "A spinner control."
+                },
+                {
+                  "name": "StatusBar",
+                  "description": "A status bar control."
+                },
+                {
+                  "name": "Tab",
+                  "description": "A tab control."
+                },
+                {
+                  "name": "TabItem",
+                  "description": "A tab item control, which represents a page of a tab control."
+                },
+                {
+                  "name": "Text",
+                  "description": "An edit control, such as a text box or rich text box."
+                },
+                {
+                  "name": "ToolBar",
+                  "description": "A toolbar, such as the control that contains a set of command buttons in an application window."
+                },
+                {
+                  "name": "ToolTip",
+                  "description": "A tooltip control, an informational window that appears as a result of moving the pointer over a control or sometimes when tabbing to a control using the keyboard."
+                },
+                {
+                  "name": "Tree",
+                  "description": "A tree control."
+                },
+                {
+                  "name": "TreeItem",
+                  "description": "A node in a tree control."
+                },
+                {
+                  "name": "Custom",
+                  "description": "A control that is not one of the defined control types."
+                },
+                {
+                  "name": "Group",
+                  "description": "A group control, which acts as a container for other controls."
+                },
+                {
+                  "name": "Thumb",
+                  "description": "The control in a scrollbar that can be dragged to a different position."
+                },
+                {
+                  "name": "DataGrid",
+                  "description": "A data grid control."
+                },
+                {
+                  "name": "DataItem",
+                  "description": "A data item control."
+                },
+                {
+                  "name": "Document",
+                  "description": "A document control."
+                },
+                {
+                  "name": "SplitButton",
+                  "description": "A split button, which is a button that performs a default action and can also expand to a list of other possible actions."
+                },
+                {
+                  "name": "Window",
+                  "description": "A window frame, which contains child objects."
+                },
+                {
+                  "name": "Pane",
+                  "description": "A pane control."
+                },
+                {
+                  "name": "Header",
+                  "description": "A header control, which is a container for the labels of rows and columns of information."
+                },
+                {
+                  "name": "HeaderItem",
+                  "description": "A header item, which is the label for a row or column of information."
+                },
+                {
+                  "name": "Table",
+                  "description": "A table."
+                },
+                {
+                  "name": "TitleBar",
+                  "description": "The caption bar on a window."
+                },
+                {
+                  "name": "Separator",
+                  "description": "A separator, which creates a visual division within controls such as menus and toolbars."
+                },
+                {
+                  "name": "SemanticZoom",
+                  "description": "A semantic zoom control."
+                },
+                {
+                  "name": "AppBar",
+                  "description": "A container control that holds app UI components for commanding and experiences."
+                },
+                {
+                  "name": "FlipView",
+                  "description": "An items control that displays one item at a time, and enables \"flip\" behavior for traversing its collection of items."
+                }
+              ]
+            },
+            {
               "name": "automationAcceleratorKey",
               "description": "Gets or sets the value of the AutomationProperties.AcceleratorKey attached property for the specified DependencyObject. The accelerator key, as a string.\n\nType: `string`",
               "value": {
@@ -25071,190 +25255,6 @@
                 "kind": "expression",
                 "type": "boolean"
               }
-            },
-            {
-              "name": "automationControlType",
-              "description": "Gets or sets the AutomationControlType for the specified UI element.\n\nType: `AutomationControlType`",
-              "value": {
-                "type": [
-                  "enum",
-                  {
-                    "module": "winui-svelte/enums",
-                    "name": "AutomationControlTypeName"
-                  },
-                  "number"
-                ]
-              },
-              "values": [
-                {
-                  "name": "Button",
-                  "description": "A button control."
-                },
-                {
-                  "name": "Calendar",
-                  "description": "A calendar control, such as a date picker."
-                },
-                {
-                  "name": "CheckBox",
-                  "description": "A check box control."
-                },
-                {
-                  "name": "ComboBox",
-                  "description": "A combo box control."
-                },
-                {
-                  "name": "Edit",
-                  "description": "An edit control, such as a text box."
-                },
-                {
-                  "name": "Hyperlink",
-                  "description": "A hyperlink control."
-                },
-                {
-                  "name": "Image",
-                  "description": "An image control."
-                },
-                {
-                  "name": "ListItem",
-                  "description": "A list item control, which is a child item of a list control."
-                },
-                {
-                  "name": "List",
-                  "description": "A list control, such as a list box."
-                },
-                {
-                  "name": "Menu",
-                  "description": "A menu control, such as a top-level menu in an application window."
-                },
-                {
-                  "name": "MenuBar",
-                  "description": "A menu bar control, which generally contains a set of top-level menus."
-                },
-                {
-                  "name": "MenuItem",
-                  "description": "A menu item control."
-                },
-                {
-                  "name": "ProgressBar",
-                  "description": "A progress bar control, which visually indicates the progress of a lengthy operation."
-                },
-                {
-                  "name": "RadioButton",
-                  "description": "A radio button control, which is a selection mechanism allowing exactly one selected item in a group."
-                },
-                {
-                  "name": "ScrollBar",
-                  "description": "A scroll bar control, such as a scroll bar in an application window."
-                },
-                {
-                  "name": "Slider",
-                  "description": "A slider control."
-                },
-                {
-                  "name": "Spinner",
-                  "description": "A spinner control."
-                },
-                {
-                  "name": "StatusBar",
-                  "description": "A status bar control."
-                },
-                {
-                  "name": "Tab",
-                  "description": "A tab control."
-                },
-                {
-                  "name": "TabItem",
-                  "description": "A tab item control, which represents a page of a tab control."
-                },
-                {
-                  "name": "Text",
-                  "description": "An edit control, such as a text box or rich text box."
-                },
-                {
-                  "name": "ToolBar",
-                  "description": "A toolbar, such as the control that contains a set of command buttons in an application window."
-                },
-                {
-                  "name": "ToolTip",
-                  "description": "A tooltip control, an informational window that appears as a result of moving the pointer over a control or sometimes when tabbing to a control using the keyboard."
-                },
-                {
-                  "name": "Tree",
-                  "description": "A tree control."
-                },
-                {
-                  "name": "TreeItem",
-                  "description": "A node in a tree control."
-                },
-                {
-                  "name": "Custom",
-                  "description": "A control that is not one of the defined control types."
-                },
-                {
-                  "name": "Group",
-                  "description": "A group control, which acts as a container for other controls."
-                },
-                {
-                  "name": "Thumb",
-                  "description": "The control in a scrollbar that can be dragged to a different position."
-                },
-                {
-                  "name": "DataGrid",
-                  "description": "A data grid control."
-                },
-                {
-                  "name": "DataItem",
-                  "description": "A data item control."
-                },
-                {
-                  "name": "Document",
-                  "description": "A document control."
-                },
-                {
-                  "name": "SplitButton",
-                  "description": "A split button, which is a button that performs a default action and can also expand to a list of other possible actions."
-                },
-                {
-                  "name": "Window",
-                  "description": "A window frame, which contains child objects."
-                },
-                {
-                  "name": "Pane",
-                  "description": "A pane control."
-                },
-                {
-                  "name": "Header",
-                  "description": "A header control, which is a container for the labels of rows and columns of information."
-                },
-                {
-                  "name": "HeaderItem",
-                  "description": "A header item, which is the label for a row or column of information."
-                },
-                {
-                  "name": "Table",
-                  "description": "A table."
-                },
-                {
-                  "name": "TitleBar",
-                  "description": "The caption bar on a window."
-                },
-                {
-                  "name": "Separator",
-                  "description": "A separator, which creates a visual division within controls such as menus and toolbars."
-                },
-                {
-                  "name": "SemanticZoom",
-                  "description": "A semantic zoom control."
-                },
-                {
-                  "name": "AppBar",
-                  "description": "A container control that holds app UI components for commanding and experiences."
-                },
-                {
-                  "name": "FlipView",
-                  "description": "An items control that displays one item at a time, and enables \"flip\" behavior for traversing its collection of items."
-                }
-              ]
             },
             {
               "name": "onaccesskeydisplaydismissed",

@@ -5,7 +5,7 @@ import type { Window } from "#src/winui.js";
 import { ICompositionSupportsSystemBackdrop, SystemCompositor } from "#src/winui.js";
 
 // The Windows App SDK's own Microsoft.UI.Xaml.Media.TransparentTintBackdrop is
-// not in the metadata of any release this package restores (2.2 and 2.3 have
+// not in the metadata of any release this package restores (2.2 to 2.7 have
 // DesktopAcrylicBackdrop, MicaBackdrop and the abstract SystemBackdrop only),
 // so it cannot be generated. What it does is what a window offers through
 // ICompositionSupportsSystemBackdrop: a composition brush placed behind the

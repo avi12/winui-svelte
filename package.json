@@ -876,12 +876,12 @@
     "prepare": "simple-git-hooks"
   },
   "dependencies": {
-    "@microsoft/dynwinrt": "0.1.0-preview.23",
+    "@microsoft/dynwinrt": "0.1.0-preview.24",
     "magic-string": "^0.30.21",
     "zod": "^4.6.7"
   },
   "peerDependencies": {
-    "@microsoft/winappcli": "0.7.1",
+    "@microsoft/winappcli": "0.8.0",
     "node-api-dotnet": "0.9.47",
     "stylelint": ">=16",
     "svelte": "5.51.1 - 5.58.1",
@@ -900,9 +900,9 @@
   },
   "devDependencies": {
     "@arethetypeswrong/cli": "^0.18.5",
-    "@microsoft/dynwinrt": "0.1.0-preview.23",
-    "@microsoft/dynwinrt-codegen": "0.1.0-preview.23",
-    "@microsoft/winappcli": "0.7.1",
+    "@microsoft/dynwinrt": "0.1.0-preview.24",
+    "@microsoft/dynwinrt-codegen": "0.1.0-preview.24",
+    "@microsoft/winappcli": "0.8.0",
     "@napi-rs/cli": "3.12.0",
     "@types/node": "^24.10.0",
     "@types/vscode": "1.105.0",

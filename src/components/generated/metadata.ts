@@ -4210,6 +4210,7 @@ export const levels: Record<string, LevelMetadata> = {
       toolTipPlacement: ["ToolTipService", "setPlacement"],
       toolTipPlacementTarget: ["ToolTipService", "setPlacementTarget"],
       toolTip: ["ToolTipService", "setToolTip"],
+      automationControlType: ["AutomationProperties", "setAutomationControlType"],
       automationAcceleratorKey: ["AutomationProperties", "setAcceleratorKey"],
       automationAccessKey: ["AutomationProperties", "setAccessKey"],
       automationId: ["AutomationProperties", "setAutomationId"],
@@ -4235,8 +4236,7 @@ export const levels: Record<string, LevelMetadata> = {
       automationLocalizedControlType: ["AutomationProperties", "setLocalizedControlType"],
       automationCulture: ["AutomationProperties", "setCulture"],
       automationHeadingLevel: ["AutomationProperties", "setHeadingLevel"],
-      automationIsDialog: ["AutomationProperties", "setIsDialog"],
-      automationControlType: ["AutomationProperties", "setAutomationControlType"]
+      automationIsDialog: ["AutomationProperties", "setIsDialog"]
     },
     bindables: [],
     observed: [],

@@ -52,8 +52,6 @@ panels outside C#
 
 ## After the waves
 
-1. Upgrade dependencies, one commit each, all gates green; the Windows App
-   SDK 2.2 to 2.7 move is part of it
 1. Update `API.md` and the stale `README.md` limitations
 1. Live verification in an app this session starts
 1. Update consumers where needed: any-stt, edge-plus, gemini-live-windows, the
