@@ -1,20 +1,18 @@
-import { BRIGHT_GREEN, brightRectangleOf, BrightWindow, isNear } from "./bright-window.ts";
-import type { Color } from "./bright-window.ts";
+import { BRIGHT_GREEN, isNear } from "./bright-window.ts";
 import { IS_WINDOWS_APP_SDK_RESTORED } from "#test/support/example-process.ts";
-import type { Rectangle as PixelsRectangle } from "./window-pixels.ts";
-import { screenCapture } from "./window-pixels.ts";
 import { roInitialize } from "@microsoft/dynwinrt";
 import { createImageBitmap, installImageCodecs } from "#src/web-apis/images/images.js";
-import { installMediaDevices, MediaDevices } from "#src/web-apis/capture/media-devices.js";
-import type { MediaStreamTrack } from "#src/web-apis/capture/media-devices.js";
+import type { MediaDevices } from "#src/web-apis/capture/media-devices.js";
+import { installMediaDevices } from "#src/web-apis/capture/media-devices.js";
 import { CropTarget, ImageCapture } from "#src/web-apis/capture/screen-capture.js";
 import { createCanvas2D } from "#src/win2d/context-2d/element/canvas-element.js";
 import { initWindowsAppSdk } from "#src/window/bootstrap/bootstrap.js";
-import { DisplayArea } from "#winui/microsoft/ui/windowing/DisplayArea";
 import assert from "node:assert/strict";
 import { existsSync } from "node:fs";
 import path from "node:path";
 import { test } from "node:test";
+import { assertColor, BLACK, CHANNELS, colorAt, devicesOf, grab, INSET, JPEG_QUALITY, JPEG_START, openBrightWindow, PAST_EDGE, SHRUNK_EDGE } from "#test/graphics/capture-fixtures.ts";
+import type { Rectangle } from "#test/graphics/window-pixels.ts";
 
 // Screen capture through the web's own objects, read against a window the
 // test opens: the bright green window of test/graphics/bright-window.ts in the corner
@@ -31,163 +29,19 @@ import { test } from "node:test";
 // Windows App SDK or Win2D was not restored.
 
 const TIMEOUT_MILLISECONDS = 300_000;
+
 const NATIVE_LIBRARY = path.join(import.meta.dirname, "..", "..", ".winapp", "bin", process.arch, "Microsoft.Graphics.Canvas.dll");
+
 const IS_AVAILABLE = IS_WINDOWS_APP_SDK_RESTORED && existsSync(NATIVE_LIBRARY);
-const SETTLE_MILLISECONDS = 1500;
-const CHANNELS = 4;
-const INSET = 20;
-const PAST_EDGE = 100;
-const SHRUNK_EDGE = 100;
-const JPEG_QUALITY = 0.9;
-const JPEG_START = [0xff, 0xd8];
+
 const LOOP_MILLISECONDS = 1500;
+
 const LOOP_FRAMES_PER_SECOND = 30;
+
 const RESTARTS = 25;
-const BLACK = {
-  r: 0,
-  g: 0,
-  b: 0
-};
 if (IS_AVAILABLE) {
   roInitialize();
   initWindowsAppSdk();
-}
-
-interface Rectangle {
-  x: number;
-  y: number;
-  width: number;
-  height: number;
-}
-
-interface PixelGrid {
-  readonly pixels: Uint8Array | Uint8ClampedArray;
-  readonly width: number;
-}
-
-function colorAt({ frame, x, y }: {
-  frame: PixelGrid;
-  x: number;
-  y: number;
-}) {
-  const start = (y * frame.width + x) * CHANNELS;
-  return {
-    r: frame.pixels[start] ?? 0,
-    g: frame.pixels[start + 1] ?? 0,
-    b: frame.pixels[start + 2] ?? 0
-  } satisfies Color;
-}
-
-function assertColor({ frame, x, y, expected, label }: {
-  frame: PixelGrid;
-  x: number;
-  y: number;
-  expected: Color;
-  label: string;
-}) {
-  const color = colorAt({
-    frame,
-    x,
-    y
-  });
-  assert.ok(
-    isNear({
-      color,
-      expected
-    }), `${label}: ${JSON.stringify(color)} at ${x},${y} is not near ${JSON.stringify(expected)}`
-  );
-}
-
-// The four corners of a work area, where the bright window may sit.
-function cornersOf(workArea: Rectangle) {
-  const { width, height } = brightRectangleOf(workArea);
-  const right = workArea.x + workArea.width - width;
-  const bottom = workArea.y + workArea.height - height;
-  return [
-    {
-      x: right,
-      y: bottom
-    },
-    {
-      x: workArea.x,
-      y: workArea.y
-    },
-    {
-      x: right,
-      y: workArea.y
-    },
-    {
-      x: workArea.x,
-      y: bottom
-    }
-  ].map(corner => ({
-    ...corner,
-    width,
-    height
-  }));
-}
-
-// A place where the bright window shows: nothing else covers it, which is when it reads green at its corners.
-async function openBrightWindow() {
-  const candidates = [...DisplayArea.findAll() ?? []].flatMap(area => cornersOf(area.workArea).map(bright => ({
-    area,
-    bright
-  })));
-  for (const { area, bright } of candidates) {
-    const opened = await BrightWindow.open(bright);
-    await new Promise(resolve => setTimeout(resolve, SETTLE_MILLISECONDS));
-    const probes = [
-      {
-        x: INSET,
-        y: INSET
-      },
-      {
-        x: bright.width - INSET,
-        y: bright.height - INSET
-      }
-    ];
-    const seen = screenCapture({
-      rectangle: bright satisfies PixelsRectangle,
-      points: probes
-    });
-    const isUncovered = seen.every(color => isNear({
-      color,
-      expected: BRIGHT_GREEN
-    }));
-    if (isUncovered) {
-      return {
-        window: opened,
-        bright,
-        monitor: area.outerBounds,
-        displayId: area.displayId.value
-      };
-    }
-
-    opened.close();
-  }
-
-  return null;
-}
-
-function devicesOf() {
-  const mediaDevices: unknown = navigator.mediaDevices;
-  assert.ok(mediaDevices instanceof MediaDevices);
-  return mediaDevices;
-}
-
-// One frame of a track, as a grid of RGBA pixels; the bitmap is closed.
-async function grab(track: MediaStreamTrack) {
-  const bitmap = await new ImageCapture(track).grabFrame();
-  try {
-    const { data, width, height } = bitmap.toImageData();
-    return {
-      pixels: data,
-      width,
-      height
-    };
-  } finally {
-    bitmap.close();
-  }
 }
 
 test("getDisplayMedia, ImageCapture and cropTo read a known window on a monitor chosen without the picker", {
