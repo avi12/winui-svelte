@@ -1,4 +1,4 @@
-import type { GroupInput, PropertyGroup, WriteContext } from "#src/css/translate/engine/property-kit.js";
+import { type GroupInput, OUTPUT_WRITE, type PropertyGroup, type WriteContext } from "#src/css/translate/engine/property-kit.js";
 import { parseNumber, splitSlash } from "#src/css/parse/math/values.js";
 
 const ASPECT_RATIO = "aspect-ratio";
@@ -31,7 +31,7 @@ function aspectRatio(input: GroupInput) {
   }
 
   return [{
-    kind: "write",
+    kind: OUTPUT_WRITE,
     target: ASPECT_TARGET,
     value: String(wide / tall)
   } as const];

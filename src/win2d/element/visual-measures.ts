@@ -1,3 +1,4 @@
+import { FilterStepKind } from "#src/css/parse/paint/filters.js";
 import type { VisualEffects } from "#src/css/parse/paint/visual-effects.js";
 import type { ClipShape } from "#src/css/parse/paint/clip-shapes.js";
 import type { SpriteVisual } from "#winui/microsoft/ui/composition/SpriteVisual";
@@ -72,13 +73,13 @@ export function compositorOf(element: UIElement) {
 // How far one step of the filter draws outside the element: three deviations of a blur, and a shadow's offset and blur
 // (a backdrop filter stays inside the element).
 function reachOf(step: VisualEffects["filter"][number]) {
-  const isBlur = step.kind === "blur";
+  const isBlur = step.kind === FilterStepKind.BLUR;
   if (isBlur) {
     return step.radius * BLEED_SIGMAS;
   }
 
-  const isShadow = step.kind === "shadow";
-  const shadowBlur = step.kind === "shadow" ? step.radius / SHADOW_SIGMA_PER_RADIUS * BLEED_SIGMAS : 0;
+  const isShadow = step.kind === FilterStepKind.SHADOW;
+  const shadowBlur = step.kind === FilterStepKind.SHADOW ? step.radius / SHADOW_SIGMA_PER_RADIUS * BLEED_SIGMAS : 0;
   return isShadow ? Math.max(Math.abs(step.x), Math.abs(step.y)) + shadowBlur : 0;
 }
 
@@ -90,8 +91,8 @@ export function marginOf(effects: VisualEffects) {
 
 /** The radius of the first blur. */
 export function firstBlurRadius(effects: VisualEffects) {
-  const blur = effects.filter.find(step => step.kind === "blur");
-  return blur?.kind === "blur" ? blur.radius : null;
+  const blur = effects.filter.find(step => step.kind === FilterStepKind.BLUR);
+  return blur?.kind === FilterStepKind.BLUR ? blur.radius : null;
 }
 
 // The effects as the element is drawn with them: a transition's blur is the first of the filter.
@@ -104,7 +105,7 @@ export function withBlur({ effects, radius }: {
   return isAdded ? {
     ...effects,
     filter: [{
-      kind: "blur",
+      kind: FilterStepKind.BLUR,
       radius
     }, ...effects.filter]
   } satisfies VisualEffects : effects;
@@ -115,7 +116,7 @@ export function withBlur({ effects, radius }: {
 export function signatureOf(effects: VisualEffects) {
   return JSON.stringify({
     ...effects,
-    filter: effects.filter.map(step => step.kind === "blur" ? {
+    filter: effects.filter.map(step => step.kind === FilterStepKind.BLUR ? {
       ...step,
       radius: NO_BLUR_RADIUS
     } : step)

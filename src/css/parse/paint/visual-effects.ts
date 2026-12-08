@@ -1,6 +1,18 @@
+import { GradientSpecKind } from "#src/css/parse/gradient/shared.js";
+import { FilterStepKind } from "./filters.ts";
 import { parseGradient } from "./gradients.ts";
 import { splitWords } from "#src/css/parse/syntax/split.js";
 import { z } from "zod";
+
+/** What a mask is painted from. */
+export const MaskSourceKind = {
+  IMAGE: "image",
+  GRADIENT: "gradient"
+} as const;
+
+/** What a mask is painted from. */
+export type MaskSourceKind = (typeof MaskSourceKind)[keyof typeof MaskSourceKind];
+
 
 // What `filter`, `backdrop-filter`, `mix-blend-mode`, `mask` and `mask-image`
 // of one element say together: the one effect graph its visual is drawn
@@ -8,15 +20,15 @@ import { z } from "zod";
 
 const FILTER_STEP = z.discriminatedUnion("kind", [
   z.object({
-    kind: z.literal("blur"),
+    kind: z.literal(FilterStepKind.BLUR),
     radius: z.number()
   }),
   z.object({
-    kind: z.literal("matrix"),
+    kind: z.literal(FilterStepKind.MATRIX),
     values: z.array(z.number())
   }),
   z.object({
-    kind: z.literal("shadow"),
+    kind: z.literal(FilterStepKind.SHADOW),
     x: z.number(),
     y: z.number(),
     radius: z.number(),
@@ -38,13 +50,13 @@ const STOPS = z.array(
 
 const MASK_GRADIENT = z.discriminatedUnion("kind", [
   z.object({
-    kind: z.literal("linear"),
+    kind: z.literal(GradientSpecKind.LINEAR),
     start: POINT,
     end: POINT,
     stops: STOPS
   }),
   z.object({
-    kind: z.literal("radial"),
+    kind: z.literal(GradientSpecKind.RADIAL),
     center: POINT,
     radiusX: z.number(),
     radiusY: z.number(),
@@ -54,11 +66,11 @@ const MASK_GRADIENT = z.discriminatedUnion("kind", [
 
 const MASK = z.discriminatedUnion("kind", [
   z.object({
-    kind: z.literal("gradient"),
+    kind: z.literal(MaskSourceKind.GRADIENT),
     gradient: MASK_GRADIENT
   }),
   z.object({
-    kind: z.literal("image"),
+    kind: z.literal(MaskSourceKind.IMAGE),
     url: z.string()
   })
 ]);
@@ -169,7 +181,7 @@ export function parseMaskImage(text: string) {
     return {
       isValid: true,
       mask: {
-        kind: "image",
+        kind: MaskSourceKind.IMAGE,
         url
       },
       warnings: []
@@ -185,7 +197,7 @@ export function parseMaskImage(text: string) {
   }
 
   const { gradient } = result;
-  const isConic = gradient.kind === "conic";
+  const isConic = gradient.kind === GradientSpecKind.CONIC;
   if (isConic) {
     return {
       isValid: false,
@@ -193,7 +205,7 @@ export function parseMaskImage(text: string) {
     } as const;
   }
 
-  const isUnfit = gradient.kind === "sized" || gradient.spread !== undefined || gradient.mapping !== undefined;
+  const isUnfit = gradient.kind === GradientSpecKind.SIZED || gradient.spread !== undefined || gradient.mapping !== undefined;
   if (isUnfit) {
     return {
       isValid: false,
@@ -205,13 +217,13 @@ export function parseMaskImage(text: string) {
     color,
     offset
   }));
-  const mask = gradient.kind === "linear" ? {
-    kind: "linear",
+  const mask = gradient.kind === GradientSpecKind.LINEAR ? {
+    kind: GradientSpecKind.LINEAR,
     start: gradient.start,
     end: gradient.end,
     stops
   } as const : {
-    kind: "radial",
+    kind: GradientSpecKind.RADIAL,
     center: gradient.center,
     radiusX: gradient.radiusX,
     radiusY: gradient.radiusY,
@@ -220,7 +232,7 @@ export function parseMaskImage(text: string) {
   return {
     isValid: true,
     mask: {
-      kind: "gradient",
+      kind: MaskSourceKind.GRADIENT,
       gradient: mask
     },
     warnings: gradient.warnings

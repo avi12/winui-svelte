@@ -4,7 +4,7 @@ import type { ChildFacts } from "./container-children.ts";
 import type { Folded } from "./container-alignment.ts";
 import type { Declaration } from "#src/css/translate/types.js";
 import { ElementType } from "#src/css/translate/engine/property-kit.js";
-import type { FlexItem } from "./flex-values.ts";
+import { FlexBasisKind, type FlexItem } from "./flex-values.ts";
 import { orientationOf } from "#src/css/translate/layout/layout-properties.js";
 import { alignChildren, DISTRIBUTIONS, keepAtStart, NO_DISTRIBUTION, NO_SPACE } from "./container-alignment.ts";
 import { rejectGrowth } from "./container-children.ts";
@@ -57,7 +57,7 @@ export function modeOf({ element, folded }: {
 }
 
 function trackOf(item: FlexItem) {
-  const pixels = item.basis.kind === "length" ? item.basis.pixels : 0;
+  const pixels = item.basis.kind === FlexBasisKind.LENGTH ? item.basis.pixels : 0;
   const hasShare = item.grow > 0;
   if (hasShare) {
     return pixels > 0 ? `minmax(${pixels}px, ${item.grow}fr)` : `${item.grow}fr`;
@@ -120,7 +120,7 @@ function lowerStack({ run, container, children, folded, declarations }: Lowering
       });
     }
 
-    const hasLength = basis.kind === "length" && basis.pixels > 0;
+    const hasLength = basis.kind === FlexBasisKind.LENGTH && basis.pixels > 0;
     if (hasLength) {
       addLine({
         run,

@@ -1,7 +1,7 @@
 import type { Translator } from "./translator.ts";
 import { tracksOf } from "#src/css/translate/animation/animation-tracks.js";
 import { report } from "./translator.ts";
-import type { Rule } from "#src/css/translate/types.js";
+import { type Rule, SEVERITY_ERROR } from "#src/css/translate/types.js";
 import { lowerDeclarations } from "#src/css/translate/properties.js";
 import type { LowerOptions } from "#src/css/parse/syntax/reader.js";
 import { PAINT_TARGETS, PAINTED_IN_STATE } from "#src/css/parse/gradient/targets.js";
@@ -22,7 +22,7 @@ export function validateKeyframes(translator: Translator) {
       keyframes,
       report: ({ message, at }) => report({
         translator,
-        severity: "error",
+        severity: SEVERITY_ERROR,
         message,
         position: at
       })
@@ -47,7 +47,7 @@ function reportPaintedState({ rule, writes, report }: {
   const isRefused = isPainted && isDriven && declaration !== undefined;
   if (isRefused) {
     report({
-      severity: "error",
+      severity: SEVERITY_ERROR,
       message: PAINTED_IN_STATE,
       position: declaration.at
     });

@@ -1,4 +1,4 @@
-import { setter } from "#src/css/translate/engine/property-kit.js";
+import { OUTPUT_WRITE, setter } from "#src/css/translate/engine/property-kit.js";
 import type {
   ExpansionInput,
   GroupInput,
@@ -133,7 +133,7 @@ function outline(input: GroupInput) {
       pixels: 0
     }),
     {
-      kind: "write",
+      kind: OUTPUT_WRITE,
       target: FOCUS_VISUALS_TARGET,
       value: "true"
     } as const

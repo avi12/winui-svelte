@@ -2,6 +2,20 @@ import { FeatureKind } from "./feature-types.ts";
 import { MEDIA_FEATURES } from "./features.ts";
 import { splitCommas } from "#src/css/parse/syntax/split.js";
 
+/** The nodes of a parsed media query. */
+export const MediaNodeKind = {
+  TYPE: "type",
+  BOOLEAN: "boolean",
+  TEST: "test",
+  NOT: "not",
+  AND: "and",
+  EITHER: "or"
+} as const;
+
+/** The nodes of a parsed media query. */
+export type MediaNodeKind = (typeof MediaNodeKind)[keyof typeof MediaNodeKind];
+
+
 type NodeParser = (input: {
   text: string;
   unknown: string[];
@@ -13,25 +27,25 @@ export type Comparison = "=" | "<" | "<=" | ">" | ">=";
 /** One node of a parsed query. */
 export type MediaNode =
   | {
-    readonly kind: "type";
+    readonly kind: typeof MediaNodeKind.TYPE;
     readonly name: string;
   }
   | {
-    readonly kind: "boolean";
+    readonly kind: typeof MediaNodeKind.BOOLEAN;
     readonly feature: string;
   }
   | {
-    readonly kind: "test";
+    readonly kind: typeof MediaNodeKind.TEST;
     readonly feature: string;
     readonly operator: Comparison;
     readonly value: string;
   }
   | {
-    readonly kind: "not";
+    readonly kind: typeof MediaNodeKind.NOT;
     readonly node: MediaNode;
   }
   | {
-    readonly kind: "and" | "or";
+    readonly kind: typeof MediaNodeKind.AND | typeof MediaNodeKind.EITHER;
     readonly nodes: readonly MediaNode[];
   };
 
@@ -143,7 +157,7 @@ function featureTest({ name, operator, value, unknown }: {
   const isDirect = direct !== undefined;
   if (isDirect) {
     return {
-      kind: "test",
+      kind: MediaNodeKind.TEST,
       feature: name,
       operator,
       value
@@ -157,7 +171,7 @@ function featureTest({ name, operator, value, unknown }: {
   }
 
   return {
-    kind: "test",
+    kind: MediaNodeKind.TEST,
     feature: resolved.feature,
     operator: resolved.operator,
     value
@@ -189,7 +203,7 @@ function rangeNode({ parts, unknown }: {
       unknown
     });
     return {
-      kind: "and",
+      kind: MediaNodeKind.AND,
       nodes: [low, high]
     } satisfies MediaNode;
   }
@@ -243,7 +257,7 @@ function featureNode({ text, unknown }: {
   }
 
   return {
-    kind: "boolean",
+    kind: MediaNodeKind.BOOLEAN,
     feature: text
   } satisfies MediaNode;
 }
@@ -327,7 +341,7 @@ function conditionNode({ text, unknown }: {
     });
     const isUnreadable = negated === null;
     return isUnreadable ? null : {
-      kind: "not",
+      kind: MediaNodeKind.NOT,
       node: negated
     } satisfies MediaNode;
   }
@@ -377,7 +391,7 @@ function queryNode({ text, unknown }: {
   }
 
   const type = {
-    kind: "type",
+    kind: MediaNodeKind.TYPE,
     name
   } satisfies MediaNode;
   const condition = typed["condition"];
@@ -392,20 +406,20 @@ function queryNode({ text, unknown }: {
   }
 
   const both = hasCondition ? {
-    kind: "and",
+    kind: MediaNodeKind.AND,
     nodes: [type, inner]
   } satisfies MediaNode : type;
   const isNegated = typed["modifier"] === "not";
   return isNegated ? {
-    kind: "not",
+    kind: MediaNodeKind.NOT,
     node: both
   } satisfies MediaNode : both;
 }
 
 const NEVER: MediaNode = {
-  kind: "not",
+  kind: MediaNodeKind.NOT,
   node: {
-    kind: "type",
+    kind: MediaNodeKind.TYPE,
     name: "all"
   }
 };

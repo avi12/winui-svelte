@@ -1,4 +1,4 @@
-import { clean, fail, isFailure, MAX_STOP_POSITIONS, MIDDLE, point } from "#src/css/parse/gradient/shared.js";
+import { clean, fail, GradientSpecKind, isFailure, MAX_STOP_POSITIONS, MIDDLE, point } from "#src/css/parse/gradient/shared.js";
 import type { Gradient, GradientPoint } from "#src/css/parse/gradient/shared.js";
 import { parseStops } from "#src/css/parse/gradient/stops.js";
 import { parseLength, parsePercent, splitWords } from "#src/css/parse/math/values.js";
@@ -239,9 +239,9 @@ export function parseRadial(args: string[]) {
   }
 
   const gradient: Gradient = stops.hasPixels ? {
-    kind: "sized",
+    kind: GradientSpecKind.SIZED,
     spec: {
-      kind: "radial",
+      kind: GradientSpecKind.RADIAL,
       center,
       isCircle: config.isCircle,
       size: config.size,
@@ -251,7 +251,7 @@ export function parseRadial(args: string[]) {
     },
     warnings: []
   } : {
-    kind: "radial",
+    kind: GradientSpecKind.RADIAL,
     center,
     radiusX: clean(radii.x),
     radiusY: clean(radii.y),

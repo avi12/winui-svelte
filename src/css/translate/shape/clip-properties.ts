@@ -1,4 +1,4 @@
-import type { GroupInput, PropertyGroup } from "#src/css/translate/engine/property-kit.js";
+import { type GroupInput, OUTPUT_WRITE, type PropertyGroup } from "#src/css/translate/engine/property-kit.js";
 import type { VisualHost } from "#src/css/translate/paint/visual-effect-properties.js";
 import { parseClipPath, readClipShape } from "#src/css/parse/paint/clip-shapes.js";
 
@@ -19,7 +19,7 @@ function lowerClipPath(input: GroupInput) {
 
   const { shape } = result;
   return shape === null ? [] : [{
-    kind: "write",
+    kind: OUTPUT_WRITE,
     target: CLIP_TARGET,
     value: JSON.stringify(shape)
   } as const];

@@ -1,4 +1,4 @@
-import type { Severity } from "#src/css/translate/types.js";
+import { type Severity, SEVERITY_ERROR, SEVERITY_WARNING } from "#src/css/translate/types.js";
 import type { Declaration, FontFaceRule } from "#src/css/translate/types.js";
 import { splitCommas } from "#src/css/parse/syntax/split.js";
 
@@ -48,7 +48,7 @@ export function readFontFace({ declarations, at }: {
     const isUnread = ![FAMILY, SOURCE].includes(declaration.property) && !IGNORED_SILENTLY.has(declaration.property);
     if (isUnread) {
       reading.problems.push({
-        severity: "warning",
+        severity: SEVERITY_WARNING,
         message: `@font-face ${declaration.property} has no effect: WinUI picks the face from the font file itself`,
         at: declaration.at
       });
@@ -60,7 +60,7 @@ export function readFontFace({ declarations, at }: {
   const isIncomplete = familyDeclaration === undefined || sourceDeclaration === undefined;
   if (isIncomplete) {
     reading.problems.push({
-      severity: "error",
+      severity: SEVERITY_ERROR,
       message: "@font-face needs a font-family and a src",
       at
     });
@@ -73,7 +73,7 @@ export function readFontFace({ declarations, at }: {
   const isSourceMissing = source === undefined;
   if (isSourceMissing) {
     reading.problems.push({
-      severity: "error",
+      severity: SEVERITY_ERROR,
       message: `@font-face ${family}: src needs a url() of a font file (local() names an installed font, which font-family reaches by its name)`,
       at: sourceDeclaration.at
     });
@@ -83,7 +83,7 @@ export function readFontFace({ declarations, at }: {
   const isWebSource = WEB_SOURCE.test(source);
   if (isWebSource) {
     reading.problems.push({
-      severity: "error",
+      severity: SEVERITY_ERROR,
       message: `@font-face ${family}: ${source} is not a file; a font is a file next to the app`,
       at: sourceDeclaration.at
     });

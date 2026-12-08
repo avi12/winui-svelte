@@ -1,4 +1,4 @@
-import type { GroupInput, Output, PropertyGroup, WriteContext } from "#src/css/translate/engine/property-kit.js";
+import { type GroupInput, type Output, OUTPUT_WRITE, type PropertyGroup, type WriteContext } from "#src/css/translate/engine/property-kit.js";
 import type { Reader } from "#src/css/parse/syntax/reader.js";
 import { parseMilliseconds, splitCommas, splitWords } from "#src/css/parse/math/values.js";
 import { animateStoryboard, duration, STORYBOARD_PROPERTIES, storyboardWrite, targetOf } from "#src/css/translate/animation/transition/storyboard-transition.js";
@@ -96,7 +96,7 @@ function entryOutputs({ input, reader, entry }: {
 
   for (const [target, type] of targets) {
     outputs.push({
-      kind: "write",
+      kind: OUTPUT_WRITE,
       target,
       value: `<${type} Duration="${duration(milliseconds)}"/>`
     });
@@ -108,9 +108,9 @@ function entryOutputs({ input, reader, entry }: {
 // One transition per WinUI property: a later entry (`all, opacity 1s`) wins.
 function lastPerTarget(outputs: Output[]) {
   return outputs.filter((output, iOutput) => {
-    const isOverridden = output.kind === "write" && outputs
+    const isOverridden = output.kind === OUTPUT_WRITE && outputs
       .slice(iOutput + 1)
-      .some(later => later.kind === "write" && later.target === output.target);
+      .some(later => later.kind === OUTPUT_WRITE && later.target === output.target);
     return !isOverridden;
   });
 }

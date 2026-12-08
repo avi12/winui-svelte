@@ -2,7 +2,7 @@ import { TrackKind } from "#src/css/translate/animation/tracks/track-values.js";
 import type { Reader } from "#src/css/parse/syntax/reader.js";
 import { parseLength, parseMilliseconds } from "#src/css/parse/math/values.js";
 import { parseEasing } from "#src/css/translate/animation/easing.js";
-import type { GroupInput, WriteContext } from "#src/css/translate/engine/property-kit.js";
+import { type GroupInput, OUTPUT_WRITE, type WriteContext } from "#src/css/translate/engine/property-kit.js";
 import type { Track } from "#src/css/translate/animation/animation-tracks.js";
 import { AnimationDirection, AnimationFill, storyboardXaml } from "#src/css/translate/animation/animation-xaml.js";
 import { parseColor } from "#src/css/parse/color/colors.js";
@@ -92,7 +92,7 @@ export function writeOf<T>({ registry, target, transition }: {
   const value = JSON.stringify(transition);
   registry.set(value, transition);
   return [{
-    kind: "write",
+    kind: OUTPUT_WRITE,
     target,
     value
   } as const];

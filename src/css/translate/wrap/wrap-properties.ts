@@ -1,4 +1,4 @@
-import type { GroupInput, PropertyGroup } from "#src/css/translate/engine/property-kit.js";
+import { type GroupInput, OUTPUT_WRITE, type PropertyGroup } from "#src/css/translate/engine/property-kit.js";
 import { longhand } from "#src/css/translate/shorthand/shorthands.js";
 import type { Declaration } from "#src/css/translate/types.js";
 import { selfAlignment, wrapAlignment } from "./wrap-alignment.ts";
@@ -119,7 +119,7 @@ function lowerWrap(input: GroupInput) {
   });
   const isUnusable = direction === null || alignment === null || rowGap === null || columnGap === null;
   return isUnusable ? [] : [{
-    kind: "write" as const,
+    kind: OUTPUT_WRITE,
     target: WRAP_TARGET,
     value: writeWrap({
       ...direction,
@@ -137,7 +137,7 @@ function lowerSelf(input: GroupInput) {
     const value = input.computed.get(property)?.value;
     const isAligned = value !== undefined && selfAlignment(value) !== null;
     return isAligned ? [{
-      kind: "write" as const,
+      kind: OUTPUT_WRITE,
       target: property,
       value
     }] : [];

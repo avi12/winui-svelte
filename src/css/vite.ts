@@ -1,3 +1,4 @@
+import { SEVERITY_ERROR, SEVERITY_WARNING } from "#src/css/translate/types.js";
 import { compileCssFileModule, compileSheetModule, SHEET_SUFFIX, SheetError } from "./runtime/sheets/sheet-module.ts";
 import { loadWinuiCatalogue } from "./translate/engine/catalogue.ts";
 import { formatDiagnostic } from "./translate/translate.ts";
@@ -171,11 +172,11 @@ export function winuiCss(options: WinuiCssOptions) {
           sheetId: path.relative(root, filename).replaceAll("\\", "/"),
           compilerOptions: options.compilerOptions
         });
-        for (const problem of problems.filter(item => item.severity === "warning")) {
+        for (const problem of problems.filter(item => item.severity === SEVERITY_WARNING)) {
           this.warn(formatValidation(problem));
         }
 
-        const errors = problems.filter(item => item.severity === "error");
+        const errors = problems.filter(item => item.severity === SEVERITY_ERROR);
         const hasErrors = errors.length > 0;
         if (hasErrors) {
           const report = errors.map(formatValidation).join("\n");

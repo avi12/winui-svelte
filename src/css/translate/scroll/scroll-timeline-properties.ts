@@ -1,10 +1,4 @@
-import type {
-  ExpansionInput,
-  GroupInput,
-  Output,
-  PropertyGroup,
-  WriteContext
-} from "#src/css/translate/engine/property-kit.js";
+import { type ExpansionInput, type GroupInput, type Output, OUTPUT_WRITE, type PropertyGroup, type WriteContext } from "#src/css/translate/engine/property-kit.js";
 import { readDefinition, readLinked, writeDefinition } from "./scroll-link.ts";
 import type { LinkedAnimation, TimelineDefinition } from "./scroll-link.ts";
 import { longhand } from "#src/css/translate/shorthand/shorthands.js";
@@ -162,7 +156,7 @@ function lowerTimelines(input: GroupInput) {
       kind
     });
     return found === null ? [] : [{
-      kind: "write",
+      kind: OUTPUT_WRITE,
       target: DEFINITION_TARGET,
       value: writeDefinition(found)
     } as const satisfies Output];

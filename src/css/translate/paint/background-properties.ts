@@ -1,4 +1,5 @@
-import type { PropertyGroup } from "#src/css/translate/engine/property-kit.js";
+import { GradientSpecKind } from "#src/css/parse/gradient/shared.js";
+import { OUTPUT_CONTENT, OUTPUT_WRITE, type PropertyGroup } from "#src/css/translate/engine/property-kit.js";
 import { PaintTarget } from "#src/css/parse/gradient/targets.js";
 import { gradientXaml } from "#src/css/parse/gradient/xaml.js";
 import { parseGradient } from "#src/css/parse/paint/gradients.js";
@@ -53,13 +54,13 @@ function backgroundImage(host: GradientHost | undefined) {
       }
 
       const { gradient } = result;
-      const isPainted = gradient.kind === "sized" || gradient.kind === "conic";
+      const isPainted = gradient.kind === GradientSpecKind.SIZED || gradient.kind === GradientSpecKind.CONIC;
       return [isPainted ? {
-        kind: "write",
-        target: gradient.kind === "conic" ? PaintTarget.CONIC_GRADIENT : PaintTarget.SIZED_GRADIENT,
+        kind: OUTPUT_WRITE,
+        target: gradient.kind === GradientSpecKind.CONIC ? PaintTarget.CONIC_GRADIENT : PaintTarget.SIZED_GRADIENT,
         value: JSON.stringify(gradient.spec)
       } as const : {
-        kind: "content",
+        kind: OUTPUT_CONTENT,
         property: "Background",
         xaml: gradientXaml(gradient)
       } as const];

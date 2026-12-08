@@ -1,3 +1,4 @@
+import { OUTPUT_SETTER } from "#src/css/translate/engine/property-kit.js";
 import { positionAt } from "#src/css/validate/diagnostic.js";
 import { levels } from "#src/components/generated/metadata.js";
 import type { LowerOptions } from "#src/css/parse/syntax/reader.js";
@@ -6,7 +7,7 @@ import type { TemplateElement } from "#src/css/relational/selectors/template-ele
 import { resolveBuiltVariable } from "#src/css/translate/engine/cascade.js";
 import { buildTimeGroups } from "#src/css/translate/engine/lazy-groups.js";
 import { lowerDeclarations } from "#src/css/translate/properties.js";
-import type { Declaration, Diagnostic, Keyframes, Rule } from "#src/css/translate/types.js";
+import { type Declaration, type Diagnostic, type Keyframes, type Rule, SEVERITY_ERROR } from "#src/css/translate/types.js";
 import type { AST } from "svelte/compiler";
 import { templateAst } from "#src/css/parse/syntax/template-ast.js";
 
@@ -195,7 +196,7 @@ function lowerAlone({ declaration, tag, keyframes }: {
     },
     hasStyle: () => true,
     report({ severity, message }) {
-      const isError = severity === "error";
+      const isError = severity === SEVERITY_ERROR;
       if (isError) {
         lowered.errors.push(message);
       }
@@ -207,7 +208,7 @@ function lowerAlone({ declaration, tag, keyframes }: {
       options,
       extraGroups: buildTimeGroups()
     });
-    lowered.properties = style.setters.flatMap(output => output.kind === "setter" ? [output.property] : []);
+    lowered.properties = style.setters.flatMap(output => output.kind === OUTPUT_SETTER ? [output.property] : []);
   } catch {
     // A group that needs a sibling declaration cannot be lowered alone: the translation reports what is wrong with it.
     return {
@@ -343,7 +344,7 @@ export function elementPropertyDiagnostics(input: ElementPropertyInput) {
       })));
       for (const { message, declaration } of found) {
         diagnostics.set(`${declaration.at.line}:${declaration.at.column}:${message}`, {
-          severity: "error",
+          severity: SEVERITY_ERROR,
           message: `${message} (used by ${used})`,
           file: filename,
           at: declaration.at

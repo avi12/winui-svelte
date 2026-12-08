@@ -1,13 +1,23 @@
 import { parseLength, parseNumber, splitWords } from "#src/css/parse/math/values.js";
 import type { Declaration } from "#src/css/translate/types.js";
 
+/** The forms of a flex basis. */
+export const FlexBasisKind = {
+  AUTO: "auto",
+  LENGTH: "length"
+} as const;
+
+/** The forms of a flex basis. */
+type FlexBasisKind = (typeof FlexBasisKind)[keyof typeof FlexBasisKind];
+
+
 /** A flex item's `flex-basis`: its content size, or a length in px. */
 export type FlexBasis =
   | {
-    kind: "auto";
+    kind: typeof FlexBasisKind.AUTO;
   }
   | {
-    kind: "length";
+    kind: typeof FlexBasisKind.LENGTH;
     pixels: number;
   };
 
@@ -21,7 +31,7 @@ export interface FlexItem {
 /** The properties that make a flex item's size. */
 export const FLEX_MEMBERS: readonly string[] = ["flex", "flex-grow", "flex-shrink", "flex-basis"];
 
-const AUTO_BASIS: FlexBasis = { kind: "auto" };
+const AUTO_BASIS: FlexBasis = { kind: FlexBasisKind.AUTO };
 const AUTO_WORDS: ReadonlySet<string> = new Set(["auto", "content"]);
 const NO_BASIS = 0;
 const FLEX_NONE = {
@@ -59,7 +69,7 @@ function parseBasis(word: string) {
   const isZeroPercent = lower === "0%";
   const pixels = isZeroPercent ? NO_BASIS : parseLength(word);
   return pixels === null ? null : {
-    kind: "length",
+    kind: FlexBasisKind.LENGTH,
     pixels
   } satisfies FlexBasis;
 }
@@ -105,7 +115,7 @@ function parseShorthand(value: string) {
   const shrink = hasShrink ? parseFactor(second) : 1;
   const basisWord = hasShrink ? third : second;
   const basis = basisWord === undefined ? {
-    kind: "length",
+    kind: FlexBasisKind.LENGTH,
     pixels: NO_BASIS
   } satisfies FlexBasis : parseBasis(basisWord);
   const isUnreadable = shrink === null || basis === null;

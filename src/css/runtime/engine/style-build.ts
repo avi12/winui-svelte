@@ -7,7 +7,7 @@ import type { LowerOptions } from "#src/css/parse/syntax/reader.js";
 import { keyframesByName, native, sheetIdOf, warnOnce } from "./sheet-registry.ts";
 import { isAlways } from "./state-support.ts";
 import type { RankedRule } from "#src/css/translate/engine/cascade.js";
-import type { Declaration } from "#src/css/translate/types.js";
+import { type Declaration, SEVERITY_ERROR } from "#src/css/translate/types.js";
 import { lowerDeclarations } from "#src/css/translate/properties.js";
 import type { LoweredStyle } from "#src/css/translate/properties.js";
 
@@ -62,7 +62,7 @@ export function lowerOptions({ elementType, problems }: {
     // The build checked every -winui-based-on against WinUI's styles.
     hasStyle: isAlways,
     report({ severity, message, position }) {
-      const isError = severity === "error";
+      const isError = severity === SEVERITY_ERROR;
       if (isError) {
         problems.push(`${message} (${position.line}:${position.column})`);
       } else {

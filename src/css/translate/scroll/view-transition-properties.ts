@@ -1,4 +1,4 @@
-import type { GroupInput, PropertyGroup } from "#src/css/translate/engine/property-kit.js";
+import { type GroupInput, OUTPUT_WRITE, type PropertyGroup } from "#src/css/translate/engine/property-kit.js";
 
 // `view-transition-name`: the name `document.startViewTransition` pairs an
 // element by, the element named alike before the update flying to the one
@@ -43,7 +43,7 @@ function lowerName(input: GroupInput) {
   }
 
   return [{
-    kind: "write",
+    kind: OUTPUT_WRITE,
     target: NAME_TARGET,
     value: word
   } as const];

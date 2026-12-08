@@ -1,3 +1,5 @@
+import { rectangleCommands } from "./rectangle-commands.ts";
+import { PathCommandKind } from "#src/css/parse/math/path-scanner.js";
 import type { PathCommand } from "#src/css/parse/math/svg-path.js";
 import { projectAs } from "#winui/lifetime";
 import { ArcSegment } from "#winui/microsoft/ui/xaml/media/ArcSegment";
@@ -57,7 +59,7 @@ function list(commands: PathCommand[]) {
 
 function lineTo(point: Point) {
   return {
-    kind: "line",
+    kind: PathCommandKind.LINE,
     x: point.x,
     y: point.y
   } satisfies PathCommand;
@@ -74,7 +76,7 @@ function groupsOf<Item>({ items, size }: {
 function cubicTo([first, second, third]: readonly Point[]) {
   const isWhole = first !== undefined && second !== undefined && third !== undefined;
   return isWhole ? [{
-    kind: "cubic",
+    kind: PathCommandKind.CUBIC,
     x1: first.x,
     y1: first.y,
     x2: second.x,
@@ -87,7 +89,7 @@ function cubicTo([first, second, third]: readonly Point[]) {
 function quadraticTo([control, end]: readonly Point[]) {
   const isWhole = control !== undefined && end !== undefined;
   return isWhole ? [{
-    kind: "quadratic",
+    kind: PathCommandKind.QUADRATIC,
     x1: control.x,
     y1: control.y,
     x: end.x,
@@ -166,7 +168,7 @@ function segmentCommands(segment: unknown) {
     type: ArcSegment
   });
   return arc === null ? list([]) : list([{
-    kind: "arc",
+    kind: PathCommandKind.ARC,
     radiusX: arc.size.width,
     radiusY: arc.size.height,
     rotation: arc.rotationAngle,
@@ -177,34 +179,6 @@ function segmentCommands(segment: unknown) {
   }]);
 }
 
-function rectangleCommands({ x, y, width, height }: {
-  x: number;
-  y: number;
-  width: number;
-  height: number;
-}) {
-  return [
-    {
-      kind: "move",
-      x,
-      y
-    },
-    lineTo({
-      x: x + width,
-      y
-    }),
-    lineTo({
-      x: x + width,
-      y: y + height
-    }),
-    lineTo({
-      x,
-      y: y + height
-    }),
-    { kind: "close" }
-  ] satisfies PathCommand[];
-}
-
 function ellipseCommands({ center, radiusX, radiusY }: {
   center: Point;
   radiusX: number;
@@ -212,7 +186,7 @@ function ellipseCommands({ center, radiusX, radiusY }: {
 }) {
   function arcTo(x: number) {
     return {
-      kind: "arc",
+      kind: PathCommandKind.ARC,
       radiusX,
       radiusY,
       rotation: 0,
@@ -225,13 +199,13 @@ function ellipseCommands({ center, radiusX, radiusY }: {
 
   return [
     {
-      kind: "move",
+      kind: PathCommandKind.MOVE,
       x: center.x - radiusX,
       y: center.y
     },
     arcTo(center.x + radiusX),
     arcTo(center.x - radiusX),
-    { kind: "close" }
+    { kind: PathCommandKind.CLOSE }
   ] satisfies PathCommand[];
 }
 
@@ -247,12 +221,12 @@ function geometryParts(geometry: unknown) {
       commands: list(
         itemsOf(path.figures).flatMap(figure => [
         {
-          kind: "move",
+          kind: PathCommandKind.MOVE,
           x: figure.startPoint.x,
           y: figure.startPoint.y
         } satisfies PathCommand,
         ...itemsOf(figure.segments).flatMap(segment => segmentCommands(segment)),
-        ...figure.isClosed ? [{ kind: "close" } satisfies PathCommand] : []
+        ...figure.isClosed ? [{ kind: PathCommandKind.CLOSE } satisfies PathCommand] : []
         ])
       ),
       children: []
@@ -268,7 +242,7 @@ function geometryParts(geometry: unknown) {
     return {
       commands: [
         {
-          kind: "move",
+          kind: PathCommandKind.MOVE,
           x: line.startPoint.x,
           y: line.startPoint.y
         } satisfies PathCommand,

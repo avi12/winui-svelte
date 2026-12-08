@@ -1,5 +1,5 @@
 import { parsePosition } from "./radial.ts";
-import { clean, fail, isFailure, MIDDLE, point } from "#src/css/parse/gradient/shared.js";
+import { clean, fail, GradientSpecKind, isFailure, MIDDLE, point } from "#src/css/parse/gradient/shared.js";
 import type { Gradient } from "#src/css/parse/gradient/shared.js";
 import type { ConicSpec } from "#src/css/parse/gradient/spec.js";
 import { parseStops } from "#src/css/parse/gradient/stops.js";
@@ -97,7 +97,7 @@ export function parseConic({ args, isRepeating }: {
     isRepeating
   };
   const gradient: Gradient = {
-    kind: "conic",
+    kind: GradientSpecKind.CONIC,
     spec,
     warnings: []
   };

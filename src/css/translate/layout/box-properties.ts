@@ -1,7 +1,7 @@
+import type { ResourceKind } from "#src/css/runtime/sheets/resources.js";
 import { setter } from "#src/css/translate/engine/property-kit.js";
 import type { PropertyGroup } from "#src/css/translate/engine/property-kit.js";
 import type { Reader } from "#src/css/parse/syntax/reader.js";
-import type { ResourceKind } from "#src/css/runtime/sheets/resources.js";
 
 /** The four sides of a box, in the order CSS writes them. */
 export const SIDES = ["top", "right", "bottom", "left"] as const;

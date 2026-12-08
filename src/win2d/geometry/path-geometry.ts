@@ -1,3 +1,4 @@
+import { PathCommandKind } from "#src/css/parse/math/path-scanner.js";
 import { FillRule } from "#src/win2d/context-2d/names.js";
 import type { PathCommand } from "#src/css/parse/math/svg-path.js";
 import { CanvasArcSize } from "#winui/microsoft/graphics/canvas/geometry/CanvasArcSize";
@@ -34,8 +35,8 @@ export function geometryOfCommands({ creator, commands, rule = FillRule.NONZERO 
   builder.setFilledRegionDetermination(determination);
   let isFigureOpen = false;
   for (const command of commands) {
-    const isMove = command.kind === "move";
-    const isClose = command.kind === "close";
+    const isMove = command.kind === PathCommandKind.MOVE;
+    const isClose = command.kind === PathCommandKind.CLOSE;
     const isMoveOverFigure = isMove && isFigureOpen;
     if (isMoveOverFigure) {
       builder.endFigure(CanvasFigureLoop.Open);
@@ -72,12 +73,12 @@ function drawSegment({ builder, command }: {
   builder: CanvasPathBuilder;
   command: PathCommand;
 }) {
-  const isLine = command.kind === "line";
+  const isLine = command.kind === PathCommandKind.LINE;
   if (isLine) {
     builder.addLineWithCoords(command.x, command.y);
   }
 
-  const isCubic = command.kind === "cubic";
+  const isCubic = command.kind === PathCommandKind.CUBIC;
   if (isCubic) {
     builder.addCubicBezier({
       x: command.x1,
@@ -91,7 +92,7 @@ function drawSegment({ builder, command }: {
     });
   }
 
-  const isQuadratic = command.kind === "quadratic";
+  const isQuadratic = command.kind === PathCommandKind.QUADRATIC;
   if (isQuadratic) {
     builder.addQuadraticBezier({
       x: command.x1,
@@ -102,7 +103,7 @@ function drawSegment({ builder, command }: {
     });
   }
 
-  const isArc = command.kind === "arc";
+  const isArc = command.kind === PathCommandKind.ARC;
   if (isArc) {
     const sweep = command.isSweep ? CanvasSweepDirection.Clockwise : CanvasSweepDirection.CounterClockwise;
     const size = command.isLarge ? CanvasArcSize.Large : CanvasArcSize.Small;

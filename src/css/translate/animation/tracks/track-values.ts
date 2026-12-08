@@ -7,6 +7,17 @@ import { NOTATIONS } from "#src/css/parse/syntax/notation.js";
 import { parseColor } from "#src/css/parse/color/colors.js";
 import { DISCRETE_MEMBERS, discretePropertyOf, discreteValueOf, discreteWordsOf } from "#src/css/translate/animation/discrete-properties.js";
 
+/** The types of an animated value. */
+const TrackValueKind = {
+  LENGTH: "length",
+  NUMBER: "number",
+  ANGLE: "angle"
+} as const;
+
+/** The types of an animated value. */
+type TrackValueKind = (typeof TrackValueKind)[keyof typeof TrackValueKind];
+
+
 const FUNCTION = /^([a-z][a-z0-9]*)\((.*)\)$/isu;
 
 const TRANSFORM_PREFIX = "(UIElement.RenderTransform).(CompositeTransform.";
@@ -83,62 +94,62 @@ type Contribution = readonly (readonly [string, number])[];
 // What each function of a transform list contributes to the components of the
 // CompositeTransform; two functions of one axis add (scales multiply) as CSS would.
 const TRANSFORM_FUNCTIONS = new Map<string, {
-  kind: "length" | "number" | "angle";
+  kind: typeof TrackValueKind.LENGTH | typeof TrackValueKind.NUMBER | typeof TrackValueKind.ANGLE;
   max: number;
   contribute(values: number[]): Contribution;
 }>([
   ["translate", {
-    kind: "length",
+    kind: TrackValueKind.LENGTH,
     max: 2,
     contribute: ([x = 0, y = 0]) => [["TranslateX", x], ["TranslateY", y]]
   }],
   ["translatex", {
-    kind: "length",
+    kind: TrackValueKind.LENGTH,
     max: 1,
     contribute: ([x = 0]) => [["TranslateX", x]]
   }],
   ["translatey", {
-    kind: "length",
+    kind: TrackValueKind.LENGTH,
     max: 1,
     contribute: ([y = 0]) => [["TranslateY", y]]
   }],
   ["scale", {
-    kind: "number",
+    kind: TrackValueKind.NUMBER,
     max: 2,
     contribute: ([x = 1, y = x]) => [["ScaleX", x], ["ScaleY", y]]
   }],
   ["scalex", {
-    kind: "number",
+    kind: TrackValueKind.NUMBER,
     max: 1,
     contribute: ([x = 1]) => [["ScaleX", x]]
   }],
   ["scaley", {
-    kind: "number",
+    kind: TrackValueKind.NUMBER,
     max: 1,
     contribute: ([y = 1]) => [["ScaleY", y]]
   }],
   ["rotate", {
-    kind: "angle",
+    kind: TrackValueKind.ANGLE,
     max: 1,
     contribute: ([angle = 0]) => [["Rotation", angle]]
   }],
   ["rotatez", {
-    kind: "angle",
+    kind: TrackValueKind.ANGLE,
     max: 1,
     contribute: ([angle = 0]) => [["Rotation", angle]]
   }],
   ["skew", {
-    kind: "angle",
+    kind: TrackValueKind.ANGLE,
     max: 2,
     contribute: ([x = 0, y = 0]) => [["SkewX", x], ["SkewY", y]]
   }],
   ["skewx", {
-    kind: "angle",
+    kind: TrackValueKind.ANGLE,
     max: 1,
     contribute: ([x = 0]) => [["SkewX", x]]
   }],
   ["skewy", {
-    kind: "angle",
+    kind: TrackValueKind.ANGLE,
     max: 1,
     contribute: ([y = 0]) => [["SkewY", y]]
   }]

@@ -1,4 +1,4 @@
-import type { Severity } from "#src/css/translate/types.js";
+import { type Severity, SEVERITY_ERROR, SEVERITY_WARNING } from "#src/css/translate/types.js";
 
 /** What WinUI makes of one kind of CSS grid track that is not `auto`, a length or `fr`. */
 export interface GridTrackVerdict {
@@ -22,42 +22,42 @@ export interface GridTrackVerdict {
 export const GRID_TRACK_VERDICTS: readonly GridTrackVerdict[] = [
   {
     pattern: /repeat\(\s*auto-(?:fill|fit)\b/giu,
-    severity: "error",
+    severity: SEVERITY_ERROR,
     what: match => `${match[0].replace(/\s+/gu, "")}, ...)`,
     reason: "has no WinUI equivalent",
     advice: "write explicit tracks, for example repeat(3, 1fr) or 1fr 1fr 1fr"
   },
   {
     pattern: /(?<![\w-])subgrid(?![\w-])/giu,
-    severity: "error",
+    severity: SEVERITY_ERROR,
     what: () => "subgrid",
     reason: "has no WinUI equivalent",
     advice: "give the nested grid its own grid-template-columns and grid-template-rows"
   },
   {
     pattern: /(?<![\w-])masonry(?![\w-])/giu,
-    severity: "error",
+    severity: SEVERITY_ERROR,
     what: () => "masonry",
     reason: "has no WinUI equivalent",
     advice: "use explicit tracks, or an {#each} over several stack-panels"
   },
   {
     pattern: /\[[^\]]*\]/gu,
-    severity: "error",
+    severity: SEVERITY_ERROR,
     what: match => `the named line ${match[0]}`,
     reason: "has no WinUI equivalent",
     advice: "drop the name and place children with grid-column and grid-row numbers"
   },
   {
     pattern: /(?<![\w.-])-?\d*\.?\d+%/gu,
-    severity: "error",
+    severity: SEVERITY_ERROR,
     what: match => `the % track ${match[0]}`,
     reason: "has no WinUI equivalent",
     advice: "use fr tracks (a quarter of the width is one of four 1fr columns), or px"
   },
   {
     pattern: /(?<![\w-])(?:min-content|max-content)(?![\w-])/giu,
-    severity: "warning",
+    severity: SEVERITY_WARNING,
     what: match => match[0],
     reason: "is only approximated by an Auto track",
     advice: "an Auto track sizes to its content; write auto to say so"
@@ -74,7 +74,7 @@ export const GRID_TRACK_PROPERTIES: ReadonlySet<string> = new Set(["grid-templat
 export function gridTrackProblem(track: string) {
   for (const verdict of GRID_TRACK_VERDICTS) {
     const match = new RegExp(verdict.pattern.source, "iu").exec(track);
-    const isProblem = match !== null && verdict.severity === "error";
+    const isProblem = match !== null && verdict.severity === SEVERITY_ERROR;
     if (isProblem) {
       return `${verdict.what(match)} ${verdict.reason}: ${verdict.advice}`;
     }

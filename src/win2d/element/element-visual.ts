@@ -1,3 +1,4 @@
+import { FilterStepKind } from "#src/css/parse/paint/filters.js";
 import type { UIElement } from "#winui/microsoft/ui/xaml/UIElement";
 import type { ElementVisual, Shown } from "./visual-measures.ts";
 import type { FrameworkElement } from "#winui/microsoft/ui/xaml/FrameworkElement";
@@ -169,7 +170,7 @@ class Controller implements ElementVisual {
     brush.setSourceParameter("source", sourceBrush);
     let iShadow = 0;
     for (const step of wanted.filter) {
-      const isShadow = step.kind === "shadow";
+      const isShadow = step.kind === FilterStepKind.SHADOW;
       if (isShadow) {
         const shifted = compositor.createSurfaceBrush(surface);
         shifted.offset = {

@@ -1,4 +1,4 @@
-import type { Declaration } from "#src/css/translate/types.js";
+import { type Declaration, SEVERITY_ERROR } from "#src/css/translate/types.js";
 import { parseNumber, splitCommas } from "#src/css/parse/math/values.js";
 import type { GroupInput } from "#src/css/translate/engine/property-kit.js";
 import { DELAY, DIRECTION, DIRECTIONS, DURATION, FILL, FILLS, INFINITE, INITIAL, ITERATIONS, NAME, NONE, PAUSED, PLAY_STATE, PLAY_STATES, signedMilliseconds, TIMING } from "./animation-members.ts";
@@ -122,7 +122,7 @@ export function tracksNamed({ input, name }: {
   return keyframes === undefined ? [] : tracksOf({
     keyframes,
     report: ({ message, at }) => input.options.report({
-      severity: "error",
+      severity: SEVERITY_ERROR,
       message,
       position: at
     })

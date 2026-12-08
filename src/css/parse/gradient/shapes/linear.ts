@@ -1,4 +1,4 @@
-import { clean, fail, isFailure, MAX_STOP_POSITIONS, MIDDLE, point } from "#src/css/parse/gradient/shared.js";
+import { clean, fail, GradientSpecKind, isFailure, MAX_STOP_POSITIONS, MIDDLE, point } from "#src/css/parse/gradient/shared.js";
 import type { Gradient } from "#src/css/parse/gradient/shared.js";
 import { parseStops } from "#src/css/parse/gradient/stops.js";
 import { parseAngle } from "#src/css/parse/math/angles.js";
@@ -137,16 +137,16 @@ export function parseLinear(args: string[]) {
   }
 
   const gradient: Gradient = stops.hasPixels ? {
-    kind: "sized",
+    kind: GradientSpecKind.SIZED,
     spec: {
-      kind: "linear",
+      kind: GradientSpecKind.LINEAR,
       direction: direction.direction,
       stops: stops.raw,
       isRepeating: false
     },
     warnings: []
   } : {
-    kind: "linear",
+    kind: GradientSpecKind.LINEAR,
     start: direction.start,
     end: direction.end,
     stops: stops.stops,

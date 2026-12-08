@@ -1,4 +1,4 @@
-import type { Diagnostic, FontFaceRule, Rule, StyleSheetData } from "#src/css/translate/types.js";
+import { type Diagnostic, type FontFaceRule, type Rule, SEVERITY_ERROR, type StyleSheetData } from "#src/css/translate/types.js";
 import { formatDiagnostic } from "#src/css/translate/translate.js";
 import { LAZY_GROUPS } from "#src/css/translate/engine/lazy-groups.js";
 
@@ -17,7 +17,7 @@ export class SheetError extends Error {
   readonly diagnostics: Diagnostic[];
 
   constructor(diagnostics: Diagnostic[]) {
-    super(diagnostics.filter(diagnostic => diagnostic.severity === "error").map(formatDiagnostic).join("\n"));
+    super(diagnostics.filter(diagnostic => diagnostic.severity === SEVERITY_ERROR).map(formatDiagnostic).join("\n"));
     this.diagnostics = diagnostics;
   }
 }

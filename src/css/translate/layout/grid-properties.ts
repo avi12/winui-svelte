@@ -1,4 +1,4 @@
-import { setter } from "#src/css/translate/engine/property-kit.js";
+import { OUTPUT_WRITE, setter } from "#src/css/translate/engine/property-kit.js";
 import type { Output, PropertyGroup } from "#src/css/translate/engine/property-kit.js";
 import type { LowerOptions, Reader } from "#src/css/parse/syntax/reader.js";
 import { parseLength, parseNumber, splitCommas, splitWords } from "#src/css/parse/math/values.js";
@@ -27,14 +27,14 @@ export function gridTemplate({ target, member }: {
       const isUnusable = isNone || lengths.includes(null);
       if (isUnusable) {
         return isNone ? [{
-          kind: "write",
+          kind: OUTPUT_WRITE,
           target,
           value: ""
         }] : [];
       }
 
       return [{
-        kind: "write",
+        kind: OUTPUT_WRITE,
         target,
         value: lengths.join(",")
       }];

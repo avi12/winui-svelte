@@ -1,3 +1,16 @@
+/** The commands of a parsed SVG path. */
+export const PathCommandKind = {
+  MOVE: "move",
+  LINE: "line",
+  CUBIC: "cubic",
+  QUADRATIC: "quadratic",
+  ARC: "arc",
+  CLOSE: "close"
+} as const;
+
+/** The commands of a parsed SVG path. */
+type PathCommandKind = (typeof PathCommandKind)[keyof typeof PathCommandKind];
+
 // SVG path data (`M 0 0 L 10 10 C ... Z`, as `path()` and an SVG `d` write it)
 // as absolute commands: relative ones are made absolute, `H` and `V` become
 // lines, and `S` and `T` get the control point they reflect.
@@ -5,17 +18,17 @@
 /** One drawing command, with every coordinate absolute. */
 export type PathCommand =
   | {
-    readonly kind: "move";
+    readonly kind: typeof PathCommandKind.MOVE;
     readonly x: number;
     readonly y: number;
   }
   | {
-    readonly kind: "line";
+    readonly kind: typeof PathCommandKind.LINE;
     readonly x: number;
     readonly y: number;
   }
   | {
-    readonly kind: "cubic";
+    readonly kind: typeof PathCommandKind.CUBIC;
     readonly x1: number;
     readonly y1: number;
     readonly x2: number;
@@ -24,14 +37,14 @@ export type PathCommand =
     readonly y: number;
   }
   | {
-    readonly kind: "quadratic";
+    readonly kind: typeof PathCommandKind.QUADRATIC;
     readonly x1: number;
     readonly y1: number;
     readonly x: number;
     readonly y: number;
   }
   | {
-    readonly kind: "arc";
+    readonly kind: typeof PathCommandKind.ARC;
     readonly radiusX: number;
     readonly radiusY: number;
     /** In degrees. */
@@ -42,7 +55,7 @@ export type PathCommand =
     readonly y: number;
   }
   | {
-    readonly kind: "close";
+    readonly kind: typeof PathCommandKind.CLOSE;
   };
 
 /** A point of a path. */

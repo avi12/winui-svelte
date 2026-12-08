@@ -1,4 +1,4 @@
-import type { BrushGradient, GradientPoint } from "./shared.ts";
+import { type BrushGradient, type GradientPoint, GradientSpecKind } from "./shared.ts";
 
 function pair({ x, y }: GradientPoint) {
   return `${x},${y}`;
@@ -10,7 +10,7 @@ export function gradientXaml(gradient: BrushGradient) {
   const spread = gradient.spread === undefined ? "" : ` SpreadMethod="${gradient.spread}"`;
   const mapping = gradient.mapping === undefined ? "" : ` MappingMode="${gradient.mapping}"`;
   const modes = `${mapping}${spread}`;
-  const isLinear = gradient.kind === "linear";
+  const isLinear = gradient.kind === GradientSpecKind.LINEAR;
   if (isLinear) {
     return `<LinearGradientBrush StartPoint="${pair(gradient.start)}" EndPoint="${pair(gradient.end)}"${modes}>${stops}</LinearGradientBrush>`;
   }

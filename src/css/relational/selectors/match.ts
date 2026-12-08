@@ -1,6 +1,6 @@
 import { UnresolvableSelector } from "./unresolvable.ts";
 import type { TemplateElement } from "./template-elements.ts";
-import { allOf, anyOf, isNthPosition, matchOf, maybe, NO_MATCH, parseNth, YES } from "./match-result.ts";
+import { allOf, anyOf, isNthPosition, MatchKind, matchOf, maybe, NO_MATCH, parseNth, YES } from "./match-result.ts";
 import type { Compound } from "#src/css/parse/selectors/complex-selector.js";
 import { Combinator, parseComplexSelector, splitSelectorList, STATE_PSEUDO_CLASSES } from "#src/css/parse/selectors/complex-selector.js";
 import type { Match } from "./match-result.ts";
@@ -74,12 +74,12 @@ function listMatch({ element, argument }: {
 }
 
 function negated(match: Match) {
-  const isUncertain = match.kind === "maybe";
+  const isUncertain = match.kind === MatchKind.MAYBE;
   if (isUncertain) {
     return match;
   }
 
-  return matchOf(match.kind === "no");
+  return matchOf(match.kind === MatchKind.NEVER);
 }
 
 function positionMatch({ element, name, argument }: {
@@ -144,7 +144,7 @@ function hasMatch({ element, argument, elements }: {
         isSubject: false,
         elements
       });
-      const isSometimes = own.kind === "yes" && !isAlwaysInside({
+      const isSometimes = own.kind === MatchKind.YES && !isAlwaysInside({
         element: candidate,
         container: element
       });
@@ -303,7 +303,7 @@ export function matchingElements({ compounds, elements }: {
         earlier
       });
       const result = allOf([own, related]);
-      const isCandidate = result.kind !== "no";
+      const isCandidate = result.kind !== MatchKind.NEVER;
       if (isCandidate) {
         matched.set(element, result);
       }
@@ -312,7 +312,7 @@ export function matchingElements({ compounds, elements }: {
     earlier = matched;
   }
 
-  const unresolved = [...earlier.values()].find(match => match.kind === "maybe");
+  const unresolved = [...earlier.values()].find(match => match.kind === MatchKind.MAYBE);
   const isUnresolved = unresolved !== undefined;
   if (isUnresolved) {
     throw new UnresolvableSelector(unresolved.reason);

@@ -1,4 +1,4 @@
-import type { ExpansionInput, GroupInput, PropertyGroup } from "#src/css/translate/engine/property-kit.js";
+import { type ExpansionInput, type GroupInput, OUTPUT_WRITE, type PropertyGroup } from "#src/css/translate/engine/property-kit.js";
 import { longhand } from "#src/css/translate/shorthand/shorthands.js";
 import { splitSlash, splitWords } from "#src/css/parse/math/values.js";
 import { registerContainer } from "#src/css/runtime/queries/containers.js";
@@ -60,7 +60,7 @@ function container(input: GroupInput) {
   }
 
   return [{
-    kind: "write",
+    kind: OUTPUT_WRITE,
     target: CONTAINER_TARGET,
     value: splitWords(names?.declaration.value ?? "").join(" ")
   } as const];

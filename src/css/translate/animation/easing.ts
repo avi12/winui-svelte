@@ -1,5 +1,15 @@
 import { parseNumber, splitCommas } from "#src/css/parse/math/values.js";
 
+/** The easing curves. */
+export const EasingCurveKind = {
+  BEZIER: "bezier",
+  STEPS: "steps"
+} as const;
+
+/** The easing curves. */
+export type EasingCurveKind = (typeof EasingCurveKind)[keyof typeof EasingCurveKind];
+
+
 // Where a `steps()` easing jumps within each interval.
 const StepJump = {
   START: "start",
@@ -12,7 +22,7 @@ type StepJump = (typeof StepJump)[keyof typeof StepJump];
 
 /** A `cubic-bezier()` timing function: WinUI's KeySpline takes its two control points. */
 export interface BezierEasing {
-  kind: "bezier";
+  kind: typeof EasingCurveKind.BEZIER;
   x1: number;
   y1: number;
   x2: number;
@@ -21,7 +31,7 @@ export interface BezierEasing {
 
 /** A `steps()` timing function: WinUI has discrete key frames, one per step. */
 export interface StepsEasing {
-  kind: "steps";
+  kind: typeof EasingCurveKind.STEPS;
   count: number;
   jump: StepJump;
 }
@@ -46,7 +56,7 @@ const JUMP_TERMS = new Map<string, StepJump>([
 function bezier(values: readonly [number, number, number, number]) {
   const [firstX, firstY, secondX, secondY] = values;
   return {
-    kind: "bezier",
+    kind: EasingCurveKind.BEZIER,
     x1: firstX,
     y1: firstY,
     x2: secondX,
@@ -87,7 +97,7 @@ function parseSteps(argumentsText: string) {
   const isCountValid = count !== null && Number.isInteger(count) && count >= minimum;
   const isStepsRead = isCountValid && jump !== undefined && items.length <= MAX_STEP_ARGUMENTS;
   return isStepsRead ? {
-    kind: "steps",
+    kind: EasingCurveKind.STEPS,
     count,
     jump
   } satisfies StepsEasing : null;
@@ -112,7 +122,7 @@ export function parseEasing(text: string) {
   const hasStepKeyword = stepJump !== undefined;
   if (hasStepKeyword) {
     return {
-      kind: "steps",
+      kind: EasingCurveKind.STEPS,
       count: 1,
       jump: stepJump
     } satisfies StepsEasing;
@@ -131,7 +141,7 @@ const STEP_MIRROR = new Map<StepJump, StepJump>([
 
 /** The easing of the same interval played backwards, as a reversed animation direction asks. */
 export function mirrorEasing(easing: Easing) {
-  const isSteps = easing.kind === "steps";
+  const isSteps = easing.kind === EasingCurveKind.STEPS;
   if (isSteps) {
     return {
       ...easing,
@@ -144,7 +154,7 @@ export function mirrorEasing(easing: Easing) {
 
 /** Whether the easing is the straight line, which needs no KeySpline. */
 export function isLinear(easing: Easing) {
-  const isStraight = easing.kind === "bezier" && easing.x1 === 0 && easing.y1 === 0 && easing.x2 === 1 && easing.y2 === 1;
+  const isStraight = easing.kind === EasingCurveKind.BEZIER && easing.x1 === 0 && easing.y1 === 0 && easing.x2 === 1 && easing.y2 === 1;
   return isStraight;
 }
 

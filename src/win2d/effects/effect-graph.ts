@@ -1,5 +1,5 @@
 import { colorOfArgb } from "#src/win2d/geometry/argb.js";
-import type { FilterStep } from "#src/css/parse/paint/filters.js";
+import { type FilterStep, FilterStepKind } from "#src/css/parse/paint/filters.js";
 import { BLEND_MODES } from "#src/css/parse/paint/visual-effects.js";
 import type { VisualEffects } from "#src/css/parse/paint/visual-effects.js";
 import { CanvasAlphaMode } from "#winui/microsoft/graphics/canvas/CanvasAlphaMode";
@@ -232,7 +232,7 @@ function stepEffect({ step, input, isNamed, shifted }: {
   isNamed: boolean;
   shifted: () => IGraphicsEffectSource;
 }) {
-  const isBlur = step.kind === "blur";
+  const isBlur = step.kind === FilterStepKind.BLUR;
   if (isBlur) {
     const blur = new GaussianBlurEffect();
     blur.source = input;
@@ -245,7 +245,7 @@ function stepEffect({ step, input, isNamed, shifted }: {
     return blur;
   }
 
-  const isMatrix = step.kind === "matrix";
+  const isMatrix = step.kind === FilterStepKind.MATRIX;
   if (isMatrix) {
     const matrix = new ColorMatrixEffect();
     matrix.source = input;
@@ -274,9 +274,9 @@ function chain({ steps, input, hasNamedBlur, shift }: {
   let isNameFree = hasNamedBlur;
   let iShadow = 0;
   for (const step of steps) {
-    const isNamed = isNameFree && step.kind === "blur";
+    const isNamed = isNameFree && step.kind === FilterStepKind.BLUR;
     isNameFree = isNameFree && !isNamed;
-    const shadow = step.kind === "shadow" ? step : null;
+    const shadow = step.kind === FilterStepKind.SHADOW ? step : null;
     current = stepEffect({
       step,
       input: current,

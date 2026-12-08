@@ -1,6 +1,6 @@
 import { ANCHOR_TARGET, writeAnchor } from "#src/css/translate/anchor/anchor-write.js";
 import { SIDES } from "./box-properties.ts";
-import { setter } from "#src/css/translate/engine/property-kit.js";
+import { OUTPUT_WRITE, setter } from "#src/css/translate/engine/property-kit.js";
 import type { GroupInput, Output, PropertyGroup } from "#src/css/translate/engine/property-kit.js";
 import { expandBox } from "#src/css/translate/shorthand/shorthands.js";
 import { STICKY_TARGET, writeSticky } from "#src/css/translate/sticky/sticky-write.js";
@@ -92,7 +92,7 @@ function absolute(input: GroupInput) {
   const isAnchored = anchor.right !== null || anchor.bottom !== null;
   if (isAnchored) {
     outputs.push({
-      kind: "write",
+      kind: OUTPUT_WRITE,
       target: ANCHOR_TARGET,
       value: writeAnchor(anchor)
     });
@@ -167,7 +167,7 @@ function sticky({ input, reader }: {
   }
 
   const pin: Output = {
-    kind: "write",
+    kind: OUTPUT_WRITE,
     target: STICKY_TARGET,
     value: writeSticky(insets)
   };

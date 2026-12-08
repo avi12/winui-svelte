@@ -1,4 +1,4 @@
-import type { PropertyGroup } from "#src/css/translate/engine/property-kit.js";
+import { OUTPUT_WRITE, type PropertyGroup } from "#src/css/translate/engine/property-kit.js";
 import {
   AXIS_SEPARATOR,
   DEFAULT_ORIGIN,
@@ -122,7 +122,7 @@ export function transformOriginProperty() {
       const value = parseTransformOrigin(input.reading(MEMBER));
       const isRenderTransform = input.computed.has("transform") && !input.computed.has("scale") && !input.computed.has("rotate");
       return value === null ? [] : [{
-        kind: "write",
+        kind: OUTPUT_WRITE,
         target: isRenderTransform ? RENDER_ORIGIN_TARGET : ORIGIN_TARGET,
         value
       } as const];
@@ -147,7 +147,7 @@ export function defaultOriginProperty() {
     lower(input) {
       const hasOrigin = input.computed.has(MEMBER);
       return hasOrigin ? [] : [{
-        kind: "write",
+        kind: OUTPUT_WRITE,
         target: ORIGIN_TARGET,
         value: DEFAULT_ORIGIN
       } as const];

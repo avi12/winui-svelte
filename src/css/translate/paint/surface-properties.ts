@@ -1,5 +1,5 @@
 import { translation } from "#src/css/translate/animation/motion-properties.js";
-import { setter } from "#src/css/translate/engine/property-kit.js";
+import { OUTPUT_CONTENT, OUTPUT_SETTER, setter } from "#src/css/translate/engine/property-kit.js";
 import type { GroupInput, PropertyGroup } from "#src/css/translate/engine/property-kit.js";
 import { SHADOW_CAST_ON, SHADOW_MODE, ShadowMode } from "#src/css/translate/shape/shadow-mode.js";
 import { parseShadowLayer } from "#src/css/parse/paint/box-shadow.js";
@@ -22,7 +22,7 @@ function translationWithDepth({ input, depth }: {
   };
   const lengths = declaration === undefined ? [] : translation(new Reader(declaration, silent));
   const [first] = lengths;
-  const [x = "0", y = "0"] = first?.kind === "setter" ? first.value.split(",") : [];
+  const [x = "0", y = "0"] = first?.kind === OUTPUT_SETTER ? first.value.split(",") : [];
   return setter({
     property: "Translation",
     value: `${x},${y},${depth}`
@@ -42,7 +42,7 @@ function themeShadow({ input, reader, depth }: {
 
   return [
     {
-      kind: "content",
+      kind: OUTPUT_CONTENT,
       property: "Shadow",
       xaml: "<ThemeShadow/>"
     } as const,

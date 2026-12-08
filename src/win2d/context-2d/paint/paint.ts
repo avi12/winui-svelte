@@ -1,3 +1,4 @@
+import { GradientSpecKind } from "#src/css/parse/gradient/shared.js";
 import { conicBrush } from "./conic.ts";
 import type { ConicTarget } from "./conic.ts";
 import { colorFromCss, cssFromColor } from "./css-color.ts";
@@ -29,14 +30,14 @@ interface Stop {
 /** The shapes a gradient can have, with the numbers its `create...Gradient` call takes. */
 export type GradientShape =
   | {
-    kind: "linear";
+    kind: typeof GradientSpecKind.LINEAR;
     startX: number;
     startY: number;
     endX: number;
     endY: number;
   }
   | {
-    kind: "radial";
+    kind: typeof GradientSpecKind.RADIAL;
     startX: number;
     startY: number;
     startRadius: number;
@@ -45,7 +46,7 @@ export type GradientShape =
     endRadius: number;
   }
   | {
-    kind: "conic";
+    kind: typeof GradientSpecKind.CONIC;
     startAngle: number;
     centerX: number;
     centerY: number;
@@ -138,14 +139,14 @@ export class CanvasGradient {
   }) {
     const shape = this.shape;
     const isEmpty = this.stops.length === 0;
-    const isPoint = shape.kind === "linear" && shape.startX === shape.endX && shape.startY === shape.endY;
-    const isInverted = shape.kind === "radial" && shape.startRadius >= shape.endRadius && shape.startRadius > 0;
+    const isPoint = shape.kind === GradientSpecKind.LINEAR && shape.startX === shape.endX && shape.startY === shape.endY;
+    const isInverted = shape.kind === GradientSpecKind.RADIAL && shape.startRadius >= shape.endRadius && shape.startRadius > 0;
     const isNothing = isEmpty || isPoint || isInverted;
     if (isNothing) {
       return TRANSPARENT;
     }
 
-    const isConic = shape.kind === "conic";
+    const isConic = shape.kind === GradientSpecKind.CONIC;
     if (isConic) {
       const brush = conicBrush({
         creator,
@@ -162,7 +163,7 @@ export class CanvasGradient {
       return brush;
     }
 
-    const isLinear = shape.kind === "linear";
+    const isLinear = shape.kind === GradientSpecKind.LINEAR;
     if (isLinear) {
       const brush = CanvasLinearGradientBrush.createWithEdgeBehaviorAndAlphaMode(
         creator,

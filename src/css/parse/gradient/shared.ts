@@ -1,5 +1,17 @@
 import type { ConicSpec, SizedSpec } from "./spec.ts";
 
+/** The gradient forms. */
+export const GradientSpecKind = {
+  LINEAR: "linear",
+  RADIAL: "radial",
+  CONIC: "conic",
+  SIZED: "sized"
+} as const;
+
+/** The gradient forms. */
+export type GradientSpecKind = (typeof GradientSpecKind)[keyof typeof GradientSpecKind];
+
+
 /** A place in an element's bounding box, as fractions of its width and height. */
 export interface GradientPoint {
   readonly x: number;
@@ -19,7 +31,7 @@ export interface GradientStop {
  */
 export type BrushGradient =
   | {
-    readonly kind: "linear";
+    readonly kind: typeof GradientSpecKind.LINEAR;
     readonly start: GradientPoint;
     readonly end: GradientPoint;
     readonly stops: readonly GradientStop[];
@@ -30,7 +42,7 @@ export type BrushGradient =
     readonly mapping?: "Absolute";
   }
   | {
-    readonly kind: "radial";
+    readonly kind: typeof GradientSpecKind.RADIAL;
     readonly center: GradientPoint;
     readonly radiusX: number;
     readonly radiusY: number;
@@ -46,12 +58,12 @@ export type BrushGradient =
 export type Gradient =
   | BrushGradient
   | {
-    readonly kind: "sized";
+    readonly kind: typeof GradientSpecKind.SIZED;
     readonly spec: SizedSpec;
     readonly warnings: readonly string[];
   }
   | {
-    readonly kind: "conic";
+    readonly kind: typeof GradientSpecKind.CONIC;
     readonly spec: ConicSpec;
     readonly warnings: readonly string[];
   };

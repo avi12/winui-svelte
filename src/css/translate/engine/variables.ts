@@ -6,6 +6,16 @@ import { parseLength, parseNumber, parseVariable } from "#src/css/parse/math/val
 import type { ResourceCatalogue } from "#src/css/runtime/sheets/resources.js";
 import { ResourceKind, resourceNameOf } from "#src/css/runtime/sheets/resources.js";
 
+/** Where a variable colour comes from. */
+const VariableValueKind = {
+  LITERAL: "literal",
+  RESOURCE: "resource"
+} as const;
+
+/** Where a variable colour comes from. */
+type VariableValueKind = (typeof VariableValueKind)[keyof typeof VariableValueKind];
+
+
 /** One custom property declaration, with the color scheme block it was written in. */
 export interface Variable {
   name: string;
@@ -41,11 +51,11 @@ function entryFor({ scheme, key, xaml, kind }: {
  */
 type ColorValue =
   | {
-    kind: "literal";
+    kind: typeof VariableValueKind.LITERAL;
     color: string;
   }
   | {
-    kind: "resource";
+    kind: typeof VariableValueKind.RESOURCE;
     key: string;
   };
 
@@ -85,7 +95,7 @@ function colorResourceKey({ value, catalogue }: {
 }
 
 function brushColor(value: ColorValue) {
-  return value.kind === "resource" ? `{ThemeResource ${value.key}}` : value.color;
+  return value.kind === VariableValueKind.RESOURCE ? `{ThemeResource ${value.key}}` : value.color;
 }
 
 // WinUI's templates read these as brushes, so a known brush (or an alias, which
@@ -107,8 +117,8 @@ function colorEntries({ variable, key, known, value }: {
     })];
   }
 
-  const colorXaml = value.kind === "resource" ? `<StaticResource x:Key="${key}" ResourceKey="${value.key}"/>` : `<Color x:Key="${key}">${value.color}</Color>`;
-  const brushSource = value.kind === "resource" ? brushColor(value) : `{StaticResource ${key}}`;
+  const colorXaml = value.kind === VariableValueKind.RESOURCE ? `<StaticResource x:Key="${key}" ResourceKey="${value.key}"/>` : `<Color x:Key="${key}">${value.color}</Color>`;
+  const brushSource = value.kind === VariableValueKind.RESOURCE ? brushColor(value) : `{StaticResource ${key}}`;
   return [
     entryFor({
       scheme,
@@ -181,14 +191,14 @@ function colorValueOf({ text, catalogue }: {
   const isResource = resource !== null;
   if (isResource) {
     return {
-      kind: "resource",
+      kind: VariableValueKind.RESOURCE,
       key: resource
     } as const;
   }
 
   const color = parseColor(text);
   return color === null ? null : {
-    kind: "literal",
+    kind: VariableValueKind.LITERAL,
     color
   } as const;
 }

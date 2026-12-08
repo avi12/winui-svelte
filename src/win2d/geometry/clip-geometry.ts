@@ -1,3 +1,5 @@
+import { PathCommandKind } from "#src/css/parse/math/path-scanner.js";
+import { ClipKind } from "#src/css/parse/paint/clip-resolve.js";
 import { FillRule } from "#src/win2d/context-2d/names.js";
 import { geometryOfCommands } from "./path-geometry.ts";
 import { sharedDevice } from "#src/win2d/canvas/resources.js";
@@ -18,7 +20,7 @@ export interface ClipOffset {
   y: number;
 }
 
-type Corner = Extract<ResolvedClip, { kind: "rounded" }>["radii"][number];
+type Corner = Extract<ResolvedClip, { kind: typeof ClipKind.ROUNDED }>["radii"][number];
 
 function hasEqualCorners(radii: readonly Corner[]) {
   const [first] = radii;
@@ -41,7 +43,7 @@ function roundedCommands({ x, y, width, height, radii }: {
     endY: number;
   }) {
     return {
-      kind: "arc",
+      kind: PathCommandKind.ARC,
       radiusX: corner?.x ?? 0,
       radiusY: corner?.y ?? 0,
       rotation: 0,
@@ -54,12 +56,12 @@ function roundedCommands({ x, y, width, height, radii }: {
 
   return [
     {
-      kind: "move",
+      kind: PathCommandKind.MOVE,
       x: x + (topLeft?.x ?? 0),
       y
     },
     {
-      kind: "line",
+      kind: PathCommandKind.LINE,
       x: right - (topRight?.x ?? 0),
       y
     },
@@ -69,7 +71,7 @@ function roundedCommands({ x, y, width, height, radii }: {
       endY: y + (topRight?.y ?? 0)
     }),
     {
-      kind: "line",
+      kind: PathCommandKind.LINE,
       x: right,
       y: bottom - (bottomRight?.y ?? 0)
     },
@@ -79,7 +81,7 @@ function roundedCommands({ x, y, width, height, radii }: {
       endY: bottom
     }),
     {
-      kind: "line",
+      kind: PathCommandKind.LINE,
       x: x + (bottomLeft?.x ?? 0),
       y: bottom
     },
@@ -89,7 +91,7 @@ function roundedCommands({ x, y, width, height, radii }: {
       endY: bottom - (bottomLeft?.y ?? 0)
     }),
     {
-      kind: "line",
+      kind: PathCommandKind.LINE,
       x,
       y: y + (topLeft?.y ?? 0)
     },
@@ -98,7 +100,7 @@ function roundedCommands({ x, y, width, height, radii }: {
       endX: x + (topLeft?.x ?? 0),
       endY: y
     }),
-    { kind: "close" }
+    { kind: PathCommandKind.CLOSE }
   ] as const satisfies readonly PathCommand[];
 }
 
@@ -119,7 +121,7 @@ function geometryOf({ compositor, shape }: {
   compositor: Compositor;
   shape: ResolvedClip;
 }) {
-  const isEllipse = shape.kind === "ellipse";
+  const isEllipse = shape.kind === ClipKind.ELLIPSE;
   if (isEllipse) {
     const ellipse = compositor.createEllipseGeometry();
     ellipse.center = {
@@ -133,7 +135,7 @@ function geometryOf({ compositor, shape }: {
     return ellipse;
   }
 
-  const isPolygon = shape.kind === "polygon";
+  const isPolygon = shape.kind === ClipKind.POLYGON;
   if (isPolygon) {
     const [first, ...rest] = shape.points;
     return pathGeometry({
@@ -141,19 +143,19 @@ function geometryOf({ compositor, shape }: {
       rule: shape.rule,
       commands: first === undefined ? [] : [
         {
-          kind: "move",
+          kind: PathCommandKind.MOVE,
           ...first
         },
         ...rest.map(point => ({
-          kind: "line",
+          kind: PathCommandKind.LINE,
           ...point
         }) as const),
-        { kind: "close" }
+        { kind: PathCommandKind.CLOSE }
       ]
     });
   }
 
-  const isPath = shape.kind === "path";
+  const isPath = shape.kind === ClipKind.PATH;
   if (isPath) {
     return pathGeometry({
       compositor,
@@ -206,7 +208,7 @@ function shiftedCommand({ command, offset }: {
   command: PathCommand;
   offset: ClipOffset;
 }) {
-  const isClose = command.kind === "close";
+  const isClose = command.kind === PathCommandKind.CLOSE;
   if (isClose) {
     return command;
   }
@@ -216,7 +218,7 @@ function shiftedCommand({ command, offset }: {
     x: command.x + offset.x,
     y: command.y + offset.y
   };
-  const isCurve = command.kind === "cubic" || command.kind === "quadratic";
+  const isCurve = command.kind === PathCommandKind.CUBIC || command.kind === PathCommandKind.QUADRATIC;
   if (!isCurve) {
     return moved;
   }
@@ -225,7 +227,7 @@ function shiftedCommand({ command, offset }: {
     ...moved,
     x1: command.x1 + offset.x,
     y1: command.y1 + offset.y,
-    ...command.kind === "cubic" ? {
+    ...command.kind === PathCommandKind.CUBIC ? {
       x2: command.x2 + offset.x,
       y2: command.y2 + offset.y
     } : {}
@@ -244,7 +246,7 @@ function shifted({ shape, offset }: {
     };
   }
 
-  const isPolygon = shape.kind === "polygon";
+  const isPolygon = shape.kind === ClipKind.POLYGON;
   if (isPolygon) {
     return {
       ...shape,
@@ -252,7 +254,7 @@ function shifted({ shape, offset }: {
     } satisfies ResolvedClip;
   }
 
-  const isPath = shape.kind === "path";
+  const isPath = shape.kind === ClipKind.PATH;
   if (isPath) {
     return {
       ...shape,

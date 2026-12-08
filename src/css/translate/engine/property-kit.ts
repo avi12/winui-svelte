@@ -2,6 +2,13 @@ import type { Declaration } from "#src/css/translate/types.js";
 import type { LowerOptions, Reader } from "#src/css/parse/syntax/reader.js";
 import type { NativeValue } from "#src/winrt/native-value.js";
 
+/** The kind of a `setter` output. */
+export const OUTPUT_SETTER = "setter" as const;
+/** The kind of a `content` output. */
+export const OUTPUT_CONTENT = "content" as const;
+/** The kind of a `write` output. */
+export const OUTPUT_WRITE = "write" as const;
+
 /**
  * What lowering a group of declarations produces: a Style setter, a
  * collection a Style cannot set (written into the element's XAML), something
@@ -10,17 +17,17 @@ import type { NativeValue } from "#src/winrt/native-value.js";
  */
 export type Output =
   | {
-    kind: "setter";
+    kind: typeof OUTPUT_SETTER;
     property: string;
     value: string;
   }
   | {
-    kind: "content";
+    kind: typeof OUTPUT_CONTENT;
     property: string;
     xaml: string;
   }
   | {
-    kind: "write";
+    kind: typeof OUTPUT_WRITE;
     target: string;
     value: string;
   }
@@ -153,7 +160,7 @@ export function setter({ property, value }: {
   value: string;
 }) {
   return {
-    kind: "setter",
+    kind: OUTPUT_SETTER,
     property,
     value
   } as const;

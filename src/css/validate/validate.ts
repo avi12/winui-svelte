@@ -1,4 +1,4 @@
-import type { Severity } from "#src/css/translate/types.js";
+import { type Severity, SEVERITY_ERROR, SEVERITY_WARNING } from "#src/css/translate/types.js";
 import type { ResourceCatalogue } from "#src/css/runtime/sheets/resources.js";
 import type { CompileOptions } from "svelte/compiler";
 import { frameOf, positionAt, ValidationCode } from "./diagnostic.ts";
@@ -122,7 +122,7 @@ function unitFindings(located: Located) {
         end: located.valueStart + match.index + match[0].length,
         declarationStart: located.start,
         code: ValidationCode.UNSUPPORTED_UNIT,
-        severity: "error"
+        severity: SEVERITY_ERROR
       })
     );
   }
@@ -138,7 +138,7 @@ function gridFindings(located: Located) {
 
   const masked = withoutDynamicFunctions(located.value);
   return GRID_TRACK_VERDICTS.flatMap(verdict => [...masked.matchAll(verdict.pattern)].map(match => finding({
-    code: verdict.severity === "warning" ? ValidationCode.PARTIAL_SUPPORT : ValidationCode.UNSUPPORTED_GRID_TRACK,
+    code: verdict.severity === SEVERITY_WARNING ? ValidationCode.PARTIAL_SUPPORT : ValidationCode.UNSUPPORTED_GRID_TRACK,
     severity: verdict.severity,
     message: `${verdict.what(match)} ${verdict.reason}: ${verdict.advice}`,
     suggestion: verdict.advice,
@@ -280,7 +280,7 @@ export function validateComponent(input: ValidateInput) {
     diagnostic,
     source
   }));
-  const failedAt = new Set(fromTranslation.filter(item => item.severity === "error").map(item => item.declarationStart));
+  const failedAt = new Set(fromTranslation.filter(item => item.severity === SEVERITY_ERROR).map(item => item.declarationStart));
   const all = located.flatMap(item => [...unitFindings(item), ...gridFindings(item)]);
   const own = all.filter(item => {
     const isExplaining = item.isAdvice === true;

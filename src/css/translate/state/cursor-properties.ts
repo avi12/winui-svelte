@@ -1,4 +1,4 @@
-import { enumMap } from "#src/css/translate/engine/property-kit.js";
+import { enumMap, OUTPUT_WRITE } from "#src/css/translate/engine/property-kit.js";
 import type { GroupInput, PropertyGroup } from "#src/css/translate/engine/property-kit.js";
 
 // `cursor`: the pointer shape over an element, as the ProtectedCursor of its
@@ -80,7 +80,7 @@ function lowerCursor(input: GroupInput) {
     choices: CURSOR_SHAPES
   });
   return shape === null ? [] : [{
-    kind: "write",
+    kind: OUTPUT_WRITE,
     target: CURSOR_TARGET,
     value: shape
   } as const];

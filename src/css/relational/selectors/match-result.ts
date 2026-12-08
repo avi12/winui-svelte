@@ -1,19 +1,29 @@
+/** Whether a selector matches. */
+export const MatchKind = {
+  YES: "yes",
+  NEVER: "no",
+  MAYBE: "maybe"
+} as const;
+
+/** Whether a selector matches. */
+type MatchKind = (typeof MatchKind)[keyof typeof MatchKind];
+
 /** Whether an element matches: yes, no, or not knowable from the markup (with why). */
 export type Match =
   | {
-    kind: "yes";
+    kind: typeof MatchKind.YES;
   }
   | {
-    kind: "no";
+    kind: typeof MatchKind.NEVER;
   }
   | {
-    kind: "maybe";
+    kind: typeof MatchKind.MAYBE;
     reason: string;
   };
 
-export const YES: Match = { kind: "yes" };
+export const YES: Match = { kind: MatchKind.YES };
 
-export const NO_MATCH: Match = { kind: "no" };
+export const NO_MATCH: Match = { kind: MatchKind.NEVER };
 
 const RADIX = 10;
 
@@ -37,7 +47,7 @@ const KEYWORD_NTH = new Map([
 /** A match that depends on a state or a query. */
 export function maybe(reason: string) {
   return {
-    kind: "maybe",
+    kind: MatchKind.MAYBE,
     reason
   } satisfies Match;
 }
@@ -47,12 +57,12 @@ export function maybe(reason: string) {
 export function allOf(matches: readonly Match[]) {
   let result: Match = YES;
   for (const match of matches) {
-    const isNo = match.kind === "no";
+    const isNo = match.kind === MatchKind.NEVER;
     if (isNo) {
       return NO_MATCH;
     }
 
-    const isUncertain = match.kind === "maybe" && result.kind === "yes";
+    const isUncertain = match.kind === MatchKind.MAYBE && result.kind === MatchKind.YES;
     if (isUncertain) {
       result = match;
     }
@@ -66,12 +76,12 @@ export function allOf(matches: readonly Match[]) {
 export function anyOf(matches: readonly Match[]) {
   let result: Match = NO_MATCH;
   for (const match of matches) {
-    const isYes = match.kind === "yes";
+    const isYes = match.kind === MatchKind.YES;
     if (isYes) {
       return YES;
     }
 
-    const isUncertain = match.kind === "maybe" && result.kind === "no";
+    const isUncertain = match.kind === MatchKind.MAYBE && result.kind === MatchKind.NEVER;
     if (isUncertain) {
       result = match;
     }

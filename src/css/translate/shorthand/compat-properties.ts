@@ -1,5 +1,5 @@
 import { discreteGroup } from "#src/css/translate/animation/discrete-properties.js";
-import { setter } from "#src/css/translate/engine/property-kit.js";
+import { OUTPUT_WRITE, setter } from "#src/css/translate/engine/property-kit.js";
 import type { GroupInput, PropertyGroup, WriteContext } from "#src/css/translate/engine/property-kit.js";
 import { parseNumber } from "#src/css/parse/math/values.js";
 import { textTransforms } from "#src/css/runtime/sheets/text-transforms.js";
@@ -98,7 +98,7 @@ function textTransform(input: GroupInput) {
   }
 
   return [{
-    kind: "write",
+    kind: OUTPUT_WRITE,
     target: TEXT_TRANSFORM_TARGET,
     value: word
   } as const];

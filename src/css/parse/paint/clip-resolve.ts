@@ -5,17 +5,31 @@ import type { ClipShape, Length , RADIUS} from "./clip-shapes.ts";
 import type { z } from "zod";
 import { parsePathData } from "#src/css/parse/math/svg-path.js";
 
+/** The shapes of a CSS clip path, as written and as resolved. */
+export const ClipKind = {
+  INSET: "inset",
+  CIRCLE: "circle",
+  ELLIPSE: "ellipse",
+  POLYGON: "polygon",
+  PATH: "path",
+  ROUNDED: "rounded"
+} as const;
+
+/** The shapes of a CSS clip path, as written and as resolved. */
+export type ClipKind = (typeof ClipKind)[keyof typeof ClipKind];
+
+
 /** A shape in pixels of the element it clips, ready to be drawn. */
 export type ResolvedClip =
   | {
-    readonly kind: "ellipse";
+    readonly kind: typeof ClipKind.ELLIPSE;
     readonly x: number;
     readonly y: number;
     readonly radiusX: number;
     readonly radiusY: number;
   }
   | {
-    readonly kind: "rounded";
+    readonly kind: typeof ClipKind.ROUNDED;
     readonly x: number;
     readonly y: number;
     readonly width: number;
@@ -27,7 +41,7 @@ export type ResolvedClip =
     }[];
   }
   | {
-    readonly kind: "polygon";
+    readonly kind: typeof ClipKind.POLYGON;
     readonly rule: FillRule;
     readonly points: readonly {
       readonly x: number;
@@ -35,7 +49,7 @@ export type ResolvedClip =
     }[];
   }
   | {
-    readonly kind: "path";
+    readonly kind: typeof ClipKind.PATH;
     readonly rule: FillRule;
     readonly commands: readonly PathCommand[];
   };
@@ -71,7 +85,7 @@ function radiusPixels({ radius, reference, closest, farthest }: {
 }
 
 function cornerRadii({ shape, width, height }: {
-  shape: Extract<ClipShape, { kind: "inset" }>;
+  shape: Extract<ClipShape, { kind: typeof ClipKind.INSET }>;
   width: number;
   height: number;
 }) {
@@ -97,10 +111,10 @@ export function resolveClipShape({ shape, width, height }: {
   width: number;
   height: number;
 }) {
-  const isPolygon = shape.kind === "polygon";
+  const isPolygon = shape.kind === ClipKind.POLYGON;
   if (isPolygon) {
     return {
-      kind: "polygon",
+      kind: ClipKind.POLYGON,
       rule: shape.rule,
       points: shape.points.map(point => ({
         x: lengthPixels({
@@ -115,17 +129,17 @@ export function resolveClipShape({ shape, width, height }: {
     } satisfies ResolvedClip;
   }
 
-  const isPath = shape.kind === "path";
+  const isPath = shape.kind === ClipKind.PATH;
   if (isPath) {
     const result = parsePathData(shape.data);
     return {
-      kind: "path",
+      kind: ClipKind.PATH,
       rule: shape.rule,
       commands: result.isValid ? result.commands : []
     } satisfies ResolvedClip;
   }
 
-  const isInset = shape.kind === "inset";
+  const isInset = shape.kind === ClipKind.INSET;
   if (isInset) {
     const [top, right, bottom, left] = [
       lengthPixels({
@@ -146,7 +160,7 @@ export function resolveClipShape({ shape, width, height }: {
       })
     ];
     return {
-      kind: "rounded",
+      kind: ClipKind.ROUNDED,
       x: left,
       y: top,
       width: Math.max(0, width - left - right),
@@ -174,7 +188,7 @@ export function resolveClipShape({ shape, width, height }: {
     y: [Math.min(y, height - y), Math.max(y, height - y)]
   };
   const diagonal = Math.sqrt((width * width + height * height) / 2);
-  const isCircle = shape.kind === "circle";
+  const isCircle = shape.kind === ClipKind.CIRCLE;
   if (isCircle) {
     const radius = radiusPixels({
       radius: shape.radius,
@@ -183,7 +197,7 @@ export function resolveClipShape({ shape, width, height }: {
       farthest: Math.max(...sides.x, ...sides.y)
     });
     return {
-      kind: "ellipse",
+      kind: ClipKind.ELLIPSE,
       x,
       y,
       radiusX: radius,
@@ -192,7 +206,7 @@ export function resolveClipShape({ shape, width, height }: {
   }
 
   return {
-    kind: "ellipse",
+    kind: ClipKind.ELLIPSE,
     x,
     y,
     radiusX: radiusPixels({

@@ -7,7 +7,7 @@ import { createPositionMapper } from "#src/css/parse/syntax/source-map.js";
 import { createLayerOrder, layerRank } from "#src/css/translate/engine/layers.js";
 import { addBlocks } from "#src/css/translate/sheet/at-rules.js";
 import { CssSyntaxError, parseCss } from "#src/css/parse/syntax/parser.js";
-import { ColorScheme } from "./types.ts";
+import { ColorScheme, SEVERITY_ERROR } from "./types.ts";
 import { reportError } from "#src/css/translate/sheet/translator.js";
 import { buildVariableResources, foldStaticCalc, resolveRelativeColors } from "#src/css/translate/sheet/sheet-variables.js";
 import { validateKeyframes, validateRules } from "#src/css/translate/sheet/sheet-checks.js";
@@ -106,10 +106,10 @@ export function translateStyleSheet(input: TranslateInput) {
 /** One diagnostic as a line of build output: `file:line:column: message`. */
 export function formatDiagnostic(diagnostic: Diagnostic) {
   const prefix = `${diagnostic.file}:${diagnostic.at.line}:${diagnostic.at.column}:`;
-  return diagnostic.severity === "error" ? `${prefix} ${diagnostic.message}` : `${prefix} warning: ${diagnostic.message}`;
+  return diagnostic.severity === SEVERITY_ERROR ? `${prefix} ${diagnostic.message}` : `${prefix} warning: ${diagnostic.message}`;
 }
 
 /** The error diagnostics of a translation. */
 export function errorsOf(translation: Pick<Translation, "diagnostics">) {
-  return translation.diagnostics.filter(diagnostic => diagnostic.severity === "error");
+  return translation.diagnostics.filter(diagnostic => diagnostic.severity === SEVERITY_ERROR);
 }

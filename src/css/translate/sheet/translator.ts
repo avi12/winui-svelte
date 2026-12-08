@@ -1,4 +1,4 @@
-import type { Severity } from "#src/css/translate/types.js";
+import { type Severity, SEVERITY_ERROR } from "#src/css/translate/types.js";
 import { ColorScheme } from "#src/css/translate/types.js";
 import type { MediaCondition } from "#src/css/parse/conditions/media.js";
 import type { Variable } from "#src/css/translate/engine/variables.js";
@@ -86,7 +86,7 @@ export function reportError({ translator, message, generatedAt }: {
 }) {
   report({
     translator,
-    severity: "error",
+    severity: SEVERITY_ERROR,
     message,
     position: translator.mapPosition(generatedAt)
   });
@@ -160,7 +160,7 @@ export function reportDeclarations({ translator, declarations, message }: {
 }) {
   for (const declaration of declarations) {
     translator.diagnostics.push({
-      severity: "error",
+      severity: SEVERITY_ERROR,
       message: `${declaration.property} ${message}`,
       file: translator.input.file,
       at: declaration.at
@@ -175,7 +175,7 @@ export function reportDeclarationProblem({ translator, at, message }: {
   message: string;
 }) {
   translator.diagnostics.push({
-    severity: "error",
+    severity: SEVERITY_ERROR,
     message,
     file: translator.input.file,
     at

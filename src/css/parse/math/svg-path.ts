@@ -1,4 +1,4 @@
-import type { PathCommand, Pen, Point } from "./path-scanner.ts";
+import { type PathCommand, PathCommandKind, type Pen, type Point } from "./path-scanner.ts";
 import { readArguments, Scanner } from "./path-scanner.ts";
 
 export { type PathCommand } from "./path-scanner.ts";
@@ -32,7 +32,7 @@ function lineTo({ pen, values: [x = 0, y = 0], origin }: Step) {
     y: origin.y + y
   };
   return {
-    kind: "line",
+    kind: PathCommandKind.LINE,
     ...pen.current
   } as const;
 }
@@ -42,7 +42,7 @@ function moveTo(step: Step) {
   step.pen.start = step.pen.current;
   return {
     ...command,
-    kind: "move"
+    kind: PathCommandKind.MOVE
   } as const;
 }
 
@@ -52,7 +52,7 @@ function horizontalTo({ pen, values: [x = 0], origin }: Step) {
     y: pen.current.y
   };
   return {
-    kind: "line",
+    kind: PathCommandKind.LINE,
     ...pen.current
   } as const;
 }
@@ -63,13 +63,20 @@ function verticalTo({ pen, values: [y = 0], isRelative }: Step) {
     y: (isRelative ? pen.current.y : 0) + y
   };
   return {
-    kind: "line",
+    kind: PathCommandKind.LINE,
     ...pen.current
   } as const;
 }
 
-function cubicTo({ pen, values, origin }: Step) {
-  const [firstX = 0, firstY = 0, secondX = 0, secondY = 0, x = 0, y = 0] = values;
+// A cubic from its first control point; the second and the end are relative to the origin.
+function cubicFrom({ pen, origin, first, rest }: Pick<Step, "pen" | "origin"> & {
+  first: {
+    x: number;
+    y: number;
+  };
+  rest: Step["values"];
+}) {
+  const [secondX = 0, secondY = 0, x = 0, y = 0] = rest;
   const second = {
     x: origin.x + secondX,
     y: origin.y + secondY
@@ -80,38 +87,38 @@ function cubicTo({ pen, values, origin }: Step) {
     y: origin.y + y
   };
   return {
-    kind: "cubic",
-    x1: origin.x + firstX,
-    y1: origin.y + firstY,
-    x2: second.x,
-    y2: second.y,
-    ...pen.current
-  } as const;
-}
-
-function smoothCubicTo({ pen, values, origin }: Step) {
-  const [secondX = 0, secondY = 0, x = 0, y = 0] = values;
-  const first = reflected({
-    control: pen.cubic,
-    around: pen.current
-  });
-  const second = {
-    x: origin.x + secondX,
-    y: origin.y + secondY
-  };
-  pen.cubic = second;
-  pen.current = {
-    x: origin.x + x,
-    y: origin.y + y
-  };
-  return {
-    kind: "cubic",
+    kind: PathCommandKind.CUBIC,
     x1: first.x,
     y1: first.y,
     x2: second.x,
     y2: second.y,
     ...pen.current
   } as const;
+}
+
+function cubicTo({ pen, values, origin }: Step) {
+  const [firstX = 0, firstY = 0, ...rest] = values;
+  return cubicFrom({
+    pen,
+    origin,
+    first: {
+      x: origin.x + firstX,
+      y: origin.y + firstY
+    },
+    rest
+  });
+}
+
+function smoothCubicTo({ pen, values, origin }: Step) {
+  return cubicFrom({
+    pen,
+    origin,
+    first: reflected({
+      control: pen.cubic,
+      around: pen.current
+    }),
+    rest: values
+  });
 }
 
 function quadraticTo({ pen, values, origin }: Step) {
@@ -126,7 +133,7 @@ function quadraticTo({ pen, values, origin }: Step) {
     y: origin.y + y
   };
   return {
-    kind: "quadratic",
+    kind: PathCommandKind.QUADRATIC,
     x1: control.x,
     y1: control.y,
     ...pen.current
@@ -144,7 +151,7 @@ function smoothQuadraticTo({ pen, values: [x = 0, y = 0], origin }: Step) {
     y: origin.y + y
   };
   return {
-    kind: "quadratic",
+    kind: PathCommandKind.QUADRATIC,
     x1: control.x,
     y1: control.y,
     ...pen.current
@@ -158,7 +165,7 @@ function arcTo({ pen, values, origin }: Step) {
     y: origin.y + y
   };
   return {
-    kind: "arc",
+    kind: PathCommandKind.ARC,
     radiusX,
     radiusY,
     rotation,
@@ -229,7 +236,7 @@ function drawNext({ scanner, pen, letter }: {
     pen,
     letter
   });
-  const isMove = command.kind === "move";
+  const isMove = command.kind === PathCommandKind.MOVE;
   const repeat = isRelative ? "l" : "L";
   return {
     isValid: true,
@@ -267,7 +274,7 @@ export function parsePathData(text: string) {
 
     const isClose = letter.toLowerCase() === "z";
     if (isClose) {
-      commands.push({ kind: "close" });
+      commands.push({ kind: PathCommandKind.CLOSE });
       pen.current = pen.start;
       keepReflection({
         pen,

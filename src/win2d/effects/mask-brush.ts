@@ -1,7 +1,8 @@
+import { GradientSpecKind } from "#src/css/parse/gradient/shared.js";
 import { colorOfArgb } from "#src/win2d/geometry/argb.js";
 import { drawImage } from "#src/win2d/canvas/draw.js";
 import { loadBitmap, sharedDevice } from "#src/win2d/canvas/resources.js";
-import type { MaskSource } from "#src/css/parse/paint/visual-effects.js";
+import { type MaskSource, MaskSourceKind } from "#src/css/parse/paint/visual-effects.js";
 import { CanvasComposition } from "#winui/microsoft/graphics/canvas/ui/composition/CanvasComposition";
 import { DirectXAlphaMode } from "#winui/microsoft/graphics/direct-x/DirectXAlphaMode";
 import { DirectXPixelFormat } from "#winui/microsoft/graphics/direct-x/DirectXPixelFormat";
@@ -19,7 +20,7 @@ export interface MaskArea {
   margin: number;
 }
 
-type Gradient = Extract<MaskSource, { kind: "gradient" }>["gradient"];
+type Gradient = Extract<MaskSource, { kind: typeof MaskSourceKind.GRADIENT }>["gradient"];
 
 const graphicsDevices = new WeakMap<Compositor, CompositionGraphicsDevice>();
 
@@ -56,7 +57,7 @@ function createGradientBrush({ compositor, gradient, area }: {
   }
 
   const stops = gradient.stops.map(stop => compositor.createColorGradientStop(stop.offset, colorOfArgb(stop.color)));
-  const isLinear = gradient.kind === "linear";
+  const isLinear = gradient.kind === GradientSpecKind.LINEAR;
   if (isLinear) {
     const brush = compositor.createLinearGradientBrush();
     brush.mappingMode = CompositionMappingMode.Absolute;
@@ -117,7 +118,7 @@ export async function createMaskBrush({ compositor, mask, area }: {
   mask: MaskSource;
   area: MaskArea;
 }) {
-  const isGradient = mask.kind === "gradient";
+  const isGradient = mask.kind === MaskSourceKind.GRADIENT;
   if (isGradient) {
     return createGradientBrush({
       compositor,

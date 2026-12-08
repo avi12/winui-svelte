@@ -1,3 +1,4 @@
+import { GradientSpecKind } from "#src/css/parse/gradient/shared.js";
 import { DevicePath, matrixFromInit } from "#src/win2d/context-2d/geometry/path.js";
 import { CanvasGradient, CanvasPattern, repetitionOf } from "#src/win2d/context-2d/paint/paint.js";
 import type { FillRule } from "#src/win2d/context-2d/names.js";
@@ -123,7 +124,7 @@ export class ContextPaths extends ContextStyles {
   /** A gradient along a line; add its colors with `addColorStop`. */
   createLinearGradient(startX: number, startY: number, endX: number, endY: number) {
     return new CanvasGradient({
-      kind: "linear",
+      kind: GradientSpecKind.LINEAR,
       startX,
       startY,
       endX,
@@ -145,7 +146,7 @@ export class ContextPaths extends ContextStyles {
     endRadius: number
   ) {
     return new CanvasGradient({
-      kind: "radial",
+      kind: GradientSpecKind.RADIAL,
       startX,
       startY,
       startRadius,
@@ -168,7 +169,7 @@ export class ContextPaths extends ContextStyles {
     }
 
     return new CanvasGradient({
-      kind: "conic",
+      kind: GradientSpecKind.CONIC,
       startAngle,
       centerX,
       centerY

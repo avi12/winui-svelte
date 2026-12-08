@@ -1,5 +1,5 @@
 import { FillRule } from "#src/win2d/context-2d/names.js";
-import { CORNERS } from "./clip-resolve.ts";
+import { ClipKind, CORNERS } from "./clip-resolve.ts";
 import { PERCENT_SCALE } from "./clip-resolve.ts";
 import { ZERO } from "./clip-resolve.ts";
 import { z } from "zod";
@@ -30,7 +30,7 @@ const RULE = z.enum(FillRule);
 
 const CLIP_SHAPE = z.discriminatedUnion("kind", [
   z.object({
-    kind: z.literal("inset"),
+    kind: z.literal(ClipKind.INSET),
     top: LENGTH,
     right: LENGTH,
     bottom: LENGTH,
@@ -39,23 +39,23 @@ const CLIP_SHAPE = z.discriminatedUnion("kind", [
     radiiY: z.array(LENGTH)
   }),
   z.object({
-    kind: z.literal("circle"),
+    kind: z.literal(ClipKind.CIRCLE),
     radius: RADIUS,
     center: CENTER
   }),
   z.object({
-    kind: z.literal("ellipse"),
+    kind: z.literal(ClipKind.ELLIPSE),
     radiusX: RADIUS,
     radiusY: RADIUS,
     center: CENTER
   }),
   z.object({
-    kind: z.literal("polygon"),
+    kind: z.literal(ClipKind.POLYGON),
     rule: RULE,
     points: z.array(CENTER)
   }),
   z.object({
-    kind: z.literal("path"),
+    kind: z.literal(ClipKind.PATH),
     rule: RULE,
     data: z.string()
   })
@@ -162,7 +162,7 @@ function insetShape(argumentsText: string) {
   return {
     isValid: true,
     shape: {
-      kind: "inset",
+      kind: ClipKind.INSET,
       top,
       right,
       bottom,
@@ -239,7 +239,7 @@ function circleShape(argumentsText: string) {
   return isValid ? {
     isValid: true,
     shape: {
-      kind: "circle",
+      kind: ClipKind.CIRCLE,
       radius,
       center
     }
@@ -255,7 +255,7 @@ function ellipseShape(argumentsText: string) {
   return isValid ? {
     isValid: true,
     shape: {
-      kind: "ellipse",
+      kind: ClipKind.ELLIPSE,
       radiusX,
       radiusY,
       center
@@ -277,7 +277,7 @@ function polygonShape(argumentsText: string) {
   return {
     isValid: true,
     shape: {
-      kind: "polygon",
+      kind: ClipKind.POLYGON,
       rule,
       points: points.flatMap(point => {
         const [x, y] = point ?? [];
@@ -304,7 +304,7 @@ function pathShape(argumentsText: string) {
   return result.isValid ? {
     isValid: true,
     shape: {
-      kind: "path",
+      kind: ClipKind.PATH,
       rule,
       data
     }

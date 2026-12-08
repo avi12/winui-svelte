@@ -1,4 +1,4 @@
-import type { GroupInput, PropertyGroup, WriteContext, WriteHandler } from "#src/css/translate/engine/property-kit.js";
+import { type GroupInput, OUTPUT_WRITE, type PropertyGroup, type WriteContext, type WriteHandler } from "#src/css/translate/engine/property-kit.js";
 import {
   SHADOW_CAST_ON,
   SHADOW_MODE,
@@ -93,7 +93,7 @@ function lowerShadow(input: GroupInput) {
 
   const layers = layersOf(reader);
   return layers.length === 0 ? [] : [{
-    kind: "write",
+    kind: OUTPUT_WRITE,
     target: LAYERS_TARGET,
     value: JSON.stringify(layers)
   } as const];
@@ -124,7 +124,7 @@ function lowerGroupMember({ input, member }: {
   }
 
   return [{
-    kind: "write",
+    kind: OUTPUT_WRITE,
     target: `${GROUP_TARGET_PREFIX}${member}`,
     value: word
   } as const];

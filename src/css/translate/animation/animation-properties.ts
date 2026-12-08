@@ -1,4 +1,4 @@
-import type { GroupInput, Output, PropertyGroup, WriteContext } from "#src/css/translate/engine/property-kit.js";
+import { type GroupInput, type Output, OUTPUT_WRITE, type PropertyGroup, type WriteContext } from "#src/css/translate/engine/property-kit.js";
 import { listOf, specOf } from "#src/css/translate/animation/declared/animation-items.js";
 import { ANIMATION, ANIMATION_MEMBERS, expandAnimation, expandRange, NAME, RANGE, resolved, TIMELINE_MEMBERS } from "#src/css/translate/animation/declared/animation-members.js";
 import { isLinking, LINKED_TARGET, linkOf, timelineItem } from "#src/css/translate/animation/declared/animation-link.js";
@@ -41,7 +41,7 @@ function specsOf(input: GroupInput) {
 function animation(input: GroupInput) {
   const { specs, links } = specsOf(input);
   const linkWrite = links.length === 0 ? [] : [{
-    kind: "write",
+    kind: OUTPUT_WRITE,
     target: LINKED_TARGET,
     value: writeLinked(links)
   } as const];
@@ -61,13 +61,13 @@ function animation(input: GroupInput) {
   }
 
   const pivot = hasTransform ? [{
-    kind: "write",
+    kind: OUTPUT_WRITE,
     target: RENDER_ORIGIN_TARGET,
     value: DEFAULT_ORIGIN
   } as const] : [];
   return [
     {
-      kind: "write",
+      kind: OUTPUT_WRITE,
       target: ANIMATION_TARGET,
       value
     } as const,

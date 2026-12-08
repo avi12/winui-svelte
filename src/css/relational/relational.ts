@@ -9,7 +9,7 @@ import type { Edit } from "./style-edits.ts";
 import { templateElements } from "./selectors/template-elements.ts";
 import type { TemplateElement } from "./selectors/template-elements.ts";
 import { CssSyntaxError, parseCss } from "#src/css/parse/syntax/parser.js";
-import type { Diagnostic } from "#src/css/translate/types.js";
+import { type Diagnostic, SEVERITY_ERROR } from "#src/css/translate/types.js";
 import type { AST } from "svelte/compiler";
 import { templateAst } from "#src/css/parse/syntax/template-ast.js";
 
@@ -224,7 +224,7 @@ export function resolveRelationalSelectors({ source, file }: {
     return {
       source,
       diagnostics: [{
-        severity: "error" as const,
+        severity: SEVERITY_ERROR,
         message: error.message,
         file,
         at: positionOf({

@@ -3,7 +3,7 @@ import { matchingElements, UnresolvableSelector } from "./match.ts";
 import type { TemplateElement } from "./template-elements.ts";
 import { parseComplexSelector, splitSelectorList, STATE_PSEUDO_CLASSES } from "#src/css/parse/selectors/complex-selector.js";
 import type { Compound } from "#src/css/parse/selectors/complex-selector.js";
-import type { Declaration, Diagnostic } from "#src/css/translate/types.js";
+import { type Declaration, type Diagnostic, SEVERITY_ERROR } from "#src/css/translate/types.js";
 
 const CLASS_PREFIX = "wsc-";
 const NEEDS_MATCHING: ReadonlySet<string> = new Set([
@@ -121,7 +121,7 @@ export function report({ context, message, at }: {
   at: number;
 }) {
   context.diagnostics.push({
-    severity: "error",
+    severity: SEVERITY_ERROR,
     message,
     file: context.file,
     at: positionOf({

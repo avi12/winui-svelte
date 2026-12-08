@@ -1,6 +1,6 @@
 import { OBJECT_KEYFRAME } from "#src/css/translate/animation/tracks/xaml-values.js";
 import type { Track } from "./animation-tracks.ts";
-import type { Easing } from "./easing.ts";
+import { type Easing, EasingCurveKind } from "./easing.ts";
 import { TrackKind } from "#src/css/translate/animation/tracks/track-values.js";
 import { isLinear, LINEAR, mirrorEasing, parseEasing, stepLevels } from "./easing.ts";
 import { mix, roundedText, timeSpan, valueText } from "#src/css/translate/animation/tracks/xaml-values.js";
@@ -133,7 +133,7 @@ function interval({ from, to, easing }: {
   to: Point;
   easing: Easing;
 }) {
-  const isCurve = easing.kind === "bezier";
+  const isCurve = easing.kind === EasingCurveKind.BEZIER;
   if (isCurve) {
     return [{
       t: to.t,
@@ -267,7 +267,7 @@ function trackFrames({ track, spec, written, hold }: {
 }
 
 function keySpline(easing: Easing) {
-  const isCurve = easing.kind === "bezier";
+  const isCurve = easing.kind === EasingCurveKind.BEZIER;
   if (!isCurve) {
     return "";
   }

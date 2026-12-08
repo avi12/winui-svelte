@@ -4,6 +4,17 @@ import { parseColor } from "#src/css/parse/color/colors.js";
 import { splitWords } from "#src/css/parse/syntax/split.js";
 import { parseLength, parseNumber, parsePercent } from "#src/css/parse/math/values.js";
 
+/** The steps a CSS filter lowers to. */
+export const FilterStepKind = {
+  BLUR: "blur",
+  MATRIX: "matrix",
+  SHADOW: "shadow"
+} as const;
+
+/** The steps a CSS filter lowers to. */
+type FilterStepKind = (typeof FilterStepKind)[keyof typeof FilterStepKind];
+
+
 // The CSS filter functions, in the terms of an effect graph: every colour
 // function (grayscale, sepia, saturate, hue-rotate, invert, opacity,
 // brightness, contrast) is the 4 by 5 matrix the Filter Effects spec defines,
@@ -16,16 +27,16 @@ export type ColorMatrix = number[];
 /** One step of a filter list. */
 export type FilterStep =
   | {
-    readonly kind: "blur";
+    readonly kind: typeof FilterStepKind.BLUR;
     /** The standard deviation, in pixels. */
     readonly radius: number;
   }
   | {
-    readonly kind: "matrix";
+    readonly kind: typeof FilterStepKind.MATRIX;
     readonly values: ColorMatrix;
   }
   | {
-    readonly kind: "shadow";
+    readonly kind: typeof FilterStepKind.SHADOW;
     readonly x: number;
     readonly y: number;
     readonly radius: number;
@@ -283,7 +294,7 @@ function dropShadow(argumentsText: string) {
 
   const [x = 0, y = 0, radius = 0] = lengths;
   return {
-    kind: "shadow",
+    kind: FilterStepKind.SHADOW,
     x,
     y,
     radius: Math.max(0, radius),
@@ -301,7 +312,7 @@ function stepOf({ name, argumentsText }: {
     const radius = text === "" ? 0 : parseLength(text);
     const isRadius = radius !== null && radius >= 0;
     return isRadius ? {
-      kind: "blur",
+      kind: FilterStepKind.BLUR,
       radius
     } as const : null;
   }
@@ -311,7 +322,7 @@ function stepOf({ name, argumentsText }: {
     const text = argumentsText.trim();
     const degrees = text === "" ? 0 : parseDegrees(text);
     return degrees === null ? null : {
-      kind: "matrix",
+      kind: FilterStepKind.MATRIX,
       values: hueRotateMatrix(degrees)
     } as const;
   }
@@ -332,7 +343,7 @@ function stepOf({ name, argumentsText }: {
     fallback: 1
   });
   return amount === null ? null : {
-    kind: "matrix",
+    kind: FilterStepKind.MATRIX,
     values: makeMatrix(amount)
   } as const;
 }
@@ -342,10 +353,10 @@ function mergeMatrices(steps: readonly FilterStep[]) {
   const merged: FilterStep[] = [];
   for (const step of steps) {
     const last = merged.at(-1);
-    const isMergeable = step.kind === "matrix" && last?.kind === "matrix";
+    const isMergeable = step.kind === FilterStepKind.MATRIX && last?.kind === FilterStepKind.MATRIX;
     if (isMergeable) {
       merged[merged.length - 1] = {
-        kind: "matrix",
+        kind: FilterStepKind.MATRIX,
         values: multiplyMatrices({
           first: last.values,
           second: step.values

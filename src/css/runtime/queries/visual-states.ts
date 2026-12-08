@@ -5,7 +5,7 @@ import { computeDeclarations } from "#src/css/translate/engine/cascade.js";
 import type { RankedRule } from "#src/css/translate/engine/cascade.js";
 import { xamlTypeName } from "#src/css/translate/engine/cascade.js";
 import { lowerDeclarations } from "#src/css/translate/properties.js";
-import type { WriteSeam } from "#src/css/translate/engine/property-kit.js";
+import { OUTPUT_SETTER, type WriteSeam } from "#src/css/translate/engine/property-kit.js";
 import { planVisualStates } from "#src/css/translate/state/state-properties.js";
 
 /** What makes the visual states of a template draw brushes, once the template is applied. */
@@ -58,7 +58,7 @@ function brushesOf({ element, state, ranked }: {
 
   const brushes = lowered.setters.map(output => ({
     property: output.property,
-    source: output.kind === "setter" ? output.value : output.xaml
+    source: output.kind === OUTPUT_SETTER ? output.value : output.xaml
   }));
   return {
     state,

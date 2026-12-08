@@ -1,6 +1,6 @@
-import type { GroupInput, PropertyGroup, WriteContext } from "#src/css/translate/engine/property-kit.js";
+import { type GroupInput, OUTPUT_WRITE, type PropertyGroup, type WriteContext } from "#src/css/translate/engine/property-kit.js";
 import type { ClipShape } from "#src/css/parse/paint/clip-shapes.js";
-import { parseFilterList } from "#src/css/parse/paint/filters.js";
+import { FilterStepKind, parseFilterList } from "#src/css/parse/paint/filters.js";
 import {
   isNoEffect,
   maskShorthandImage,
@@ -50,7 +50,7 @@ function readFilter({ input, member }: {
     return [];
   }
 
-  const hasShadow = member === BACKDROP_FILTER && result.steps.some(step => step.kind === "shadow");
+  const hasShadow = member === BACKDROP_FILTER && result.steps.some(step => step.kind === FilterStepKind.SHADOW);
   if (hasShadow) {
     reader.error(`${member}: drop-shadow() draws outside the element, where there is no backdrop to filter`);
     return [];
@@ -107,7 +107,7 @@ function lowerEffects(input: GroupInput) {
     mask: hasMask ? readMask(input) : null
   } satisfies VisualEffects;
   return isNoEffect(effects) ? [] : [{
-    kind: "write",
+    kind: OUTPUT_WRITE,
     target: EFFECTS_TARGET,
     value: writeVisualEffects(effects)
   } as const];

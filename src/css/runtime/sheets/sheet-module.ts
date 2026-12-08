@@ -1,6 +1,6 @@
 import type { ResourceCatalogue } from "./resources.ts";
 import type { CompileOptions, Warning } from "svelte/compiler";
-import type { Diagnostic, Rule, StyleSheetData } from "#src/css/translate/types.js";
+import { type Diagnostic, type Rule, SEVERITY_WARNING, type StyleSheetData } from "#src/css/translate/types.js";
 import { compile } from "svelte/compiler";
 import { withInstancesAsElements, withScopedInstances } from "#src/css/relational/selectors/scope.js";
 import { resolveRelationalSelectors } from "#src/css/relational/relational.js";
@@ -181,7 +181,7 @@ function unusedSelectors({ warnings, file }: {
   file: string;
 }) {
   return warnings.map(({ message, start }) => ({
-    severity: "warning" as const,
+    severity: SEVERITY_WARNING,
     message,
     file,
     at: {

@@ -1,3 +1,4 @@
+import { OUTPUT_SETTER } from "./property-kit.ts";
 import type { LoweredStyle } from "#src/css/translate/properties.js";
 import type { Declaration, PseudoState, Rule } from "#src/css/translate/types.js";
 import { fontFamilySource } from "#src/fonts/font-spelling.js";
@@ -160,7 +161,7 @@ export function styleXaml({ key, elementType, lowered }: {
 }) {
   const basedOn = lowered.basedOn === null ? "" : ` BasedOn="{StaticResource ${lowered.basedOn}}"`;
   const setters = lowered.setters.map(entry => {
-    const isSetter = entry.kind === "setter";
+    const isSetter = entry.kind === OUTPUT_SETTER;
     if (isSetter) {
       const value = entry.property === FONT_FAMILY_PROPERTY ? fontFamilySource(entry.value) : entry.value;
       return `  <Setter Property="${entry.property}" Value="${escapeAttribute(value)}"/>`;

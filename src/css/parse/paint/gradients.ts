@@ -3,7 +3,7 @@ import { parseLinear } from "#src/css/parse/gradient/shapes/linear.js";
 import { parseRadial } from "#src/css/parse/gradient/shapes/radial.js";
 import { repeating } from "#src/css/parse/gradient/repeat.js";
 import { sizeFree } from "#src/css/parse/gradient/resolve.js";
-import { fail, isFailure } from "#src/css/parse/gradient/shared.js";
+import { fail, GradientSpecKind, isFailure } from "#src/css/parse/gradient/shared.js";
 import type { Gradient } from "#src/css/parse/gradient/shared.js";
 import type { SizedSpec } from "#src/css/parse/gradient/spec.js";
 import { splitCommas } from "#src/css/parse/math/values.js";
@@ -15,7 +15,7 @@ const GRADIENT_FUNCTION = /^(repeating-)?(linear|radial|conic)-gradient\((.*)\)$
 // A px gradient that looks the same at every size is a brush already.
 function settled(spec: SizedSpec) {
   const gradient: Gradient = {
-    kind: "sized",
+    kind: GradientSpecKind.SIZED,
     spec,
     warnings: []
   };
@@ -56,7 +56,7 @@ export function parseGradient(text: string) {
   }
 
   const { gradient } = parsed;
-  const isSized = gradient.kind === "sized";
+  const isSized = gradient.kind === GradientSpecKind.SIZED;
   if (isSized) {
     return settled({
       ...gradient.spec,

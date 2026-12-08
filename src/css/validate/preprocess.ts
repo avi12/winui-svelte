@@ -1,3 +1,4 @@
+import { SEVERITY_ERROR } from "#src/css/translate/types.js";
 import { positionAt } from "./diagnostic.ts";
 import type { ValidationDiagnostic } from "./diagnostic.ts";
 import { validateComponent } from "./validate.ts";
@@ -100,7 +101,7 @@ export function winuiPreprocess(options: WinuiPreprocessOptions = {}) {
         filename: filename ?? "component.svelte",
         resources
       });
-      const first = diagnostics.find(diagnostic => diagnostic.severity === "error");
+      const first = diagnostics.find(diagnostic => diagnostic.severity === SEVERITY_ERROR);
       const hasError = first !== undefined;
       if (hasError) {
         throw new WinuiStyleError({

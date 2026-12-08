@@ -1,6 +1,6 @@
 import { FeatureKind } from "./feature-types.ts";
 import { MEDIA_FEATURES, MediaUnit } from "./features.ts";
-import type { Comparison, MediaNode, ParsedMedia } from "./query-parse.ts";
+import { type Comparison, type MediaNode, MediaNodeKind, type ParsedMedia } from "./query-parse.ts";
 import type { FeatureAnswer, MediaChange, MediaFeature, MediaInputs } from "./features.ts";
 import { TRUE_TYPES } from "./query-parse.ts";
 import { splitCommas } from "#src/css/parse/syntax/split.js";
@@ -102,7 +102,7 @@ function isBooleanHeld({ feature, answer }: {
 }
 
 function evaluateTest({ node, inputs }: {
-  node: Extract<MediaNode, { kind: "test" | "boolean" }>;
+  node: Extract<MediaNode, { kind: typeof MediaNodeKind.TEST | typeof MediaNodeKind.BOOLEAN }>;
   inputs: MediaInputs;
 }) {
   const feature = MEDIA_FEATURES.get(node.feature);
@@ -112,7 +112,7 @@ function evaluateTest({ node, inputs }: {
   }
 
   const answer = feature.read(inputs);
-  const isBoolean = node.kind === "boolean";
+  const isBoolean = node.kind === MediaNodeKind.BOOLEAN;
   if (isBoolean) {
     return isBooleanHeld({
       feature,
@@ -149,12 +149,12 @@ function evaluateTest({ node, inputs }: {
 }
 
 function childrenOf(node: MediaNode) {
-  const isNegation = node.kind === "not";
+  const isNegation = node.kind === MediaNodeKind.NOT;
   if (isNegation) {
     return [node.node];
   }
 
-  const isGroup = node.kind === "and" || node.kind === "or";
+  const isGroup = node.kind === MediaNodeKind.AND || node.kind === MediaNodeKind.EITHER;
   return isGroup ? node.nodes : [];
 }
 
@@ -165,16 +165,16 @@ function combine({ node, children, inputs }: {
   inputs: MediaInputs;
 }) {
   switch (node.kind) {
-    case "type":
+    case MediaNodeKind.TYPE:
       return TRUE_TYPES.has(node.name);
-    case "not": {
+    case MediaNodeKind.NOT: {
       const [isHeld = null] = children;
       const isUnknown = isHeld === null;
       return isUnknown ? null : !isHeld;
     }
-    case "and":
-    case "or": {
-      const isAnd = node.kind === "and";
+    case MediaNodeKind.AND:
+    case MediaNodeKind.EITHER: {
+      const isAnd = node.kind === MediaNodeKind.AND;
       const isDecisiveFound = children.includes(!isAnd);
       if (isDecisiveFound) {
         return !isAnd;
@@ -231,7 +231,7 @@ function collectFeatures({ node, names }: {
   node: MediaNode;
   names: Set<string>;
 }) {
-  const isGroup = node.kind === "and" || node.kind === "or";
+  const isGroup = node.kind === MediaNodeKind.AND || node.kind === MediaNodeKind.EITHER;
   if (isGroup) {
     for (const each of node.nodes) {
       collectFeatures({
@@ -243,7 +243,7 @@ function collectFeatures({ node, names }: {
     return;
   }
 
-  const isNegation = node.kind === "not";
+  const isNegation = node.kind === MediaNodeKind.NOT;
   if (isNegation) {
     collectFeatures({
       node: node.node,
@@ -252,7 +252,7 @@ function collectFeatures({ node, names }: {
     return;
   }
 
-  const isFeature = node.kind === "boolean" || node.kind === "test";
+  const isFeature = node.kind === MediaNodeKind.BOOLEAN || node.kind === MediaNodeKind.TEST;
   if (isFeature) {
     names.add(node.feature);
   }

@@ -1,5 +1,5 @@
 import { rotation, scaling, translation } from "#src/css/translate/animation/motion-properties.js";
-import { multiple, setter } from "#src/css/translate/engine/property-kit.js";
+import { multiple, OUTPUT_CONTENT, OUTPUT_WRITE, setter } from "#src/css/translate/engine/property-kit.js";
 import type { PropertyGroup } from "#src/css/translate/engine/property-kit.js";
 import { defaultOriginProperty, transformOriginProperty } from "./transform-origin-properties.ts";
 import { DEFAULT_ORIGIN, ORIGIN_TARGET, RENDER_ORIGIN_TARGET } from "./transform-origin.ts";
@@ -324,13 +324,13 @@ function transformProperty() {
 
       const isPivotWritten = ["transform-origin", "scale", "rotate"].some(member => input.computed.has(member));
       const pivot = isPivotWritten ? [] : [{
-        kind: "write",
+        kind: OUTPUT_WRITE,
         target: implicit === null ? RENDER_ORIGIN_TARGET : ORIGIN_TARGET,
         value: DEFAULT_ORIGIN
       } as const];
       return [
         ...implicit ?? [{
-          kind: "content",
+          kind: OUTPUT_CONTENT,
           property: "RenderTransform",
           xaml: transformXaml(transforms)
         } as const],
