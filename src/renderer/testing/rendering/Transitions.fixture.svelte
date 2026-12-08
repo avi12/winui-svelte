@@ -12,6 +12,7 @@
     scale,
     slide
   } from "svelte/transition";
+  import type { TransitionsProps } from "#src/renderer/testing/rendering/transitions-props.js";
 
   const DURATION = 100;
   const FLY_DISTANCE = 20;
@@ -23,23 +24,7 @@
   const [send, receive] = crossfade({ duration: DURATION });
   const crossing = { key: "card" };
 
-  interface Props {
-    isShown: boolean;
-    isSliding: boolean;
-    isFlying: boolean;
-    isScaling: boolean;
-    isBlurring: boolean;
-    isDrawing: boolean;
-    isOnTheLeft: boolean;
-    isLogged: boolean;
-    isNested: boolean;
-    isInner: boolean;
-    ids: number[];
-    rows: number[];
-    log: (event: string) => void;
-  }
-
-  const props: Props = $props();
+  const props: TransitionsProps = $props();
 </script>
 
 <fake-motion-panel>
