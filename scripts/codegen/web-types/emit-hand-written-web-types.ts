@@ -34,7 +34,7 @@ const COMPONENTS: readonly HandWrittenComponent[] = [
     name: "Window",
     description: "A native window around the component's content, kept in line with its props",
     anchor: "window",
-    file: "src/window/host/window-host.svelte.ts",
+    file: "src/window/host/layers/props.ts",
     typeName: "WindowProps"
   },
   {

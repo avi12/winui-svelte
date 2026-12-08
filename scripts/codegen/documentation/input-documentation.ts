@@ -6,7 +6,7 @@ import path from "node:path";
 // the comment on the type.
 
 const COMPONENTS_FOLDER = path.resolve(import.meta.dirname, "../../../src/components");
-const SOURCE_FILES = ["convert.ts", "values/values.ts"];
+const SOURCE_FILES = ["convert/input-types.ts", "values/value-types.ts", "values/values.ts"];
 const INPUT_COMMENT = /^\/\*\* (.+) \*\/\nexport type (\w+Input)\b/gm;
 
 let comments: Map<string, string> | undefined;

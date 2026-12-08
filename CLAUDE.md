@@ -13,7 +13,7 @@ allowlist, and `pnpm pack --dry-run` must not list it)
   Never `npm` or `yarn`, and never a second lockfile
 - TypeScript, ESM only, `strict` plus `noUncheckedIndexedAccess`, `exactOptionalPropertyTypes`, `noImplicitOverride` and `verbatimModuleSyntax`
 - Svelte 5 (runes) on the custom renderer the package ships; the generated components come from WinUI's metadata through `scripts/codegen` (never hand-edit `src/components/generated`)
-- What the generator decides by hand is a table in `scripts/codegen/tables.ts` (`rootClasses` for the families that become components, `itemsHosted` for the controls that take `items`/`key`/`item`, `nonConstructible`, `bindingsAfterWinapp`)
+- What the generator decides by hand is a table in `scripts/codegen/tables.ts` or its modules in `scripts/codegen/tables/` (`rootClasses` for the families that become components, `itemsHosted` for the controls that take `items`/`key`/`item`, `nonConstructible`, `bindingsAfterWinapp`)
   Change the table and run `pnpm gen:components`, never the output
   Only `Window` and the item hosts (`src/components/hand-written/items`) are hand-written
   The WinUI bindings come from `pnpm bindings` (winapp, then `scripts/bindings/after-winapp.ts`); the API is in `API.md`, the contributor steps in `CONTRIBUTING.md`

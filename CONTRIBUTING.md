@@ -32,7 +32,7 @@ because winapp gives the code generator no `Microsoft.Web.WebView2.Core`
 metadata (so WebView2's events cannot be bound in its run) and trips over
 `SwapChainPanel`'s two `PointerEventArgs`
 Those classes are in
-`bindingsAfterWinapp` in `scripts/codegen/tables.ts`, which keeps them out of the
+`bindingsAfterWinapp` in `scripts/codegen/tables/winmds.ts`, which keeps them out of the
 list winapp is given; the step runs the generator for them alone, adds
 the files winapp's run did not make, and restores `Microsoft.Web.WebView2.Core.dll`
 beside the bootstrappers
