@@ -10,6 +10,7 @@ import { test } from "node:test";
 registerControls(fakeControls);
 registerSvelte();
 const { mountControl } = await import("./mount.svelte.ts");
+const { runTeardown } = await import("#src/window/host/teardown.js");
 const { default: Labeled } = await import("#src/renderer/testing/stores/Labeled.fixture.svelte");
 
 const CYCLES = 200;
@@ -35,4 +36,18 @@ test("toggling a block many times does not grow the control tree", () => {
 
   assert.equal(root.children.items.length, sizeShown);
   mounted.unmount();
+});
+
+test("unmounting after the application's teardown ends the component only once", context => {
+  const warn = context.mock.method(console, "warn");
+  const mounted = mountControl<Props>({
+    component: Labeled,
+    props: {
+      isLabelShown: true
+    }
+  });
+  runTeardown();
+  mounted.unmount();
+  mounted.unmount();
+  assert.equal(warn.mock.callCount(), 0);
 });

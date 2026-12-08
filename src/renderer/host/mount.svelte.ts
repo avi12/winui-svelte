@@ -101,8 +101,10 @@ export function mountControl<Props extends object>({ component, props: initial, 
       flush();
     },
     unmount() {
-      forgetTeardown();
-      end();
+      // The application's teardown may have ended it before its owner does.
+      if (forgetTeardown()) {
+        end();
+      }
     }
   } satisfies Mounted<Props>;
 }

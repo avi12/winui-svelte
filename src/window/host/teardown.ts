@@ -19,13 +19,12 @@ export function isTearingDown() {
  * Registers `callback` to run when the application ends.
  *
  * @param callback - Undoes something that would otherwise outlive the application.
- * @returns A function that withdraws it, for when the owner ends first.
+ * @returns A function that withdraws it, for when the owner ends first: false
+ *     when the teardown has already taken it.
  */
 export function onTeardown(callback: () => void) {
   callbacks.add(callback);
-  return () => {
-    callbacks.delete(callback);
-  };
+  return () => callbacks.delete(callback);
 }
 
 /**
