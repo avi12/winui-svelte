@@ -1,7 +1,7 @@
 import type { IdeData } from "./ide-data.ts";
 import { resourceData } from "./resource-data.ts";
-import { easingKeywords, parseEasing } from "#src/css/translate/easing.js";
-import { unsupportedReasonEntries } from "#src/css/translate/unsupported-properties.js";
+import { easingKeywords, parseEasing } from "#src/css/translate/animation/easing.js";
+import { unsupportedReasonEntries } from "#src/css/translate/shorthand/unsupported-properties.js";
 
 // The tables the CSS previews of both editors draw: the named easings, the
 // shadow depths WinUI uses and the properties that have no WinUI meaning.

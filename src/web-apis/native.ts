@@ -1,6 +1,6 @@
 import { DynWin32, DynWin32Unsafe } from "@microsoft/dynwinrt/win32/unsafe";
 import { DynComRawMemory } from "@microsoft/dynwinrt/com/unsafe/raw";
-import { addressOf, bind, bindDll, DWORD_BYTES, numberOf, pointerOf } from "#src/win32-calls.js";
+import { addressOf, bind, bindDll, DWORD_BYTES, numberOf, pointerOf } from "#src/win32/win32-calls.js";
 
 const INVALID_COLOR = 0xffffffff;
 const BYTE_MASK = 0xff;

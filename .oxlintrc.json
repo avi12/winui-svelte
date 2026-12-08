@@ -20,11 +20,11 @@
         "paths": [
           {
             "name": "@microsoft/dynwinrt/win32/unsafe",
-            "message": "Flat Win32 calls are bound in the native.ts files (and src/win32-calls.ts) only."
+            "message": "Flat Win32 calls are bound in the native.ts files (and src/win32/win32-calls.ts) only."
           },
           {
             "name": "@microsoft/dynwinrt/win32",
-            "message": "Flat Win32 calls are bound in the native.ts files (and src/win32-calls.ts) only."
+            "message": "Flat Win32 calls are bound in the native.ts files (and src/win32/win32-calls.ts) only."
           }
         ]
       }
@@ -153,65 +153,65 @@
             "files": [
               "examples/form/SignupForm.svelte",
               "examples/pill-ground/pill-view.ts",
-              "ide/shared/src/css-previews.test.ts",
-              "ide/shared/src/picture-image.ts",
-              "scripts/codegen/fetch-documentation.ts",
-              "scripts/pack/bundle-support.ts",
+              "ide/shared/src/previews/css-previews.test.ts",
+              "ide/shared/src/pictures/picture-image.ts",
+              "scripts/codegen/documentation/fetch-documentation.ts",
+              "scripts/pack/bundle/bundle-support.ts",
               "src/app/activation/kinds.ts",
               "src/app/hotkeys/keys.ts",
               "src/app/native-messaging/browsers.ts",
-              "src/app/restart-after-crash.ts",
+              "src/app/restart/restart-after-crash.ts",
               "src/app/shell/kinds.ts",
               "src/automation/client.ts",
               "src/automation/ids.ts",
               "src/automation/text.ts",
-              "src/automation/worker-job.ts",
+              "src/automation/worker/worker-job.ts",
               "src/chrome/runtime/installed.ts",
-              "src/chrome/runtime/link.ts",
+              "src/chrome/runtime/messaging/link.ts",
               "src/chrome/system/system-types.ts",
               "src/chrome/windows/window-types.ts",
               "src/css/media/features.ts",
-              "src/css/parse/reader.ts",
-              "src/css/translate/animation.test.ts",
-              "src/data-transfer/accept.ts",
+              "src/css/parse/syntax/reader.ts",
+              "src/css/translate/animation/animation.test.ts",
+              "src/data-transfer/package/accept.ts",
               "src/data-transfer/data-transfer.ts",
-              "src/data-transfer/drag-effects.ts",
-              "src/data-transfer/drag-source.ts",
-              "src/data-transfer/drop-target.ts",
-              "src/data-transfer/native-file.ts",
-              "src/devices/bluetooth-devices.ts",
-              "src/devices/device-access.ts",
-              "src/devices/interface-classes.ts",
-              "src/devices/printer-source.ts",
-              "src/input/pointer-fields.ts",
-              "src/input/pointer-routes.ts",
-              "src/input/primary-pointer-tracker.ts",
-              "src/key-code.ts",
+              "src/data-transfer/drag/drag-effects.ts",
+              "src/data-transfer/drag/drag-source.ts",
+              "src/data-transfer/drag/drop-target.ts",
+              "src/data-transfer/package/native-file.ts",
+              "src/devices/bluetooth/bluetooth-devices.ts",
+              "src/devices/discovery/device-access.ts",
+              "src/devices/discovery/interface-classes.ts",
+              "src/devices/printing/printer-source.ts",
+              "src/input/pointer/pointer-fields.ts",
+              "src/input/pointer/pointer-routes.ts",
+              "src/input/pointer/primary-pointer-tracker.ts",
+              "src/runtime/key-code.ts",
               "src/messaging/messaging.test.ts",
-              "src/renderer/host/element-readers.test.ts",
-              "src/renderer/host/focus-element.ts",
-              "src/selection/edges.ts",
+              "src/renderer/host/element/element-readers.test.ts",
+              "src/renderer/host/element/focus-element.ts",
+              "src/selection/geometry/edges.ts",
               "src/selection/selector.ts",
               "src/state/channel.test.ts",
               "src/state/protocol.ts",
               "src/store/states.ts",
-              "src/tray/click-detector.ts",
+              "src/tray/events/click-detector.ts",
               "src/tray/native.ts",
               "src/tray/tray-core.ts",
               "src/vite/runtime/runtime-kit.ts",
-              "src/web-apis/media-devices.test.ts",
-              "src/win32-key-state.ts",
-              "src/window/anchor.ts",
-              "src/window/backdrop.ts",
-              "src/window/bootstrap-mode.ts",
-              "src/window/chrome.ts",
-              "src/window/css-pixels.ts",
-              "src/window/dock.ts",
-              "src/window/dpi-awareness.ts",
-              "src/window/foreground-filter.ts",
-              "src/window/foreground.ts",
+              "src/web-apis/capture/media-devices.test.ts",
+              "src/win32/win32-key-state.ts",
+              "src/window/placement/anchor.ts",
+              "src/window/appearance/backdrop.ts",
+              "src/window/bootstrap/bootstrap-mode.ts",
+              "src/window/appearance/chrome.ts",
+              "src/window/display/css-pixels.ts",
+              "src/window/placement/dock.ts",
+              "src/window/display/dpi-awareness.ts",
+              "src/window/events/foreground-filter.ts",
+              "src/window/events/foreground.ts",
               "src/window/pickers.ts",
-              "src/window/window-state.ts"
+              "src/window/placement/window-state.ts"
             ]
           }
         ]
@@ -263,7 +263,7 @@
     {
       "files": [
         "src/composition/expression.ts",
-        "src/web-apis/sensors.ts"
+        "src/web-apis/input/sensors.ts"
       ],
       "rules": {
         "id-length": [
@@ -292,7 +292,8 @@
       "files": [
         "src/components/convert.ts",
         "src/web-apis/*.ts",
-        "src/app/activation/protocol-handlers.ts"
+        "src/web-apis/{animation,bluetooth-usb,camera,capture,credentials,dialogs,events,files,hardware,images,input,media,notifications,ports,presence,sharing,speech,system,window}/*.ts",
+        "src/app/activation/protocols/protocol-handlers.ts"
       ],
       "rules": {
         "typescript/no-empty-object-type": "off"
@@ -308,7 +309,7 @@
     },
     {
       "files": [
-        "src/progress/progress-operation.ts"
+        "src/progress/operations/progress-operation.ts"
       ],
       "rules": {
         "unicorn/no-thenable": "off"
@@ -320,16 +321,16 @@
         "test/**/*.ts",
         "src/renderer/tree/document.ts",
         "src/renderer/tree/dom.ts",
-        "src/win32-calls.ts",
+        "src/win32/win32-calls.ts",
         "src/composition/expression.ts",
         "src/composition/targets.ts",
         "src/tray/tray-core.ts",
         "src/messaging/messaging.ts",
-        "src/tray/menu-svelte/edit-profile.ts",
+        "src/tray/menu-svelte/editor/edit-profile.ts",
         "src/tray/standalone/standalone-tray.ts",
-        "src/tray/menu/profile.ts",
-        "src/data-transfer/winrt-package.ts",
-        "src/automation/worker.ts",
+        "src/tray/menu/profile/profile.ts",
+        "src/data-transfer/package/winrt-package.ts",
+        "src/automation/worker/worker.ts",
         "src/automation/client.ts",
         "src/automation/native.ts",
         "src/state/channel.svelte.ts",
@@ -365,8 +366,8 @@
         "src/input/native.ts",
         "src/security/native.ts",
         "examples/hotkeys/native.ts",
-        "src/win32-calls.ts",
-        "src/win32-icons.ts",
+        "src/win32/win32-calls.ts",
+        "src/win32/win32-icons.ts",
         "src/tray/standalone/native.test.ts",
         "ide/vscode/utils/**/*.ts",
         "ide/shared/src/**/*.ts"
@@ -378,17 +379,18 @@
     {
       "files": [
         "src/win2d/context-2d/context.ts",
-        "src/win2d/context-2d/path.ts",
-        "src/win2d/context-2d/paint.ts",
-        "src/win2d/context-2d/canvas-element.ts",
+        "src/win2d/context-2d/geometry/path.ts",
+        "src/win2d/context-2d/paint/paint.ts",
+        "src/win2d/context-2d/element/canvas-element.ts",
         "src/web-apis/*.ts",
+        "src/web-apis/{animation,bluetooth-usb,camera,capture,credentials,dialogs,events,files,hardware,images,input,media,notifications,ports,presence,sharing,speech,system,window}/*.ts",
         "src/web-apis/built-in-ai/*.ts",
         "src/web-apis/observers/*.ts",
         "examples/interaction/InteractionApp.svelte",
-        "ide/vscode/utils/convert-commands.ts",
-        "scripts/codegen/binding-list.ts",
-        "src/app/activation/protocol-handlers.ts",
-        "src/app/notification-source.ts",
+        "ide/vscode/utils/convert/convert-commands.ts",
+        "scripts/codegen/metadata/binding-list.ts",
+        "src/app/activation/protocols/protocol-handlers.ts",
+        "src/app/notifications/notification-source.ts",
         "src/app/schedule/alarms.ts",
         "src/chrome/context-menus/chrome-context-menus.ts",
         "src/chrome/i18n/chrome-i18n.ts",
@@ -396,25 +398,25 @@
         "src/chrome/windows/chrome-windows.ts",
         "src/components/hand-written/visual-states/state-group-list.ts",
         "src/components/runtime.svelte.ts",
-        "src/css/runtime/visual-states.ts",
+        "src/css/runtime/queries/visual-states.ts",
         "src/css/validate/stylelint.ts",
         "src/data-transfer/data-transfer.ts",
         "src/input/projected-arguments.ts",
-        "src/progress/progress-operation.ts",
-        "src/renderer/host/connected-animation.test.ts",
-        "src/renderer/host/element-animation.ts",
-        "src/renderer/host/reflect.ts",
-        "src/renderer/testing/Features.fixture.svelte",
+        "src/progress/operations/progress-operation.ts",
+        "src/renderer/host/transition/connected-animation.test.ts",
+        "src/renderer/host/animation/element-animation.ts",
+        "src/renderer/host/values/reflect.ts",
+        "src/renderer/testing/features/Features.fixture.svelte",
         "src/renderer/testing/fake-controls.ts",
         "src/renderer/tree/dom.ts",
         "src/vite/plugins/externals.ts",
         "src/vite/dev/server.ts",
         "src/vite/runtime/svelte-resolve.ts",
-        "src/web-apis/view-transitions.test.ts",
-        "src/window/match-media.ts",
-        "src/window/promise-timers.ts",
+        "src/web-apis/animation/view-transitions.test.ts",
+        "src/window/media/match-media.ts",
+        "src/window/timers/promise-timers.ts",
         "src/window/events/window-events.ts",
-        "src/window/scheduler.test.ts"
+        "src/window/timers/scheduler.test.ts"
       ],
       "rules": {
         "house/positional-parameters": "off"
@@ -422,16 +424,16 @@
     },
     {
       "files": [
-        "ide/shared/src/completions.ts",
-        "ide/shared/src/conversion-table.ts",
-        "ide/shared/src/css-color.ts",
-        "ide/shared/src/css-ide-data.ts",
-        "ide/shared/src/font-table.ts",
-        "ide/shared/src/glyph-table.ts",
-        "ide/shared/src/picture-data.ts",
-        "ide/shared/src/picture-previews.test.ts",
-        "ide/shared/src/picture-spec.ts",
-        "ide/shared/src/resource-table.ts"
+        "ide/shared/src/completions/completions.ts",
+        "ide/shared/src/convert/conversion-table.ts",
+        "ide/shared/src/css/css-color.ts",
+        "ide/shared/src/completions/css-ide-data.ts",
+        "ide/shared/src/completions/font-table.ts",
+        "ide/shared/src/completions/glyph-table.ts",
+        "ide/shared/src/picture-sources/picture-data.ts",
+        "ide/shared/src/pictures/picture-previews.test.ts",
+        "ide/shared/src/picture-sources/picture-spec.ts",
+        "ide/shared/src/resources/resource-table.ts"
       ],
       "rules": {
         "house/no-parent-imports": "off"
@@ -440,19 +442,19 @@
     {
       "files": [
         "examples/tray-menu/describe-flyout.ts",
-        "scripts/codegen/winmd.ts",
+        "scripts/codegen/metadata/winmd.ts",
         "src/tray/menu-svelte/collect.ts",
-        "src/tray/menu-svelte/edit-profile.ts",
-        "src/tray/menu-svelte/preview-lines.ts",
-        "src/tray/menu/describe.ts",
-        "src/tray/menu/expand.ts",
+        "src/tray/menu-svelte/editor/edit-profile.ts",
+        "src/tray/menu-svelte/editor/preview-lines.ts",
+        "src/tray/menu/resolve/describe.ts",
+        "src/tray/menu/resolve/expand.ts",
         "src/tray/menu/menu.test.ts",
-        "src/tray/menu/resolve-lite.ts",
+        "src/tray/menu/resolve/resolve-lite.ts",
         "src/tray/standalone/standalone-tray.test.ts",
-        "src/vite/entrypoints/lower-menu-markup.ts",
-        "src/vite/entrypoints/lower-tray-svelte.ts",
-        "src/web-apis/credentials-codec.ts",
-        "src/web-apis/credentials.test.ts"
+        "src/vite/entrypoints/tray/lower-menu-markup.ts",
+        "src/vite/entrypoints/tray/lower-tray-svelte.ts",
+        "src/web-apis/credentials/credentials-codec.ts",
+        "src/web-apis/credentials/credentials.test.ts"
       ],
       "rules": {
         "house/google-syntax": "off"
@@ -462,10 +464,10 @@
       "files": [
         "src/chrome/i18n/language-defaults.ts",
         "src/web-apis/install.ts",
-        "src/web-apis/network.ts",
-        "src/web-apis/page.ts",
-        "src/web-apis/screen.ts",
-        "src/web-apis/web-storage.ts"
+        "src/web-apis/system/network.ts",
+        "src/web-apis/window/page.ts",
+        "src/web-apis/window/screen.ts",
+        "src/web-apis/files/web-storage.ts"
       ],
       "rules": {
         "no-restricted-globals": "off",

@@ -1,5 +1,5 @@
 import type { CaptureFrame } from "#src/capture/frame.js";
-import { bytesOf } from "#src/winrt-buffers.js";
+import { bytesOf } from "#src/winrt/winrt-buffers.js";
 import { BitmapAlphaMode } from "#winui/windows/graphics/imaging/BitmapAlphaMode";
 import { BitmapPixelFormat } from "#winui/windows/graphics/imaging/BitmapPixelFormat";
 import { SoftwareBitmap } from "#winui/windows/graphics/imaging/SoftwareBitmap";

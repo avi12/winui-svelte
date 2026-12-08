@@ -1,19 +1,19 @@
-import { borderThickness, cornerRadius, thicknessGroup } from "./box-properties.ts";
-import { discreteGroup } from "./discrete-properties.ts";
-import { gridPlacement, gridTemplate } from "./grid-properties.ts";
+import { borderThickness, cornerRadius, thicknessGroup } from "./layout/box-properties.ts";
+import { discreteGroup } from "./animation/discrete-properties.ts";
+import { gridPlacement, gridTemplate } from "./layout/grid-properties.ts";
 import {
   alignmentProperty,
   display,
   gap,
   overflow
-} from "./layout-properties.ts";
-import { brushProperty, COMPOSITION_PROPERTIES, lengthProperty, simple } from "./property-kit.ts";
-import type { GroupInput, Output, PropertyGroup } from "./property-kit.ts";
-import { fontFamily, fontWeight, letterSpacing, lineHeight } from "./text-properties.ts";
+} from "./layout/layout-properties.ts";
+import { brushProperty, COMPOSITION_PROPERTIES, lengthProperty, simple } from "./engine/property-kit.ts";
+import type { GroupInput, Output, PropertyGroup } from "./engine/property-kit.ts";
+import { fontFamily, fontWeight, letterSpacing, lineHeight } from "./text/text-properties.ts";
 import type { Declaration } from "./types.ts";
-import { opacity, zIndex } from "./visual-properties.ts";
-import { NOT_A_NUMBER, Reader, UNBOUNDED } from "#src/css/parse/reader.js";
-import type { LowerOptions } from "#src/css/parse/reader.js";
+import { opacity, zIndex } from "./paint/visual-properties.ts";
+import { NOT_A_NUMBER, Reader, UNBOUNDED } from "#src/css/parse/syntax/reader.js";
+import type { LowerOptions } from "#src/css/parse/syntax/reader.js";
 
 // Width and Height NaN is "as the parent allows", which a stretching element fills.
 const FILL_SIZES = new Map([

@@ -1,4 +1,4 @@
-import type { NativeValue } from "#src/native-value.js";
+import type { NativeValue } from "#src/winrt/native-value.js";
 
 // The tree's nodes, shaped like the DOM nodes Svelte's own client runtime
 // talks to, so a component compiled for the browser by a stock Svelte draws

@@ -10,9 +10,9 @@ import { test } from "node:test";
 // directory and removes: a file is recycled, and a shortcut is written and
 // read back. No user file is touched, and no dialog is shown.
 
-const { registerAppPath, unregisterAppPath } = await import("./app-paths.ts");
-const { createShortcut, readShortcut } = await import("./shortcut.ts");
-const { trash } = await import("./trash.ts");
+const { registerAppPath, unregisterAppPath } = await import("./files/app-paths.ts");
+const { createShortcut, readShortcut } = await import("./files/shortcut.ts");
+const { trash } = await import("./files/trash.ts");
 
 test("a temp file goes to the Recycle Bin and a shortcut reads back", () => {
   // A runner's temp folder is a short name (RUNNER~1); Windows reads a shortcut back with the long one.

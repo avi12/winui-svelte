@@ -1,6 +1,6 @@
 import type { Json } from "#src/messaging/json.js";
-import type { NativeValue } from "#src/native-value.js";
-import { read } from "#src/renderer/host/reflect.js";
+import type { NativeValue } from "#src/winrt/native-value.js";
+import { read } from "#src/renderer/host/values/reflect.js";
 import { z } from "zod";
 
 const MAX_DEPTH = 3;

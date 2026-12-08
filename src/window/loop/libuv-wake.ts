@@ -1,4 +1,4 @@
-import { isBun } from "#src/runtime-engine.js";
+import { isBun } from "#src/runtime/runtime-engine.js";
 import { openBunLoop } from "./bun-loop.ts";
 import { createNamedEvent, findLoopCompletionPort, isCompletionPortWaitable } from "#src/window/native.js";
 import { createRequire } from "node:module";

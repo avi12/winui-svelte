@@ -9,7 +9,7 @@ import path from "node:path";
 
 const PACKAGE_ROOT = path.join(import.meta.dirname, "..");
 const TEST_TIMEOUT_MILLISECONDS = 120_000;
-const TEST_PATHS = ["./src", "./scripts", "./ide/shared", "./ide/vscode", "./test/mount-all.test.ts"];
+const TEST_PATHS = ["./src", "./scripts", "./ide/shared", "./ide/vscode", "./test/mount/mount-all.test.ts"];
 
 const named = process.argv.slice(2);
 const result = spawnSync(process.execPath, [

@@ -1,4 +1,4 @@
-import type { Port } from "./port.ts";
+import type { Port } from "./messaging/port.ts";
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
 import { mkdtemp, rm, writeFile } from "node:fs/promises";
@@ -10,9 +10,9 @@ import { test } from "node:test";
 // that echoes in the native messaging protocol.
 
 const { Runtime } = await import("./runtime.ts");
-const { encodeNativeMessage, NativeMessageDecoder, NativeMessageError } = await import("./native-message.ts");
+const { encodeNativeMessage, NativeMessageDecoder, NativeMessageError } = await import("./messaging/native-message.ts");
 const { InstallReason } = await import("./installed.ts");
-const { NATIVE_HOST_REGISTRY_KEY } = await import("./native-host.ts");
+const { NATIVE_HOST_REGISTRY_KEY } = await import("./messaging/native-host.ts");
 const { MemoryEnd } = await import("#src/state/transports/memory.js");
 
 const ECHO_HOST = "echo-host.exe";

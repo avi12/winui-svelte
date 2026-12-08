@@ -6,7 +6,7 @@ import {
   TextNode
 } from "./dom.ts";
 import type { ParentNode, TreeNode, TreeRenderer } from "./dom.ts";
-import type { NativeValue } from "#src/native-value.js";
+import type { NativeValue } from "#src/winrt/native-value.js";
 
 // The tree of nodes a Svelte component draws into, with no platform in it:
 // elements, text, the comments Svelte anchors its {#if} and {#each} blocks

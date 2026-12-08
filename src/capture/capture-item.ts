@@ -1,8 +1,8 @@
 import { DynWinRtValue, WinGuid } from "@microsoft/dynwinrt";
 import { DynCom, DynComMethodSig, DynComUnsafe } from "@microsoft/dynwinrt/com/unsafe";
 import { DynComRawMemory, DynComRawOwnedComPointer } from "@microsoft/dynwinrt/com/unsafe/raw";
-import { call } from "#src/renderer/host/reflect.js";
-import { bindDll, NO_ADDRESS, POINTER_BYTES } from "#src/win32-calls.js";
+import { call } from "#src/renderer/host/values/reflect.js";
+import { bindDll, NO_ADDRESS, POINTER_BYTES } from "#src/win32/win32-calls.js";
 import { GraphicsCaptureItem, IID_GraphicsCaptureItem } from "#winui/windows/graphics/capture/GraphicsCaptureItem";
 
 // A capture item for a monitor, by IGraphicsCaptureItemInterop.CreateForMonitor.

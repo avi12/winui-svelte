@@ -1,4 +1,4 @@
-import type { DownloadTaskbar } from "./taskbar-progress.ts";
+import type { DownloadTaskbar } from "./transfer/taskbar-progress.ts";
 import { z } from "zod";
 
 /** The states of `DownloadItem.state`, as `chrome.downloads.State`. */

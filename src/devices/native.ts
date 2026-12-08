@@ -1,5 +1,5 @@
-import type { DisplayConfigSource } from "./display-config.ts";
-import type { PrinterRecord, PrinterSource } from "./printer-source.ts";
+import type { DisplayConfigSource } from "./display/display-config.ts";
+import type { PrinterRecord, PrinterSource } from "./printing/printer-source.ts";
 import type { DynComRawMemory } from "@microsoft/dynwinrt/com/unsafe/raw";
 import { DynWin32, DynWin32Unsafe } from "@microsoft/dynwinrt/win32/unsafe";
 import {
@@ -11,7 +11,7 @@ import {
   WIDE_CHAR_BYTES,
   wideMemory,
   withMemory
-} from "#src/win32-calls.js";
+} from "#src/win32/win32-calls.js";
 
 // Every Win32 call the devices modules make, behind the interfaces the rest of
 // them use, so the rest is pure logic a test drives with a fake. The functions

@@ -3,11 +3,11 @@ import { test } from "node:test";
 
 // Relaunch and restart registration: the command line Windows is given, the
 // flags that leave out what was not asked for, and the order of a relaunch.
-// A real registration and a real second copy are for test/app.test.ts.
+// A real registration and a real second copy are for test/app/app.test.ts.
 
-const { commandOf, joinCommandLine, launchCommand } = await import("./launch-command.ts");
-const { exclusionFlags, registerRestart, RestartCondition } = await import("./restart-after-crash.ts");
-const { relaunchWith } = await import("./relaunch.ts");
+const { commandOf, joinCommandLine, launchCommand } = await import("./instance/launch-command.ts");
+const { exclusionFlags, registerRestart, RestartCondition } = await import("./restart/restart-after-crash.ts");
+const { relaunchWith } = await import("./restart/relaunch.ts");
 
 const FLAG_NO_CRASH = 1;
 const FLAG_NO_HANG = 2;

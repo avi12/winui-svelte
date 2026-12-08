@@ -1,5 +1,5 @@
 import { LivePriority } from "./live-priority.ts";
-import { call } from "#src/renderer/host/reflect.js";
+import { call } from "#src/renderer/host/values/reflect.js";
 
 // The bindings type AutomationNotificationKind and AutomationNotificationProcessing as
 // opaque classes (the late binding run emits enums that way), though the values are the

@@ -7,13 +7,13 @@ import {
   SETTINGS_PAGE
 } from "./permission-table.ts";
 import type { Permissions } from "./permission-types.ts";
-import { launchUri } from "#src/data-transfer/launcher.js";
+import { launchUri } from "#src/data-transfer/services/launcher.js";
 import { ChromeEvent } from "#src/downloads/chrome-event.js";
-import type { AppDataEnvironment, AppDataLocation } from "#src/web-apis/app-data-folder.js";
-import type { StorageFile } from "#src/web-apis/atomic-file.js";
-import { appDataFile } from "#src/web-apis/atomic-file.js";
-import { PermissionStateName, readPermission, requestPermission } from "#src/web-apis/permissions.js";
-import type { PermissionName } from "#src/web-apis/permissions.js";
+import type { AppDataEnvironment, AppDataLocation } from "#src/web-apis/files/app-data-folder.js";
+import type { StorageFile } from "#src/web-apis/files/atomic-file.js";
+import { appDataFile } from "#src/web-apis/files/atomic-file.js";
+import { PermissionStateName, readPermission, requestPermission } from "#src/web-apis/system/permissions.js";
+import type { PermissionName } from "#src/web-apis/system/permissions.js";
 
 const FILE_NAME = "chrome-permissions.json";
 

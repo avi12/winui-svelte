@@ -5,7 +5,7 @@ import { test } from "node:test";
 // for the Windows App SDK: nothing here shows a real toast.
 
 const { ChromeNotifications } = await import("./chrome-notifications.ts");
-const { installNotification } = await import("#src/web-apis/notification.js");
+const { installNotification } = await import("#src/web-apis/notifications/notification.js");
 
 type Backend = NonNullable<Parameters<typeof installNotification>[0]>["backend"];
 type Spec = Parameters<NonNullable<Backend>["show"]>[0];

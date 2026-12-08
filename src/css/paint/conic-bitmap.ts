@@ -1,6 +1,6 @@
 import type { ConicSpec } from "#src/css/parse/gradient/spec.js";
 import { channelsOf } from "#src/css/parse/gradient/repeat.js";
-import { conicPixels } from "#src/win2d/context-2d/conic-pixels.js";
+import { conicPixels } from "#src/win2d/context-2d/paint/conic-pixels.js";
 
 // The bitmap a conic background is: its colors depend on the angle alone, so
 // it needs the element's shape, not its exact size, and is stretched over it.

@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { FormController, provideForm } from "./form-controller.svelte.ts";
+  import { FormController, provideForm } from "./controller/form-controller.svelte.ts";
   import type { FormComponentProps } from "./form-props.ts";
   import StackPanel from "#src/components/generated/StackPanel.svelte";
   import type { z } from "zod";

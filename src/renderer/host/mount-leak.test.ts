@@ -10,7 +10,7 @@ import { test } from "node:test";
 registerControls(fakeControls);
 registerSvelte();
 const { mountControl } = await import("./mount.svelte.ts");
-const { default: Labeled } = await import("#src/renderer/testing/Labeled.fixture.svelte");
+const { default: Labeled } = await import("#src/renderer/testing/stores/Labeled.fixture.svelte");
 
 const CYCLES = 200;
 

@@ -2,7 +2,7 @@ import { requestTrayUpdate, trayPipeName } from "./client.ts";
 import { serveLiveTray } from "./host.ts";
 import { trayDevelopment, updateTray } from "./updates.ts";
 import type { TrayLink } from "./updates.ts";
-import { buildTray } from "#src/vite/entrypoints/build-tray.js";
+import { buildTray } from "#src/vite/entrypoints/tray/build-tray.js";
 import assert from "node:assert/strict";
 import { fork } from "node:child_process";
 import { once } from "node:events";

@@ -1,8 +1,8 @@
 import { ActivationKind } from "./kinds.ts";
-import { STARTUP_ARGUMENT } from "./registration.ts";
+import { STARTUP_ARGUMENT } from "./protocols/registration.ts";
 import { roInitialize } from "@microsoft/dynwinrt";
-import { call } from "#src/renderer/host/reflect.js";
-import { hasPackageIdentity } from "#src/window/package-identity.js";
+import { call } from "#src/renderer/host/values/reflect.js";
+import { hasPackageIdentity } from "#src/window/bootstrap/package-identity.js";
 import { AppInstance } from "#winui/microsoft/windows/app-lifecycle/AppInstance";
 import { ExtendedActivationKind } from "#winui/microsoft/windows/app-lifecycle/ExtendedActivationKind";
 import { ProtocolActivatedEventArgs } from "#winui/windows/application-model/activation/ProtocolActivatedEventArgs";

@@ -1,11 +1,11 @@
 <script lang="ts">
   // A tray menu written as markup, for collect.test.ts: an {#if} and a keyed
   // {#each} inside a submenu, a check driven by state, a function prop.
-  import TrayMenu from "./TrayMenu.svelte";
-  import TrayMenuHeader from "./TrayMenuHeader.svelte";
-  import TrayMenuItem from "./TrayMenuItem.svelte";
-  import TrayMenuSeparator from "./TrayMenuSeparator.svelte";
-  import TrayMenuSubmenu from "./TrayMenuSubmenu.svelte";
+  import TrayMenu from "./containers/TrayMenu.svelte";
+  import TrayMenuHeader from "./items/TrayMenuHeader.svelte";
+  import TrayMenuItem from "./items/TrayMenuItem.svelte";
+  import TrayMenuSeparator from "./items/TrayMenuSeparator.svelte";
+  import TrayMenuSubmenu from "./containers/TrayMenuSubmenu.svelte";
   import { MenuLevel } from "#src/tray/menu/types.js";
 
   const { onopen }: { onopen: () => void } = $props();

@@ -1,5 +1,5 @@
 import type { StandaloneTrayOptions } from "./standalone-tray.ts";
-import type { TrayExtra } from "#src/tray/tray-extras.js";
+import type { TrayExtra } from "#src/tray/icon/tray-extras.js";
 
 /**
  * What `entrypoints/tray.ts` default-exports: the options of

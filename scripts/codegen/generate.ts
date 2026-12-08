@@ -1,8 +1,8 @@
-import { packageJsonWithBindings } from "./binding-list.ts";
-import { emitFluentGlyphs } from "./emit-fluent-glyphs.ts";
-import { emitFontFamilyProps } from "./emit-font-family-props.ts";
-import { emitWebTypes } from "./emit-web-types.ts";
-import { emitWebstormCssMappings } from "./emit-webstorm-css-mappings.ts";
+import { packageJsonWithBindings } from "./metadata/binding-list.ts";
+import { emitFluentGlyphs } from "./tables-out/emit-fluent-glyphs.ts";
+import { emitFontFamilyProps } from "./tables-out/emit-font-family-props.ts";
+import { emitWebTypes } from "./web-types/emit-web-types.ts";
+import { emitWebstormCssMappings } from "./tables-out/emit-webstorm-css-mappings.ts";
 import {
   bindingModule,
   emitAttachedOwners,
@@ -16,13 +16,13 @@ import {
   emitMetadata,
   emitStrictness,
   emitThemeBrushes
-} from "./emit.ts";
-import { bindingClasses, buildExtraModels, buildModel, requestedClasses } from "./model.ts";
-import type { Model } from "./model.ts";
-import type { TypeName } from "./winmd.ts";
+} from "./emit/emit.ts";
+import { bindingClasses, buildExtraModels, buildModel, requestedClasses } from "./metadata/model.ts";
+import type { Model } from "./metadata/model.ts";
+import type { TypeName } from "./metadata/winmd.ts";
 import { filesIn } from "#scripts/files-in.ts";
-import { ResourceKind } from "#src/css/runtime/resources.js";
-import { loadWinuiCatalogue } from "#src/css/translate/catalogue.js";
+import { ResourceKind } from "#src/css/runtime/sheets/resources.js";
+import { loadWinuiCatalogue } from "#src/css/translate/engine/catalogue.js";
 import {
   existsSync,
   mkdirSync,

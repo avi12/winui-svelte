@@ -1,10 +1,10 @@
 import type { ChromeWindowSurface } from "./window-surface.ts";
 import { WindowState } from "./window-types.ts";
-import { applyPresentation, presentationOf } from "#src/window/apply-chrome.js";
-import { WindowPresentation } from "#src/window/chrome.js";
+import { applyPresentation, presentationOf } from "#src/window/appearance/apply-chrome.js";
+import { WindowPresentation } from "#src/window/appearance/chrome.js";
 import { foregroundWindowHandle } from "#src/window/native.js";
-import { TaskbarFlashUntil } from "#src/window/taskbar-calls.js";
-import type { WindowHandle } from "#src/window/window-handle.js";
+import { TaskbarFlashUntil } from "#src/window/taskbar/taskbar-calls.js";
+import type { WindowHandle } from "#src/window/host/window-handle.js";
 import { OverlappedPresenterState, WindowActivationState } from "#src/winui.js";
 
 const OVERLAPPED_STATES = new Map<OverlappedPresenterState, WindowState>([

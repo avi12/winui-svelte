@@ -1,7 +1,7 @@
-import { CALLBACK_MESSAGE, createMessageMailbox } from "./message-mailbox.ts";
-import type { MailboxMessage } from "./message-mailbox.ts";
+import { CALLBACK_MESSAGE, createMessageMailbox } from "./events/message-mailbox.ts";
+import type { MailboxMessage } from "./events/message-mailbox.ts";
 import { canRunMachineCode } from "#src/native-code/executable.js";
-import { createPointerShare } from "./pointer-share.ts";
+import { createPointerShare } from "./events/pointer-share.ts";
 import { DynComRawMemory } from "@microsoft/dynwinrt/com/unsafe/raw";
 import {
   bind,
@@ -11,11 +11,11 @@ import {
   WIDE_CHAR_BYTES,
   wideMemory,
   withMemory
-} from "#src/win32-calls.js";
-import { allowForeground, bringWindowToFront } from "#src/win32-foreground.js";
-import { createIconFileCalls } from "#src/win32-icons.js";
-import type { PointerButton } from "#src/win32-key-state.js";
-import { decodeKeyState, PointerButtonKey } from "#src/win32-key-state.js";
+} from "#src/win32/win32-calls.js";
+import { allowForeground, bringWindowToFront } from "#src/win32/win32-foreground.js";
+import { createIconFileCalls } from "#src/win32/win32-icons.js";
+import type { PointerButton } from "#src/win32/win32-key-state.js";
+import { decodeKeyState, PointerButtonKey } from "#src/win32/win32-key-state.js";
 
 /** The Shell_NotifyIcon operations. */
 export const NotifyOperation = {

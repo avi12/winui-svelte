@@ -2,10 +2,10 @@ import type { NativeChoice, NativeMenu } from "./native.ts";
 import { createStandaloneTray } from "./standalone-tray.ts";
 import { DISMISSAL_ECHO_MILLISECONDS } from "#src/tray/tray-core.js";
 import type { StandaloneTrayOptions } from "./standalone-tray.ts";
-import { balloons } from "#src/tray/balloons.js";
-import { bounds } from "#src/tray/bounds.js";
-import { defaultProfile } from "#src/tray/menu/default-profile.js";
-import { resolveMenu } from "#src/tray/menu/resolve.js";
+import { balloons } from "#src/tray/icon/balloons.js";
+import { bounds } from "#src/tray/events/bounds.js";
+import { defaultProfile } from "#src/tray/menu/profile/default-profile.js";
+import { resolveMenu } from "#src/tray/menu/resolve/resolve.js";
 import { MenuItemKind } from "#src/tray/menu/types.js";
 import type { MenuItem, ResolvedMenuItem } from "#src/tray/menu/types.js";
 import type {
@@ -15,7 +15,7 @@ import type {
   TrayIdentity,
   TrayNative
 } from "#src/tray/native.js";
-import { themedIcon } from "#src/tray/themed-icon.js";
+import { themedIcon } from "#src/tray/icon/themed-icon.js";
 import assert from "node:assert/strict";
 import { test } from "node:test";
 

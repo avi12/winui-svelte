@@ -1,6 +1,6 @@
 import type { ActivationEvent } from "./kinds.ts";
-import type { Activation } from "#src/app/redirect.js";
-import type { SingleInstanceOptions } from "#src/app/single-instance.js";
+import type { Activation } from "#src/app/instance/redirect.js";
+import type { SingleInstanceOptions } from "#src/app/instance/single-instance.js";
 import assert from "node:assert/strict";
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -12,9 +12,9 @@ import { test } from "node:test";
 // and of redirects through a stand-in for the single-instance link.
 
 const { ActivationKind } = await import("./kinds.ts");
-const { classifyActivation } = await import("./classify.ts");
+const { classifyActivation } = await import("./arguments/classify.ts");
 const { startActivation } = await import("./receive.ts");
-const { STARTUP_ARGUMENT } = await import("./registration.ts");
+const { STARTUP_ARGUMENT } = await import("./protocols/registration.ts");
 
 const FOLDER = mkdtempSync(path.join(tmpdir(), "activation-"));
 const NOTE = path.join(FOLDER, "todo.NOTE");

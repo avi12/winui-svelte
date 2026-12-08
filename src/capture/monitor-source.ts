@@ -1,5 +1,5 @@
 import type { Size } from "./region.ts";
-import { read } from "#src/renderer/host/reflect.js";
+import { read } from "#src/renderer/host/values/reflect.js";
 import { CanvasBitmap } from "#winui/microsoft/graphics/canvas/CanvasBitmap";
 import type { CanvasDevice } from "#winui/microsoft/graphics/canvas/CanvasDevice";
 import type { Direct3D11CaptureFrame } from "#winui/windows/graphics/capture/Direct3D11CaptureFrame";

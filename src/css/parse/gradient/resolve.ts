@@ -1,4 +1,4 @@
-import { radiiOf } from "./radial.ts";
+import { radiiOf } from "./shapes/radial.ts";
 import { along, repeating } from "./repeat.ts";
 import { clean, point } from "./shared.ts";
 import type { BrushGradient } from "./shared.ts";

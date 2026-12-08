@@ -1,4 +1,4 @@
-import { buildTray } from "./entrypoints/build-tray.ts";
+import { buildTray } from "./entrypoints/tray/build-tray.ts";
 import { discoverEntrypoints, Entrypoint, ENTRYPOINTS_FOLDER } from "./entrypoints/discover.ts";
 import { NATIVE_MODULE } from "./plugins/externals.ts";
 import { windowConfig, winuiSvelte } from "./plugins/plugin.ts";

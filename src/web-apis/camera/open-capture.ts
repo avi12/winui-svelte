@@ -1,6 +1,6 @@
 import { openCameraFrames } from "./camera-frames.ts";
-import type { VideoMode } from "#src/web-apis/media-constraints.js";
-import type { CameraAxis, CameraControls, OpenedCapture, OpenRequest } from "#src/web-apis/media-devices.js";
+import type { VideoMode } from "#src/web-apis/capture/media-constraints.js";
+import type { CameraAxis, CameraControls, OpenedCapture, OpenRequest } from "#src/web-apis/capture/media-devices.js";
 import { MediaCapture } from "#winui/windows/media/capture/MediaCapture";
 import { MediaCaptureInitializationSettings } from "#winui/windows/media/capture/MediaCaptureInitializationSettings";
 import { MediaCaptureMemoryPreference } from "#winui/windows/media/capture/MediaCaptureMemoryPreference";

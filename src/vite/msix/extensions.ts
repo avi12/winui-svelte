@@ -1,7 +1,7 @@
 import { ExtensionKind, type ParsedExtension } from "./options.ts";
 import { fileTypeElements } from "./shell/file-handlers.ts";
 import type { ShellServerKind } from "./shell-server.ts";
-import { escapeXml } from "#src/xml.js";
+import { escapeXml } from "#src/runtime/xml.js";
 
 // One function per kind: a new kind is a variant in options.ts and a case here.
 

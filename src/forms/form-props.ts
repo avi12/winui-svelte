@@ -1,8 +1,8 @@
 // The Form component's props. Kept out of Form.d.svelte.ts so the component
 // can import them: the Svelte language server reads `./Form.d.svelte.ts`
 // imported from Form.svelte as Form.svelte itself.
-import type { FormHandle, FormSubmission, InvalidField } from "./form-controller.svelte.ts";
-import type { FormObject } from "./form-values.ts";
+import type { FormHandle, FormSubmission, InvalidField } from "./controller/form-controller.svelte.ts";
+import type { FormObject } from "./controller/form-values.ts";
 import type { StackPanelComponentProps } from "#src/components/generated/StackPanel.d.svelte.js";
 import type { Snippet } from "svelte";
 import type { z } from "zod";

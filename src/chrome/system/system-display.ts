@@ -1,8 +1,8 @@
 import type { SystemBackend } from "./system-backend.ts";
 import type { DisplayBounds, DisplayInfoFlags, DisplayUnitInfo } from "./system-types.ts";
-import type { PixelRectangle } from "#src/devices/display.js";
-import { listenIfAllowed } from "#src/devices/subscription.js";
-import type { Unsubscribe } from "#src/devices/subscription.js";
+import type { PixelRectangle } from "#src/devices/display/display.js";
+import { listenIfAllowed } from "#src/devices/live/subscription.js";
+import type { Unsubscribe } from "#src/devices/live/subscription.js";
 import { ChromeEvent } from "#src/downloads/chrome-event.js";
 import { z } from "zod";
 

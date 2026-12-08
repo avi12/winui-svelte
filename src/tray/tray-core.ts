@@ -1,5 +1,5 @@
-import { createClickDetector, TrayGesture } from "./click-detector.ts";
-import type { TrayPointerEvent } from "./click-detector.ts";
+import { createClickDetector, TrayGesture } from "./events/click-detector.ts";
+import type { TrayPointerEvent } from "./events/click-detector.ts";
 import { NotifyOperation, TrayNotification } from "./native.ts";
 import type {
   Balloon,
@@ -15,9 +15,9 @@ import type {
   TrayContext,
   TrayExtra,
   TrayHandle
-} from "./tray-extras.ts";
-import type { ImageOf } from "./tray-extras.ts";
-import type { PictureSource, TaskbarPictures } from "#src/picture-source.js";
+} from "./icon/tray-extras.ts";
+import type { ImageOf } from "./icon/tray-extras.ts";
+import type { PictureSource, TaskbarPictures } from "#src/winrt/picture-source.js";
 import { z } from "zod";
 
 const GUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/iu;

@@ -9,7 +9,7 @@ import type { StateProtocol } from "winui-svelte/state/host";
 import { z } from "zod";
 
 // The production example's host, built to one bundle with window.ts
-// (test/production-build.test.ts): it owns { count }, shows it in a window and
+// (test/app/production-build.test.ts): it owns { count }, shows it in a window and
 // reports what the window reports, one JSON line each. A line on stdin is a
 // command: "increment" counts, anything else goes to the window ("close").
 

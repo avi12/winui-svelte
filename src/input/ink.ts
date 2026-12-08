@@ -1,4 +1,4 @@
-import type { PointerFields } from "#src/input/pointer-fields.js";
+import type { PointerFields } from "#src/input/pointer/pointer-fields.js";
 
 // Strokes are flat numbers (x, y, width, ...): a long stroke is one array, not
 // an object per point. Only the new segments are drawn as the pointer moves.

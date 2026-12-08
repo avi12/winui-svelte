@@ -1,7 +1,7 @@
 <script lang="ts">
   import { sineWav, twoColorPng, twoColorSvg } from "./samples.ts";
   import type { ExampleCommand, ExampleHost } from "#examples/harness/contract.ts";
-  import { windowsSpeechSynthesisBackend } from "#src/web-apis/speech-synthesis-source.js";
+  import { windowsSpeechSynthesisBackend } from "#src/web-apis/speech/speech-synthesis-source.js";
   import { projectAs } from "#src/winui.js";
   import type { Image as ImageControl } from "#winui/microsoft/ui/xaml/controls/Image";
   import { BitmapImage as BitmapImageSource } from "#winui/microsoft/ui/xaml/media/imaging/BitmapImage";

@@ -2,7 +2,7 @@
 // (FaceDetector) beside text-detector.ts and barcode-detector.ts and export it here.
 export type { DOMRectInit } from "./dom-rect-read-only.ts";
 export { DOMRectReadOnly } from "./dom-rect-read-only.ts";
-export type { DetectedText, DetectedWord, Point2D } from "./detected-text.ts";
+export type { DetectedText, DetectedWord, Point2D } from "./text/detected-text.ts";
 export type {
   BarcodeDetectorOptions,
   BarcodeFormat,
@@ -10,5 +10,5 @@ export type {
   DetectedBarcodePoint
 } from "./barcode-detector.ts";
 export { BarcodeDetector, installBarcodeDetector } from "./barcode-detector.ts";
-export type { TextDetectorOptions } from "./text-detector.ts";
-export { installTextDetector, TextDetector } from "./text-detector.ts";
+export type { TextDetectorOptions } from "./text/text-detector.ts";
+export { installTextDetector, TextDetector } from "./text/text-detector.ts";

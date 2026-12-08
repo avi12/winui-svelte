@@ -1,16 +1,16 @@
-import { FONT_FAMILY_NAMES } from "#src/components/font-family-name.js";
-import { LENGTH_UNITS, LengthUnitKind } from "#src/css/parse/units.js";
+import { FONT_FAMILY_NAMES } from "#src/components/values/font-family-name.js";
+import { LENGTH_UNITS, LengthUnitKind } from "#src/css/parse/math/units.js";
 import {
   DISCRETE_MEMBERS,
   discretePropertyOf,
   discreteValueOf,
   discreteWordsOf
-} from "#src/css/translate/discrete-properties.js";
-import { GRID_TRACK_PROPERTIES } from "#src/css/translate/grid-track-verdicts.js";
-import { CONTROL_KEYWORDS } from "#src/css/translate/text-control-properties.js";
-import { TYPOGRAPHY_KEYWORDS, typographyFeatures } from "#src/css/translate/typography-properties.js";
-import type { TypographyKeywords } from "#src/css/translate/typography-properties.js";
-import { WINUI_ONLY_PROPERTIES } from "#src/css/translate/winui-only-properties.js";
+} from "#src/css/translate/animation/discrete-properties.js";
+import { GRID_TRACK_PROPERTIES } from "#src/css/translate/layout/grid-track-verdicts.js";
+import { CONTROL_KEYWORDS } from "#src/css/translate/text/text-control-properties.js";
+import { TYPOGRAPHY_KEYWORDS, typographyFeatures } from "#src/css/translate/text/typography-properties.js";
+import type { TypographyKeywords } from "#src/css/translate/text/typography-properties.js";
+import { WINUI_ONLY_PROPERTIES } from "#src/css/translate/shorthand/winui-only-properties.js";
 
 const CUSTOM_DATA_VERSION = 1.1;
 

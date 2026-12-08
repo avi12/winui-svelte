@@ -1,4 +1,4 @@
-import { dotnetDescriptionSchema } from "#src/dotnet/contract.js";
+import { dotnetDescriptionSchema } from "#src/dotnet/host/contract.js";
 import { execFile } from "node:child_process";
 import { promisify } from "node:util";
 

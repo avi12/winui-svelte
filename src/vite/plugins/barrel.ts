@@ -1,5 +1,5 @@
 import { existsSync, readFileSync } from "node:fs";
-import { stripTypes } from "#src/strip-types.js";
+import { stripTypes } from "#src/runtime/strip-types.js";
 import path from "node:path";
 import type { Plugin } from "vite";
 import { z } from "zod";

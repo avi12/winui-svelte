@@ -1,7 +1,7 @@
-import type { Vector3Value } from "#src/components/values.js";
+import type { Vector3Value } from "#src/components/values/values.js";
 import type { CompositionObject } from "#winui/microsoft/ui/composition/CompositionObject";
 
-export type { Vector3Value } from "#src/components/values.js";
+export type { Vector3Value } from "#src/components/values/values.js";
 
 // Composition expressions built from typed parts, apart from WinUI so the text
 // they make is tested under `node --test`: a reference's members, number and

@@ -1,5 +1,5 @@
 import { idleMillisecondsFor, startLibuvWake } from "./libuv-wake.ts";
-import { isBun } from "#src/runtime-engine.js";
+import { isBun } from "#src/runtime/runtime-engine.js";
 import { findLoopCompletionPort, isCompletionPortWaitable, waitForHandle } from "#src/window/native.js";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs";

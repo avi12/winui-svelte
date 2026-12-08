@@ -1,8 +1,8 @@
 import { DynWinRtValue } from "@microsoft/dynwinrt";
 import { DynComMethodSig, DynComUnsafe, WinGuid } from "@microsoft/dynwinrt/com/unsafe";
 import { DynComRawMemory, DynComRawOwnedComPointer } from "@microsoft/dynwinrt/com/unsafe/raw";
-import { read } from "#src/renderer/host/reflect.js";
-import { POINTER_BYTES } from "#src/win32-calls.js";
+import { read } from "#src/renderer/host/values/reflect.js";
+import { POINTER_BYTES } from "#src/win32/win32-calls.js";
 import type { IBuffer } from "#winui/windows/storage/streams/IBuffer";
 
 // A WinRT IBuffer has no member to write through: the way in is its

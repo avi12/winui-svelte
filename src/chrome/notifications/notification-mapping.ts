@@ -1,6 +1,6 @@
 import { NotificationTemplateType } from "./notification-types.ts";
 import type { ChromeNotificationOptions } from "./notification-types.ts";
-import type { NotificationInit } from "#src/web-apis/notification.js";
+import type { NotificationInit } from "#src/web-apis/notifications/notification.js";
 
 const PERCENT = 100;
 const URGENT_PRIORITY = 2;

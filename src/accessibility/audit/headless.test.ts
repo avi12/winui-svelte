@@ -4,7 +4,7 @@ import { test } from "node:test";
 
 registerSvelte();
 const { auditComponent } = await import("./headless.ts");
-const { default: Unnamed } = await import("./Unnamed.fixture.svelte");
+const { default: Unnamed } = await import("./testing/Unnamed.fixture.svelte");
 
 test("an unnamed button and input are found without a window", () => {
   const findings = auditComponent({
@@ -27,7 +27,7 @@ test("the fixed form passes", () => {
   assert.deepEqual(findings, []);
 });
 
-const { default: Components } = await import("./Components.fixture.svelte");
+const { default: Components } = await import("./testing/Components.fixture.svelte");
 
 test("an unnamed generated Button and TextBox are found", () => {
   const findings = auditComponent({

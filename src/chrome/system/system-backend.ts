@@ -1,8 +1,8 @@
 import { StorageUnitType } from "./system-types.ts";
 import type { CpuEntry, DriveEntry } from "./system-types.ts";
-import type { DisplaySource } from "#src/devices/display.js";
-import { windowsScreenBackend } from "#src/web-apis/screen.js";
-import { bindDll } from "#src/win32-calls.js";
+import type { DisplaySource } from "#src/devices/display/display.js";
+import { windowsScreenBackend } from "#src/web-apis/window/screen.js";
+import { bindDll } from "#src/win32/win32-calls.js";
 import { statfs } from "node:fs/promises";
 import { arch, cpus, freemem, totalmem } from "node:os";
 

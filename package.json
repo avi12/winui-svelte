@@ -124,33 +124,33 @@
       "default": "./dist/renderer/list/keyed-list.js"
     },
     "./element-animation": {
-      "types": "./dist/renderer/host/element-animation.d.ts",
-      "svelte": "./dist/renderer/host/element-animation.js",
-      "default": "./dist/renderer/host/element-animation.js"
+      "types": "./dist/renderer/host/animation/element-animation.d.ts",
+      "svelte": "./dist/renderer/host/animation/element-animation.js",
+      "default": "./dist/renderer/host/animation/element-animation.js"
     },
     "./implicit-layout-animation": {
-      "types": "./dist/renderer/host/implicit-layout-animation.d.ts",
-      "svelte": "./dist/renderer/host/implicit-layout-animation.js",
-      "default": "./dist/renderer/host/implicit-layout-animation.js"
+      "types": "./dist/renderer/host/layout/implicit-layout-animation.d.ts",
+      "svelte": "./dist/renderer/host/layout/implicit-layout-animation.js",
+      "default": "./dist/renderer/host/layout/implicit-layout-animation.js"
     },
     "./attached-owners": {
-      "types": "./dist/components/attached-owners.d.ts",
-      "svelte": "./dist/components/attached-owners.js",
-      "default": "./dist/components/attached-owners.js"
+      "types": "./dist/components/xaml/attached-owners.d.ts",
+      "svelte": "./dist/components/xaml/attached-owners.js",
+      "default": "./dist/components/xaml/attached-owners.js"
     },
     "./element-effects": {
-      "types": "./dist/win2d/element-effects.d.ts",
-      "svelte": "./dist/win2d/element-effects.js",
-      "default": "./dist/win2d/element-effects.js"
+      "types": "./dist/win2d/effects/element-effects.d.ts",
+      "svelte": "./dist/win2d/effects/element-effects.js",
+      "default": "./dist/win2d/effects/element-effects.js"
     },
     "./composition": {
       "types": "./dist/composition/index.d.ts",
       "default": "./dist/composition/index.js"
     },
     "./connected-animation": {
-      "types": "./dist/renderer/host/connected-animation.d.ts",
-      "svelte": "./dist/renderer/host/connected-animation.js",
-      "default": "./dist/renderer/host/connected-animation.js"
+      "types": "./dist/renderer/host/transition/connected-animation.d.ts",
+      "svelte": "./dist/renderer/host/transition/connected-animation.js",
+      "default": "./dist/renderer/host/transition/connected-animation.js"
     },
     "./data-transfer": {
       "types": "./dist/data-transfer/index.d.ts",
@@ -270,120 +270,120 @@
       "types": "./dist/css/stylesheet.ambient.d.ts"
     },
     "./css/gradients": {
-      "types": "./dist/css/gradients.d.ts",
-      "default": "./dist/css/gradients.js"
+      "types": "./dist/css/decoration/gradients.d.ts",
+      "default": "./dist/css/decoration/gradients.js"
     },
     "./css/conic-gradient": {
-      "types": "./dist/css/conic-gradient.d.ts",
-      "default": "./dist/css/conic-gradient.js"
+      "types": "./dist/css/decoration/conic-gradient.d.ts",
+      "default": "./dist/css/decoration/conic-gradient.js"
     },
     "./css/focus": {
-      "types": "./dist/css/focus.d.ts",
-      "default": "./dist/css/focus.js"
+      "types": "./dist/css/controls/focus.d.ts",
+      "default": "./dist/css/controls/focus.js"
     },
     "./css/container": {
-      "types": "./dist/css/container.d.ts",
-      "default": "./dist/css/container.js"
+      "types": "./dist/css/layout/container.d.ts",
+      "default": "./dist/css/layout/container.js"
     },
     "./css/queries": {
-      "types": "./dist/css/queries.d.ts",
-      "default": "./dist/css/queries.js"
+      "types": "./dist/css/layout/queries.d.ts",
+      "default": "./dist/css/layout/queries.js"
     },
     "./css/environment": {
-      "types": "./dist/css/environment.d.ts",
-      "default": "./dist/css/environment.js"
+      "types": "./dist/css/layout/environment.d.ts",
+      "default": "./dist/css/layout/environment.js"
     },
     "./css/compat": {
-      "types": "./dist/css/compat.d.ts",
-      "default": "./dist/css/compat.js"
+      "types": "./dist/css/layout/compat.d.ts",
+      "default": "./dist/css/layout/compat.js"
     },
     "./css/position": {
-      "types": "./dist/css/position.d.ts",
-      "default": "./dist/css/position.js"
+      "types": "./dist/css/layout/position.d.ts",
+      "default": "./dist/css/layout/position.js"
     },
     "./css/resources": {
-      "types": "./dist/css/resources.d.ts",
-      "default": "./dist/css/resources.js"
+      "types": "./dist/css/decoration/resources.d.ts",
+      "default": "./dist/css/decoration/resources.js"
     },
     "./css/has": {
-      "types": "./dist/css/has.d.ts",
-      "default": "./dist/css/has.js"
+      "types": "./dist/css/layout/has.d.ts",
+      "default": "./dist/css/layout/has.js"
     },
     "./css/anchor": {
-      "types": "./dist/css/anchor.d.ts",
-      "default": "./dist/css/anchor.js"
+      "types": "./dist/css/layout/anchor.d.ts",
+      "default": "./dist/css/layout/anchor.js"
     },
     "./css/wrap": {
-      "types": "./dist/css/wrap.d.ts",
-      "default": "./dist/css/wrap.js"
+      "types": "./dist/css/layout/wrap.d.ts",
+      "default": "./dist/css/layout/wrap.js"
     },
     "./css/sticky": {
-      "types": "./dist/css/sticky.d.ts",
-      "default": "./dist/css/sticky.js"
+      "types": "./dist/css/layout/sticky.d.ts",
+      "default": "./dist/css/layout/sticky.js"
     },
     "./css/scroll-timeline": {
-      "types": "./dist/css/scroll-timeline.d.ts",
-      "default": "./dist/css/scroll-timeline.js"
+      "types": "./dist/css/motion/scroll-timeline.d.ts",
+      "default": "./dist/css/motion/scroll-timeline.js"
     },
     "./css/animation": {
-      "types": "./dist/css/animation.d.ts",
-      "default": "./dist/css/animation.js"
+      "types": "./dist/css/motion/animation.d.ts",
+      "default": "./dist/css/motion/animation.js"
     },
     "./css/effects": {
-      "types": "./dist/css/effects.d.ts",
-      "default": "./dist/css/effects.js"
+      "types": "./dist/css/decoration/effects.d.ts",
+      "default": "./dist/css/decoration/effects.js"
     },
     "./css/filter": {
-      "types": "./dist/css/filter.d.ts",
-      "default": "./dist/css/filter.js"
+      "types": "./dist/css/decoration/filter.d.ts",
+      "default": "./dist/css/decoration/filter.js"
     },
     "./css/control": {
-      "types": "./dist/css/control.d.ts",
-      "default": "./dist/css/control.js"
+      "types": "./dist/css/controls/control.d.ts",
+      "default": "./dist/css/controls/control.js"
     },
     "./css/visual-states": {
-      "types": "./dist/css/visual-states.d.ts",
-      "default": "./dist/css/visual-states.js"
+      "types": "./dist/css/controls/visual-states.d.ts",
+      "default": "./dist/css/controls/visual-states.js"
     },
     "./css/typography": {
-      "types": "./dist/css/typography.d.ts",
-      "default": "./dist/css/typography.js"
+      "types": "./dist/css/controls/typography.d.ts",
+      "default": "./dist/css/controls/typography.js"
     },
     "./css/shadow": {
-      "types": "./dist/css/shadow.d.ts",
-      "default": "./dist/css/shadow.js"
+      "types": "./dist/css/decoration/shadow.d.ts",
+      "default": "./dist/css/decoration/shadow.js"
     },
     "./css/shape": {
-      "types": "./dist/css/shape.d.ts",
-      "default": "./dist/css/shape.js"
+      "types": "./dist/css/decoration/shape.d.ts",
+      "default": "./dist/css/decoration/shape.js"
     },
     "./css/cursor": {
-      "types": "./dist/css/cursor.d.ts",
-      "default": "./dist/css/cursor.js"
+      "types": "./dist/css/controls/cursor.d.ts",
+      "default": "./dist/css/controls/cursor.js"
     },
     "./css/view-transition": {
-      "types": "./dist/css/view-transition.d.ts",
-      "default": "./dist/css/view-transition.js"
+      "types": "./dist/css/motion/view-transition.d.ts",
+      "default": "./dist/css/motion/view-transition.js"
     },
     "./css/clip": {
-      "types": "./dist/css/clip.d.ts",
-      "default": "./dist/css/clip.js"
+      "types": "./dist/css/decoration/clip.d.ts",
+      "default": "./dist/css/decoration/clip.js"
     },
     "./css/surface": {
-      "types": "./dist/css/surface.d.ts",
-      "default": "./dist/css/surface.js"
+      "types": "./dist/css/decoration/surface.d.ts",
+      "default": "./dist/css/decoration/surface.js"
     },
     "./css/transform": {
-      "types": "./dist/css/transform.d.ts",
-      "default": "./dist/css/transform.js"
+      "types": "./dist/css/motion/transform.d.ts",
+      "default": "./dist/css/motion/transform.js"
     },
     "./css/vite": {
       "types": "./dist/css/vite.d.ts",
       "default": "./dist/css/vite.js"
     },
     "./css/sheet-module": {
-      "types": "./dist/css/runtime/sheet-module.d.ts",
-      "default": "./dist/css/runtime/sheet-module.js"
+      "types": "./dist/css/runtime/sheets/sheet-module.d.ts",
+      "default": "./dist/css/runtime/sheets/sheet-module.js"
     },
     "./preprocess": {
       "types": "./dist/css/validate/preprocess.d.ts",
@@ -403,8 +403,8 @@
       "default": "./dist/dev/inspector/index.js"
     },
     "./dev/inspector/window": {
-      "types": "./dist/dev/inspector/window.d.ts",
-      "default": "./dist/dev/inspector/window.js"
+      "types": "./dist/dev/inspector/server/window.d.ts",
+      "default": "./dist/dev/inspector/server/window.js"
     },
     "./vite": {
       "types": "./dist/vite/index.d.ts",
@@ -423,12 +423,12 @@
       "default": "./dist/vite/runtime/loader.js"
     },
     "./bootstrap": {
-      "types": "./dist/window/bootstrap.d.ts",
-      "default": "./dist/window/bootstrap.js"
+      "types": "./dist/window/bootstrap/bootstrap.d.ts",
+      "default": "./dist/window/bootstrap/bootstrap.js"
     },
     "./thread": {
-      "types": "./dist/window/thread.d.ts",
-      "default": "./dist/window/thread.js"
+      "types": "./dist/window/bootstrap/thread.d.ts",
+      "default": "./dist/window/bootstrap/thread.js"
     },
     "./tray": {
       "types": "./dist/tray/index.d.ts",
@@ -465,37 +465,37 @@
       "default": "./dist/app/activation/index.js"
     },
     "./app/explorer-command": {
-      "types": "./dist/app/com-server/explorer-command.d.ts",
-      "default": "./dist/app/com-server/explorer-command.js"
+      "types": "./dist/app/com-server/shell-handlers/explorer-command.d.ts",
+      "default": "./dist/app/com-server/shell-handlers/explorer-command.js"
     },
     "./app/widget-provider": {
-      "types": "./dist/app/com-server/widget-provider.d.ts",
-      "default": "./dist/app/com-server/widget-provider.js"
+      "types": "./dist/app/com-server/widgets/widget-provider.d.ts",
+      "default": "./dist/app/com-server/widgets/widget-provider.js"
     },
     "./app/preview-handler": {
-      "types": "./dist/app/com-server/preview-handler.d.ts",
-      "default": "./dist/app/com-server/preview-handler.js"
+      "types": "./dist/app/com-server/shell-handlers/preview-handler.d.ts",
+      "default": "./dist/app/com-server/shell-handlers/preview-handler.js"
     },
     "./app/render-preview": {
-      "types": "./dist/app/com-server/render-preview.d.ts",
-      "default": "./dist/app/com-server/render-preview.js"
+      "types": "./dist/app/com-server/shell-handlers/render-preview.d.ts",
+      "default": "./dist/app/com-server/shell-handlers/render-preview.js"
     },
     "./app/thumbnail-handler": {
-      "types": "./dist/app/com-server/thumbnail-handler.d.ts",
-      "default": "./dist/app/com-server/thumbnail-handler.js"
+      "types": "./dist/app/com-server/shell-handlers/thumbnail-handler.d.ts",
+      "default": "./dist/app/com-server/shell-handlers/thumbnail-handler.js"
     },
     "./dotnet": {
       "types": "./dist/dotnet/index.d.ts",
       "default": "./dist/dotnet/index.js"
     },
     "./dotnet/main": {
-      "types": "./dist/dotnet/main.d.ts",
-      "default": "./dist/dotnet/main.js"
+      "types": "./dist/dotnet/loading/main.d.ts",
+      "default": "./dist/dotnet/loading/main.js"
     },
     "./dotnet/host-control": {
-      "types": "./dist/dotnet/host-control.d.ts",
-      "svelte": "./dist/dotnet/host-control.js",
-      "default": "./dist/dotnet/host-control.js"
+      "types": "./dist/dotnet/control/host-control.d.ts",
+      "svelte": "./dist/dotnet/control/host-control.js",
+      "default": "./dist/dotnet/control/host-control.js"
     },
     "./dotnet/generate": {
       "types": "./dist/dotnet/generate/index.d.ts",
@@ -540,12 +540,12 @@
       "default": "./dist/store/index.js"
     },
     "./window/taskbar": {
-      "types": "./dist/window/taskbar.d.ts",
-      "default": "./dist/window/taskbar.js"
+      "types": "./dist/window/taskbar/taskbar.d.ts",
+      "default": "./dist/window/taskbar/taskbar.js"
     },
     "./window/foreground": {
-      "types": "./dist/window/foreground.d.ts",
-      "default": "./dist/window/foreground.js"
+      "types": "./dist/window/events/foreground.d.ts",
+      "default": "./dist/window/events/foreground.js"
     },
     "./devices": {
       "types": "./dist/devices/index.d.ts",
@@ -553,54 +553,54 @@
       "default": "./dist/devices/index.js"
     },
     "./devices/enumeration": {
-      "types": "./dist/devices/enumeration.d.ts",
-      "svelte": "./dist/devices/enumeration.js",
-      "default": "./dist/devices/enumeration.js"
+      "types": "./dist/devices/discovery/enumeration.d.ts",
+      "svelte": "./dist/devices/discovery/enumeration.js",
+      "default": "./dist/devices/discovery/enumeration.js"
     },
     "./devices/input": {
-      "types": "./dist/devices/input.d.ts",
-      "svelte": "./dist/devices/input.js",
-      "default": "./dist/devices/input.js"
+      "types": "./dist/devices/input/input.d.ts",
+      "svelte": "./dist/devices/input/input.js",
+      "default": "./dist/devices/input/input.js"
     },
     "./devices/bluetooth": {
-      "types": "./dist/devices/bluetooth.d.ts",
-      "svelte": "./dist/devices/bluetooth.js",
-      "default": "./dist/devices/bluetooth.js"
+      "types": "./dist/devices/bluetooth/bluetooth.d.ts",
+      "svelte": "./dist/devices/bluetooth/bluetooth.js",
+      "default": "./dist/devices/bluetooth/bluetooth.js"
     },
     "./devices/printers": {
-      "types": "./dist/devices/printers.d.ts",
-      "svelte": "./dist/devices/printers.js",
-      "default": "./dist/devices/printers.js"
+      "types": "./dist/devices/printing/printers.d.ts",
+      "svelte": "./dist/devices/printing/printers.js",
+      "default": "./dist/devices/printing/printers.js"
     },
     "./devices/power": {
-      "types": "./dist/devices/power.d.ts",
-      "svelte": "./dist/devices/power.js",
-      "default": "./dist/devices/power.js"
+      "types": "./dist/devices/power/power.d.ts",
+      "svelte": "./dist/devices/power/power.js",
+      "default": "./dist/devices/power/power.js"
     },
     "./devices/network": {
-      "types": "./dist/devices/network.d.ts",
-      "svelte": "./dist/devices/network.js",
-      "default": "./dist/devices/network.js"
+      "types": "./dist/devices/network/network.d.ts",
+      "svelte": "./dist/devices/network/network.js",
+      "default": "./dist/devices/network/network.js"
     },
     "./devices/audio": {
-      "types": "./dist/devices/audio.d.ts",
-      "svelte": "./dist/devices/audio.js",
-      "default": "./dist/devices/audio.js"
+      "types": "./dist/devices/audio/audio.d.ts",
+      "svelte": "./dist/devices/audio/audio.js",
+      "default": "./dist/devices/audio/audio.js"
     },
     "./devices/display": {
-      "types": "./dist/devices/display.d.ts",
-      "svelte": "./dist/devices/display.js",
-      "default": "./dist/devices/display.js"
+      "types": "./dist/devices/display/display.d.ts",
+      "svelte": "./dist/devices/display/display.js",
+      "default": "./dist/devices/display/display.js"
     },
     "./devices/gamepad": {
-      "types": "./dist/devices/gamepad.d.ts",
-      "svelte": "./dist/devices/gamepad.js",
-      "default": "./dist/devices/gamepad.js"
+      "types": "./dist/devices/input/gamepad.d.ts",
+      "svelte": "./dist/devices/input/gamepad.js",
+      "default": "./dist/devices/input/gamepad.js"
     },
     "./devices/sensors": {
-      "types": "./dist/devices/sensors.d.ts",
-      "svelte": "./dist/devices/sensors.js",
-      "default": "./dist/devices/sensors.js"
+      "types": "./dist/devices/power/sensors.d.ts",
+      "svelte": "./dist/devices/power/sensors.js",
+      "default": "./dist/devices/power/sensors.js"
     },
     "./bindings/*": {
       "types": "./dist/bindings/*.d.ts",
@@ -611,156 +611,156 @@
       "default": "./dist/web-apis/index.js"
     },
     "./scroll-timeline": {
-      "types": "./dist/web-apis/scroll-timeline.d.ts",
-      "default": "./dist/web-apis/scroll-timeline.js"
+      "types": "./dist/web-apis/animation/scroll-timeline.d.ts",
+      "default": "./dist/web-apis/animation/scroll-timeline.js"
     },
     "./view-transitions": {
-      "types": "./dist/web-apis/view-transitions.d.ts",
-      "default": "./dist/web-apis/view-transitions.js"
+      "types": "./dist/web-apis/animation/view-transitions.d.ts",
+      "default": "./dist/web-apis/animation/view-transitions.js"
     },
     "./dialogs": {
-      "types": "./dist/web-apis/dialogs.d.ts",
-      "default": "./dist/web-apis/dialogs.js"
+      "types": "./dist/web-apis/dialogs/dialogs.d.ts",
+      "default": "./dist/web-apis/dialogs/dialogs.js"
     },
     "./web-apis/animations": {
-      "types": "./dist/web-apis/animations.d.ts",
-      "default": "./dist/web-apis/animations.js"
+      "types": "./dist/web-apis/animation/animations.d.ts",
+      "default": "./dist/web-apis/animation/animations.js"
     },
     "./web-apis/badging": {
-      "types": "./dist/web-apis/badging.d.ts",
-      "default": "./dist/web-apis/badging.js"
+      "types": "./dist/web-apis/notifications/badging.d.ts",
+      "default": "./dist/web-apis/notifications/badging.js"
     },
     "./web-apis/battery": {
-      "types": "./dist/web-apis/battery.d.ts",
-      "default": "./dist/web-apis/battery.js"
+      "types": "./dist/web-apis/system/battery.d.ts",
+      "default": "./dist/web-apis/system/battery.js"
     },
     "./web-apis/bluetooth": {
-      "types": "./dist/web-apis/bluetooth.d.ts",
-      "default": "./dist/web-apis/bluetooth.js"
+      "types": "./dist/web-apis/bluetooth-usb/bluetooth.d.ts",
+      "default": "./dist/web-apis/bluetooth-usb/bluetooth.js"
     },
     "./web-apis/built-in-ai": {
       "types": "./dist/web-apis/built-in-ai/index.d.ts",
       "default": "./dist/web-apis/built-in-ai/index.js"
     },
     "./web-apis/clipboard": {
-      "types": "./dist/web-apis/clipboard.d.ts",
-      "default": "./dist/web-apis/clipboard.js"
+      "types": "./dist/web-apis/sharing/clipboard.d.ts",
+      "default": "./dist/web-apis/sharing/clipboard.js"
     },
     "./web-apis/contacts": {
-      "types": "./dist/web-apis/contacts.d.ts",
-      "default": "./dist/web-apis/contacts.js"
+      "types": "./dist/web-apis/sharing/contacts.d.ts",
+      "default": "./dist/web-apis/sharing/contacts.js"
     },
     "./web-apis/credentials": {
-      "types": "./dist/web-apis/credentials.d.ts",
-      "default": "./dist/web-apis/credentials.js"
+      "types": "./dist/web-apis/credentials/credentials.d.ts",
+      "default": "./dist/web-apis/credentials/credentials.js"
     },
     "./web-apis/eye-dropper": {
-      "types": "./dist/web-apis/eye-dropper.d.ts",
-      "default": "./dist/web-apis/eye-dropper.js"
+      "types": "./dist/web-apis/images/eye-dropper.d.ts",
+      "default": "./dist/web-apis/images/eye-dropper.js"
     },
     "./web-apis/file-system": {
-      "types": "./dist/web-apis/file-system.d.ts",
-      "default": "./dist/web-apis/file-system.js"
+      "types": "./dist/web-apis/files/file-system.d.ts",
+      "default": "./dist/web-apis/files/file-system.js"
     },
     "./web-apis/fonts": {
-      "types": "./dist/web-apis/fonts.d.ts",
-      "default": "./dist/web-apis/fonts.js"
+      "types": "./dist/web-apis/media/fonts.d.ts",
+      "default": "./dist/web-apis/media/fonts.js"
     },
     "./web-apis/gamepad": {
-      "types": "./dist/web-apis/gamepad.d.ts",
-      "default": "./dist/web-apis/gamepad.js"
+      "types": "./dist/web-apis/input/gamepad.d.ts",
+      "default": "./dist/web-apis/input/gamepad.js"
     },
     "./web-apis/geolocation": {
-      "types": "./dist/web-apis/geolocation.d.ts",
-      "default": "./dist/web-apis/geolocation.js"
+      "types": "./dist/web-apis/system/geolocation.d.ts",
+      "default": "./dist/web-apis/system/geolocation.js"
     },
     "./web-apis/hid": {
-      "types": "./dist/web-apis/hid.d.ts",
-      "default": "./dist/web-apis/hid.js"
+      "types": "./dist/web-apis/ports/hid.d.ts",
+      "default": "./dist/web-apis/ports/hid.js"
     },
     "./web-apis/idle": {
-      "types": "./dist/web-apis/idle.d.ts",
-      "default": "./dist/web-apis/idle.js"
+      "types": "./dist/web-apis/presence/idle.d.ts",
+      "default": "./dist/web-apis/presence/idle.js"
     },
     "./web-apis/images": {
-      "types": "./dist/web-apis/images.d.ts",
-      "default": "./dist/web-apis/images.js"
+      "types": "./dist/web-apis/images/images.d.ts",
+      "default": "./dist/web-apis/images/images.js"
     },
     "./web-apis/launch": {
-      "types": "./dist/web-apis/launch.d.ts",
-      "default": "./dist/web-apis/launch.js"
+      "types": "./dist/web-apis/sharing/launch.d.ts",
+      "default": "./dist/web-apis/sharing/launch.js"
     },
     "./web-apis/media-devices": {
-      "types": "./dist/web-apis/media-devices.d.ts",
-      "default": "./dist/web-apis/media-devices.js"
+      "types": "./dist/web-apis/capture/media-devices.d.ts",
+      "default": "./dist/web-apis/capture/media-devices.js"
     },
     "./web-apis/media-session": {
-      "types": "./dist/web-apis/media-session.d.ts",
-      "default": "./dist/web-apis/media-session.js"
+      "types": "./dist/web-apis/media/media-session.d.ts",
+      "default": "./dist/web-apis/media/media-session.js"
     },
     "./web-apis/network": {
-      "types": "./dist/web-apis/network.d.ts",
-      "default": "./dist/web-apis/network.js"
+      "types": "./dist/web-apis/system/network.d.ts",
+      "default": "./dist/web-apis/system/network.js"
     },
     "./web-apis/notification": {
-      "types": "./dist/web-apis/notification.d.ts",
-      "default": "./dist/web-apis/notification.js"
+      "types": "./dist/web-apis/notifications/notification.d.ts",
+      "default": "./dist/web-apis/notifications/notification.js"
     },
     "./web-apis/observers": {
-      "types": "./dist/web-apis/observers.d.ts",
-      "default": "./dist/web-apis/observers.js"
+      "types": "./dist/web-apis/events/observers.d.ts",
+      "default": "./dist/web-apis/events/observers.js"
     },
     "./web-apis/page": {
-      "types": "./dist/web-apis/page.d.ts",
-      "default": "./dist/web-apis/page.js"
+      "types": "./dist/web-apis/window/page.d.ts",
+      "default": "./dist/web-apis/window/page.js"
     },
     "./web-apis/push": {
-      "types": "./dist/web-apis/push.d.ts",
-      "default": "./dist/web-apis/push.js"
+      "types": "./dist/web-apis/notifications/push.d.ts",
+      "default": "./dist/web-apis/notifications/push.js"
     },
     "./web-apis/screen": {
-      "types": "./dist/web-apis/screen.d.ts",
-      "default": "./dist/web-apis/screen.js"
+      "types": "./dist/web-apis/window/screen.d.ts",
+      "default": "./dist/web-apis/window/screen.js"
     },
     "./web-apis/sensors": {
-      "types": "./dist/web-apis/sensors.d.ts",
-      "default": "./dist/web-apis/sensors.js"
+      "types": "./dist/web-apis/input/sensors.d.ts",
+      "default": "./dist/web-apis/input/sensors.js"
     },
     "./web-apis/serial": {
-      "types": "./dist/web-apis/serial.d.ts",
-      "default": "./dist/web-apis/serial.js"
+      "types": "./dist/web-apis/ports/serial.d.ts",
+      "default": "./dist/web-apis/ports/serial.js"
     },
     "./web-apis/share": {
-      "types": "./dist/web-apis/share.d.ts",
-      "default": "./dist/web-apis/share.js"
+      "types": "./dist/web-apis/sharing/share.d.ts",
+      "default": "./dist/web-apis/sharing/share.js"
     },
     "./web-apis/shape-detection": {
       "types": "./dist/web-apis/shape-detection/index.d.ts",
       "default": "./dist/web-apis/shape-detection/index.js"
     },
     "./web-apis/speech": {
-      "types": "./dist/web-apis/speech.d.ts",
-      "default": "./dist/web-apis/speech.js"
+      "types": "./dist/web-apis/speech/speech.d.ts",
+      "default": "./dist/web-apis/speech/speech.js"
     },
     "./web-apis/storage": {
-      "types": "./dist/web-apis/storage.d.ts",
-      "default": "./dist/web-apis/storage.js"
+      "types": "./dist/web-apis/files/storage.d.ts",
+      "default": "./dist/web-apis/files/storage.js"
     },
     "./web-apis/timing": {
-      "types": "./dist/web-apis/timing.d.ts",
-      "default": "./dist/web-apis/timing.js"
+      "types": "./dist/web-apis/events/timing.d.ts",
+      "default": "./dist/web-apis/events/timing.js"
     },
     "./web-apis/usb": {
-      "types": "./dist/web-apis/usb.d.ts",
-      "default": "./dist/web-apis/usb.js"
+      "types": "./dist/web-apis/bluetooth-usb/usb.d.ts",
+      "default": "./dist/web-apis/bluetooth-usb/usb.js"
     },
     "./web-apis/wake-lock": {
-      "types": "./dist/web-apis/wake-lock.d.ts",
-      "default": "./dist/web-apis/wake-lock.js"
+      "types": "./dist/web-apis/presence/wake-lock.d.ts",
+      "default": "./dist/web-apis/presence/wake-lock.js"
     },
     "./web-apis/web-storage": {
-      "types": "./dist/web-apis/web-storage.d.ts",
-      "default": "./dist/web-apis/web-storage.js"
+      "types": "./dist/web-apis/files/web-storage.d.ts",
+      "default": "./dist/web-apis/files/web-storage.js"
     },
     "./package.json": "./package.json"
   },
@@ -770,6 +770,8 @@
     "#src/*.svelte": "./src/*.svelte",
     "#src/*.json": "./src/*.json",
     "#scripts/*.ts": "./scripts/*.ts",
+    "#test/*.ts": "./test/*.ts",
+    "#test/*.svelte": "./test/*.svelte",
     "#examples/*.ts": "./examples/*.ts",
     "#examples/*.svelte": "./examples/*.svelte",
     "#ide/*.ts": "./ide/*.ts",
@@ -836,12 +838,12 @@
     "check:webstorm-plugin-compat": "node --disable-warning=ExperimentalWarning scripts/editor/check-webstorm-plugin.ts --verify",
     "check:webstorm-plugin": "node --disable-warning=ExperimentalWarning scripts/editor/check-webstorm-plugin.ts",
     "check:svelte-matrix": "node --disable-warning=ExperimentalWarning scripts/svelte-matrix/check.ts",
-    "check:package": "node --disable-warning=ExperimentalWarning scripts/pack/check-package.ts",
-    "check:bindings": "node --disable-warning=ExperimentalWarning scripts/pack/check-bindings.ts",
+    "check:package": "node --disable-warning=ExperimentalWarning scripts/pack/checks/check-package.ts",
+    "check:bindings": "node --disable-warning=ExperimentalWarning scripts/pack/checks/check-bindings.ts",
     "fallow": "fallow",
     "fallow:audit": "fallow audit --base HEAD",
-    "fetch:glyphs": "node --disable-warning=ExperimentalWarning scripts/codegen/fetch-glyphs.ts",
-    "fetch:documentation": "node --disable-warning=ExperimentalWarning scripts/codegen/fetch-documentation.ts",
+    "fetch:glyphs": "node --disable-warning=ExperimentalWarning scripts/codegen/tables-out/fetch-glyphs.ts",
+    "fetch:documentation": "node --disable-warning=ExperimentalWarning scripts/codegen/documentation/fetch-documentation.ts",
     "gen:components": "node --disable-warning=ExperimentalWarning scripts/codegen/generate.ts",
     "gen:css-data": "node --disable-warning=ExperimentalWarning scripts/css/export-vscode-css-data.ts",
     "gen:accessibility-rules": "node --disable-warning=ExperimentalWarning scripts/accessibility/export-audit-rules.ts",
@@ -859,7 +861,7 @@
     "lint:eslint": "eslint --concurrency off --cache --cache-location .verify/eslint-cache .",
     "lint:stylelint": "stylelint \"{src,examples,test,scripts,ide}/**/*.svelte\" --ignore-pattern src/components/generated",
     "lint:summary": "node --disable-warning=ExperimentalWarning scripts/lint/summary.ts",
-    "test": "pnpm build && node --disable-warning=ExperimentalWarning --test --test-timeout=120000 \"src/**/*.test.ts\" \"scripts/**/*.test.ts\" \"ide/shared/**/*.test.ts\" \"ide/vscode/**/*.test.ts\" test/mount-all.test.ts",
+    "test": "pnpm build && node --disable-warning=ExperimentalWarning --test --test-timeout=120000 \"src/**/*.test.ts\" \"scripts/**/*.test.ts\" \"ide/shared/**/*.test.ts\" \"ide/vscode/**/*.test.ts\" test/mount/mount-all.test.ts",
     "verify:electron": "node --disable-warning=ExperimentalWarning scripts/verify/electron-smoke.ts",
     "test:windows": "pnpm build && node --disable-warning=ExperimentalWarning scripts/test-windows.ts",
     "prepare": "simple-git-hooks"

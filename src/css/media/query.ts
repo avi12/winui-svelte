@@ -6,7 +6,7 @@
 
 import type { FeatureAnswer, MediaChange, MediaFeature, MediaInputs } from "./features.ts";
 import { MEDIA_FEATURES, MediaUnit } from "./features.ts";
-import { splitCommas } from "#src/css/parse/split.js";
+import { splitCommas } from "#src/css/parse/syntax/split.js";
 
 type NodeParser = (input: {
   text: string;

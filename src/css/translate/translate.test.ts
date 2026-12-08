@@ -1,8 +1,8 @@
-import { computeDeclarations, matchingRules, resolveBuiltVariable, styleXaml } from "./cascade.ts";
-import { loadWinuiCatalogue } from "./catalogue.ts";
+import { computeDeclarations, matchingRules, resolveBuiltVariable, styleXaml } from "./engine/cascade.ts";
+import { loadWinuiCatalogue } from "./engine/catalogue.ts";
 import { lowerDeclarations } from "./properties.ts";
 import { errorsOf, formatDiagnostic, translateStyleSheet } from "./translate.ts";
-import { parseSelectorList } from "#src/css/parse/selectors.js";
+import { parseSelectorList } from "#src/css/parse/selectors/selectors.js";
 import assert from "node:assert/strict";
 import { test } from "node:test";
 

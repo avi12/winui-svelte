@@ -1,7 +1,7 @@
 import { Symbology } from "./barcode-types.ts";
 import { detectCodes } from "./native.ts";
 import native from "#barcode-native";
-import { BYTES_PER_PIXEL } from "#src/web-apis/shape-detection/text-geometry.js";
+import { BYTES_PER_PIXEL } from "#src/web-apis/shape-detection/text/text-geometry.js";
 import assert from "node:assert/strict";
 import { test } from "node:test";
 

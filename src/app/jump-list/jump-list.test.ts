@@ -7,7 +7,7 @@ import { test } from "node:test";
 // errors, and the id coming back through a classified activation.
 
 const { clearJumpList, setJumpListTasks } = await import("./index.ts");
-const { classifyActivation } = await import("#src/app/activation/classify.js");
+const { classifyActivation } = await import("#src/app/activation/arguments/classify.js");
 const { ActivationKind } = await import("#src/app/activation/kinds.js");
 
 const APP_ID = "dev.example.notes";

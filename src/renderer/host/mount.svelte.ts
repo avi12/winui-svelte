@@ -7,8 +7,8 @@ import {
   watchRoot
 } from "./host.ts";
 import { mountOnTree } from "#src/renderer/tree/document.js";
-import { flush } from "#src/scheduling.js";
-import { onTeardown } from "#src/window/teardown.js";
+import { flush } from "#src/runtime/scheduling.js";
+import { onTeardown } from "#src/window/host/teardown.js";
 import type { FrameworkElement } from "#src/winui.js";
 import type { Component } from "svelte";
 import { unmount } from "svelte";

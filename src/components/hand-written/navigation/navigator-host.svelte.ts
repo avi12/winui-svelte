@@ -2,7 +2,7 @@ import type { NavigationMode, StackChange } from "./navigation-stack.ts";
 import { DEFAULT_CACHE_SIZE, NavigationCacheMode, NavigationStack } from "./navigation-stack.ts";
 import type { StackEntry } from "./navigation-stack.ts";
 import { mountControl } from "#src/renderer/host/mount.svelte.js";
-import { flush } from "#src/scheduling.js";
+import { flush } from "#src/runtime/scheduling.js";
 import type { Component } from "svelte";
 
 // What the Navigator adds to a ContentControl: pages that are Svelte

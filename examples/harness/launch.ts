@@ -1,5 +1,5 @@
 import { startModuleServer } from "#src/vite/dev/server.js";
-import { initWindowsAppSdk } from "#src/window/bootstrap.js";
+import { initWindowsAppSdk } from "#src/window/bootstrap/bootstrap.js";
 import path from "node:path";
 import { createInterface } from "node:readline";
 import { parseArgs } from "node:util";

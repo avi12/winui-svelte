@@ -1,10 +1,10 @@
-import { flattenChildren, flattenRule, serializeFlatRule } from "./flatten.ts";
-import { listNeedsMatching, report, resolveSelectorList } from "./resolve-selector.ts";
-import type { Context, ScopeLimit } from "./resolve-selector.ts";
-import type { AtRuleBlock, Block, RuleBlock } from "#src/css/parse/parser.js";
-import { BlockKind } from "#src/css/parse/parser.js";
-import { flattenNestedSelector } from "#src/css/parse/selectors.js";
-import { matchingParenthesis } from "#src/css/parse/split.js";
+import { flattenChildren, flattenRule, serializeFlatRule } from "./selectors/flatten.ts";
+import { listNeedsMatching, report, resolveSelectorList } from "./selectors/resolve-selector.ts";
+import type { Context, ScopeLimit } from "./selectors/resolve-selector.ts";
+import type { AtRuleBlock, Block, RuleBlock } from "#src/css/parse/syntax/parser.js";
+import { BlockKind } from "#src/css/parse/syntax/parser.js";
+import { flattenNestedSelector } from "#src/css/parse/selectors/selectors.js";
+import { matchingParenthesis } from "#src/css/parse/syntax/split.js";
 
 /** A change to the component's source: the text from `start` to `end` becomes `text`. */
 export interface Edit {

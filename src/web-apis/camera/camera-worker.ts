@@ -2,9 +2,9 @@ import { CameraMessage, wireOpenRequestOf } from "./camera-worker-protocol.ts";
 import type { CameraProtocol, CameraWorkerData } from "./camera-worker-protocol.ts";
 import { defineMessaging } from "#src/messaging/messaging.js";
 import { createMessagePortTransport } from "#src/state/transports/message-port.js";
-import type { VideoMode } from "#src/web-apis/media-constraints.js";
-import type { OpenedCapture, OpenRequest } from "#src/web-apis/media-devices.js";
-import { workerSourceOf } from "#src/worker-source.js";
+import type { VideoMode } from "#src/web-apis/capture/media-constraints.js";
+import type { OpenedCapture, OpenRequest } from "#src/web-apis/capture/media-devices.js";
+import { workerSourceOf } from "#src/runtime/worker-source.js";
 import { MessageChannel, Worker } from "node:worker_threads";
 import type { MessagePort } from "node:worker_threads";
 

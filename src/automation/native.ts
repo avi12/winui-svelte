@@ -5,7 +5,7 @@ import type { UiaControlType } from "./ids.ts";
 import { DynWinRtValue, WinGuid } from "@microsoft/dynwinrt";
 import { DynCom, DynComMethodSig, DynComUnsafe } from "@microsoft/dynwinrt/com/unsafe";
 import { DynComRawCleanup, DynComRawMemory, DynComRawPointer } from "@microsoft/dynwinrt/com/unsafe/raw";
-import { NO_ADDRESS, POINTER_BYTES } from "#src/win32-calls.js";
+import { NO_ADDRESS, POINTER_BYTES } from "#src/win32/win32-calls.js";
 
 // IUIAutomation and its neighbours (UIAutomationClient.h) have no WinRT form,
 // so the methods are declared at their vtable slots, counted in the order the

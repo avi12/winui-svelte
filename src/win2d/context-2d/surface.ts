@@ -1,7 +1,7 @@
-import { BoundedCache } from "./bounded-cache.ts";
-import { CONIC_CACHE_BYTES } from "./conic.ts";
-import { clear } from "#src/win2d/draw.js";
-import { createRenderTarget } from "#src/win2d/resources.js";
+import { BoundedCache } from "./content/bounded-cache.ts";
+import { CONIC_CACHE_BYTES } from "./paint/conic.ts";
+import { clear } from "#src/win2d/canvas/draw.js";
+import { createRenderTarget } from "#src/win2d/canvas/resources.js";
 import type { CanvasBitmap } from "#winui/microsoft/graphics/canvas/CanvasBitmap";
 import type { CanvasDevice } from "#winui/microsoft/graphics/canvas/CanvasDevice";
 import type { CanvasDrawingSession } from "#winui/microsoft/graphics/canvas/CanvasDrawingSession";

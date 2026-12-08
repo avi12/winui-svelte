@@ -1,9 +1,9 @@
-export type { CroppedViewOptions } from "./cropped-view.ts";
-export { CroppedView } from "./cropped-view.ts";
-export { DEFAULT_EDGE_REACH, gripEdge, isHorizontalEdge, nearestEdge, ResizeEdge } from "./edges.ts";
+export type { CroppedViewOptions } from "./geometry/cropped-view.ts";
+export { CroppedView } from "./geometry/cropped-view.ts";
+export { DEFAULT_EDGE_REACH, gripEdge, isHorizontalEdge, nearestEdge, ResizeEdge } from "./geometry/edges.ts";
 export type { KeyChord, SelectionShortcut } from "./keyboard.ts";
 export { formatChord, NUDGE_LARGE_STEP, NUDGE_STEP, SELECTION_SHORTCUTS, selectorKeyEvent } from "./keyboard.ts";
-export type { CornerGrip, LassoRegionOptions, Point } from "./geometry.ts";
+export type { CornerGrip, LassoRegionOptions, Point } from "./geometry/geometry.ts";
 export {
   boundsOf,
   DEFAULT_CORNER_REACH,
@@ -22,7 +22,7 @@ export {
   rectangleContains,
   rectangleFromPoints,
   resizeRegion
-} from "./geometry.ts";
+} from "./geometry/geometry.ts";
 export type {
   SelectionResult,
   SelectorEvent,
@@ -43,10 +43,10 @@ export {
   visibleRegion
 } from "./selector.ts";
 export type { Rectangle, Size } from "#src/capture/region.js";
-export type { TextSelection, TextSelectorState } from "./text-selector.ts";
-export { createTextSelector, reduceTextSelector, textSelection } from "./text-selector.ts";
-export type { RecognizedLine, SelectableWord, WordRange } from "./text-words.ts";
-export { DEFAULT_WORD_REACH, joinWords, selectableWords, wordAt, wordsBetween, wordsInRegion } from "./text-words.ts";
+export type { TextSelection, TextSelectorState } from "./text/text-selector.ts";
+export { createTextSelector, reduceTextSelector, textSelection } from "./text/text-selector.ts";
+export type { RecognizedLine, SelectableWord, WordRange } from "./text/text-words.ts";
+export { DEFAULT_WORD_REACH, joinWords, selectableWords, wordAt, wordsBetween, wordsInRegion } from "./text/text-words.ts";
 export {
   bracketPath,
   DEFAULT_BRACKET_ARM,
@@ -57,4 +57,4 @@ export {
   handlePoints,
   pointsText,
   scrimPath
-} from "./overlay-geometry.ts";
+} from "./geometry/overlay-geometry.ts";

@@ -1,5 +1,5 @@
-import { parseGradient } from "#src/css/parse/gradients.js";
-import type { Gradient } from "#src/css/parse/gradients.js";
+import { parseGradient } from "#src/css/parse/paint/gradients.js";
+import type { Gradient } from "#src/css/parse/paint/gradients.js";
 import { resolveSized } from "./resolve.ts";
 import { gradientXaml } from "./xaml.ts";
 import assert from "node:assert/strict";

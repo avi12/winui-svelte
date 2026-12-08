@@ -80,7 +80,7 @@ export async function imageSearchUrl(options: ImageSearchOptions) {
  */
 export async function openImageSearch(options: ImageSearchOptions) {
   const url = await imageSearchUrl(options);
-  const { launchUri } = await import("#src/data-transfer/launcher.js");
+  const { launchUri } = await import("#src/data-transfer/services/launcher.js");
   await launchUri(url);
   return url;
 }

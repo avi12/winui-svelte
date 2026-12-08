@@ -1,5 +1,5 @@
 import type { FormComponentProps } from "./form-props.ts";
-import type { FormObject } from "./form-values.ts";
+import type { FormObject } from "./controller/form-values.ts";
 import type { ComponentConstructorOptions, ComponentInternals, SvelteComponent } from "svelte";
 import type { z } from "zod";
 

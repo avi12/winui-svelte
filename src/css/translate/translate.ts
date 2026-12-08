@@ -1,16 +1,16 @@
 import { PAINT_TARGETS, PAINTED_IN_STATE } from "#src/css/parse/gradient/targets.js";
-import { isTemplateDriven } from "./state-properties.ts";
-import { tracksOf } from "./animation-tracks.ts";
-import { computeDeclarations } from "./cascade.ts";
-import { addDarkRules } from "./dark-rules.ts";
-import { readFontFace } from "./font-face.ts";
-import { gridTrackProblem } from "./grid-track-verdicts.ts";
-import { createLayerOrder, declareLayer, layerRank, withinLayer } from "./layers.ts";
-import type { LayerOrder } from "./layers.ts";
-import { buildTimeGroups } from "./lazy-groups.ts";
+import { isTemplateDriven } from "./state/state-properties.ts";
+import { tracksOf } from "./animation/animation-tracks.ts";
+import { computeDeclarations } from "./engine/cascade.ts";
+import { addDarkRules } from "./state/dark-rules.ts";
+import { readFontFace } from "./text/font-face.ts";
+import { gridTrackProblem } from "./layout/grid-track-verdicts.ts";
+import { createLayerOrder, declareLayer, layerRank, withinLayer } from "./engine/layers.ts";
+import type { LayerOrder } from "./engine/layers.ts";
+import { buildTimeGroups } from "./engine/lazy-groups.ts";
 import { lowerDeclarations } from "./properties.ts";
-import { addReducedMotionRules } from "./reduced-motion.ts";
-import { expandDeclaration } from "./shorthands.ts";
+import { addReducedMotionRules } from "./animation/reduced-motion.ts";
+import { expandDeclaration } from "./shorthand/shorthands.ts";
 import { ColorScheme } from "./types.ts";
 import type {
   Declaration,
@@ -25,28 +25,28 @@ import type {
   StyleSheetData,
   Translation
 } from "./types.ts";
-import { unsupportedAtRuleReason, unsupportedReason } from "./unsupported-properties.ts";
-import { aliasEntries, resourceDictionaryXaml, variableEntries } from "./variables.ts";
-import type { Variable, VariableEntry } from "./variables.ts";
+import { unsupportedAtRuleReason, unsupportedReason } from "./shorthand/unsupported-properties.ts";
+import { aliasEntries, resourceDictionaryXaml, variableEntries } from "./engine/variables.ts";
+import type { Variable, VariableEntry } from "./engine/variables.ts";
 import { parseMediaList } from "#src/css/media/query.js";
-import { evaluateCalc } from "#src/css/parse/calc.js";
-import { replaceSafeAreaInsets } from "#src/css/parse/environment-variables.js";
-import { replaceLightDark } from "#src/css/parse/light-dark.js";
-import type { MediaCondition } from "#src/css/parse/media.js";
-import { parseContainerQuery, parseMediaQuery } from "#src/css/parse/media.js";
-import { resolveModernColors } from "#src/css/parse/modern-colors.js";
-import { NOTATIONS } from "#src/css/parse/notation.js";
-import type { AtRuleBlock, Block, RuleBlock } from "#src/css/parse/parser.js";
-import { BlockKind, CssSyntaxError, parseCss } from "#src/css/parse/parser.js";
-import type { LowerOptions } from "#src/css/parse/reader.js";
-import type { ParsedSelector } from "#src/css/parse/selectors.js";
-import { flattenNestedSelector, parseSelectorList } from "#src/css/parse/selectors.js";
-import type { PositionMapper, SourceMapV3 } from "#src/css/parse/source-map.js";
-import { createPositionMapper } from "#src/css/parse/source-map.js";
-import { splitCommas } from "#src/css/parse/split.js";
-import { parsePercent, provideCalcFolding } from "#src/css/parse/values.js";
-import type { ResourceCatalogue, ResourceKind } from "#src/css/runtime/resources.js";
-import { hasStyle, resolveVariable } from "#src/css/runtime/resources.js";
+import { evaluateCalc } from "#src/css/parse/math/calc.js";
+import { replaceSafeAreaInsets } from "#src/css/parse/conditions/environment-variables.js";
+import { replaceLightDark } from "#src/css/parse/color/light-dark.js";
+import type { MediaCondition } from "#src/css/parse/conditions/media.js";
+import { parseContainerQuery, parseMediaQuery } from "#src/css/parse/conditions/media.js";
+import { resolveModernColors } from "#src/css/parse/color/modern-colors.js";
+import { NOTATIONS } from "#src/css/parse/syntax/notation.js";
+import type { AtRuleBlock, Block, RuleBlock } from "#src/css/parse/syntax/parser.js";
+import { BlockKind, CssSyntaxError, parseCss } from "#src/css/parse/syntax/parser.js";
+import type { LowerOptions } from "#src/css/parse/syntax/reader.js";
+import type { ParsedSelector } from "#src/css/parse/selectors/selectors.js";
+import { flattenNestedSelector, parseSelectorList } from "#src/css/parse/selectors/selectors.js";
+import type { PositionMapper, SourceMapV3 } from "#src/css/parse/syntax/source-map.js";
+import { createPositionMapper } from "#src/css/parse/syntax/source-map.js";
+import { splitCommas } from "#src/css/parse/syntax/split.js";
+import { parsePercent, provideCalcFolding } from "#src/css/parse/math/values.js";
+import type { ResourceCatalogue, ResourceKind } from "#src/css/runtime/sheets/resources.js";
+import { hasStyle, resolveVariable } from "#src/css/runtime/sheets/resources.js";
 
 /**
  * What to translate: Svelte's compiled CSS for one component. Its rules

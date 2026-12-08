@@ -1,5 +1,5 @@
 import { DynWin32, DynWin32Unsafe } from "@microsoft/dynwinrt/win32/unsafe";
-import { bind, numberOf, pointerOf, wideMemory } from "#src/win32-calls.js";
+import { bind, numberOf, pointerOf, wideMemory } from "#src/win32/win32-calls.js";
 
 /** What `MessageBoxW` is given. */
 export interface MessageBoxCall {

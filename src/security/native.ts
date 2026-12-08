@@ -8,7 +8,7 @@ import {
   numberOf,
   pointerOf,
   wideMemory
-} from "#src/win32-calls.js";
+} from "#src/win32/win32-calls.js";
 
 // DPAPI (`CryptProtectData`, `CryptUnprotectData`) over the Win32 seam. A
 // DATA_BLOB on x64 is a u32 length, four bytes of padding, then the pointer.

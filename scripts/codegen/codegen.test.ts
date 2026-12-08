@@ -1,5 +1,5 @@
-import { emitBindings, emitLevel } from "./emit.ts";
-import { buildModel } from "./model.ts";
+import { emitBindings, emitLevel } from "./emit/emit.ts";
+import { buildModel } from "./metadata/model.ts";
 import assert from "node:assert/strict";
 import { existsSync } from "node:fs";
 import path from "node:path";

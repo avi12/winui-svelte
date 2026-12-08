@@ -1,5 +1,5 @@
 import { contextOf } from "./context.ts";
-import { addDefaultAppCandidate, removeDefaultAppCandidate } from "./default-apps.ts";
+import { addDefaultAppCandidate, removeDefaultAppCandidate } from "./protocols/default-apps.ts";
 import type { RegistrationOptions } from "./context.ts";
 import { createWindowsRegistry } from "./native.ts";
 import {
@@ -8,7 +8,7 @@ import {
   enableLaunchAtLogin,
   readLaunchAtLogin,
   removeFileTypes
-} from "./registration.ts";
+} from "./protocols/registration.ts";
 
 /**
  * Lists the app among the programs that open files with these extensions

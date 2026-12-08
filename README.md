@@ -390,7 +390,7 @@ bun dist-app/main.js
   your own
 
 [`examples/production`](examples/production) is a host and a window built
-this way, and `test/production-build.test.ts` builds it, plain and minified,
+this way, and `test/app/production-build.test.ts` builds it, plain and minified,
 and runs it on a hidden desktop
 
 ### MSIX and package identity
@@ -533,7 +533,7 @@ names the property:
 ```
 
 Each control joins by an attachment named for its kind (`textField`, `numberField`, `selectField` and the rest), with HTML's constraint validation and a zod `schema`
-[API.md](https://github.com/avi12/winui-svelte/blob/main/API.md#forms-winui-svelteforms) has the attachments, `FormHandle` and how a form behaves; `examples/form` is the working example (`test/forms.test.ts` fills it in
+[API.md](https://github.com/avi12/winui-svelte/blob/main/API.md#forms-winui-svelteforms) has the attachments, `FormHandle` and how a form behaves; `examples/form` is the working example (`test/controls/forms.test.ts` fills it in
 through UI Automation and reads back the errors and the submitted data); the
 gallery's Form submission page shows it
 
@@ -865,7 +865,7 @@ feature and what each one is answered from
 ## State
 
 Svelte's own state tools work unchanged (runes, context, `SvelteMap`, stores)
-`examples/stores` runs them in a real window (`test/stores.test.ts` drives it
+`examples/stores` runs them in a real window (`test/app/stores.test.ts` drives it
 and reads the controls back): `writable`, `readable`, `derived`, a custom store
 and `get`, the `$store` read and `$store = value` write, a store passed as a
 prop or through context, `bind:text`, `bind:value` and `bind:isOn` into a
@@ -873,7 +873,7 @@ store, a store behind `{#each}` and `{#if}`, a store unsubscribed when its
 component is destroyed, `Tween`, `Spring` and the older `tweened` and `spring`
 stores from `svelte/motion`, and `SvelteMap`, `SvelteSet`, `SvelteDate`,
 `createSubscriber` and `MediaQuery` from `svelte/reactivity`
-`src/renderer/testing/stores.test.ts` checks the same store syntax in plain
+`src/renderer/testing/stores/stores.test.ts` checks the same store syntax in plain
 Node, on the DOM shim
 Two things to know: a `readable` that ticks starts its timer with
 `startTimer` from `winui-svelte/window`, because Node's `setInterval` never
@@ -1017,7 +1017,7 @@ compiles for you; a component compiled through `compileSvelte` (tests,
 ## Size
 
 An app with one `Button` bundles to under the byte budget of the bundle test
-(`scripts/pack/treeshake.test.ts`, the one place the number lives; it is
+(`scripts/pack/bundle/treeshake.test.ts`, the one place the number lives; it is
 lowered as the package shrinks and never raised, and `pnpm test` fails when the
 bundle grows past it), because the package is tree-shakeable: a consumer that
 imports `Button` does not bundle `NavigationView`

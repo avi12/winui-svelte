@@ -1,8 +1,8 @@
-export { DomErrorName, domException } from "./dom-exception.ts";
-export { HandlerEventTarget } from "./event-handlers.ts";
+export { DomErrorName, domException } from "./events/dom-exception.ts";
+export { HandlerEventTarget } from "./events/event-handlers.ts";
 export type { Uninstall, WebApiInstaller } from "./install.ts";
 export { defineNavigatorProperty, defineProperty, installWebApis } from "./install.ts";
-export type { PermissionProvider } from "./permissions.ts";
+export type { PermissionProvider } from "./system/permissions.ts";
 export {
   announcePermissionChange,
   installPermissions,
@@ -11,4 +11,4 @@ export {
   PermissionStateName,
   PermissionStatus,
   registerPermission
-} from "./permissions.ts";
+} from "./system/permissions.ts";

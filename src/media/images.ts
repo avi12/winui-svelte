@@ -1,6 +1,6 @@
 import { decodeDataUri, isDataUri } from "./data-uri.ts";
 import { BitmapImage, SvgImageSource, Uri } from "#src/components/generated/bindings.js";
-import { fillImage } from "#src/components/media.js";
+import { fillImage } from "#src/components/elements/media.js";
 import type { BitmapCreateOptions } from "#winui/microsoft/ui/xaml/media/imaging/BitmapCreateOptions";
 import type { DecodePixelType } from "#winui/microsoft/ui/xaml/media/imaging/DecodePixelType";
 

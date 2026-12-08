@@ -1,7 +1,7 @@
 import { ChromeAction } from "./chrome-action.ts";
 import type { ActionTray } from "./chrome-action.ts";
 import type { TrayIconHandle, TrayIconOptions } from "#src/tray/tray-core.js";
-import { createTrayIcon } from "#src/tray/tray-icon.js";
+import { createTrayIcon } from "#src/tray/icon/tray-icon.js";
 
 /** What `createChromeAction` takes. */
 export interface CreateChromeActionOptions extends Omit<TrayIconOptions, "onclick" | "tooltip"> {

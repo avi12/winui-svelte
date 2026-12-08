@@ -7,7 +7,7 @@ import {
   NO_ADDRESS,
   POINTER_BYTES,
   withMemory
-} from "#src/win32-calls.js";
+} from "#src/win32/win32-calls.js";
 
 // The flat Win32 calls of a drag from another app: OLE's registration of a
 // window as a drop target, the clipboard format ids and the cursor's place in

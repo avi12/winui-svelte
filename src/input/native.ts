@@ -1,5 +1,5 @@
 import { DynWin32 } from "@microsoft/dynwinrt/win32/unsafe";
-import { bind, numberOf } from "#src/win32-calls.js";
+import { bind, numberOf } from "#src/win32/win32-calls.js";
 
 const SM_CXDOUBLECLK = 36;
 

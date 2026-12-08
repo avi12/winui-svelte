@@ -1,4 +1,4 @@
-import { deleteCookie, getCookies, setCookie } from "./cookies.ts";
+import { deleteCookie, getCookies, setCookie } from "./requests/cookies.ts";
 import type {
   CookieLike,
   CoreWebView2Like,
@@ -11,13 +11,13 @@ import type {
   WebView2Like
 } from "./core.ts";
 import { addDocumentCreatedScript, executeScript } from "./core.ts";
-import { startWebView2 } from "./environment.ts";
-import { dispatchKey, dispatchMouseClick, TypeMode, typeText } from "./input.ts";
-import { onDownloadStarting, onNavigationStarting, onPermissionRequested, PermissionState } from "./policy.ts";
+import { startWebView2 } from "./requests/environment.ts";
+import { dispatchKey, dispatchMouseClick, TypeMode, typeText } from "./requests/input.ts";
+import { onDownloadStarting, onNavigationStarting, onPermissionRequested, PermissionState } from "./requests/policy.ts";
 import { callDevToolsMethod, onDevToolsEvent } from "./protocol.ts";
-import { keepWebView2Alive, ProcessFailureKind } from "./recovery.ts";
-import { ResourceContext, subscribeRequests } from "./requests.ts";
-import type { BodyStreams } from "./requests.ts";
+import { keepWebView2Alive, ProcessFailureKind } from "./requests/recovery.ts";
+import { ResourceContext, subscribeRequests } from "./requests/requests.ts";
+import type { BodyStreams } from "./requests/requests.ts";
 import { webView2Transport } from "./transport.ts";
 import { defineMessaging } from "#src/messaging/messaging.js";
 import { createPageTransport } from "#src/messaging/page.js";

@@ -1,11 +1,11 @@
-import { eventAdapters } from "./event-adapters.ts";
+import { eventAdapters } from "./values/event-adapters.ts";
 import {
   call,
   isRecord,
   read,
   vectorOf,
   write
-} from "./reflect.ts";
+} from "./values/reflect.ts";
 import { duringStructureSync, runningFlush } from "./structure-sync.ts";
 import {
   autoLength,
@@ -13,10 +13,10 @@ import {
   pixelLength,
   starLength,
   thickness
-} from "./values.ts";
+} from "./values/values.ts";
 import type { StyledElement } from "#src/css/index.js";
 import { styledElement, textTransforms } from "#src/css/index.js";
-import type { NativeValue } from "#src/native-value.js";
+import type { NativeValue } from "#src/winrt/native-value.js";
 import type { KeyedItems } from "#src/renderer/list/keyed-list.js";
 import { syncKeyed } from "#src/renderer/list/keyed-list.js";
 import { EVENT_PREFIX, eventPropName, type GridLength } from "#src/renderer/tree/markup.js";
@@ -33,7 +33,7 @@ import {
 } from "#src/renderer/tree/markup.js";
 import type { ElementNode, FragmentNode, NativeHost, TreeNode } from "#src/renderer/tree/tree.js";
 import { createTreeRenderer, NodeType, parentElement } from "#src/renderer/tree/tree.js";
-import { isBackgroundRun } from "#src/window/background-mode.js";
+import { isBackgroundRun } from "#src/window/events/background-mode.js";
 import type { FrameworkElement, UIElement } from "#src/winui.js";
 import { Run } from "#src/winui.js";
 

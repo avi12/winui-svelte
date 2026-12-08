@@ -1,7 +1,7 @@
 import { RewriterTone } from "./backend.ts";
 import type { AiBackend, AiModel } from "./backend.ts";
 import { AiReason } from "./status.ts";
-import { DomErrorName, domException } from "#src/web-apis/dom-exception.js";
+import { DomErrorName, domException } from "#src/web-apis/events/dom-exception.js";
 import { AIFeatureReadyState } from "#winui/microsoft/windows/ai/AIFeatureReadyState";
 import { LanguageModel } from "#winui/microsoft/windows/ai/text/LanguageModel";
 import { LanguageModelOptions } from "#winui/microsoft/windows/ai/text/LanguageModelOptions";

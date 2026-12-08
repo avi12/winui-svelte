@@ -1,6 +1,6 @@
 import type { ProtocolWithReturn } from "#src/messaging/protocol-map.js";
-import type { VideoMode } from "#src/web-apis/media-constraints.js";
-import type { OpenRequest } from "#src/web-apis/media-devices.js";
+import type { VideoMode } from "#src/web-apis/capture/media-constraints.js";
+import type { OpenRequest } from "#src/web-apis/capture/media-devices.js";
 import { MessagePort } from "node:worker_threads";
 import { z } from "zod";
 

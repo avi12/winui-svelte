@@ -1,5 +1,5 @@
-import { isBun } from "#src/runtime-engine.js";
-import { backgroundEnvironment } from "#src/window/background-mode.js";
+import { isBun } from "#src/runtime/runtime-engine.js";
+import { backgroundEnvironment } from "#src/window/events/background-mode.js";
 import { spawn, spawnSync } from "node:child_process";
 import { mkdirSync, readdirSync, writeFileSync } from "node:fs";
 import { constants, setPriority } from "node:os";
@@ -7,7 +7,7 @@ import path from "node:path";
 
 // `pnpm test:windows`: every test that opens real windows, one file at a time,
 // in the background. The windows open off screen and are never activated
-// (WINUI_SVELTE_BACKGROUND, src/window/background-mode.ts), and the processes
+// (WINUI_SVELTE_BACKGROUND, src/window/events/background-mode.ts), and the processes
 // run at below-normal priority, so the desktop stays free to work on. Each
 // file runs on a desktop of its own (scripts/desktop/run-on-desktop.ps1):
 // off screen and no-activate are not enough, because focusing a control
@@ -49,8 +49,11 @@ const DEFAULT_DESKTOP_TESTS = new Map([
 const NOT_WINDOW_TESTS = new Set(["mount-all.test.ts"]);
 
 function windowTestFiles() {
-  return readdirSync(TEST_FOLDER)
-    .filter(name => name.endsWith(".test.ts") && !NOT_WINDOW_TESTS.has(name))
+  return readdirSync(TEST_FOLDER, {
+    encoding: "utf8",
+    recursive: true
+  })
+    .filter(name => name.endsWith(".test.ts") && !NOT_WINDOW_TESTS.has(path.basename(name)))
     .sort()
     .map(name => path.join("test", name));
 }

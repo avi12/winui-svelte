@@ -1,9 +1,9 @@
 // A process of its own for settings-card.test.ts: real .NET, a XAML thread and no window.
-import { bindDotnetControl } from "#src/dotnet/bound-control.js";
+import { bindDotnetControl } from "#src/dotnet/control/bound-control.js";
 import { loadDotnet } from "#src/dotnet/index.js";
-import { armDotnetExit } from "#src/dotnet/main.js";
-import { exitApplication, runWindow } from "#src/window/application.js";
-import { initWindowsAppSdk } from "#src/window/bootstrap.js";
+import { armDotnetExit } from "#src/dotnet/loading/main.js";
+import { exitApplication, runWindow } from "#src/window/application/application.js";
+import { initWindowsAppSdk } from "#src/window/bootstrap/bootstrap.js";
 import { StackPanel } from "#winui/microsoft/ui/xaml/controls/StackPanel";
 import { writeSync } from "node:fs";
 import { dirname, join } from "node:path";

@@ -1,11 +1,11 @@
-import { classifyActivation } from "./classify.ts";
+import { classifyActivation } from "./arguments/classify.ts";
 import { ActivationKind } from "./kinds.ts";
 import type { ActivationEvent } from "./kinds.ts";
 import { packagedActivation, withPackagedActivation } from "./packaged.ts";
 import type { PackagedActivation } from "./packaged.ts";
 import { dispatchAlarm, dispatchStartup } from "#src/app/schedule/events.js";
-import { ensureSingleInstance } from "#src/app/single-instance.js";
-import type { Activation, SingleInstance, SingleInstanceOptions } from "#src/app/single-instance.js";
+import { ensureSingleInstance } from "#src/app/instance/single-instance.js";
+import type { Activation, SingleInstance, SingleInstanceOptions } from "#src/app/instance/single-instance.js";
 
 /** What `startActivation` takes. */
 export interface ActivationOptions {

@@ -1,12 +1,12 @@
-import type { CanvasElement } from "./canvas-element.ts";
-import { blendModeOf, blendOnto, recordList } from "./blend.ts";
-import { colorFromCss, cssFromColor, withOpacity } from "./css-color.ts";
-import { parseFont } from "./font.ts";
-import { buildGeometry, ellipseGeometry } from "./geometry.ts";
-import { readImageData, writeImageData } from "./image-data.ts";
-import { ImageData } from "./image-data.ts";
-import type { Rectangle } from "./image-plan.ts";
-import { planImage } from "./image-plan.ts";
+import type { CanvasElement } from "./element/canvas-element.ts";
+import { blendModeOf, blendOnto, recordList } from "./paint/blend.ts";
+import { colorFromCss, cssFromColor, withOpacity } from "./paint/css-color.ts";
+import { parseFont } from "./content/font.ts";
+import { buildGeometry, ellipseGeometry } from "./geometry/geometry.ts";
+import { readImageData, writeImageData } from "./content/image-data.ts";
+import { ImageData } from "./content/image-data.ts";
+import type { Rectangle } from "./content/image-plan.ts";
+import { planImage } from "./content/image-plan.ts";
 import {
   CompositeOperation,
   FillRule,
@@ -25,32 +25,32 @@ import {
   fillWith,
   release,
   strokeWith
-} from "./paint-calls.ts";
-import { CanvasGradient, CanvasPattern, repetitionOf } from "./paint.ts";
-import type { PaintStyle } from "./paint.ts";
-import type { MatrixInit } from "./path.ts";
-import { DevicePath, matrixFromInit, Path2D } from "./path.ts";
+} from "./paint/paint-calls.ts";
+import { CanvasGradient, CanvasPattern, repetitionOf } from "./paint/paint.ts";
+import type { PaintStyle } from "./paint/paint.ts";
+import type { MatrixInit } from "./geometry/path.ts";
+import { DevicePath, matrixFromInit, Path2D } from "./geometry/path.ts";
 import { copyState, initialState, isFont, styleOf } from "./state.ts";
 import type { DrawingState } from "./state.ts";
-import { createStrokeStyle } from "./stroke-style.ts";
+import { createStrokeStyle } from "./paint/stroke-style.ts";
 import type { Surface } from "./surface.ts";
-import { placeText } from "./text-layout.ts";
+import { placeText } from "./content/text-layout.ts";
 import {
   applyToPoint,
   invert,
   isFiniteMatrix,
   isIdentityMatrix,
   isInvertible
-} from "./transform-math.ts";
-import type { Paint } from "#src/win2d/draw.js";
+} from "./geometry/transform-math.ts";
+import type { Paint } from "#src/win2d/canvas/draw.js";
 import {
   IDENTITY,
   multiply,
   rotation,
   scaling,
   translation
-} from "#src/win2d/matrix.js";
-import { createRenderTarget } from "#src/win2d/resources.js";
+} from "#src/win2d/geometry/matrix.js";
+import { createRenderTarget } from "#src/win2d/canvas/resources.js";
 import { CanvasBitmap } from "#winui/microsoft/graphics/canvas/CanvasBitmap";
 import type { CanvasCommandList } from "#winui/microsoft/graphics/canvas/CanvasCommandList";
 import { CanvasComposite } from "#winui/microsoft/graphics/canvas/CanvasComposite";

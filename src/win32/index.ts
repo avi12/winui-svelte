@@ -15,5 +15,5 @@ export {
   WIDE_CHAR_BYTES,
   wideMemory,
   withMemory
-} from "#src/win32-calls.js";
-export { hasPackageIdentity } from "#src/window/package-identity.js";
+} from "#src/win32/win32-calls.js";
+export { hasPackageIdentity } from "#src/window/bootstrap/package-identity.js";

@@ -1,4 +1,4 @@
-import { uiTimers } from "#src/window/ui-timers.js";
+import { uiTimers } from "#src/window/timers/ui-timers.js";
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";

@@ -4,7 +4,7 @@
 
 import { ExtensionKind, type PackageArchitecture, type ParsedExtension } from "./options.ts";
 import { stageWidgets, widgetElements, WIDGETS_METADATA_NAME } from "./shell/widgets.ts";
-import { escapeXml } from "#src/xml.js";
+import { escapeXml } from "#src/runtime/xml.js";
 import { copyFile, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";

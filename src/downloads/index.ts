@@ -16,7 +16,7 @@ export type {
   DownloadResponse,
   FetchToFileOptions,
   StreamToFileOptions
-} from "./fetch-to-file.ts";
-export { DownloadError, fetchToFile, requestDownload, streamToFile } from "./fetch-to-file.ts";
-export type { DownloadTaskbar } from "./taskbar-progress.ts";
-export { markOfTheWeb, zoneIdentifierText } from "./zone-identifier.ts";
+} from "./transfer/fetch-to-file.ts";
+export { DownloadError, fetchToFile, requestDownload, streamToFile } from "./transfer/fetch-to-file.ts";
+export type { DownloadTaskbar } from "./transfer/taskbar-progress.ts";
+export { markOfTheWeb, zoneIdentifierText } from "./transfer/zone-identifier.ts";

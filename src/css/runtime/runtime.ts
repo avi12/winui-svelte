@@ -1,24 +1,24 @@
-import type { ElementEnvironment } from "./environment.ts";
-import type { ElementHas, elementHasOf } from "./has.ts";
-import { parseInlineStyle } from "./inline.ts";
-import type { ElementQueries } from "./queries.ts";
-import type { Viewport } from "#src/css/parse/media.js";
-import type { LowerOptions } from "#src/css/parse/reader.js";
-import type { RankedRule } from "#src/css/translate/cascade.js";
+import type { ElementEnvironment } from "./queries/environment.ts";
+import type { ElementHas, elementHasOf } from "./queries/has.ts";
+import { parseInlineStyle } from "./sheets/inline.ts";
+import type { ElementQueries } from "./queries/queries.ts";
+import type { Viewport } from "#src/css/parse/conditions/media.js";
+import type { LowerOptions } from "#src/css/parse/syntax/reader.js";
+import type { RankedRule } from "#src/css/translate/engine/cascade.js";
 import {
   computeDeclarations,
   matchingRanked,
   resolveBuiltVariable,
   styleDictionaryXaml,
   xamlTypeName
-} from "#src/css/translate/cascade.js";
+} from "#src/css/translate/engine/cascade.js";
 import type { LoweredStyle } from "#src/css/translate/properties.js";
 import { lowerDeclarations } from "#src/css/translate/properties.js";
-import type { PropertyGroup, WriteSeam } from "#src/css/translate/property-kit.js";
-import { COMPOSITION_PROPERTIES, RESOURCES_TARGET, XAML_SEPARATOR } from "#src/css/translate/property-kit.js";
+import type { PropertyGroup, WriteSeam } from "#src/css/translate/engine/property-kit.js";
+import { COMPOSITION_PROPERTIES, RESOURCES_TARGET, XAML_SEPARATOR } from "#src/css/translate/engine/property-kit.js";
 import type { Declaration, Keyframes, Rule, StyleSheetData } from "#src/css/translate/types.js";
 import { PseudoState } from "#src/css/translate/types.js";
-import type { NativeValue } from "#src/native-value.js";
+import type { NativeValue } from "#src/winrt/native-value.js";
 
 let createQueries: ((input: ConstructorParameters<typeof ElementQueries>[0]) => ElementQueries) | null = null;
 

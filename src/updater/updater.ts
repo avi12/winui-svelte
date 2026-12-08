@@ -1,9 +1,9 @@
-import { appFolder, installedVersions, packagesFolder } from "./install-layout.ts";
-import { stageRelease } from "./stage-release.ts";
-import type { Release } from "./update-feed.ts";
-import { fetchFeed, newestRelease } from "./update-feed.ts";
-import { lockPath, withUpdateLock } from "./update-lock.ts";
-import { compareVersions } from "./version.ts";
+import { appFolder, installedVersions, packagesFolder } from "./install/install-layout.ts";
+import { stageRelease } from "./release/stage-release.ts";
+import type { Release } from "./release/update-feed.ts";
+import { fetchFeed, newestRelease } from "./release/update-feed.ts";
+import { lockPath, withUpdateLock } from "./install/update-lock.ts";
+import { compareVersions } from "./release/version.ts";
 import { spawn } from "node:child_process";
 import { readdir, rm } from "node:fs/promises";
 import path from "node:path";

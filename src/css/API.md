@@ -937,7 +937,7 @@ the custom properties of a class) throws, naming the class
 The Style is built
 when called: a sheet registered later (hot reload) does not change it
 Which
-`elementType` a prop styles is `src/components/style-targets.ts`
+`elementType` a prop styles is `src/components/elements/style-targets.ts`
 
 ## Layout: which CSS becomes which panel
 
@@ -1248,7 +1248,7 @@ When the environment variable `WINUI_SVELTE_FAKE_SETTINGS` names a JSON file
 (`isDark`, `isHighContrast`, `isAnimationEnabled`, `isTransparencyEnabled`
 booleans and `textScaleFactor`, each optional), the settings store reads that file
 instead of Windows' settings and notices a rewrite within a tenth of a second
-Nothing is read when the variable is not set; `test/media.test.ts` drives a real
+Nothing is read when the variable is not set; `test/graphics/media.test.ts` drives a real
 window through it
 
 ### Reduced motion is automatic
@@ -1373,7 +1373,7 @@ What is refused, and why:
 
 Because WinUI enters the state, a test needs no pointer: call
 `goToState({ control, name: "PointerOver" })` and read the template part's
-brush (`test/visual-states.test.ts` does, on `examples/visual-states`)
+brush (`test/css/visual-states.test.ts` does, on `examples/visual-states`)
 
 ## Selectors
 
@@ -1446,7 +1446,7 @@ understands and nothing is converted
 Only the native units are CSS here: px, deg, s, ms, fr, auto and unitless
 numbers
 Any other unit is a compile error from both the compiler and stylelint
-One table (`src/css/parse/units.ts`) holds the verdict per unit, and the parser,
+One table (`src/css/parse/math/units.ts`) holds the verdict per unit, and the parser,
 the validator, the stylelint rule and the VS Code data all read it; adding a row
 updates every channel
 
@@ -1474,8 +1474,8 @@ A percentage that is not a length stays: gradient stops, color channels and
 
 CSS writes three values either way; the CSS layer takes one form, and
 `.stylelintrc.json` sets the same one, so the editor and the build never
-disagree (`src/css/parse/notation.ts` is the table; a test in
-`src/css/validate/notation.test.ts` runs stylelint and the compiler over the
+disagree (`src/css/parse/syntax/notation.ts` is the table; a test in
+`src/css/validate/checks/notation.test.ts` runs stylelint and the compiler over the
 same CSS)
 
 | Value | Written | Rejected | stylelint rule |
@@ -1491,7 +1491,7 @@ stylelint asks for `0%` and `100%` there, so write the percentages
 
 One validator reads every position, so the build, the preprocessor and
 stylelint report the same code, message, line and column
-A table-driven test (`src/css/validate/units.test.ts`) writes every unit of
+A table-driven test (`src/css/validate/checks/units.test.ts`) writes every unit of
 the table in every position through every channel
 
 | Position | Build (Vite plugin) | Preprocessor | stylelint |

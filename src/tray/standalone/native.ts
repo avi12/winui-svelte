@@ -1,9 +1,9 @@
 import { DynComRawMemory } from "@microsoft/dynwinrt/com/unsafe/raw";
-import { createMenuThread } from "./menu-thread.ts";
+import { createMenuThread } from "./menu/menu-thread.ts";
 import { MenuItemKind } from "#src/tray/menu/types.js";
 import type { ResolvedCheck, ResolvedCommand, ResolvedMenuItem, ResolvedRadio } from "#src/tray/menu/types.js";
-import type { MenuIconCalls } from "#src/tray/tray-extras.js";
-import { bindDll, POINTER_BYTES, wideMemory } from "#src/win32-calls.js";
+import type { MenuIconCalls } from "#src/tray/icon/tray-extras.js";
+import { bindDll, POINTER_BYTES, wideMemory } from "#src/win32/win32-calls.js";
 
 const MIIM_STATE = 0x1;
 const MIIM_ID = 0x2;

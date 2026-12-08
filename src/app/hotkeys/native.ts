@@ -1,6 +1,6 @@
 import type { HotkeyWin32 } from "./registry.ts";
 import { DynWin32, DynWin32Unsafe } from "@microsoft/dynwinrt/win32/unsafe";
-import { bind, numberOf } from "#src/win32-calls.js";
+import { bind, numberOf } from "#src/win32/win32-calls.js";
 
 /** `RegisterHotKey` and `UnregisterHotKey` for the calling thread's queue (no window: `hWnd` is null). */
 export function createHotkeyWin32() {

@@ -1,5 +1,5 @@
-import type { KeyboardFields } from "./keyboard-fields.ts";
-import type { PointerFields } from "./pointer-fields.ts";
+import type { KeyboardFields } from "./keyboard/keyboard-fields.ts";
+import type { PointerFields } from "./pointer/pointer-fields.ts";
 import type { UIElement } from "#winui/microsoft/ui/xaml/UIElement";
 
 /** The members every web event has, which a WinUI event carries too. */

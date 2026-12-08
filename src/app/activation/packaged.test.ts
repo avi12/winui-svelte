@@ -1,7 +1,7 @@
-import { classifyActivation } from "./classify.ts";
+import { classifyActivation } from "./arguments/classify.ts";
 import { ActivationKind } from "./kinds.ts";
 import { packagedActivation, withPackagedActivation } from "./packaged.ts";
-import { STARTUP_ARGUMENT } from "./registration.ts";
+import { STARTUP_ARGUMENT } from "./protocols/registration.ts";
 import { ExtendedActivationKind } from "#winui/microsoft/windows/app-lifecycle/ExtendedActivationKind";
 import assert from "node:assert/strict";
 import { test } from "node:test";

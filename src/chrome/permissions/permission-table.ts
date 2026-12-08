@@ -1,4 +1,4 @@
-import { PermissionName } from "#src/web-apis/permissions.js";
+import { PermissionName } from "#src/web-apis/system/permissions.js";
 
 /** Chrome permission names that a native app can honor, with the Web permissions that back each. */
 export const NATIVE_PERMISSIONS: ReadonlyMap<string, readonly PermissionName[]> = new Map([

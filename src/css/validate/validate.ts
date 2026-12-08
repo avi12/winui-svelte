@@ -1,18 +1,18 @@
 import { frameOf, positionAt, ValidationCode } from "./diagnostic.ts";
 import type { ValidationDiagnostic } from "./diagnostic.ts";
-import { elementPropertyDiagnostics } from "./element-properties.ts";
-import { markupDeclarations } from "./markup-declarations.ts";
-import type { Located } from "./markup-declarations.ts";
-import { BlockKind, parseCss } from "#src/css/parse/parser.js";
-import type { Block } from "#src/css/parse/parser.js";
-import { matchingParenthesis } from "#src/css/parse/split.js";
-import { LENGTH_UNITS, LengthUnitKind } from "#src/css/parse/units.js";
-import type { ResourceCatalogue } from "#src/css/runtime/resources.js";
-import { translateComponent } from "#src/css/runtime/sheet-module.js";
-import { GRID_TRACK_PROPERTIES, GRID_TRACK_VERDICTS } from "#src/css/translate/grid-track-verdicts.js";
+import { elementPropertyDiagnostics } from "./checks/element-properties.ts";
+import { markupDeclarations } from "./checks/markup-declarations.ts";
+import type { Located } from "./checks/markup-declarations.ts";
+import { BlockKind, parseCss } from "#src/css/parse/syntax/parser.js";
+import type { Block } from "#src/css/parse/syntax/parser.js";
+import { matchingParenthesis } from "#src/css/parse/syntax/split.js";
+import { LENGTH_UNITS, LengthUnitKind } from "#src/css/parse/math/units.js";
+import type { ResourceCatalogue } from "#src/css/runtime/sheets/resources.js";
+import { translateComponent } from "#src/css/runtime/sheets/sheet-module.js";
+import { GRID_TRACK_PROPERTIES, GRID_TRACK_VERDICTS } from "#src/css/translate/layout/grid-track-verdicts.js";
 import type { Diagnostic } from "#src/css/translate/types.js";
 import type { CompileOptions } from "svelte/compiler";
-import { templateAst } from "#src/css/parse/template-ast.js";
+import { templateAst } from "#src/css/parse/syntax/template-ast.js";
 
 /** What to validate: a `.svelte` file's source. */
 export interface ValidateInput {

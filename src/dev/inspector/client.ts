@@ -1,5 +1,5 @@
-import { DISCOVERY_FOLDER, discoverySchema, INSPECT_PATH, LOOPBACK } from "./discovery.ts";
-import type { InspectorAddress } from "./discovery.ts";
+import { DISCOVERY_FOLDER, discoverySchema, INSPECT_PATH, LOOPBACK } from "./server/discovery.ts";
+import type { InspectorAddress } from "./server/discovery.ts";
 import { responseSchema } from "./schema.ts";
 import type { InspectRequest } from "./schema.ts";
 import { readdirSync, readFileSync } from "node:fs";

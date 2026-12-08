@@ -1,5 +1,5 @@
 import type { WindowState } from "./window-types.ts";
-import type { WindowBounds } from "#src/window/anchor.js";
+import type { WindowBounds } from "#src/window/placement/anchor.js";
 
 /** What `ChromeWindows` needs of a window; `chromeWindowSurface` makes one of a `WindowHandle`, a test gives a fake. */
 export interface ChromeWindowSurface {

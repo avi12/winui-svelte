@@ -12,8 +12,8 @@ import { test } from "node:test";
 // with a stand-in for the taskbar button and for Explorer.
 
 const { Downloads } = await import("./chrome-downloads.ts");
-const { zoneIdentifierText } = await import("./zone-identifier.ts");
-const { FileSystemFileHandle } = await import("#src/web-apis/file-system.js");
+const { zoneIdentifierText } = await import("./transfer/zone-identifier.ts");
+const { FileSystemFileHandle } = await import("#src/web-apis/files/file-system.js");
 
 const BODY = Buffer.from("0123456789".repeat(100));
 const PARTIAL_BYTES = 300;

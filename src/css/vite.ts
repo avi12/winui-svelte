@@ -1,8 +1,8 @@
-import { compileCssFileModule, compileSheetModule, SHEET_SUFFIX, SheetError } from "./runtime/sheet-module.ts";
-import { loadWinuiCatalogue } from "./translate/catalogue.ts";
+import { compileCssFileModule, compileSheetModule, SHEET_SUFFIX, SheetError } from "./runtime/sheets/sheet-module.ts";
+import { loadWinuiCatalogue } from "./translate/engine/catalogue.ts";
 import { formatDiagnostic } from "./translate/translate.ts";
 import { formatValidation } from "./validate/diagnostic.ts";
-import { markupStyleProperties } from "./validate/markup-declarations.ts";
+import { markupStyleProperties } from "./validate/checks/markup-declarations.ts";
 import { validateComponent } from "./validate/validate.ts";
 import { readFileSync } from "node:fs";
 import path from "node:path";

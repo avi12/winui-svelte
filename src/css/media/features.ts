@@ -1,4 +1,4 @@
-import type { InputCapabilities } from "#src/devices/input-capabilities.js";
+import type { InputCapabilities } from "#src/devices/input/input-capabilities.js";
 
 // Every media feature the library can answer, in one table: what it measures,
 // how its value is written, where the answer comes from and which change of

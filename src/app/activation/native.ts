@@ -1,4 +1,4 @@
-import type { RegistryBackend } from "./registry.ts";
+import type { RegistryBackend } from "./protocols/registry.ts";
 import { DynWin32, DynWin32Unsafe } from "@microsoft/dynwinrt/win32/unsafe";
 import type { DynWin32CallResult, DynWin32Value } from "@microsoft/dynwinrt/win32/unsafe";
 import {
@@ -9,7 +9,7 @@ import {
   WIDE_CHAR_BYTES,
   wideMemory,
   withMemory
-} from "#src/win32-calls.js";
+} from "#src/win32/win32-calls.js";
 
 // The per-user registry hive (HKEY_CURRENT_USER) as the activation
 // registrations use it. The hive is fixed here: nothing in the package can

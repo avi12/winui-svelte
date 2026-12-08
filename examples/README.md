@@ -2,7 +2,7 @@
 
 Small apps that show how to use the library
 They live in the repository only:
-`package.json` `files` is an allowlist and `scripts/pack/check-package.ts`
+`package.json` `files` is an allowlist and `scripts/pack/checks/check-package.ts`
 fails if `examples/` reaches the tarball
 They import the package the way a
 consumer does (`winui-svelte`, `winui-svelte/components`, `winui-svelte/state`,
@@ -39,7 +39,7 @@ to keep every window off screen and unactivated (what the tests do)
 | `hotkeys` | A window hidden and shown by a global hotkey, with no tray icon |
 | `counter`, `hello`, `lists`, ... | The focused examples the tests drive |
 
-`test/examples.test.ts` mounts the gallery, todo and settings in a real window
+`test/app/examples.test.ts` mounts the gallery, todo and settings in a real window
 and checks that every page shows its key control and that the app closes
 cleanly
 It is part of `pnpm test:windows`
@@ -57,5 +57,5 @@ It is part of `pnpm test:windows`
 A page is a component in `gallery/pages`, a row in `gallery/pages.ts` and a
 `keyControl` on its main control; the test then visits it by itself
 Write it
-with what `API.md` documents, run `node --test test/examples.test.ts`, and add
+with what `API.md` documents, run `node --test test/app/examples.test.ts`, and add
 its area to the table above

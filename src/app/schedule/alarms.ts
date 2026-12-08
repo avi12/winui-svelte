@@ -4,9 +4,9 @@ import type { TaskBackend } from "./backend.ts";
 import { createSchtasksBackend } from "./native.ts";
 import { nextOccurrence } from "./occurrence.ts";
 import { alarmTaskXml } from "./xml.ts";
-import { currentProgramCommand } from "#src/app/activation/command.js";
-import type { ProgramCommand } from "#src/app/activation/command.js";
-import { requireIdentifier } from "#src/app/activation/scheme.js";
+import { currentProgramCommand } from "#src/app/activation/arguments/command.js";
+import type { ProgramCommand } from "#src/app/activation/arguments/command.js";
+import { requireIdentifier } from "#src/app/activation/protocols/scheme.js";
 import { z } from "zod";
 
 const MS_PER_MINUTE = 60_000;

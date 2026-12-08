@@ -1,5 +1,5 @@
 import type { CapturePlan, Size } from "./region.ts";
-import { clear } from "#src/win2d/draw.js";
+import { clear } from "#src/win2d/canvas/draw.js";
 import { CanvasAlphaMode } from "#winui/microsoft/graphics/canvas/CanvasAlphaMode";
 import type { CanvasBitmap } from "#winui/microsoft/graphics/canvas/CanvasBitmap";
 import type { CanvasDevice } from "#winui/microsoft/graphics/canvas/CanvasDevice";

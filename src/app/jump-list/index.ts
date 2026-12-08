@@ -1,7 +1,7 @@
 import { createJumpListNative } from "./native.ts";
 import { commandOrCurrent, resolveAppUserModelId, shellLinksOf } from "./tasks.ts";
 import type { JumpListBackend, JumpListTask } from "./tasks.ts";
-import type { ProgramCommand } from "#src/app/activation/command.js";
+import type { ProgramCommand } from "#src/app/activation/arguments/command.js";
 import { ActivationKind } from "#src/app/activation/kinds.js";
 import type { ActivationEvent } from "#src/app/activation/kinds.js";
 

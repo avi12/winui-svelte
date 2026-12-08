@@ -1,7 +1,7 @@
-import { currentProgramCommand, quoteArgument } from "#src/app/activation/command.js";
-import type { ProgramCommand } from "#src/app/activation/command.js";
-import { JUMP_LIST_ID_PATTERN, jumpListArgument } from "#src/app/activation/jump-list-argument.js";
-import type { PictureSource } from "#src/picture-source.js";
+import { currentProgramCommand, quoteArgument } from "#src/app/activation/arguments/command.js";
+import type { ProgramCommand } from "#src/app/activation/arguments/command.js";
+import { JUMP_LIST_ID_PATTERN, jumpListArgument } from "#src/app/activation/arguments/jump-list-argument.js";
+import type { PictureSource } from "#src/winrt/picture-source.js";
 import path from "node:path";
 
 const REMOTE_PICTURE_PATTERN = /^(?:data|https?|ms-appx):/iu;

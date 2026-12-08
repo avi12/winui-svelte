@@ -1,5 +1,5 @@
 import { readIdeData } from "./ide-data.ts";
-import { handledMembers } from "#src/css/translate/handled-members.js";
+import { handledMembers } from "#src/css/translate/engine/handled-members.js";
 import assert from "node:assert/strict";
 import { readdirSync, readFileSync } from "node:fs";
 import path from "node:path";

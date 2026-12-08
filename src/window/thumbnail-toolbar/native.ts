@@ -10,10 +10,10 @@ import {
   loadMachineCode,
   procedureAddress
 } from "#src/native-code/executable.js";
-import { bindDll, POINTER_BYTES, wideMemory } from "#src/win32-calls.js";
-import { createIconFileCalls } from "#src/win32-icons.js";
-import { addMessageHook } from "#src/window/message-hooks.js";
-import { CLSID_TASKBAR_LIST, HR_INIT_SLOT, IID_TASKBAR_LIST_3 } from "#src/window/taskbar-native.js";
+import { bindDll, POINTER_BYTES, wideMemory } from "#src/win32/win32-calls.js";
+import { createIconFileCalls } from "#src/win32/win32-icons.js";
+import { addMessageHook } from "#src/window/host/message-hooks.js";
+import { CLSID_TASKBAR_LIST, HR_INIT_SLOT, IID_TASKBAR_LIST_3 } from "#src/window/taskbar/taskbar-native.js";
 
 // A thumbnail button's click is a WM_COMMAND the shell sends to the window, which no message hook sees. A
 // comctl32 subclass of a few bytes of machine code posts it back to the window's own queue, where the

@@ -1,5 +1,5 @@
-import { colorFromCss } from "./css-color.ts";
-import { parseFont } from "./font.ts";
+import { colorFromCss } from "./paint/css-color.ts";
+import { parseFont } from "./content/font.ts";
 import {
   CompositeOperation,
   ImageSmoothingQuality,
@@ -9,10 +9,10 @@ import {
   TextBaseline,
   TextDirection
 } from "./names.ts";
-import { CanvasGradient, CanvasPattern } from "./paint.ts";
-import type { PaintStyle } from "./paint.ts";
-import { solidStyleOf } from "./paint.ts";
-import { IDENTITY } from "#src/win2d/matrix.js";
+import { CanvasGradient, CanvasPattern } from "./paint/paint.ts";
+import type { PaintStyle } from "./paint/paint.ts";
+import { solidStyleOf } from "./paint/paint.ts";
+import { IDENTITY } from "#src/win2d/geometry/matrix.js";
 import type { Color, Matrix3x2 } from "#winui/microsoft/graphics/canvas/CanvasDrawingSession";
 import type { CanvasGeometry } from "#winui/microsoft/graphics/canvas/geometry/CanvasGeometry";
 

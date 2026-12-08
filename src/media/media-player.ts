@@ -1,9 +1,9 @@
 import { observePlayback } from "./playback-state.svelte.ts";
-import { streamOf } from "#src/components/byte-stream.js";
+import { streamOf } from "#src/components/elements/byte-stream.js";
 import { mediaPlaybackSourceOf } from "#src/components/convert.js";
 import type { MediaPlaybackSourceInput } from "#src/components/convert.js";
-import { call, read } from "#src/renderer/host/reflect.js";
-import { flush } from "#src/scheduling.js";
+import { call, read } from "#src/renderer/host/values/reflect.js";
+import { flush } from "#src/runtime/scheduling.js";
 import type { MediaPlayerElement } from "#winui/microsoft/ui/xaml/controls/MediaPlayerElement";
 import { MediaSource } from "#winui/windows/media/core/MediaSource";
 import { IMediaPlaybackSource } from "#winui/windows/media/playback/IMediaPlaybackSource";

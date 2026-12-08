@@ -1,6 +1,6 @@
-import type { ResizeEdge } from "./edges.ts";
-import { DEFAULT_EDGE_REACH, gripEdge, isHorizontalEdge, nearestEdge } from "./edges.ts";
-import type { CornerGrip, Point } from "./geometry.ts";
+import type { ResizeEdge } from "./geometry/edges.ts";
+import { DEFAULT_EDGE_REACH, gripEdge, isHorizontalEdge, nearestEdge } from "./geometry/edges.ts";
+import type { CornerGrip, Point } from "./geometry/geometry.ts";
 import {
   DEFAULT_CORNER_REACH,
   DEFAULT_LASSO_PADDING,
@@ -16,7 +16,7 @@ import {
   rectangleContains,
   rectangleFromPoints,
   resizeRegion
-} from "./geometry.ts";
+} from "./geometry/geometry.ts";
 import type { Rectangle, Size } from "#src/capture/region.js";
 
 /** Pointer moves shorter than this add no point to a loop, so a slow hand does not pile up thousands. */

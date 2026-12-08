@@ -1,8 +1,8 @@
-import { elementPointers, installDotnetApplication } from "#src/dotnet/application.js";
-import { createDotnetLibraries, publishDotnetLibraries } from "#src/dotnet/libraries.js";
-import { assertInstalled, loadDotnetHost, processEnvironment } from "#src/dotnet/load.js";
+import { elementPointers, installDotnetApplication } from "#src/dotnet/host/application.js";
+import { createDotnetLibraries, publishDotnetLibraries } from "#src/dotnet/loading/libraries.js";
+import { assertInstalled, loadDotnetHost, processEnvironment } from "#src/dotnet/loading/load.js";
 
-export type { DotnetDescription } from "#src/dotnet/contract.js";
+export type { DotnetDescription } from "#src/dotnet/host/contract.js";
 export {
   DotnetContractMismatch,
   DotnetError,
@@ -10,9 +10,9 @@ export {
   DotnetPackageMissing,
   DotnetRuntimeMissing,
   DotnetUnsupportedHost
-} from "#src/dotnet/errors.js";
-export type { DotnetEventArguments } from "#src/dotnet/events.js";
-export type { DotnetValue } from "#src/dotnet/libraries.js";
+} from "#src/dotnet/loading/errors.js";
+export type { DotnetEventArguments } from "#src/dotnet/host/events.js";
+export type { DotnetValue } from "#src/dotnet/loading/libraries.js";
 
 /** Where the C# host is, and which .NET to run it on. */
 export interface LoadDotnetOptions {

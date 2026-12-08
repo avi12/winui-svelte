@@ -2,7 +2,7 @@ import { requireContext } from "./context.ts";
 import type { ObserversContext } from "./context.ts";
 import { controlOf, emptyBox, intersect, rectangleOf } from "./geometry.ts";
 import type { ObservedBox, ObservedControl, ObservedRectangle } from "./geometry.ts";
-import { DomErrorName } from "#src/web-apis/dom-exception.js";
+import { DomErrorName } from "#src/web-apis/events/dom-exception.js";
 
 const MAX_MARGIN_VALUES = 4;
 const PERCENT = 100;

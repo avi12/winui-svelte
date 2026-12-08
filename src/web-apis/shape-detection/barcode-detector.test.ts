@@ -2,7 +2,7 @@ import { BarcodeDetector, installBarcodeDetector } from "./barcode-detector.ts";
 import { encodeEan } from "#src/barcode/test-support/linear-encoder.js";
 import { encodeQr } from "#src/barcode/test-support/qr-encoder.js";
 import { embed, gridFromBars, render } from "#src/barcode/test-support/render.js";
-import { ImageData } from "#src/win2d/context-2d/image-data.js";
+import { ImageData } from "#src/win2d/context-2d/content/image-data.js";
 import assert from "node:assert/strict";
 import { test } from "node:test";
 

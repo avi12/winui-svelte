@@ -16,14 +16,14 @@ monorepo needs no build step (the repository is a pnpm workspace, see
 | `winui-svelte/components` | `src/components/generated/index.ts` | every WinUI 3 control as a component (`StackPanel`, `ToggleSwitch`, ...) and its props type (`ToggleSwitchComponentProps`); `xamlOf`, `goToState`, `installXaml`, `resourceDictionaryOf`; importing it registers the generated bindings with the renderer |
 | `winui-svelte/state` | `src/state/index.ts` | `createHostChannel()` (its `messaging` is the typed link), `hostState()`, `StateProtocol`, the transports (stdio, MessagePort, in-memory), `diff` / `applyOps` (see `src/state/README.md`) |
 | `winui-svelte/host` | `src/renderer/host/host.ts` | `renderer`, the renderer WinUI controls are built through (`mountControl` makes it the active one), and the mount-target plumbing below; not for app code |
-| `winui-svelte/scroll-timeline` | `src/web-apis/scroll-timeline.ts` | `installScrollTimeline()`: `ScrollTimeline`, `ViewTimeline` and `element.animate(keyframes, { timeline })` over Composition (the CSS side is `winui-svelte/css/scroll-timeline`, which a sheet that uses `animation-timeline` imports) |
-| `winui-svelte/view-transitions` | `src/web-apis/view-transitions.ts` | `installViewTransitions()`: `document.startViewTransition` and `ViewTransition` over WinUI's connected animations (the CSS side is `winui-svelte/css/view-transition`, which a sheet or style attribute that sets `view-transition-name` imports) |
-| `winui-svelte/dialogs` | `src/web-apis/dialogs.ts` | `installDialogs()`, `showDialog()`, `useDialogWindow()`, `DialogResult`, `DialogButton`: `alert`, `confirm` and `prompt` over `ContentDialog`, as promises (opt-in; see Dialogs) |
-| `winui-svelte/element-animation` | `src/renderer/host/element-animation.ts` | `enableElementAnimation()`: what Svelte's `transition:`, `in:`, `out:`, `animate:` and `svelte/motion` ask of an element, on WinUI controls (the Vite plugin calls it from a component that uses them; otherwise not bundled) |
-| `winui-svelte/attached-owners` | `src/components/attached-owners.ts` | `preloadAttachedOwners(names)`: loads the modules attached properties (`canvasLeft`, `gridRow`) are written through (the Vite plugin calls it from a component whose markup or script names one, so the property is set with the control; a prop named nowhere, built from a computed key, needs `await preloadAttachedOwners(["Canvas"])` first, or its control throws) |
+| `winui-svelte/scroll-timeline` | `src/web-apis/animation/scroll-timeline.ts` | `installScrollTimeline()`: `ScrollTimeline`, `ViewTimeline` and `element.animate(keyframes, { timeline })` over Composition (the CSS side is `winui-svelte/css/scroll-timeline`, which a sheet that uses `animation-timeline` imports) |
+| `winui-svelte/view-transitions` | `src/web-apis/animation/view-transitions.ts` | `installViewTransitions()`: `document.startViewTransition` and `ViewTransition` over WinUI's connected animations (the CSS side is `winui-svelte/css/view-transition`, which a sheet or style attribute that sets `view-transition-name` imports) |
+| `winui-svelte/dialogs` | `src/web-apis/dialogs/dialogs.ts` | `installDialogs()`, `showDialog()`, `useDialogWindow()`, `DialogResult`, `DialogButton`: `alert`, `confirm` and `prompt` over `ContentDialog`, as promises (opt-in; see Dialogs) |
+| `winui-svelte/element-animation` | `src/renderer/host/animation/element-animation.ts` | `enableElementAnimation()`: what Svelte's `transition:`, `in:`, `out:`, `animate:` and `svelte/motion` ask of an element, on WinUI controls (the Vite plugin calls it from a component that uses them; otherwise not bundled) |
+| `winui-svelte/attached-owners` | `src/components/xaml/attached-owners.ts` | `preloadAttachedOwners(names)`: loads the modules attached properties (`canvasLeft`, `gridRow`) are written through (the Vite plugin calls it from a component whose markup or script names one, so the property is set with the control; a prop named nowhere, built from a computed key, needs `await preloadAttachedOwners(["Canvas"])` first, or its control throws) |
 | `winui-svelte/settings` | `src/settings/index.ts` | `SettingsCard`, `SettingsExpander`: Fluent settings cards after the Community Toolkit's (opt-in) |
-| `winui-svelte/implicit-layout-animation` | `src/renderer/host/implicit-layout-animation.ts` | `implicitLayoutAnimation({ duration, easing })`, `LayoutEasing`: children slide to their new places when the layout moves them (opt-in) |
-| `winui-svelte/connected-animation` | `src/renderer/host/connected-animation.ts` | `connectElement({ key, element })`, `startConnected({ key, element })`: WinUI's connected animation between two pages (opt-in) |
+| `winui-svelte/implicit-layout-animation` | `src/renderer/host/layout/implicit-layout-animation.ts` | `implicitLayoutAnimation({ duration, easing })`, `LayoutEasing`: children slide to their new places when the layout moves them (opt-in) |
+| `winui-svelte/connected-animation` | `src/renderer/host/transition/connected-animation.ts` | `connectElement({ key, element })`, `startConnected({ key, element })`: WinUI's connected animation between two pages (opt-in) |
 | `winui-svelte/composition` | `src/composition/index.ts` | `animateOnCompositor`, `compositorAnimation`, `visualReference`, `createPropertySet`, the typed expression builder and `scalarSpring` / `vector2Spring` / `vector3Spring`: expression and spring animations on the compositor (opt-in, see "Composition animations") |
 | `winui-svelte/keyed-list` | `src/renderer/list/keyed-list.ts` | `syncKeyed()`: sync a native collection to wanted keys, touching only what changed |
 | `winui-svelte/state` | `src/state/index.ts` | `createHostChannel()`, `hostState()`, the transports (see `src/state/README.md`) |
@@ -35,10 +35,10 @@ monorepo needs no build step (the repository is a pnpm workspace, see
 | `winui-svelte/runner` | `src/vite/dev/runner.ts` | `createWindowModuleRunner()`, the window thread's side of the module server |
 | `winui-svelte/compile` | `src/vite/compile/compile.ts` | `compileSvelte()` for bundlers (esbuild) and tests, `WINUI_COMPILE_OPTIONS`, `withElementAnimation()` |
 | `winui-svelte/testing` | `src/vite/runtime/loader.ts` | `registerSvelte()`: lets Node.js or Bun (started with `--conditions=browser`) run `.svelte` files, with Svelte's runtime read through the package's edits (pure tests); `svelteHooks()` is the Node.js module hooks alone |
-| `winui-svelte/bootstrap` | `src/window/bootstrap.ts` | `initWindowsAppSdk()`, `hasPackageIdentity()`, `processDpiAwareness()`, `BootstrapMode`, `DpiAwareness`; imports nothing of WinRT, safe on the host's main thread |
-| `winui-svelte/thread` | `src/window/thread.ts` | `runOnUiThread()`; imports only dynwinrt, so the apartment comes first |
+| `winui-svelte/bootstrap` | `src/window/bootstrap/bootstrap.ts` | `initWindowsAppSdk()`, `hasPackageIdentity()`, `processDpiAwareness()`, `BootstrapMode`, `DpiAwareness`; imports nothing of WinRT, safe on the host's main thread |
+| `winui-svelte/thread` | `src/window/bootstrap/thread.ts` | `runOnUiThread()`; imports only dynwinrt, so the apartment comes first |
 | `winui-svelte/window` | `src/window/index.ts` | `runWindow()`, `exitApplication()`, `createWindow()`, `startTimer()`, `systemSettings()`, the picker options (see App services) |
-| `winui-svelte/window/foreground` | `src/window/foreground.ts` | `trackForeground()`, `bringWindowToFront()`, `shouldRestore()` (opt-in; see Following the foreground app) |
+| `winui-svelte/window/foreground` | `src/window/events/foreground.ts` | `trackForeground()`, `bringWindowToFront()`, `shouldRestore()` (opt-in; see Following the foreground app) |
 | `winui-svelte/app` | `src/app/index.ts` | `ensureSingleInstance()`, `claimInstance()`, `isInstanceRunning()`, `notify()`, `activateInstance()`, `activateOrLaunch()`, `launchApp()`, `startTray()`, `relaunch()`, `restartAfterCrash()` (opt-in; see App lifecycle) |
 | `winui-svelte/app/shell` | `src/app/shell/index.ts` | `trash()`, `openWith()`, `createShortcut()`, `readShortcut()`, `registerAppPath()`, `ShellFailure` (opt-in; see Shell verbs) |
 | `winui-svelte/app/activation` | `src/app/activation/index.ts` | `installProtocolHandlers()`, `registerFileTypes()`, `launchAtLogin()`, `startActivation()`, `shareTargetActivation()`, `ActivationKind` (opt-in; see Activation) |
@@ -54,12 +54,12 @@ monorepo needs no build step (the repository is a pnpm workspace, see
 | `winui-svelte/downloads` | `src/downloads/index.ts` | `Downloads` (`chrome.downloads`), `fetchToFile()`, `markOfTheWeb()`, `DownloadError` (opt-in; see Downloads) |
 | `winui-svelte/updater` | `src/updater/index.ts` | `Updater`, `install()`, `uninstall()`, `createRelease()`, `fetchFeed()`, `compareVersions()`: Squirrel-style per-user install and updates (opt-in; see Updater) |
 | `winui-svelte/security` | `src/security/index.ts` | `protectData()`, `unprotectData()`, `wipe()`, `ProtectionScope`, `DataProtectionError`: Windows DPAPI, compatible with .NET `ProtectedData` (opt-in; see Security) |
-| `winui-svelte/app/widget-provider` | `src/app/com-server/widget-provider.ts` | `serveWidgetProvider`, `publishWidget`, `sendWidgetMessage` (see Widgets, previews and thumbnails) |
-| `winui-svelte/app/preview-handler` | `src/app/com-server/preview-handler.ts` | `servePreviewHandler`, `PreviewKind` |
-| `winui-svelte/app/thumbnail-handler` | `src/app/com-server/thumbnail-handler.ts` | `serveThumbnailHandler` |
+| `winui-svelte/app/widget-provider` | `src/app/com-server/widgets/widget-provider.ts` | `serveWidgetProvider`, `publishWidget`, `sendWidgetMessage` (see Widgets, previews and thumbnails) |
+| `winui-svelte/app/preview-handler` | `src/app/com-server/shell-handlers/preview-handler.ts` | `servePreviewHandler`, `PreviewKind` |
+| `winui-svelte/app/thumbnail-handler` | `src/app/com-server/shell-handlers/thumbnail-handler.ts` | `serveThumbnailHandler` |
 | `winui-svelte/dotnet` | `src/dotnet/index.ts` | `loadDotnet` and its errors (see .NET libraries) |
-| `winui-svelte/dotnet/main` | `src/dotnet/main.ts` | `armDotnetExit` |
-| `winui-svelte/dotnet/host-control` | `src/dotnet/host-control.ts` | `HostControl`, what generated components import |
+| `winui-svelte/dotnet/main` | `src/dotnet/loading/main.ts` | `armDotnetExit` |
+| `winui-svelte/dotnet/host-control` | `src/dotnet/control/host-control.ts` | `HostControl`, what generated components import |
 | `winui-svelte/dotnet/generate` | `src/dotnet/generate/index.ts` | `generateDotnetComponents` |
 | `winui-svelte/chrome/runtime` | `src/chrome/runtime/index.ts` | `Runtime` (`chrome.runtime`), `Port`, `InstallReason`, the native messaging codec (opt-in; see Chrome runtime) |
 | `winui-svelte/chrome/notifications` | `src/chrome/notifications/index.ts` | `ChromeNotifications` (`chrome.notifications`), `NotificationTemplateType`, `NotificationPermissionLevel` (opt-in; see Chrome notifications) |
@@ -246,7 +246,7 @@ changes is set through `{@attach control(...)}`, as components do
 CSS `flex-wrap` (`wrap`, `wrap-reverse`, with alignment) works on a `<canvas>` only (see Wrapping in
 [the CSS guide](src/css/API.md)); the build never changes a tag, and WinUI 3 has
 no `WrapPanel` (the Community Toolkit's is a separate package)
-The other ways, measured in a 300 wide window (`test/chip-tray.test.ts`, the
+The other ways, measured in a 300 wide window (`test/controls/chip-tray.test.ts`, the
 `examples/chip-tray` example)
 
 | Way | Wraps | Chip widths | Use it for |
@@ -370,7 +370,7 @@ What it does:
   false, Svelte's `inert`), until its outro has run, then Svelte removes it
 - `Tween`, `Spring`, the older `tweened` and `spring` stores and a transition's
   `tick` step on `requestAnimationFrame`, which is the same clock
-  (`examples/stores` and `test/stores.test.ts` run all four against a
+  (`examples/stores` and `test/app/stores.test.ts` run all four against a
   `ProgressBar` and an element's opacity)
   `prefersReducedMotion` matches nothing
 - `filter: blur(<length>)` (what Svelte's `blur` writes) is read as the radius
@@ -419,7 +419,7 @@ and `glideHeight` is that pair as one attachment:
   height when the glide starts, so the frame before the first step can show it,
   and content that would overflow a shrinking card is clipped only if the card
   clips it (`clip-to-bounds`, a `ScrollViewer`)
-- Measured in a window (`test/card-glide.test.ts`, the `examples/card-glide`
+- Measured in a window (`test/motion/card-glide.test.ts`, the `examples/card-glide`
   example): 250 ms into a 600 ms glide the height lies between the two sizes,
   both growing and shrinking, and the card ends on its content's height with no
   fixed `Height` left
@@ -455,7 +455,7 @@ implicit animation on each child's `Offset`
 - It replaces a child's own `implicitAnimations`, and it
   is not a CSS property: the CSS part has no hook that reaches a Visual's
   implicit animation collection cheaply, so the attachment is the one way
-- Measured in a window (`test/layout-animation.test.ts`, the
+- Measured in a window (`test/motion/layout-animation.test.ts`, the
   `examples/layout-animation` example): 800 ms into a 5 s slide the marker
   that a growing spacer pushes down is drawn between its two places, and ends
   in the second
@@ -503,7 +503,7 @@ the card theme resources (`CardBackgroundFillColorDefaultBrush` and
 - Accessibility: a clickable card carries its header as the UI Automation name
   and its description as the help text, and the expander is named after its
   header; a card that is not clickable is a plain container whose texts are read
-- Measured in a window (`test/settings-cards.test.ts`, the
+- Measured in a window (`test/controls/settings-cards.test.ts`, the
   `examples/settings-cards` example): a card is at least 68 px high, the
   clickable card is named after its header, the items of a closed expander take
   no room and show once it is open; the gallery has a `Settings cards` page
@@ -1107,8 +1107,8 @@ A child process has the identity only when the packaged parent started it
 A package that has an identity but no such dependency (a sparse package) still
 calls the bootstrapper, which Windows refuses with `0x80070032` in any packaged
 process; declare the dependency
-`test/packaged-bootstrap.test.ts` proves it with a throwaway package
-(`WINUI_SVELTE_PACKAGED_TEST=1 pnpm test:windows test/packaged-bootstrap.test.ts`),
+`test/packaged/packaged-bootstrap.test.ts` proves it with a throwaway package
+(`WINUI_SVELTE_PACKAGED_TEST=1 pnpm test:windows test/packaged/packaged-bootstrap.test.ts`),
 and `test/support/test-package.ts` is the harness for any test that needs an
 identity: register a loose layout package, run a script under it, remove it
 
@@ -1770,14 +1770,14 @@ await runWindow(options);
 
 A prop whose WinUI type is a value struct or a collection of them takes an
 input a person writes, and the component converts it
-(`src/components/convert.ts`, parsed by `src/components/values.ts`, which
+(`src/components/convert.ts`, parsed by `src/components/values/values.ts`, which
 needs no WinUI)
 WinUI's own value is always accepted as well, so a value read
 from a control can be written back
 Which converter a type gets is the table
 `kindOfType` in `scripts/codegen/tables.ts` (`nullableKindOfType` for
 `IReference<T>`); the emitter reads the converter, input type and read-back of
-each kind from one table in `scripts/codegen/emit.ts`
+each kind from one table in `scripts/codegen/emit/emit.ts`
 
 | WinUI type | Input type | Written as |
 |---|---|---|
@@ -1846,7 +1846,7 @@ metadata into `src/components/generated/enums.ts`; `ThemeBrush` is generated
 from the brush keys of WinUI's theme (`src/css/winui-resources.g.json`)
 
 The entry only re-exports, so an app bundles the sets it imports and nothing
-more, and `import type` costs nothing; `scripts/pack/treeshake.test.ts` proves
+more, and `import type` costs nothing; `scripts/pack/bundle/treeshake.test.ts` proves
 it on a bundle
 
 A brush the app defines itself (in `resources`, or the application's
@@ -1876,7 +1876,7 @@ Each also takes WinUI's own object
 from a control can be written back
 The kind of each prop is read from its type
 (`kindOfType` in `scripts/codegen/tables.ts`), and the converter and input
-type of each kind come from the table in `scripts/codegen/emit.ts`
+type of each kind come from the table in `scripts/codegen/emit/emit.ts`
 
 | WinUI type | Props | Input type | Written as |
 |---|---|---|---|
@@ -1923,10 +1923,10 @@ resourceDictionaryOf(record: ResourceRecordInput): ResourceDictionary
   The root element must be the kind's (a `RangeError` names the
   kinds, a `TypeError` the root it found), and a root that declares no
   `xmlns` or `xmlns:x` gets WinUI's, so a template is written without them
-  `src/components/xaml-source.ts` checks the text and needs no WinUI
+  `src/components/xaml/xaml-source.ts` checks the text and needs no WinUI
 - **A prop given XAML text** loads it the same way
   The components reach the
-  reader through a seam (`src/components/xaml-seam.ts`), so an app that
+  reader through a seam (`src/components/xaml/xaml-seam.ts`), so an app that
   writes no template does not bundle `XamlReader` or the template classes:
   `runWindow` installs it when the application starts, and a host of one's own
   (a test that creates the application itself) calls `installXaml()` once
@@ -1935,7 +1935,7 @@ resourceDictionaryOf(record: ResourceRecordInput): ResourceDictionary
   for those classes make for the element the prop styles
   (`styleOfClasses` in [`src/css/API.md`](src/css/API.md))
   WinUI does not say
-  which element that is, so `src/components/style-targets.ts` does: the button
+  which element that is, so `src/components/elements/style-targets.ts` does: the button
   of `closeButtonStyle`, the `TextBox` of `textBoxStyle`, and for
   `itemContainerStyle` the container of the control (`ListViewItem` for a
   `ListView`, `GridViewItem`, `ComboBoxItem`, `FlipViewItem`,
@@ -1957,7 +1957,7 @@ resourceDictionaryOf(record: ResourceRecordInput): ResourceDictionary
   property's name (`"--button-background"`, the form a stylesheet uses) or the
   resource's own (`ButtonBackground`)
   A color or a length keeps the kind its key has in WinUI, by the rule CSS
-  custom properties follow (`entriesForKey`, `src/css/translate/variables.ts`): a
+  custom properties follow (`entriesForKey`, `src/css/translate/engine/variables.ts`): a
   Brush key such as `ButtonBackground` gets a `SolidColorBrush`, a Thickness
   key (`ButtonPadding`) one length on every side, a CornerRadius key a
   `CornerRadius`, any other number a `Double`; a key WinUI does not define
@@ -2102,7 +2102,7 @@ which is not writable, and the browser would not start
 A page loads as it
 does in any WinUI app, except that WebView2 blocks a `data:` URL as the top
 frame
-`test/web.test.ts` loads one in a real window; it needs an ordinary
+`test/web/web.test.ts` loads one in a real window; it needs an ordinary
 desktop session (a sandboxed process cannot launch the browser, 0x8007139F)
 
 ### WebView2 bridge (`winui-svelte/messaging/web-view2`)
@@ -2210,7 +2210,7 @@ guard.dispose();
 - In a Svelte app, key the component on a `$state` counter: `rebuild` bumps
   it and resolves with the control that the new `WebView2` hands to
   `oncorewebview2initialized`; `examples/web-recovery` shows it, and
-  `test/web-recovery.test.ts` kills its browser process and sees the page come
+  `test/web/web-recovery.test.ts` kills its browser process and sees the page come
   back
 - Several controls on one profile folder share a browser process, so one kill
   fails all of them; each control has its own guard, and each rebuilds itself
@@ -2246,7 +2246,7 @@ const core = await startWebView2({ control, environment, profileName: "home" });
   command line); profiles of different folders share no cookies
 - `core.browserProcessId` and `core.environment.userDataFolder` are on
   `CoreWebView2Like`
-- `examples/web-profiles` and `test/web-profiles.test.ts` run two controls in
+- `examples/web-profiles` and `test/web/web-profiles.test.ts` run two controls in
   one window with two folders; it needs an ordinary desktop session
 
 Request filters and the protocol
@@ -2297,8 +2297,8 @@ Porting a C# WebView2 host
 | `GetDevToolsProtocolEventReceiver` | `onDevToolsEvent` |
 
 `examples/web-bridge` is an app talking to a hosted page, and
-`test/web-bridge.test.ts` runs it in a real window; `examples/web-requests` and
-`test/web-requests.test.ts` do the same for a blocked request and typed input; it needs an ordinary
+`test/web/web-bridge.test.ts` runs it in a real window; `examples/web-requests` and
+`test/web/web-requests.test.ts` do the same for a blocked request and typed input; it needs an ordinary
 desktop session (a sandboxed process cannot launch the browser, 0x8007139F)
 
 ### ListView and GridView
@@ -2346,7 +2346,7 @@ mounted into the slot (`mountControl`); a container going to the recycle queue
 ends its row
 So a 1000 item list holds the rows of the containers WinUI has
 realized (a screenful and its cache, about 76 for a 640 pixel window), not
-1000, and nothing leaks (`test/lists.test.ts` counts rows made and ended)
+1000, and nothing leaks (`test/collections/lists.test.ts` counts rows made and ended)
 Rows
 are mounted outside the list's own component tree: they do not see its Svelte
 context
@@ -2434,7 +2434,7 @@ its key)
 Rows work as in the list: the control draws its nodes in a
 `ListView` of its own (the part `ListControl`), which reports each container it
 realizes, and the `item` snippet is mounted into that container's slot and
-ends when the container is recycled (`test/tree.test.ts`: 2000 roots hold the
+ends when the container is recycled (`test/collections/tree.test.ts`: 2000 roots hold the
 rows of about 90 containers)
 
 Selecting is by key as in the list, with one difference: only the items whose
@@ -2489,10 +2489,10 @@ Measured on Windows 11 build 26300 with the Windows App SDK runtimes 2.3 to
 2.6.5 installed; no other Windows build has been run, and the corner preference
 exists on Windows 11 only
 A window on a desktop of its own (a hidden desktop) is never composed by
-Windows, so there is nothing to see through to: `test/transparent-window.test.ts`
+Windows, so there is nothing to see through to: `test/windows/transparent-window.test.ts`
 reads the screen of the ordinary desktop for that reason
 `isClickThrough` with `backdrop="transparent"` works on build 26300, measured
-by `test/click-through.test.ts` (examples/click-through, a 3 px ring drawn by
+by `test/interaction/click-through.test.ts` (examples/click-through, a 3 px ring drawn by
 content): the window stays clear (the hole reads the desktop, the ring its
 color, not black), and a click on the ring and one in the hole reach the window
 below, as Windows hit-tests it (`WindowFromPoint`, the root's owner); the same
@@ -2612,7 +2612,7 @@ It is the per-window form of the `WINUI_SVELTE_BACKGROUND` run, and uses the
 same code
 `isHidden` is not a substitute: a hidden window is a hidden page
 (`document.visibilityState` is `hidden`, timers are throttled)
-`test/parked-window.test.ts` measures it: the page of a parked window reports
+`test/windows/parked-window.test.ts` measures it: the page of a parked window reports
 `visible`, a heartbeat of 100 milliseconds keeps its pace and
 `requestAnimationFrame` keeps firing, where the same window with `isHidden`
 reports `hidden`
@@ -2701,7 +2701,7 @@ at the size it has after Windows rescaled it
 `dockWindow({ appWindow, ... })` and `displayAreaOf({ appWindow, display })`
 (`winui-svelte/window`) do the same for a bare `AppWindow`
 The arithmetic is plain functions (`anchoredBounds`, `dockedBounds`,
-`fittedBounds` in `src/window/anchor.ts`) over device pixels
+`fittedBounds` in `src/window/placement/anchor.ts`) over device pixels
 
 ### Covering a display
 
@@ -2735,7 +2735,7 @@ origin, so Windows rescales it there, and is then placed once at the bounds in
 that display's pixels; a rescale that changed the size anyway is placed again
 (at most twice)
 `coverWindow({ appWindow, display, region })` (`winui-svelte/window`) does the
-same for a bare `AppWindow`, and `coveredBounds` in `src/window/anchor.ts` is
+same for a bare `AppWindow`, and `coveredBounds` in `src/window/placement/anchor.ts` is
 the plain arithmetic
 ```svelte
 <Window
@@ -3010,9 +3010,9 @@ and the property that holds it takes a snippet of that name:
 Not components, on purpose: the scroll snap points (`ScrollSnapPoint`,
 `RepeatedScrollSnapPoint`, ...: their factories take arguments, so none has a
 default constructor)
-`scripts/codegen/not-components.ts` lists every class of
+`scripts/codegen/metadata/not-components.ts` lists every class of
 WinUI's metadata that is not a component, with the reason, and
-`scripts/codegen/coverage.test.ts` fails for one that is not sorted
+`scripts/codegen/metadata/coverage.test.ts` fails for one that is not sorted
 
 ### Attached slots
 
@@ -3050,7 +3050,7 @@ nothing would write it to the control; after the app has been told, in the next
 Svelte tick, the control is set back to what the prop holds, so a refused
 toggle snaps back with no `await tick()` and no write to the control in the
 handler
-`test/refused-toggle.test.ts` proves it in a window for a `ToggleSwitch` and a
+`test/controls/refused-toggle.test.ts` proves it in a window for a `ToggleSwitch` and a
 `CheckBox`
 
 ### Observed state
@@ -3303,10 +3303,10 @@ An opt-in subpath: an app that does not import it does not bundle it
   Microsoft's documented unpackaged path and unit-tested on stand-ins, and the
   platform may refuse a process with no package identity (no notification, or
   a click that cannot start the app once it has exited)
-  `test/app.test.ts` reports what `notify` did; run it in a desktop session
+  `test/app/app.test.ts` reports what `notify` did; run it in a desktop session
   before relying on it
   With package identity (an MSIX or sparse package) it is the supported case
-  `ensureSingleInstance` needs no identity: `test/app.test.ts` starts a real
+  `ensureSingleInstance` needs no identity: `test/app/app.test.ts` starts a real
   second copy and checks that the first hears its arguments
 - `activateInstance({ key, activation })` is for a process that is not the
   app (a tray, a launcher): it sends the same JSON line to the copy that
@@ -3355,7 +3355,7 @@ An opt-in subpath: an app that does not import it does not bundle it
   only an app that ran for 60 seconds; after a crash or a hang the user is
   offered the restart, and only after an update is it automatic; a normal
   exit is never restarted; a command line too long for Windows throws
-  `test/app.test.ts` checks the registration and that a normal exit starts
+  `test/app/app.test.ts` checks the registration and that a normal exit starts
   nothing, and `relaunch` with a real second process (no crash is caused)
 
 ### Recovery state (`winui-svelte/app/recovery`)
@@ -3525,12 +3525,12 @@ if (!single.isPrimary) {
 - `installProtocolHandlers()` returns the function that removes the two
   navigator methods; the registrations stay until you unregister them
   Each registration function takes `registry` (a fake in tests) and `command`
-- `test/packaged-activation.test.ts` (opt in with `WINUI_SVELTE_PACKAGED_TEST=1`)
+- `test/packaged/packaged-activation.test.ts` (opt in with `WINUI_SVELTE_PACKAGED_TEST=1`)
   registers a throwaway package with both routes and starts it with a link
 - `src/app/activation/native.test.ts` registers a protocol, a file type and a
   startup entry under HKCU with a unique name, reads them with `reg query`,
   removes them and checks nothing is left, even when it fails;
-  `test/activation.test.ts` starts real second copies with a link, a file and
+  `test/app/activation.test.ts` starts real second copies with a link, a file and
   nothing, and checks the first hears each as one event
 
 ### Native messaging host (`winui-svelte/app/native-messaging`)
@@ -3826,7 +3826,7 @@ const hotkey = registerHotkey({
 - How it works: `RegisterHotKey` with no window posts `WM_HOTKEY` to the
   registering thread's queue, where no window procedure ever sees it
   The message pump (`createMessageSource`) offers each message it takes to a
-  short list of hooks (`src/window/message-hooks.ts`) before the content and
+  short list of hooks (`src/window/host/message-hooks.ts`) before the content and
   `DispatchMessage`, and the hotkey registry is one hook
   Any thread that runs the package's pump hears the hotkeys registered on it,
   a tray-only app with no window included; the registry and the hook list are
@@ -3841,7 +3841,7 @@ const hotkey = registerHotkey({
   - The first app to register a combination owns it; the only way to know is
     to try, and to ask the user for another when it throws
   - A key with no modifier (`f9`) is taken from every app
-- `test/hotkeys.test.ts` registers `ctrl+alt+shift+f23` in a real window and
+- `test/interaction/hotkeys.test.ts` registers `ctrl+alt+shift+f23` in a real window and
   posts `WM_HOTKEY` to the thread itself with `PostThreadMessageW`; no key is
   pressed
 
@@ -3995,7 +3995,7 @@ own object as `this`
 The shell sends the icon's callback message (`NIF_MESSAGE`) to the owner
 window, and only a window procedure sees a sent message
 So on x64 the owner window gets a procedure of a few bytes of machine code
-(`src/tray/message-mailbox.ts`, in executable memory from `VirtualAlloc`): it
+(`src/tray/events/message-mailbox.ts`, in executable memory from `VirtualAlloc`): it
 writes the `wParam` and `lParam` of the callback message into a ring and
 returns, and every other message goes to `DefWindowProcW`; the tray reads the
 ring on each poll
@@ -4286,7 +4286,7 @@ The three levels are the `level` of each item (`simple` when left out):
 - Every control has an `automationName`, the title and sections are headings,
   and no state is told by color alone
 - The functions behind it are pure and tested without a window:
-  `src/tray/menu-svelte/edit-profile.ts` (`setLevel`, `setItemShown`,
+  `src/tray/menu-svelte/editor/edit-profile.ts` (`setLevel`, `setItemShown`,
   `moveItem`, `editorRows`, `hasTweaks`)
 - `examples/tray-menu-editor` puts the editor beside the tray icon it edits, on
   a ShareX-like menu with Capture, Upload and Tools submenus, a dynamic recent
@@ -4436,7 +4436,7 @@ tray.notify({ title: "Ready" });
   one place; the app side calls `ensureSingleInstance` with the same `key`
 - The clicks are heard the way `winui-svelte/tray` hears them, by polling
   the pointer on the process's timer (Node's `setInterval`)
-- A test bundles it (`scripts/pack/tray-only.test.ts`) and fails if any
+- A test bundles it (`scripts/pack/bundle/tray-only.test.ts`) and fails if any
   component, window or renderer module, or a component's name, is in the
   output, or if it grows past its budget
 
@@ -4504,10 +4504,10 @@ createStandaloneTray({
   tray-only process can show progress; `winui-svelte/progress` adds
   `TaskbarProgress` and `bindTaskbarProgress`, which are the only part that
   needs a window
-- `scripts/pack/independence.test.ts` walks the imports and fails if the
+- `scripts/pack/bundle/independence.test.ts` walks the imports and fails if the
   standalone tray reaches a component, the renderer, the window runtime or
   taskbar code, if the taskbar progress reaches a tray, or if a window
-  reaches a tray; `scripts/pack/tray-only.test.ts` bundles two trays with the
+  reaches a tray; `scripts/pack/bundle/tray-only.test.ts` bundles two trays with the
   registry and fails on the same, or on a growing size
 
 ### Tray as an entrypoint (`entrypoints/tray.ts`)
@@ -4584,7 +4584,7 @@ export default defineTray({
     winui-svelte itself, which the running process loaded at its start
 - A production build is one `tray.js`, with the entrypoint inside it
 - The bundle holds no component and no window runtime; most of its size is
-  zod, which a bundle for Node carries (`scripts/pack/tray-entrypoint.test.ts`
+  zod, which a bundle for Node carries (`scripts/pack/bundle/tray-entrypoint.test.ts`
   keeps its budget)
 - `tray.svelte` is the same entrypoint written as markup (next section); a
   folder with both `tray.ts` and `tray.svelte` is an error
@@ -4679,7 +4679,7 @@ runtime is in `tray.js` (about 40 KB that a tray-only process cannot carry)
   components, so a wrong attribute or value is an error there; the build
   checks nothing, as for any `.svelte` file
 - A `tray.svelte` built to `tray.js` is within a few dozen bytes of the same
-  tray written in `tray.ts` (`scripts/pack/tray-svelte-entrypoint.test.ts`)
+  tray written in `tray.ts` (`scripts/pack/bundle/tray-svelte-entrypoint.test.ts`)
 
 The working example is `examples/tray-entrypoint-svelte`
 
@@ -4771,7 +4771,7 @@ handle.taskbar.flash({ count: 2 });
 - `ITaskbarList3` has no WinRT form, so its methods are declared by hand at
   their vtable slots over dynwinrt's `DynComUnsafe`, as the share interop is
 - The shell offers no way to read a bar or an overlay back, so the window test
-  (`test/taskbar.test.ts`, on the default desktop with an off-screen window)
+  (`test/tray/taskbar.test.ts`, on the default desktop with an off-screen window)
   checks that every call returns `S_OK`
 
 #### Thumbnail toolbar
@@ -4832,7 +4832,7 @@ toolbar.setButtons([{ action: "pause", title: "Pause", icon: "C:\app\pause.ico" 
 
 - A `ResourceLoader` wrapper that finds a `.pri` beside the app
 
-The working example is `examples/services` (`test/services.test.ts` runs it in
+The working example is `examples/services` (`test/app/services.test.ts` runs it in
 a real window; the dialogs themselves need a person and are not opened there)
 
 ## ChromePermissions (`winui-svelte/chrome/permissions`)
@@ -5211,7 +5211,7 @@ const [item] = await downloads.search({ id });
   unknown), yellow while paused, removed when it ends and red when it fails
 - Not mirrored: `open`, `getFileIcon`, `acceptDanger`, `setShelfEnabled`,
   `onDeterminingFilename` and the danger types, a download here is always safe
-- `src/downloads/fetch-to-file.test.ts` and `chrome-downloads.test.ts` run
+- `src/downloads/transfer/fetch-to-file.test.ts` and `chrome-downloads.test.ts` run
   against a local HTTP server with Range support
 
 ## Chrome storage (`winui-svelte/chrome/storage`)
@@ -5983,7 +5983,7 @@ bytes in memory
 ```
 
 `enableDragEvents()` adds the seven names to the renderer's event-alias table
-(`src/renderer/host/event-adapters.ts`, empty until then), so a raw element
+(`src/renderer/host/values/event-adapters.ts`, empty until then), so a raw element
 (`<border>`, `<text-block>`, any control) takes them
 A WinUI-named event on the same element (`ondragstarting`, `ondropcompleted`)
 keeps working and keeps WinUI's own arguments
@@ -6093,9 +6093,9 @@ drag, and WinUI 3 registers no OLE drop target on its window: without one,
 Windows shows the forbidden sign over the whole window and no `dragenter` ever
 fires
 The first zone of a window registers one (`RegisterDragDrop` on the top-level
-window, `src/data-transfer/ole-drop-target.ts`), and it is revoked with the
+window, `src/data-transfer/ole/ole-drop-target.ts`), and it is revoked with the
 last zone or when the window is destroyed; each call is routed to the zone under
-the cursor by a hit test of the visual tree (`src/data-transfer/window-drop.ts`)
+the cursor by a hit test of the visual tree (`src/data-transfer/drag/window-drop.ts`)
 The data object is read through the classic formats (files and folders as
 `CF_HDROP`, text, a link, HTML); a dragged picture from another app is not read
 yet
@@ -6409,7 +6409,7 @@ The report is made after the layout pass (a timer of zero, the furthest index of
 the pass), because a source that changes `state` during it changes the app's
 markup (a footer) while WinUI measures, which WinUI refuses
 `ScrollViewer.ChangeView` and a real scroll reach the source the same way
-(`test/incremental-list.test.ts`)
+(`test/collections/incremental-list.test.ts`)
 
 A loading footer, an error row or a "no more" line is markup of the app, beside
 the list, from `source.state`; the list has no footer snippet of its own
@@ -6478,7 +6478,7 @@ Everything runs on the UI thread
 own (a form submitted with the keyboard, a file picker's result)
 
 `enableInputEvents()` adds the eleven names to the renderer's event-alias table
-(`src/renderer/host/event-adapters.ts`, the one `enableDragEvents()` fills), so a
+(`src/renderer/host/values/event-adapters.ts`, the one `enableDragEvents()` fills), so a
 raw element takes them
 A WinUI-named event on the same element (`onpointerpressed`) keeps WinUI's own
 arguments, and so does every component prop: components get no new props
@@ -7457,9 +7457,9 @@ A packaged app declares in `AppxManifest.xml`, under `<Capabilities>`:
 - Win2D needs its own entries in the same manifest (`win2dActivatableClasses`,
   see Win2D, "Packaged apps"): the render target and the device are Win2D
 - An unpackaged app needs neither
-- `test/capture.test.ts` (in `pnpm test:windows`) opens a bright green window
+- `test/graphics/capture.test.ts` (in `pnpm test:windows`) opens a bright green window
   and reads it back through all of the above in a real window; the unit
-  tests (`src/web-apis/screen-capture.test.ts`, `src/capture/region.test.ts`)
+  tests (`src/web-apis/capture/screen-capture.test.ts`, `src/capture/region.test.ts`)
   run over a stand-in for the frames
 
 ### Speech (`winui-svelte/web-apis/speech`)
@@ -8032,7 +8032,7 @@ for (const finding of auditAccessibility(content)) {
 - `auditTree({ root, host })` runs the rules over any tree a host describes,
   which is how the unit tests run them without WinUI
 - `examples/accessibility` holds a failing and a fixed form;
-  `test/accessibility.test.ts` audits it in a real window and hears
+  `test/interaction/accessibility.test.ts` audits it in a real window and hears
   `announce` through a UI Automation event handler, and the gallery page
   "Live regions and the audit" shows both
 
@@ -8196,7 +8196,7 @@ interface Constraints {
   (submitting is your callback); a schema with an async refinement is not run
 
 - Pure parts (`validityOf`, `FormValues`, the adapters) run in plain Node; the
-  attachments need WinUI; `test/forms.test.ts` runs `examples/form` in a real
+  attachments need WinUI; `test/controls/forms.test.ts` runs `examples/form` in a real
   window
 
 ## Media (`winui-svelte/media`)
@@ -8399,8 +8399,8 @@ element hides itself ([`src/css/API.md`](src/css/API.md#filters-blends-and-masks
 `elementVisualOf(element)` is the same from code: `setEffects(effects)`,
 `setClip(shape)` and `setBlur(radius)` on one element's visual
 The effect graph is checked on pixels without a window
-(`src/win2d/effect-graph.test.ts`), and the effects in a real window through
-`PrintWindow` (`test/effects.test.ts`, with `examples/effects`)
+(`src/win2d/effects/effect-graph.test.ts`), and the effects in a real window through
+`PrintWindow` (`test/css/effects.test.ts`, with `examples/effects`)
 
 ### Packaged apps
 
@@ -8445,7 +8445,7 @@ const fragment = win2dActivatableClasses({
   their own manifest, and the path is relative to the package root
 - Without the entries a packaged app writes one line to stderr that names this
   fragment, not one per class
-- `test/win2d-packaged.test.ts` proves it in a real registered package
+- `test/packaged/win2d-packaged.test.ts` proves it in a real registered package
   (`WINUI_SVELTE_PACKAGED_TEST=1`, `examples/win2d-packaged`): without the
   entries the canvas never draws and `0x80040154` is reported; with them it
   redraws and stderr is empty
@@ -8580,7 +8580,7 @@ nothing but the calls above, `Win2DApp.svelte` shows it in a `Canvas2D`, and
 `src/win2d/context-2d/context-2d.test.ts` draws the same chart on a render
 target and checks the pixels
 
-The working example is `examples/win2d` (`test/win2d.test.ts` runs it in a real
+The working example is `examples/win2d` (`test/graphics/win2d.test.ts` runs it in a real
 window and checks the redraw; `src/win2d/win2d.test.ts` draws on a render
 target and checks the pixels)
 
@@ -8937,7 +8937,7 @@ Delete them once the calls are confirmed under the package
 ## Reference: the remaining exports
 
 Exports that other sections do not need to name; each has JSDoc in its source
-A test (`scripts/pack/api-docs.test.ts`) fails when a value exported by an
+A test (`scripts/pack/checks/api-docs.test.ts`) fails when a value exported by an
 entry point is named nowhere in the docs
 
 | Export | Entry point | What |
@@ -9002,14 +9002,14 @@ A host that calls `process.exit` while the window runs would end the process
 under WinUI's thread (a delegate then finds the Node environment closing, and
 the process can end with 0xC000027B); `initWindowsAppSdk` therefore installs
 an exit hook on the host's main thread that asks the window's loop to quit and
-waits for it, five seconds at most (`src/window/host-exit.ts`)
+waits for it, five seconds at most (`src/window/host/host-exit.ts`)
 If the completion port cannot be found the pump polls instead, sleeping from
 1 ms to 8 ms, and an idle window costs about 2 % of a core
 While it runs the pump asks Windows for 1 ms timer ticks (`timeBeginPeriod`),
 as browsers do; without them every wait rounds up to 15.6 ms
 Measured, off screen: `setTimeout` is 1 ms late (15 ms without the finer
 ticks), an `fs.readFile` callback and a TCP echo arrive within 5 ms, and an
-idle window uses under 0.5 % of a core (`test/idle-cpu.test.ts`)
+idle window uses under 0.5 % of a core (`test/runtime/idle-cpu.test.ts`)
 Polling the module server's port from a timer (`receive()`) is no longer
 needed: its messages are libuv's, delivered by the pump, and a 30 ms timer
 alone costs about 2 % of a core
@@ -9032,7 +9032,7 @@ libuv's own timers would be
 | `MessageChannel` and `MessagePort` events, `Worker` messages | Work |
 
 `examples/loop` runs each of these on the UI thread while an interval animates
-a control, and `test/loop.test.ts` checks them
+a control, and `test/runtime/loop.test.ts` checks them
 
 Pending sockets, files and timers never keep the process alive after
 `runWindow` ends: `exitApplication`, the last window closing and the end of

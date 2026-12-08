@@ -1,4 +1,4 @@
-import type { MediaCondition } from "#src/css/parse/media.js";
+import type { MediaCondition } from "#src/css/parse/conditions/media.js";
 
 /**
  * The words every part of the CSS translation shares. Nothing here imports

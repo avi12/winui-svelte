@@ -1,6 +1,6 @@
 import { classNameOf, registerControls, setClassHandler } from "./host.ts";
 import { textTransforms } from "#src/css/index.js";
-import type { NativeValue } from "#src/native-value.js";
+import type { NativeValue } from "#src/winrt/native-value.js";
 import type { PlacedControl } from "#src/renderer/host/control.js";
 import {
   FakeBag,
@@ -32,12 +32,12 @@ setClassHandler((control, value) => {
 registerSvelte();
 const { mountControl } = await import("./mount.svelte.ts");
 const { default: Fixture } = await import("#src/renderer/testing/Host.fixture.svelte");
-const { default: CollectionsFixture } = await import("#src/renderer/testing/Collections.fixture.svelte");
-const { default: PropertyFixture } = await import("#src/renderer/testing/Property.fixture.svelte");
-const { default: ReorderableFixture } = await import("#src/renderer/testing/Reorderable.fixture.svelte");
-const { default: TextFixture } = await import("#src/renderer/testing/Text.fixture.svelte");
-const { default: WrappingFixture } = await import("#src/renderer/testing/Wrapping.fixture.svelte");
-const placed = await import("#src/renderer/testing/Placed.fixture.svelte");
+const { default: CollectionsFixture } = await import("#src/renderer/testing/rendering/Collections.fixture.svelte");
+const { default: PropertyFixture } = await import("#src/renderer/testing/rendering/Property.fixture.svelte");
+const { default: ReorderableFixture } = await import("#src/renderer/testing/rendering/Reorderable.fixture.svelte");
+const { default: TextFixture } = await import("#src/renderer/testing/rendering/Text.fixture.svelte");
+const { default: WrappingFixture } = await import("#src/renderer/testing/rendering/Wrapping.fixture.svelte");
+const placed = await import("#src/renderer/testing/rendering/Placed.fixture.svelte");
 
 interface TextProps extends Record<string, NativeValue> {
   version: string;

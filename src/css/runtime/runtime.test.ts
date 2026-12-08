@@ -1,5 +1,5 @@
-import { ElementEnvironment } from "./environment.ts";
-import { hasStyle } from "./resources.ts";
+import { ElementEnvironment } from "./queries/environment.ts";
+import { hasStyle } from "./sheets/resources.ts";
 import type { CssNative } from "./runtime.ts";
 import {
   installCssRuntime,
@@ -11,31 +11,31 @@ import {
   styleOfClasses,
   unregisterStyleSheet
 } from "./runtime.ts";
-import { textTransforms } from "./text-transforms.ts";
-import { visualStatesWith } from "./visual-states.ts";
+import { textTransforms } from "./sheets/text-transforms.ts";
+import { visualStatesWith } from "./queries/visual-states.ts";
 import { fakeInputs } from "#src/css/media/fake-inputs.js";
 import type { MediaChange, MediaInputs, MediaStore } from "#src/css/media/features.js";
-import type { ClipShape } from "#src/css/parse/clip-shapes.js";
-import { isNoEffect } from "#src/css/parse/visual-effects.js";
-import type { VisualEffects } from "#src/css/parse/visual-effects.js";
-import { animationGroups } from "#src/css/translate/animation-properties.js";
-import { loadWinuiCatalogue } from "#src/css/translate/catalogue.js";
-import { clipGroups } from "#src/css/translate/clip-properties.js";
-import { compatGroups } from "#src/css/translate/compat-properties.js";
-import { containerGroups } from "#src/css/translate/container-properties.js";
-import { focusGroups } from "#src/css/translate/focus-properties.js";
-import { queryGroups } from "#src/css/translate/query-properties.js";
-import { resourceGroups } from "#src/css/translate/resource-properties.js";
-import { positionGroups } from "#src/css/translate/position-properties.js";
-import { scrollTimelineGroups } from "#src/css/translate/scroll-timeline-properties.js";
-import { stickyGroups } from "#src/css/translate/sticky-properties.js";
-import type { StickyHost } from "#src/css/translate/sticky-properties.js";
-import type { ScrollHost } from "#src/css/translate/scroll-timeline-properties.js";
-import { transformGroups } from "#src/css/translate/transform-properties.js";
+import type { ClipShape } from "#src/css/parse/paint/clip-shapes.js";
+import { isNoEffect } from "#src/css/parse/paint/visual-effects.js";
+import type { VisualEffects } from "#src/css/parse/paint/visual-effects.js";
+import { animationGroups } from "#src/css/translate/animation/animation-properties.js";
+import { loadWinuiCatalogue } from "#src/css/translate/engine/catalogue.js";
+import { clipGroups } from "#src/css/translate/shape/clip-properties.js";
+import { compatGroups } from "#src/css/translate/shorthand/compat-properties.js";
+import { containerGroups } from "#src/css/translate/layout/container-properties.js";
+import { focusGroups } from "#src/css/translate/state/focus-properties.js";
+import { queryGroups } from "#src/css/translate/state/query-properties.js";
+import { resourceGroups } from "#src/css/translate/state/resource-properties.js";
+import { positionGroups } from "#src/css/translate/layout/position-properties.js";
+import { scrollTimelineGroups } from "#src/css/translate/scroll/scroll-timeline-properties.js";
+import { stickyGroups } from "#src/css/translate/sticky/sticky-properties.js";
+import type { StickyHost } from "#src/css/translate/sticky/sticky-properties.js";
+import type { ScrollHost } from "#src/css/translate/scroll/scroll-timeline-properties.js";
+import { transformGroups } from "#src/css/translate/transform/transform-properties.js";
 import { translateStyleSheet } from "#src/css/translate/translate.js";
-import { visualEffectGroups } from "#src/css/translate/visual-effect-properties.js";
-import type { NativeValue } from "#src/native-value.js";
-import { read } from "#src/renderer/host/reflect.js";
+import { visualEffectGroups } from "#src/css/translate/paint/visual-effect-properties.js";
+import type { NativeValue } from "#src/winrt/native-value.js";
+import { read } from "#src/renderer/host/values/reflect.js";
 import assert from "node:assert/strict";
 import { test } from "node:test";
 

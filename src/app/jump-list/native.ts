@@ -2,8 +2,8 @@ import type { JumpListBackend, ShellLinkSpec } from "./tasks.ts";
 import { DynWinRtValue, WinGuid } from "@microsoft/dynwinrt";
 import { DynCom, DynComMethodSig, DynComUnsafe } from "@microsoft/dynwinrt/com/unsafe";
 import { DynComRawMemory, DynComRawOwnedComPointer, DynComRawPointer } from "@microsoft/dynwinrt/com/unsafe/raw";
-import { createPropertyStore, PropertyKey } from "#src/app/shell/property-store.js";
-import { bindDll, POINTER_BYTES } from "#src/win32-calls.js";
+import { createPropertyStore, PropertyKey } from "#src/app/shell/files/property-store.js";
+import { bindDll, POINTER_BYTES } from "#src/win32/win32-calls.js";
 
 // ICustomDestinationList, IObjectCollection, IShellLinkW and IPropertyStore
 // (shobjidl_core.h, propsys.h) have no WinRT form, so their methods are

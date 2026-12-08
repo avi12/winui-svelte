@@ -1,7 +1,7 @@
 <script lang="ts">
   import { dragPathOver } from "./ole-drag.ts";
   import type { ExampleCommand, ExampleHost } from "#examples/harness/contract.ts";
-  import { dataTransferManagerOf } from "#src/data-transfer/share-interop.js";
+  import { dataTransferManagerOf } from "#src/data-transfer/services/share-interop.js";
   import type { Border as BorderControl } from "#winui/microsoft/ui/xaml/controls/Border";
   import type { TextBlock as TextBlockControl } from "#winui/microsoft/ui/xaml/controls/TextBlock";
   import { control, flush } from "winui-svelte";

@@ -1,9 +1,9 @@
-import type { HostExitRequest } from "./host-exit.ts";
+import type { HostExitRequest } from "./host/host-exit.ts";
 import type { LibuvWake } from "./loop/libuv-wake.ts";
-import { runMessageHooks } from "./message-hooks.ts";
+import { runMessageHooks } from "./host/message-hooks.ts";
 import type { MessageQueue, MessageSource } from "./loop/message-pump.ts";
 import { dispatchNextMessage } from "./loop/message-pump.ts";
-import { isBun } from "#src/runtime-engine.js";
+import { isBun } from "#src/runtime/runtime-engine.js";
 import { DynComRawMemory } from "@microsoft/dynwinrt/com/unsafe/raw";
 import { DynWin32, DynWin32Unsafe } from "@microsoft/dynwinrt/win32/unsafe";
 import {
@@ -14,7 +14,7 @@ import {
   pointerOf,
   wideMemory,
   withMemory
-} from "#src/win32-calls.js";
+} from "#src/win32/win32-calls.js";
 import { stat } from "node:fs";
 
 // The window's only flat Win32 calls: the rest is WinUI's own API.

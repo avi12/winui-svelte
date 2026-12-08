@@ -3,7 +3,7 @@ import type { FlagsInput } from "./convert.ts";
 import type { AttachedModules } from "./generated/attached/owners.ts";
 import { isStructureSyncing } from "#src/renderer/host/structure-sync.js";
 import { eventPropName } from "#src/renderer/tree/markup.js";
-import { guarded, reportUiError } from "#src/ui-errors.js";
+import { guarded, reportUiError } from "#src/runtime/ui-errors.js";
 import { tick } from "svelte";
 import type { Snippet } from "svelte";
 

@@ -1,5 +1,5 @@
-import { gripEdge, nearestEdge, ResizeEdge } from "./edges.ts";
-import type { Point } from "./geometry.ts";
+import { gripEdge, nearestEdge, ResizeEdge } from "./geometry/edges.ts";
+import type { Point } from "./geometry/geometry.ts";
 import {
   boundsOf,
   dragRegion,
@@ -10,7 +10,7 @@ import {
   nearestCorner,
   pixelRegion,
   resizeRegion
-} from "./geometry.ts";
+} from "./geometry/geometry.ts";
 import { formatChord, SELECTION_SHORTCUTS, selectorKeyEvent } from "./keyboard.ts";
 import type { SelectorEvent, SelectorState } from "./selector.ts";
 import {

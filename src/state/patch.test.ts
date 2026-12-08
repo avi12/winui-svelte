@@ -2,7 +2,7 @@ import { diff } from "./diff.ts";
 import { applyOps, PatchError, reconcile } from "./patch.ts";
 import type { Json, PatchOp } from "./protocol.ts";
 import { isJsonObject, patchDataSchema, PatchOperation, snapshotDataSchema } from "./protocol.ts";
-import { read } from "#src/renderer/host/reflect.js";
+import { read } from "#src/renderer/host/values/reflect.js";
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import type { z } from "zod";

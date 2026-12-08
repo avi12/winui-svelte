@@ -1,4 +1,4 @@
-import type { TypeName } from "./winmd.ts";
+import type { TypeName } from "./metadata/winmd.ts";
 
 // What the metadata cannot say, or says too loosely, in one place: the
 // generator reads these tables and nothing else decides it.
@@ -871,7 +871,7 @@ export const hostOwnedBindables = new Map<string, string[]>([
 // (`attached={[FlyoutBase, "AttachedFlyout", flyout]}`): as a prop of every
 // framework element it puts FlyoutBase, a binding module of its own, and a
 // snippet block in every component, which the one-Button bundle budget
-// (scripts/pack/treeshake.test.ts) cannot take.
+// (scripts/pack/bundle/treeshake.test.ts) cannot take.
 export const attachedOwners: {
   owner: TypeName;
   prefix: string;
@@ -1056,7 +1056,7 @@ export const supportClasses: TypeName[] = [
     namespace: "Microsoft.UI.Xaml.Markup",
     name: "XamlReader"
   },
-  // What XAML text and a record of resources are loaded as (src/components/xaml.ts).
+  // What XAML text and a record of resources are loaded as (src/components/xaml/xaml.ts).
   {
     namespace: "Microsoft.UI.Xaml.Controls",
     name: "ControlTemplate"

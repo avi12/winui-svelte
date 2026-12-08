@@ -1,8 +1,8 @@
 import { discoverEntrypoints } from "./discover.ts";
-import { extractTrayManifests } from "./extract-tray.ts";
-import { TRAY_VIRTUAL_ID, trayWrapperSource } from "./tray-module.ts";
-import { startTray, trayInstanceKey } from "#src/app/tray-instance.js";
-import { parseTrayManifestFile, processGuidOf, trayManifestFileOf } from "#src/tray/tray-manifest.js";
+import { extractTrayManifests } from "./tray/extract-tray.ts";
+import { TRAY_VIRTUAL_ID, trayWrapperSource } from "./tray/tray-module.ts";
+import { startTray, trayInstanceKey } from "#src/app/instance/tray-instance.js";
+import { parseTrayManifestFile, processGuidOf, trayManifestFileOf } from "#src/tray/icon/tray-manifest.js";
 import assert from "node:assert/strict";
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";

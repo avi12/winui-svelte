@@ -3,8 +3,8 @@
 // only intended caller; the pipe's default security lets only this user,
 // administrators and the system write to it.
 
-import { currentUserSid } from "#src/app/instance-pipe.js";
-import { reportUiError } from "#src/ui-errors.js";
+import { currentUserSid } from "#src/app/instance/instance-pipe.js";
+import { reportUiError } from "#src/runtime/ui-errors.js";
 import net from "node:net";
 import type { Server, Socket } from "node:net";
 

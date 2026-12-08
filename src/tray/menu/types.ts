@@ -1,5 +1,5 @@
-import type { PictureSource } from "#src/picture-source.js";
-import type { IconPixels } from "#src/win32-icons.js";
+import type { PictureSource } from "#src/winrt/picture-source.js";
+import type { IconPixels } from "#src/win32/win32-icons.js";
 
 /** One picture for each menu theme; `forLightMenu` is the picture drawn on a light menu (so a dark glyph). */
 export interface MenuIconPair {

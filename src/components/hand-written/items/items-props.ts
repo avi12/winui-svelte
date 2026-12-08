@@ -1,4 +1,4 @@
-import type { ItemRowsProps } from "./item-rows.svelte.ts";
+import type { ItemRowsProps } from "./rows/item-rows.svelte.ts";
 import type { ItemsHostProps, ListHandle } from "./items-host.svelte.ts";
 import type { TreeHostProps } from "./tree-host.svelte.ts";
 import type { ComponentConstructorOptions, ComponentInternals, SvelteComponent } from "svelte";

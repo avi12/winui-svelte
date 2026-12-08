@@ -1,6 +1,6 @@
 import { conicBitmapPixels, conicBitmapSize, LARGEST_SIDE } from "./conic-bitmap.ts";
-import { parseGradient } from "#src/css/parse/gradients.js";
-import type { Gradient } from "#src/css/parse/gradients.js";
+import { parseGradient } from "#src/css/parse/paint/gradients.js";
+import type { Gradient } from "#src/css/parse/paint/gradients.js";
 import assert from "node:assert/strict";
 import { test } from "node:test";
 

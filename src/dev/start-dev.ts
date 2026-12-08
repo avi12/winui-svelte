@@ -4,7 +4,7 @@ import type { Json } from "#src/messaging/json.js";
 import type { Transport } from "#src/state/host.js";
 import { createStdioTransport, reserveStdout } from "#src/state/host.js";
 import { startModuleServer } from "#src/vite/dev/server.js";
-import { initWindowsAppSdk } from "#src/window/bootstrap.js";
+import { initWindowsAppSdk } from "#src/window/bootstrap/bootstrap.js";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
 import { MessageChannel, Worker } from "node:worker_threads";
@@ -77,7 +77,7 @@ function linkTo(host: "stdio" | Transport) {
 
 // Loaded only when asked for, so an app without the inspector pays nothing.
 async function openInspector(root: string) {
-  const { startInspectorServer } = await import("./inspector/server.ts");
+  const { startInspectorServer } = await import("./inspector/server/server.ts");
   const channel = new MessageChannel();
   const server = await startInspectorServer({
     port: channel.port1,

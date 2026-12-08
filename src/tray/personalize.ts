@@ -1,4 +1,4 @@
-import { bindDll, DWORD_BYTES, wideMemory, withMemory } from "#src/win32-calls.js";
+import { bindDll, DWORD_BYTES, wideMemory, withMemory } from "#src/win32/win32-calls.js";
 
 const HKEY_CURRENT_USER = 0x80000001n;
 const REG_DWORD_ONLY = 0x10;

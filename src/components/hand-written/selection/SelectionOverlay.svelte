@@ -19,7 +19,7 @@
     handlePoints,
     pointsText,
     scrimPath
-  } from "#src/selection/overlay-geometry.js";
+  } from "#src/selection/geometry/overlay-geometry.js";
   import { SelectionPhase } from "#src/selection/selector.js";
 
   // Colours are custom properties (--selection-*), declared on :root below

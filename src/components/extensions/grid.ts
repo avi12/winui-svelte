@@ -2,7 +2,7 @@ import { gridLengthOf } from "#src/components/convert.js";
 import { ColumnDefinition, RowDefinition } from "#src/components/generated/bindings.js";
 import type { Grid } from "#src/components/generated/bindings.js";
 import type { Linker } from "#src/components/runtime.svelte.js";
-import { trackListParts } from "#src/components/values.js";
+import { trackListParts } from "#src/components/values/values.js";
 
 // Hand-written props of the generated Grid: WinUI's ColumnDefinitions and
 // RowDefinitions are read-only collections, which the generator leaves out

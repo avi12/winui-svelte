@@ -1,5 +1,5 @@
-import { balloons } from "./balloons.ts";
-import { bounds } from "./bounds.ts";
+import { balloons } from "./icon/balloons.ts";
+import { bounds } from "./events/bounds.ts";
 import type {
   ButtonSample,
   NotifyData,
@@ -13,7 +13,7 @@ import type {
 import { BalloonIcon, NotifyOperation as Operation } from "./native.ts";
 import { createTrayCore, removeAllTrayIcons } from "./tray-core.ts";
 import type { TrayIconOptions } from "./tray-core.ts";
-import type { ThemedIconExtra } from "./tray-extras.ts";
+import type { ThemedIconExtra } from "./icon/tray-extras.ts";
 import assert from "node:assert/strict";
 import { test } from "node:test";
 

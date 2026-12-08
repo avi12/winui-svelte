@@ -1,7 +1,7 @@
 import type { ObservedBox, ObservedControl } from "./geometry.ts";
 import { isClearInTree, isClearOfWindows, isUpright } from "./visibility.ts";
 import type { VisualFacts, WindowStack } from "./visibility.ts";
-import { identityOf } from "#src/native-identity.js";
+import { identityOf } from "#src/winrt/native-identity.js";
 import { createWindowStack } from "#src/web-apis/native.js";
 import { projectAs } from "#winui/lifetime";
 import { Canvas } from "#winui/microsoft/ui/xaml/controls/Canvas";

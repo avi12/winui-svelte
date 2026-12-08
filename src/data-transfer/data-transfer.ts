@@ -1,7 +1,7 @@
-import type { DropEffectName, EffectAllowedName } from "./drag-effects.ts";
-import { EffectAllowed as Allowed, DropEffect as Effects } from "./drag-effects.ts";
-import type { DragImage, DragImageSource } from "./drag-image.ts";
-import type { NativeFile } from "./native-file.ts";
+import type { DropEffectName, EffectAllowedName } from "./drag/drag-effects.ts";
+import { EffectAllowed as Allowed, DropEffect as Effects } from "./drag/drag-effects.ts";
+import type { DragImage, DragImageSource } from "./drag/drag-image.ts";
+import type { NativeFile } from "./package/native-file.ts";
 
 /** The names the standard formats have on the web. */
 export const FormatType = {

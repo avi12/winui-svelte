@@ -9,8 +9,8 @@ const { clear, clearAll, create, get, getAll } = await import("./alarms.ts");
 const { alarmTaskXml } = await import("./xml.ts");
 const { onAlarm, onStartup, dispatchAlarm, dispatchStartup } = await import("./events.ts");
 const { latestOccurrence, nextOccurrence } = await import("./occurrence.ts");
-const { alarmArgument, splitAlarmArgument } = await import("#src/app/activation/alarm-argument.js");
-const { classifyActivation } = await import("#src/app/activation/classify.js");
+const { alarmArgument, splitAlarmArgument } = await import("#src/app/activation/arguments/alarm-argument.js");
+const { classifyActivation } = await import("#src/app/activation/arguments/classify.js");
 
 const COMMAND = {
   program: "C:\\Program Files\\nodejs\\node.exe",

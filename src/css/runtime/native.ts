@@ -1,8 +1,8 @@
 import type { CssNative } from "./runtime.ts";
 import { installCssRuntime } from "./runtime.ts";
-import { gridLengthParts, GridUnit, trackListParts } from "#src/components/values.js";
-import { XAML_NAMESPACES } from "#src/css/translate/cascade.js";
-import type { BoxedValue, NativeValue } from "#src/native-value.js";
+import { gridLengthParts, GridUnit, trackListParts } from "#src/components/values/values.js";
+import { XAML_NAMESPACES } from "#src/css/translate/engine/cascade.js";
+import type { BoxedValue, NativeValue } from "#src/winrt/native-value.js";
 
 interface ProjectedType<Instance extends object> {
   readonly prototype: Instance;

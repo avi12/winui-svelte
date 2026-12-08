@@ -1,5 +1,5 @@
-import type { ItemRowsProps } from "./item-rows.svelte.ts";
-import { ItemRows, SLOT_ELEMENT, templateOf } from "./item-rows.svelte.ts";
+import type { ItemRowsProps } from "./rows/item-rows.svelte.ts";
+import { ItemRows, SLOT_ELEMENT, templateOf } from "./rows/item-rows.svelte.ts";
 import type { UIElement } from "#src/components/generated/bindings.js";
 import {
   ContentControl,

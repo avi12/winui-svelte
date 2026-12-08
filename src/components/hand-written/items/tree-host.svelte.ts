@@ -1,17 +1,17 @@
-import type { ExpandedBound } from "./expanded-keys.ts";
-import { ExpandedKeys } from "./expanded-keys.ts";
-import type { ItemNameProps, ItemRowsProps } from "./item-rows.svelte.ts";
+import type { ExpandedBound } from "./keys/expanded-keys.ts";
+import { ExpandedKeys } from "./keys/expanded-keys.ts";
+import type { ItemNameProps, ItemRowsProps } from "./rows/item-rows.svelte.ts";
 import {
   keyBox,
   keyText,
   nameContainer,
   SLOT_ELEMENT,
   templateOf
-} from "./item-rows.svelte.ts";
-import type { SelectionBound, SelectionView } from "./key-selection.ts";
-import { KeySelection, SelectionKind } from "./key-selection.ts";
-import { KeyedRows, mountSnippetRow } from "./keyed-rows.svelte.ts";
-import { KeyedTree } from "./keyed-tree.ts";
+} from "./rows/item-rows.svelte.ts";
+import type { SelectionBound, SelectionView } from "./keys/key-selection.ts";
+import { KeySelection, SelectionKind } from "./keys/key-selection.ts";
+import { KeyedRows, mountSnippetRow } from "./rows/keyed-rows.svelte.ts";
+import { KeyedTree } from "./keys/keyed-tree.ts";
 import type {
   ContainerContentChangingEventArgs,
   DependencyObject,

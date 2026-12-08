@@ -11,14 +11,14 @@ import { test } from "node:test";
 
 roInitialize();
 
-const { checkForUpdates } = await import("./updates.ts");
-const { checkPackageUpdate } = await import("./package-update.ts");
-const { getAppLicense, watchLicense } = await import("./license.ts");
-const { getPackageInfo, hasPackage } = await import("./identity.ts");
-const { PackageProgressEvent, watchPackages } = await import("./packages.ts");
-const { getStartupTask } = await import("./startup.ts");
+const { checkForUpdates } = await import("./packages/updates.ts");
+const { checkPackageUpdate } = await import("./packages/package-update.ts");
+const { getAppLicense, watchLicense } = await import("./packages/license.ts");
+const { getPackageInfo, hasPackage } = await import("./packages/identity.ts");
+const { PackageProgressEvent, watchPackages } = await import("./packages/packages.ts");
+const { getStartupTask } = await import("./packages/startup.ts");
 const { PackageUpdateState, StartupState, UpdateState, updateStateOf, startupStateOf } = await import("./states.ts");
-const { hasPackageIdentity } = await import("./windows-identity.ts");
+const { hasPackageIdentity } = await import("./windows/windows-identity.ts");
 
 const LICENSE = {
   isActive: true,

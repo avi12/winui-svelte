@@ -1,4 +1,4 @@
-import type { Context } from "./resolve-selector.ts";
+import type { Context } from "./selectors/resolve-selector.ts";
 import type { Edit } from "./style-edits.ts";
 import type { Declaration } from "#src/css/translate/types.js";
 

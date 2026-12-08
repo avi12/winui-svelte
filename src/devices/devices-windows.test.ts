@@ -1,10 +1,10 @@
 import { DeviceClass, DeviceInformationKind, DeviceWatcherStatus, RadioKind } from "./bindings.ts";
-import { DeviceAccessStatus, getDeviceAccess } from "./device-access.ts";
-import { findAllDevices } from "./find-devices.ts";
-import { readInputCapabilities } from "./input-capabilities.ts";
-import { DeviceInterfaceClass, selectorOfInterfaceClasses } from "./interface-classes.ts";
+import { DeviceAccessStatus, getDeviceAccess } from "./discovery/device-access.ts";
+import { findAllDevices } from "./discovery/find-devices.ts";
+import { readInputCapabilities } from "./input/input-capabilities.ts";
+import { DeviceInterfaceClass, selectorOfInterfaceClasses } from "./discovery/interface-classes.ts";
 import { windowsPrinterSource } from "./native.ts";
-import { unboxed } from "./property-value.ts";
+import { unboxed } from "./live/property-value.ts";
 import { roInitialize } from "@microsoft/dynwinrt";
 import "#src/state/test-support/svelte-runes.js";
 import { PropertyValue } from "#winui/windows/foundation/PropertyValue";
@@ -20,17 +20,17 @@ roInitialize();
 
 const { flushSync } = await import("svelte");
 const { track } = await import("#src/state/test-support/track.svelte.js");
-const { getBluetoothAdapter } = await import("./bluetooth-devices.ts");
-const { deliverNow } = await import("./delivery.ts");
-const { deviceWatcher } = await import("./device-watcher.svelte.ts");
-const { windowsNetworkSource } = await import("./network-information.svelte.ts");
-const { windowsPowerSource } = await import("./power.svelte.ts");
-const { getRadios } = await import("./radios.svelte.ts");
-const { windowsAudioDefaults } = await import("./audio-devices.svelte.ts");
-const { getDisplayMonitors } = await import("./displays.svelte.ts");
-const { windowsGamepadSource } = await import("./gamepads.svelte.ts");
-const { listPrinters } = await import("./printers.svelte.ts");
-const { bluetoothScanner } = await import("./bluetooth-scanner.svelte.ts");
+const { getBluetoothAdapter } = await import("./bluetooth/bluetooth-devices.ts");
+const { deliverNow } = await import("./live/delivery.ts");
+const { deviceWatcher } = await import("./discovery/device-watcher.svelte.ts");
+const { windowsNetworkSource } = await import("./network/network-information.svelte.ts");
+const { windowsPowerSource } = await import("./power/power.svelte.ts");
+const { getRadios } = await import("./network/radios.svelte.ts");
+const { windowsAudioDefaults } = await import("./audio/audio-devices.svelte.ts");
+const { getDisplayMonitors } = await import("./display/displays.svelte.ts");
+const { windowsGamepadSource } = await import("./input/gamepads.svelte.ts");
+const { listPrinters } = await import("./printing/printers.svelte.ts");
+const { bluetoothScanner } = await import("./bluetooth/bluetooth-scanner.svelte.ts");
 
 const ENUMERATION_TIMEOUT_MILLISECONDS = 15_000;
 const POLL_MILLISECONDS = 25;
@@ -231,7 +231,7 @@ test("a short passive Bluetooth scan reports what it hears, or why it cannot", a
 
 test("this machine's primary monitor answers the display configuration, its color and its gamut", async () => {
   const { windowsDisplayConfig } = await import("./native.ts");
-  const { displayColor, windowsDisplayColor } = await import("./display-color.ts");
+  const { displayColor, windowsDisplayColor } = await import("./display/display-color.ts");
   const target = windowsDisplayConfig().primaryTarget();
   const hasDisplay = target !== null;
   if (hasDisplay) {
@@ -247,7 +247,7 @@ test("this machine's primary monitor answers the display configuration, its colo
 });
 
 test("this machine's connection cost reads as metered or not", async () => {
-  const { isMeteredCost } = await import("./network-information.svelte.ts");
+  const { isMeteredCost } = await import("./network/network-information.svelte.ts");
   const reading = windowsNetworkSource().read();
   assert.equal(typeof isMeteredCost(reading.costType), "boolean");
 });

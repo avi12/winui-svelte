@@ -1,5 +1,5 @@
 import type { FluentGlyphCode, FluentGlyphValue } from "./fluent-glyph.ts";
-import type { FontFamilyName } from "./font-family-name.ts";
+import type { FontFamilyName } from "./values/font-family-name.ts";
 import {
   Application,
   BitmapImage,
@@ -40,9 +40,9 @@ import type {
   UIElement
 } from "./generated/bindings.ts";
 import type { ThemeBrush } from "./generated/theme-brushes.ts";
-import { mediaSeam } from "./media-seam.ts";
-import type { ResourceRecordInput } from "./resource-record.ts";
-import { styleTarget } from "./style-targets.ts";
+import { mediaSeam } from "./elements/media-seam.ts";
+import type { ResourceRecordInput } from "./elements/resource-record.ts";
+import { styleTarget } from "./elements/style-targets.ts";
 import type {
   AttachedInput,
   ColorInput,
@@ -67,7 +67,7 @@ import type {
   TimeSpanInput,
   TimeSpanValue,
   Vector3Input
-} from "./values.ts";
+} from "./values/values.ts";
 import {
   attachedList,
   colorOf,
@@ -91,16 +91,16 @@ import {
   ticksDate,
   ticksMilliseconds,
   timeSpanTicks
-} from "./values.ts";
-import { xamlSeam } from "./xaml-seam.ts";
+} from "./values/values.ts";
+import { xamlSeam } from "./xaml/xaml-seam.ts";
 import { styleOfClasses } from "#src/css/index.js";
-import { fontFamilySource } from "#src/font-spelling.js";
-import type { BoxedValue, NativeValue } from "#src/native-value.js";
-import type { PictureSource } from "#src/picture-source.js";
+import { fontFamilySource } from "#src/fonts/font-spelling.js";
+import type { BoxedValue, NativeValue } from "#src/winrt/native-value.js";
+import type { PictureSource } from "#src/winrt/picture-source.js";
 import type { NodeAttachment } from "#src/renderer/host/control.js";
 import { classNameOf } from "#src/renderer/host/host.js";
-import { call, read, write } from "#src/renderer/host/reflect.js";
-import { boxed, doubleCollection } from "#src/renderer/host/values.js";
+import { call, read, write } from "#src/renderer/host/values/reflect.js";
+import { boxed, doubleCollection } from "#src/renderer/host/values/values.js";
 import type { IMediaPlaybackSource } from "#winui/windows/media/playback/IMediaPlaybackSource";
 import type { ClassValue } from "svelte/elements";
 
@@ -126,8 +126,8 @@ export type {
   ThicknessInput,
   TimeSpanInput,
   Vector3Input
-} from "./values.ts";
-export { colorOf, glyphText as glyphOf } from "./values.ts";
+} from "./values/values.ts";
+export { colorOf, glyphText as glyphOf } from "./values/values.ts";
 
 /**
  * RelativePanel places an element by another element, or by that element's

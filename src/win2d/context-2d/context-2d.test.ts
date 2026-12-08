@@ -1,11 +1,11 @@
-import { createCanvas2D } from "./canvas-element.ts";
-import { colorFromCss } from "./css-color.ts";
-import { parseFont } from "./font.ts";
-import { ImageData } from "./image-data.ts";
-import { Path2D } from "./path.ts";
+import { createCanvas2D } from "./element/canvas-element.ts";
+import { colorFromCss } from "./paint/css-color.ts";
+import { parseFont } from "./content/font.ts";
+import { ImageData } from "./content/image-data.ts";
+import { Path2D } from "./geometry/path.ts";
 import { roInitialize } from "@microsoft/dynwinrt";
-import { bitmapFromColors, pixelAt, readPixels } from "#src/win2d/resources.js";
-import { initWindowsAppSdk } from "#src/window/bootstrap.js";
+import { bitmapFromColors, pixelAt, readPixels } from "#src/win2d/canvas/resources.js";
+import { initWindowsAppSdk } from "#src/window/bootstrap/bootstrap.js";
 import assert from "node:assert/strict";
 import { existsSync } from "node:fs";
 import path from "node:path";

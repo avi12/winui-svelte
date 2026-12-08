@@ -1,10 +1,10 @@
-import type * as InspectorModule from "./inspector/window.ts";
+import type * as InspectorModule from "./inspector/server/window.ts";
 import type { Json } from "#src/messaging/json.js";
 import type * as StateModule from "#src/state/index.js";
 import { createWindowModuleRunner } from "#src/vite/dev/runner.js";
-import type { WindowOptions } from "#src/window/create-window.js";
+import type { WindowOptions } from "#src/window/host/create-window.js";
 import type * as WindowModule from "#src/window/index.js";
-import { runOnUiThread } from "#src/window/thread.js";
+import { runOnUiThread } from "#src/window/bootstrap/thread.js";
 import type { MessagePort } from "node:worker_threads";
 
 /** The window's chrome `startDev` takes: what `createWindow` takes besides the content and the owner. */

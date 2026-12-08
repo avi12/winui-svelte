@@ -1,4 +1,4 @@
-import { getPackageInfo } from "#src/store/identity.js";
+import { getPackageInfo } from "#src/store/packages/identity.js";
 import type { PackageInfo } from "#src/store/types.js";
 import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";

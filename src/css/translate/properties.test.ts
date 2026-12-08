@@ -1,8 +1,8 @@
-import { computeDeclarations, resolveBuiltVariable } from "./cascade.ts";
-import { loadWinuiCatalogue } from "./catalogue.ts";
-import { LAZY_GROUPS } from "./lazy-groups.ts";
+import { computeDeclarations, resolveBuiltVariable } from "./engine/cascade.ts";
+import { loadWinuiCatalogue } from "./engine/catalogue.ts";
+import { LAZY_GROUPS } from "./engine/lazy-groups.ts";
 import { lowerDeclarations } from "./properties.ts";
-import { COMPOSITION_PROPERTIES } from "./property-kit.ts";
+import { COMPOSITION_PROPERTIES } from "./engine/property-kit.ts";
 import { formatDiagnostic, translateStyleSheet } from "./translate.ts";
 import assert from "node:assert/strict";
 import { test } from "node:test";

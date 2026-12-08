@@ -1,4 +1,4 @@
-import { hasPackageIdentity } from "#src/window/package-identity.js";
+import { hasPackageIdentity } from "#src/window/bootstrap/package-identity.js";
 
 // A Win2D class that a packaged process cannot activate is almost always the
 // manifest's doing, and the error says only which class, once per class:

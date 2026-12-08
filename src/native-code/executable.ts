@@ -1,5 +1,5 @@
 import { DynComRawMemory } from "@microsoft/dynwinrt/com/unsafe/raw";
-import { bindDll, DWORD_BYTES, NO_ADDRESS, withMemory } from "#src/win32-calls.js";
+import { bindDll, DWORD_BYTES, NO_ADDRESS, withMemory } from "#src/win32/win32-calls.js";
 
 // The package has no native callback, so a window procedure is a few bytes of x64 machine code. What
 // writing one takes is here; each procedure's instructions stay with the module that needs it.
