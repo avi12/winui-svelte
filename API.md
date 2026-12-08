@@ -8894,10 +8894,43 @@ device interface of each printer
 registered for its type (`ShellExecuteW`, the `print` or `printto` verb): it
 sends a real print job, so nothing calls it for you
 
-Windows' own print dialog for an app (`PrintManagerInterop.ShowPrintUIForWindowAsync`)
-is not offered: it needs a `PrintTaskRequested` handler that hands Windows a
-`PrintDocument` built by XAML, which the bindings give an unpackaged app no way to
-build; print the document to a file and use `printFile`, or draw it with Win2D
+### Print dialog (`winui-svelte/web-apis/print`)
+
+`installPrint({ window, content })` defines `print()` on the global scope, as
+`window.print()`: it opens Windows' print dialog with a preview, and fires
+`beforeprint` and `afterprint`
+`printPages({ window, content })` does the same once and resolves to a
+`PrintOutcome` (`SUBMITTED`, `CANCELED`, `FAILED`, `ABANDONED`)
+
+There is no page to print for you; the app draws each one with Win2D:
+
+```ts
+import { createTextFormat, drawText } from "winui-svelte/win2d";
+
+const format = createTextFormat();
+installPrint({
+  window,
+  content: {
+    title: "Report",
+    pageCount: 1,
+    draw: ({ session, printableArea }) =>
+      drawText({
+        session,
+        text: "Hello",
+        x: printableArea.x,
+        y: printableArea.y,
+        paint: { a: 255, r: 0, g: 0, b: 0 },
+        format
+      })
+  }
+});
+print();
+```
+
+Sizes are device independent pixels, and `pageCount` may be a function of the
+paper
+Call it on the window's UI thread, with the Win2D bindings and library (see
+Win2D) and `Windows.Graphics.Printing.PrintManager` in `winapp.jsBindings`
 
 ### Power, network, display, audio, gamepads and sensors
 
@@ -8943,7 +8976,7 @@ sensors (`getDefault`), Win32 printer enumeration and state
 Does not work or is not offered:
 
 - `MouseDevice` events: they need a `CoreWindow`
-- The print dialog of `PrintManager`: see Printers
+- The print dialog of `PrintManager` as a device API: see Print dialog
 - Pairing and unpairing (`PairAsync`): they open system prompts the app must own; use the `DeviceInformationPairing` of a `DeviceInformation` directly
 - Geolocation: `Geolocator` needs the location consent and a capability an unpackaged app cannot declare; the bindings hold `Windows.Devices.Geolocation.Geopoint` for the values only
 - Gamepad input while the window is in the background: Windows delivers it to the focused window

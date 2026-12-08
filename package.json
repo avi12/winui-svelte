@@ -722,6 +722,11 @@
       "types": "./dist/web-apis/window/page.d.ts",
       "default": "./dist/web-apis/window/page.js"
     },
+    "./web-apis/print": {
+      "types": "./dist/web-apis/printing/print.d.ts",
+      "svelte": "./dist/web-apis/printing/print.js",
+      "default": "./dist/web-apis/printing/print.js"
+    },
     "./web-apis/push": {
       "types": "./dist/web-apis/notifications/push.d.ts",
       "default": "./dist/web-apis/notifications/push.js"
@@ -1488,6 +1493,12 @@
           "classes": [
             "PropertyValue",
             "Uri"
+          ]
+        },
+        {
+          "namespace": "Windows.Graphics.Printing",
+          "classes": [
+            "PrintManager"
           ]
         },
         {
