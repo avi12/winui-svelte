@@ -1,6 +1,6 @@
 import { TypeSignatureKind } from "#scripts/codegen/metadata/winmd/types.ts";
 import { attachedText } from "#scripts/codegen/documentation/documentation.ts";
-import { attachedAliases, attachedOwners, bindableEvents, createdCollections, hostOwnedBindables, kindOfProperty, neverBindable, observedProperties, PropertyKind, reservedKeys, skippedProperties, unimplementedEvents } from "#scripts/codegen/tables.ts";
+import { attachedAliases, attachedOwners, bindableEvents, createdCollections, hostOwnedBindables, implementingSubclasses, kindOfProperty, neverBindable, observedProperties, PropertyKind, reservedKeys, skippedProperties, unimplementedEvents } from "#scripts/codegen/tables.ts";
 import type { TypeInfo, TypeName, TypeSignature } from "#scripts/codegen/metadata/winmd.ts";
 import { fullName, TypeAttribute } from "#scripts/codegen/metadata/winmd.ts";
 import { hasStyleTarget } from "#src/components/elements/style-targets.js";
@@ -82,7 +82,9 @@ export class MemberBuilder extends TypeClassifier {
     type: TypeInfo;
   }) {
     const seenEvents = new Set<string>(unimplementedEvents.get(fullName(model.type)));
-    for (const member of this.instanceInterfaces(type).flatMap(entry => entry.events)) {
+    const declared = this.instanceInterfaces(type).flatMap(entry => entry.events);
+    const { declarer, events } = this.implementedHere(model);
+    for (const member of [...declared, ...events]) {
       if (!seenEvents.has(member.name)) {
         seenEvents.add(member.name);
         const key = eventPropName(member.name);
@@ -95,6 +97,9 @@ export class MemberBuilder extends TypeClassifier {
         model.events.push({
           winName: member.name,
           key,
+          ...declarer !== undefined && events.includes(member) && {
+            declarer
+          },
           ...delegate.isPair && {
             isPair: true
           },
@@ -104,6 +109,28 @@ export class MemberBuilder extends TypeClassifier {
         });
       }
     }
+  }
+
+  // The events a base class leaves unimplemented that this class implements
+  // (implementingSubclasses in tables.ts).
+  private implementedHere(model: ClassModel) {
+    const base = implementingSubclasses.get(fullName(model.type));
+    const type = base === undefined ? undefined : this.index.find(base);
+    if (type === undefined) {
+      return {
+        declarer: undefined,
+        events: []
+      };
+    }
+
+    const names = new Set(unimplementedEvents.get(fullName(type)));
+    return {
+      declarer: {
+        type,
+        documentation: this.documentation.get(fullName(type))
+      },
+      events: this.instanceInterfaces(type).flatMap(entry => entry.events).filter(event => names.has(event.name))
+    };
   }
 
   // What a named delegate (RoutedEventHandler, PointerEventHandler...) takes:

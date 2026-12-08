@@ -42,6 +42,13 @@ export interface EventModel {
   isPair?: boolean;
   /** The runtime class of the arguments; absent when they are an object or not a class the bindings hold. */
   argsType?: TypeName;
+  /** The class that declares the event and documents it, where the level only implements it. */
+  declarer?: DocumentedType;
+}
+
+export interface DocumentedType {
+  type: TypeName;
+  documentation?: TypeDocumentation | undefined;
 }
 
 export interface BindableModel {

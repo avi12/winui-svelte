@@ -47,6 +47,16 @@ test("a TextBox's selection is bindable through its SelectionChanged event", { s
   assert.deepEqual(textBox?.bindables.find(bindable => bindable.key === "selectionStart")?.events, ["SelectionChanged"]);
 });
 
+test("only Hyperlink takes the access key events TextElement leaves unimplemented", { skip: !HAS_METADATA }, () => {
+  const model = buildModel(LOCK_PATH);
+  function eventsOf(name: string) {
+    return model.classes.find(level => level.type.name === name)?.events.map(event => event.key) ?? [];
+  }
+
+  assert.ok(eventsOf("Hyperlink").includes("onaccesskeyinvoked"));
+  assert.ok(!eventsOf("TextElement").includes("onaccesskeyinvoked"));
+});
+
 test("generating twice gives the same text", { skip: !HAS_METADATA }, () => {
   const first = buildModel(LOCK_PATH);
   const second = buildModel(LOCK_PATH);

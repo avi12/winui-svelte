@@ -290,6 +290,11 @@ The first row, for chips of any width:
   aspect ratios from its items)
 
 ## Transitions (`winui-svelte/element-animation`, `winui-svelte/element-effects`)
+A `Hyperlink` takes `accessKey` with `onaccesskeyinvoked`,
+`onaccesskeydisplayrequested` and `onaccesskeydisplaydismissed`; the other text
+elements (`Run`, `Span`, `Paragraph`) have no such events, WinUI does not
+implement them
+
 
 Svelte's `transition:`, `in:`, `out:` and `animate:` run unchanged: Svelte's
 runtime asks its elements for `animate()`, `getComputedStyle`,

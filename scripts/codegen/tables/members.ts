@@ -4,13 +4,24 @@ import type { TypeName } from "#scripts/codegen/metadata/winmd.ts";
 // the code that uses it.
 export const subclassInterfaceSuffixes = ["Protected", "Overrides", "Private", "Factory", "Statics"];
 
+const TEXT_ELEMENT: TypeName = {
+  namespace: "Microsoft.UI.Xaml.Documents",
+  name: "TextElement"
+};
+
 // Events a class declares but WinUI does not implement: subscribing returns
 // E_NOTIMPL. By the full name of the class that declares them.
 export const unimplementedEvents = new Map<string, string[]>([
   [
-    "Microsoft.UI.Xaml.Documents.TextElement",
+    `${TEXT_ELEMENT.namespace}.${TEXT_ELEMENT.name}`,
     ["AccessKeyDisplayDismissed", "AccessKeyDisplayRequested", "AccessKeyInvoked"]
   ]
+]);
+
+// The subclasses that do implement those events, each with the class that
+// declares them: a Run or a Span has no access key, a Hyperlink does.
+export const implementingSubclasses = new Map<string, TypeName>([
+  ["Microsoft.UI.Xaml.Documents.Hyperlink", TEXT_ELEMENT]
 ]);
 
 // A property a component does not take, and why: by its name, or by

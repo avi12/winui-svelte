@@ -173,7 +173,7 @@ function emitEventBody({ level, imports }: {
   return {
     members: level.events.map(event => [
       ...memberDocLines({
-        level,
+        level: event.declarer ?? level,
         kind: MemberDocKind.EVENT,
         winName: event.winName
       }),

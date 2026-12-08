@@ -11,7 +11,7 @@ import { folderOf, isEnumType } from "#scripts/codegen/metadata/model/attributes
 import { SlotBuilder } from "#scripts/codegen/metadata/model/slot-builder.ts";
 
 export { SlotKind } from "#scripts/codegen/metadata/model/types.ts";
-export type { AttachedModel, BindableModel, ClassModel, EventModel, Model, ObservedModel, PropertyModel, SlotModel } from "#scripts/codegen/metadata/model/types.ts";
+export type { AttachedModel, BindableModel, ClassModel, DocumentedType, EventModel, Model, ObservedModel, PropertyModel, SlotModel } from "#scripts/codegen/metadata/model/types.ts";
 
 const FALLBACK_DOCUMENTATION = path.join(import.meta.dirname, "..", "documentation", "documentation-fallback.json");
 

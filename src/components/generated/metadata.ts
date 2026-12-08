@@ -1429,7 +1429,7 @@ export const levels: Record<string, LevelMetadata> = {
   Hyperlink: {
     parent: "Span",
     properties: ["elementSoundMode", "isTabStop", "navigateUri", "tabIndex", "underlineStyle", "xYFocusDown", "xYFocusDownNavigationStrategy", "xYFocusLeft", "xYFocusLeftNavigationStrategy", "xYFocusRight", "xYFocusRightNavigationStrategy", "xYFocusUp", "xYFocusUpNavigationStrategy"],
-    events: ["onclick", "ongotfocus", "onlostfocus"],
+    events: ["onaccesskeydisplaydismissed", "onaccesskeydisplayrequested", "onaccesskeyinvoked", "onclick", "ongotfocus", "onlostfocus"],
     attached: {},
     bindables: [],
     observed: [],

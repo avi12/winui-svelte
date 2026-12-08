@@ -1,6 +1,6 @@
 import { MemberDocKind } from "#scripts/codegen/documentation/member-doc-kind.ts";
 import { descriptionParagraphsOf } from "#scripts/codegen/documentation/member-description.ts";
-import type { AttachedModel, ClassModel } from "#scripts/codegen/metadata/model.ts";
+import type { AttachedModel, ClassModel, DocumentedType } from "#scripts/codegen/metadata/model.ts";
 import { chain } from "#scripts/codegen/emit/shared/constants.ts";
 
 
@@ -27,7 +27,7 @@ function docLines({ paragraphs, url, indent }: {
 // The comment of a property (`P`) or event (`E`) of the level's class, linked
 // to the member's own page.
 export function memberDocLines({ level, kind, winName, inputType }: {
-  level: ClassModel;
+  level: DocumentedType;
   kind: string;
   winName: string;
   inputType?: string | undefined;

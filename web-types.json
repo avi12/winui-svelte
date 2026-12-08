@@ -7629,6 +7629,15 @@
               "doc-url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.documents.hyperlink.xyfocusupnavigationstrategy"
             },
             {
+              "name": "onaccesskeydisplaydismissed"
+            },
+            {
+              "name": "onaccesskeydisplayrequested"
+            },
+            {
+              "name": "onaccesskeyinvoked"
+            },
+            {
               "name": "onclick",
               "description": "Occurs when the Hyperlink is clicked.",
               "doc-url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.documents.hyperlink.click"
