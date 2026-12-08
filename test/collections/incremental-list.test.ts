@@ -2,6 +2,7 @@ import { ExampleProcess, IS_WINDOWS_APP_SDK_RESTORED, reportedNumber } from "#te
 import type { Report } from "#test/support/example-process.ts";
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { setTimeout as delay } from "node:timers/promises";
 
 // The incremental list example (examples/incremental-list) in a real WinUI
 // window, off screen and never activated: a ListView bound to an incremental
@@ -15,6 +16,7 @@ const POLL_MILLISECONDS = 300;
 const BATCH_SIZE = 20;
 const TOTAL_ITEMS = 100;
 const MAX_SCROLLS = 12;
+const SETTLE_MILLISECONDS = 300;
 
 function loadedOf(report: Report) {
   return reportedNumber({
@@ -44,6 +46,22 @@ async function statsWhere({ example, isWanted }: {
   }
 
   throw new Error("the list did not reach the wanted state");
+}
+
+// The viewer moves and the load starts after the command is answered, so the
+// stats are read a moment later; asked at once, they still say idle
+async function scrollOn(example: ExampleProcess) {
+  await example.ask({
+    command: {
+      cmd: "scroll-end"
+    },
+    kind: "scrolled"
+  });
+  await delay(SETTLE_MILLISECONDS);
+  return statsWhere({
+    example,
+    isWanted: report => report["status"] !== "loading"
+  });
 }
 
 test("a list loads its next batch as it scrolls to the end, fails once, retries and ends", {
@@ -81,16 +99,7 @@ test("a list loads its next batch as it scrolls to the end, fails once, retries 
       isWanted: () => true
     });
     for (let i = 0; i < MAX_SCROLLS && failed["status"] !== "error"; i++) {
-      await example.ask({
-        command: {
-          cmd: "scroll-end"
-        },
-        kind: "scrolled"
-      });
-      failed = await statsWhere({
-        example,
-        isWanted: report => report["status"] !== "loading"
-      });
+      failed = await scrollOn(example);
     }
 
     assert.equal(failed["error"], "the server is away");
@@ -105,16 +114,7 @@ test("a list loads its next batch as it scrolls to the end, fails once, retries 
       isWanted: report => report["status"] !== "loading" && report["status"] !== "error"
     });
     for (let i = 0; i < MAX_SCROLLS && finished["status"] !== "done"; i++) {
-      await example.ask({
-        command: {
-          cmd: "scroll-end"
-        },
-        kind: "scrolled"
-      });
-      finished = await statsWhere({
-        example,
-        isWanted: report => report["status"] !== "loading"
-      });
+      finished = await scrollOn(example);
     }
 
     assert.equal(finished["status"], "done");
