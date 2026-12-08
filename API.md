@@ -7933,8 +7933,8 @@ opt in by importing the subpath, nothing is installed on `window`
 
 ```ts
 LanguageModel.availability(): Promise<"unavailable" | "downloadable" | "downloading" | "available">;
-LanguageModel.create({ initialPrompts? }): Promise<LanguageModel>;   // one system prompt
-session.prompt(input, { signal? }): Promise<string>;
+LanguageModel.create({ initialPrompts? }): Promise<LanguageModel>;   // the conversation so far
+session.prompt(input, { signal? }): Promise<string>;                  // string or messages
 session.promptStreaming(input, { signal? }): ReadableStream<string>;
 Summarizer.create() -> summarize(input, { signal? });
 Rewriter.create({ tone? }) -> rewrite(input, { signal? });           // "as-is" | "more-formal" | "more-casual"
@@ -7950,7 +7950,15 @@ unlockWindowsAiFeature({ featureId, token, attestation }): boolean;   // Limited
   language model a Limited Access Feature token from Microsoft
 - Nothing is ever downloaded: a missing model is `downloadable` and `create()`
   rejects with `NotSupportedError`; a refusal rejects with `NotAllowedError`
-- Sessions keep no conversation; Chrome's other create options are refused
+- A `LanguageModel` session keeps its conversation, as in the Prompt API: a
+  message is `{ role, content, prefix? }`, only the first of `initialPrompts`
+  may be `system` (`TypeError`), and `prefix` is for a last assistant message
+  to continue (`SyntaxError`)
+- Windows takes one text per request, so the conversation is sent as a
+  transcript; one that outgrows the model's context rejects with
+  `QuotaExceededError` (nothing is evicted)
+- `Summarizer` and `Rewriter` keep no conversation; Chrome's other create
+  options are refused
 - Every call takes `backend` (a fake in tests)
 
 ## Accessibility (`winui-svelte/accessibility`)
@@ -7959,10 +7967,13 @@ Tell a screen reader what happened, and check the window for what it would
 trip on; each is opt-in, and the audit is for development only
 
 ```svelte
+session.append(input, { signal? }): Promise<void>;                    // no answer asked
 <script lang="ts">
   import { announce, LivePriority, liveRegion } from "winui-svelte/accessibility";
   import { elementRef } from "winui-svelte";
   import { TextBlock } from "winui-svelte/components";
+const MessageRole = { SYSTEM, USER, ASSISTANT };
+const MessageContentType = { TEXT };                                  // text only
 
   const status = elementRef<TextBlock>();
 </script>

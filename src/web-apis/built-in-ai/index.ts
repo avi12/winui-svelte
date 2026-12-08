@@ -2,6 +2,8 @@ export type { AiBackend, AiModel, AiRequest } from "./backend.ts";
 export { RewriterTone } from "./backend.ts";
 export type { LanguageModelCreateOptions, PromptOptions } from "./language-model.ts";
 export { LanguageModel } from "./language-model.ts";
+export type { LanguageModelMessage, LanguageModelPrompt } from "./messages.ts";
+export { MessageContentType, MessageRole } from "./messages.ts";
 export type { RewriterCreateOptions } from "./rewriter.ts";
 export { Rewriter } from "./rewriter.ts";
 export type { AiOptions } from "./session.ts";
