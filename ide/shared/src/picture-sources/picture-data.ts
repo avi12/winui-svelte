@@ -1,3 +1,4 @@
+import { Theme } from "winui-svelte-ide/css/css-media.ts";
 import raw from "../../../webstorm/src/main/resources/winui-ide-data.json" with { type: "json" };
 import { z } from "zod";
 
@@ -16,7 +17,7 @@ const dataSchema = z.object({
   pictureVariants: z.array(
     z.object({
       name: z.string(),
-      theme: z.enum(["light", "dark"])
+      theme: z.enum([Theme.LIGHT, Theme.DARK])
     })
   )
 });

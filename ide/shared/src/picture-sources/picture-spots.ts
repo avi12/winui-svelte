@@ -1,15 +1,16 @@
+import { Theme } from "winui-svelte-ide/css/css-media.ts";
 import { isPicture } from "winui-svelte-ide/pictures/picture-paths.ts";
 
 export const Variant = {
   ANY: "any",
-  LIGHT: "light",
-  DARK: "dark"
+  LIGHT: Theme.LIGHT,
+  DARK: Theme.DARK
 } as const;
 export type Variant = (typeof Variant)[keyof typeof Variant];
 
 export interface PictureNames {
   names: Set<string>;
-  variants: Map<string, "light" | "dark">;
+  variants: Map<string, typeof Theme.LIGHT | typeof Theme.DARK>;
 }
 
 export interface PictureSpot {

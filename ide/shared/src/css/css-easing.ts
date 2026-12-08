@@ -9,7 +9,7 @@ export type EasingKind = (typeof EasingKind)[keyof typeof EasingKind];
 
 export interface NamedEasing {
   name: string;
-  kind: "bezier" | "steps";
+  kind: typeof EasingKind.BEZIER | typeof EasingKind.STEPS;
   points?: number[] | undefined;
   count?: number | undefined;
   jump?: string | undefined;
@@ -219,7 +219,7 @@ function namedSamples({ word, named }: {
 }) {
   const easing = named.find(candidate => candidate.name === word.toLowerCase());
   const points = easing?.points;
-  const isBezier = easing?.kind === "bezier" && points !== undefined;
+  const isBezier = easing?.kind === EasingKind.BEZIER && points !== undefined;
   if (isBezier) {
     return sampled(progress => bezierY({
       points,
@@ -227,7 +227,7 @@ function namedSamples({ word, named }: {
     }));
   }
 
-  return easing?.kind === "steps" ? sampled(progress => stepsY({
+  return easing?.kind === EasingKind.STEPS ? sampled(progress => stepsY({
     count: easing.count ?? 1,
     jump: easing.jump ?? "end",
     progress

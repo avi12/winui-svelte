@@ -1,3 +1,4 @@
+import { Theme } from "winui-svelte-ide/css/css-media.ts";
 import { labelOf } from "winui-svelte-ide/completions/glyph-table.ts";
 
 export const ICON_FONT_FAMILY = "'Segoe Fluent Icons', 'Segoe MDL2 Assets'";
@@ -108,12 +109,12 @@ export function resourceMarkdown(resource: {
   const height = SWATCH_HEIGHT + LABEL_OFFSET + LABEL_SIZE;
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}">`
     + themeSwatch({
-      label: "light",
+      label: Theme.LIGHT,
       css: light,
       x: 0
     })
     + themeSwatch({
-      label: "dark",
+      label: Theme.DARK,
       css: dark,
       x: SWATCH_WIDTH + SWATCH_GAP
     })
