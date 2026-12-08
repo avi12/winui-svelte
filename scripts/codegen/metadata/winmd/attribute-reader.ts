@@ -1,3 +1,4 @@
+import { TypeSignatureKind } from "./types.ts";
 import type { AttributeInfo, AttributeValue, TypeSignature } from "#scripts/codegen/metadata/winmd/types.ts";
 import { BYTES_PER_INT16, BYTES_PER_INT32, PRIMITIVE_WIDTHS, SERIALIZATION_TAG, TABLE_ID } from "#scripts/codegen/metadata/winmd/format.ts";
 import type { BlobReader } from "#scripts/codegen/metadata/winmd/blob-reader.ts";
@@ -16,7 +17,7 @@ export class AttributeReader extends SignatureReader {
     reader: BlobReader;
     type: TypeSignature;
   }) {
-    const isPrimitive = type.kind === "primitive";
+    const isPrimitive = type.kind === TypeSignatureKind.PRIMITIVE;
     if (isPrimitive) {
       const isString = type.name === "String";
       if (isString) {
@@ -30,7 +31,7 @@ export class AttributeReader extends SignatureReader {
       }
     }
 
-    const isNamed = type.kind === "named";
+    const isNamed = type.kind === TypeSignatureKind.NAMED;
     const isSystemType = isNamed && type.type.name === "Type";
     if (isSystemType) {
       return reader.text();
@@ -110,7 +111,7 @@ export class AttributeReader extends SignatureReader {
     const isString = tag === SERIALIZATION_TAG.STRING || tag === SERIALIZATION_TAG.SYSTEM_TYPE;
     const primitive = tag === SERIALIZATION_TAG.BOOLEAN ? "Boolean" : "Int32";
     return {
-      kind: "primitive" as const,
+      kind: TypeSignatureKind.PRIMITIVE,
       name: isString ? "String" : primitive
     };
   }

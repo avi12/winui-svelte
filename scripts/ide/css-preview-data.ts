@@ -1,6 +1,6 @@
 import type { IdeData } from "./ide-data.ts";
 import { resourceData } from "./resource-data.ts";
-import { easingKeywords, parseEasing } from "#src/css/translate/animation/easing.js";
+import { EasingCurveKind, easingKeywords, parseEasing } from "#src/css/translate/animation/easing.js";
 import { unsupportedReasonEntries } from "#src/css/translate/shorthand/unsupported-properties.js";
 
 // The tables the CSS previews of both editors draw: the named easings, the
@@ -36,7 +36,7 @@ export function easingData() {
       return [];
     }
 
-    const isSteps = easing.kind === "steps";
+    const isSteps = easing.kind === EasingCurveKind.STEPS;
     if (isSteps) {
       return [{
         name,

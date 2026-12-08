@@ -1,3 +1,4 @@
+import { MemberDocKind } from "#scripts/codegen/documentation/member-doc-kind.ts";
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { z } from "zod";
@@ -166,7 +167,7 @@ export function parseDocumentation(xml: string) {
       continue;
     }
 
-    const isType = kind === "T";
+    const isType = kind === MemberDocKind.TYPE;
     if (isType) {
       typeOf(id).summary = text;
       continue;

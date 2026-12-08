@@ -1,3 +1,4 @@
+import { TypeSignatureKind } from "#scripts/codegen/metadata/winmd/types.ts";
 import { createdCollections, madeFromProps, reservedKeys, unslottedProperties, unslottedSuffixes } from "#scripts/codegen/tables.ts";
 import type { PropertyInfo, TypeSignature } from "#scripts/codegen/metadata/winmd.ts";
 import { fullName } from "#scripts/codegen/metadata/winmd.ts";
@@ -37,12 +38,12 @@ export class SlotBuilder extends MemberBuilder {
   // A type a control can be: Object, a class of the hierarchy, or an
   // interface one implements.
   private takesControl(signature: TypeSignature) {
-    const isObject = signature.kind === "primitive" && signature.name === OBJECT_NAME;
+    const isObject = signature.kind === TypeSignatureKind.PRIMITIVE && signature.name === OBJECT_NAME;
     if (isObject) {
       return true;
     }
 
-    const isClassReference = signature.kind === "named" && !signature.isValueType;
+    const isClassReference = signature.kind === TypeSignatureKind.NAMED && !signature.isValueType;
     if (!isClassReference) {
       return false;
     }
@@ -55,18 +56,18 @@ export class SlotBuilder extends MemberBuilder {
   // The item type of a collection: an IVector<T> property, or a class that
   // implements one (a panel's UIElementCollection).
   private itemTypeOf(signature: TypeSignature) {
-    const isNamed = signature.kind === "named";
+    const isNamed = signature.kind === TypeSignatureKind.NAMED;
     const declared = isNamed ? this.index.find(signature.type) : undefined;
     const implemented = isNamed ? declared?.interfaces.map(reference => reference.signature) : [signature];
-    const vector = implemented?.find(candidate => candidate?.kind === "generic" && vectorNames.has(candidate.type.name));
-    return vector?.kind === "generic" ? vector.args[0] ?? null : null;
+    const vector = implemented?.find(candidate => candidate?.kind === TypeSignatureKind.GENERIC && vectorNames.has(candidate.type.name));
+    return vector?.kind === TypeSignatureKind.GENERIC ? vector.args[0] ?? null : null;
   }
 
   private isSlotted({ name, type }: {
     name: string;
     type: TypeSignature;
   }) {
-    const isImageSource = type.kind === "named" && fullName(type.type) === IMAGE_SOURCE_NAME;
+    const isImageSource = type.kind === TypeSignatureKind.NAMED && fullName(type.type) === IMAGE_SOURCE_NAME;
     const isUnslottedName = !isImageSource && unslottedProperties.has(name);
     const isUnslotted = isUnslottedName || unslottedSuffixes.some(suffix => name.endsWith(suffix));
     return !isUnslotted && !reservedKeys.has(camelCase(name));
@@ -77,7 +78,7 @@ export class SlotBuilder extends MemberBuilder {
   // collection it holds.
   private valueSlotOf({ model, member }: SlotCandidate) {
     const property = model.properties.find(candidate => candidate.winName === member.name);
-    const item = member.type.kind === "generic" ? this.itemTypeOf(member.type) : null;
+    const item = member.type.kind === TypeSignatureKind.GENERIC ? this.itemTypeOf(member.type) : null;
     const isControlCollection = item !== null && this.takesControl(item);
     const isValueSlot = property !== undefined && (this.takesControl(member.type) || isControlCollection);
     if (!isValueSlot) {
@@ -106,11 +107,11 @@ export class SlotBuilder extends MemberBuilder {
     const collections = new Map([...createdCollections.values()].map(type => [fullName(type), type]));
     for (const collection of collections.values()) {
       const item = this.itemTypeOf({
-        kind: "named",
+        kind: TypeSignatureKind.NAMED,
         type: collection,
         isValueType: false
       });
-      const isItem = item?.kind === "named" && levels.includes(fullName(item.type));
+      const isItem = item?.kind === TypeSignatureKind.NAMED && levels.includes(fullName(item.type));
       const isRegistered = isItem && model.isComponent;
       if (isRegistered) {
         model.registers.push(collection);
@@ -178,7 +179,7 @@ export class SlotBuilder extends MemberBuilder {
   protected deriveHoldsItems(model: ClassModel) {
     const type = this.index.find(model.type);
     const item = type === undefined ? null : this.itemTypeOf({
-      kind: "named",
+      kind: TypeSignatureKind.NAMED,
       type: model.type,
       isValueType: false
     });

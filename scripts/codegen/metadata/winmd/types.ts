@@ -1,3 +1,15 @@
+/** The forms of a type signature. */
+export const TypeSignatureKind = {
+  PRIMITIVE: "primitive",
+  NAMED: "named",
+  GENERIC: "generic",
+  ARRAY: "array",
+  PARAMETER: "parameter"
+} as const;
+
+/** The forms of a type signature. */
+type TypeSignatureKind = (typeof TypeSignatureKind)[keyof typeof TypeSignatureKind];
+
 /** A type's namespace and name. */
 export interface TypeName {
   namespace: string;
@@ -7,25 +19,25 @@ export interface TypeName {
 /** A type as a signature writes it. */
 export type TypeSignature =
   | {
-    kind: "primitive";
+    kind: typeof TypeSignatureKind.PRIMITIVE;
     name: string;
   }
   | {
-    kind: "named";
+    kind: typeof TypeSignatureKind.NAMED;
     type: TypeName;
     isValueType: boolean;
   }
   | {
-    kind: "generic";
+    kind: typeof TypeSignatureKind.GENERIC;
     type: TypeName;
     args: TypeSignature[];
   }
   | {
-    kind: "array";
+    kind: typeof TypeSignatureKind.ARRAY;
     element: TypeSignature;
   }
   | {
-    kind: "parameter";
+    kind: typeof TypeSignatureKind.PARAMETER;
     index: number;
   };
 

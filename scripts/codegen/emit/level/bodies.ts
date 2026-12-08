@@ -1,3 +1,4 @@
+import { MemberDocKind } from "#scripts/codegen/documentation/member-doc-kind.ts";
 import type { ClassModel, SlotModel } from "#scripts/codegen/metadata/model.ts";
 import { SlotKind } from "#scripts/codegen/metadata/model.ts";
 import type { TypeName } from "#scripts/codegen/metadata/winmd.ts";
@@ -139,7 +140,7 @@ function emitBindableBody({ level, imports }: {
       [
         ...memberDocLines({
           level,
-          kind: "P",
+          kind: MemberDocKind.PROPERTY,
           winName: property.winName
         }),
         `  ${property.key}?: ${memberType({
@@ -173,7 +174,7 @@ function emitEventBody({ level, imports }: {
     members: level.events.map(event => [
       ...memberDocLines({
         level,
-        kind: "E",
+        kind: MemberDocKind.EVENT,
         winName: event.winName
       }),
       `  ${event.key}?: ${eventType({
@@ -232,7 +233,7 @@ export function emitLevelBody({ level, imports }: {
   const collections = level.slots.filter(slot => slot.kind === SlotKind.COLLECTION).map(slot => [
     ...memberDocLines({
       level,
-      kind: "P",
+      kind: MemberDocKind.PROPERTY,
       winName: slot.winName
     }),
     `  ${slot.key}?: Snippet;`

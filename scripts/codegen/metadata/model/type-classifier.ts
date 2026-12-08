@@ -1,3 +1,4 @@
+import { TypeSignatureKind } from "#scripts/codegen/metadata/winmd/types.ts";
 import type { TypeDocumentation } from "#scripts/codegen/documentation/documentation.ts";
 import { kindOfType, nullableKindOfType, numericPrimitives, PropertyKind, rootClasses, subclassInterfaceSuffixes } from "#scripts/codegen/tables.ts";
 import type { TypeIndex, TypeInfo, TypeName , TypeSignature } from "#scripts/codegen/metadata/winmd.ts";
@@ -30,14 +31,14 @@ const nullablePrimitiveKinds = new Map<string, PropertyKind>([
 // The kind of an IReference<T>: a primitive the bindings box badly, or a value
 // type with a converter of its own. Undefined for any other.
 function nullableKindOf(signature: TypeSignature) {
-  const isNullable = signature.kind === "generic" && signature.type.name === NULLABLE_NAME;
+  const isNullable = signature.kind === TypeSignatureKind.GENERIC && signature.type.name === NULLABLE_NAME;
   const argument = isNullable ? signature.args[0] : undefined;
-  const isPrimitive = argument?.kind === "primitive";
+  const isPrimitive = argument?.kind === TypeSignatureKind.PRIMITIVE;
   if (isPrimitive) {
     return nullablePrimitiveKinds.get(argument.name);
   }
 
-  const isNamed = argument?.kind === "named";
+  const isNamed = argument?.kind === TypeSignatureKind.NAMED;
   return isNamed ? nullableKindOfType.get(fullName(argument.type)) : undefined;
 }
 
@@ -65,7 +66,7 @@ export class TypeClassifier {
   }
 
   classify(signature: TypeSignature) {
-    const isPrimitive = signature.kind === "primitive";
+    const isPrimitive = signature.kind === TypeSignatureKind.PRIMITIVE;
     if (isPrimitive) {
       return {
         kind: this.classifyPrimitive(signature.name),
@@ -73,7 +74,7 @@ export class TypeClassifier {
       };
     }
 
-    const isNamed = signature.kind === "named";
+    const isNamed = signature.kind === TypeSignatureKind.NAMED;
     if (isNamed) {
       const special = kindOfType.get(fullName(signature.type));
       const isSpecial = special !== undefined;

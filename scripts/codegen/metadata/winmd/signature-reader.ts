@@ -1,3 +1,4 @@
+import { TypeSignatureKind } from "./types.ts";
 import type { MethodInfo, TypeSignature } from "#scripts/codegen/metadata/winmd/types.ts";
 import { ELEMENT_TYPE, METHOD_ATTRIBUTE_STATIC, PRIMITIVE_NAMES, TABLE_ID } from "#scripts/codegen/metadata/winmd/format.ts";
 import type { BlobReader } from "#scripts/codegen/metadata/winmd/blob-reader.ts";
@@ -87,7 +88,7 @@ export class SignatureReader extends MetadataTables {
 
     const type = this.typeNameOf(coded);
     return type === null ? null : {
-      kind: "named" as const,
+      kind: TypeSignatureKind.NAMED,
       type,
       isValueType: false
     };
@@ -99,7 +100,7 @@ export class SignatureReader extends MetadataTables {
     const isPrimitive = primitive !== undefined;
     if (isPrimitive) {
       return {
-        kind: "primitive",
+        kind: TypeSignatureKind.PRIMITIVE,
         name: primitive
       };
     }
@@ -110,7 +111,7 @@ export class SignatureReader extends MetadataTables {
     if (isNamedType) {
       const type = this.typeNameOf(reader.compressed());
       return {
-        kind: "named",
+        kind: TypeSignatureKind.NAMED,
         type: type ?? {
           namespace: "",
           name: UNKNOWN_TYPE_NAME
@@ -133,7 +134,7 @@ export class SignatureReader extends MetadataTables {
       }
 
       return {
-        kind: "generic",
+        kind: TypeSignatureKind.GENERIC,
         type,
         args
       };
@@ -142,7 +143,7 @@ export class SignatureReader extends MetadataTables {
     const isArray = element === ELEMENT_TYPE.SZ_ARRAY;
     if (isArray) {
       return {
-        kind: "array",
+        kind: TypeSignatureKind.ARRAY,
         element: this.readType(reader)
       };
     }
@@ -150,7 +151,7 @@ export class SignatureReader extends MetadataTables {
     const isParameter = element === ELEMENT_TYPE.VARIABLE || element === ELEMENT_TYPE.METHOD_VARIABLE;
     if (isParameter) {
       return {
-        kind: "parameter",
+        kind: TypeSignatureKind.PARAMETER,
         index: reader.compressed()
       };
     }

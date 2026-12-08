@@ -1,6 +1,8 @@
+import { MemberDocKind } from "#scripts/codegen/documentation/member-doc-kind.ts";
 import { descriptionParagraphsOf } from "#scripts/codegen/documentation/member-description.ts";
 import type { AttachedModel, ClassModel } from "#scripts/codegen/metadata/model.ts";
 import { chain } from "#scripts/codegen/emit/shared/constants.ts";
+
 
 // A JSDoc comment of WinUI's own text with a link to the page the text is
 // from, or nothing where WinUI has none.
@@ -58,7 +60,7 @@ export function attachedDocLines(attached: AttachedModel) {
     paragraphs: descriptionParagraphsOf({ text: attached.documentation }),
     url: memberDocsUrlOf({
       type: attached.owner,
-      kind: "M",
+      kind: MemberDocKind.METHOD,
       name: `Get${attached.name}`
     }),
     indent: "  "
@@ -75,7 +77,7 @@ export function childrenDocLines(level: ClassModel) {
   if (hasContentText) {
     return memberDocLines({
       level: declaring,
-      kind: "P",
+      kind: MemberDocKind.PROPERTY,
       winName: content
     });
   }

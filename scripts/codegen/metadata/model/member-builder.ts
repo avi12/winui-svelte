@@ -1,3 +1,4 @@
+import { TypeSignatureKind } from "#scripts/codegen/metadata/winmd/types.ts";
 import { attachedText } from "#scripts/codegen/documentation/documentation.ts";
 import { attachedAliases, attachedOwners, bindableEvents, createdCollections, hostOwnedBindables, kindOfProperty, neverBindable, observedProperties, PropertyKind, reservedKeys, skippedProperties, unimplementedEvents } from "#scripts/codegen/tables.ts";
 import type { TypeInfo, TypeName, TypeSignature } from "#scripts/codegen/metadata/winmd.ts";
@@ -122,7 +123,7 @@ export class MemberBuilder extends TypeClassifier {
   }
 
   private delegateParameters(handler: TypeSignature | null) {
-    const isNamed = handler?.kind === "named";
+    const isNamed = handler?.kind === TypeSignatureKind.NAMED;
     if (!isNamed) {
       return [];
     }
@@ -132,7 +133,7 @@ export class MemberBuilder extends TypeClassifier {
   }
 
   private argumentClass(signature: TypeSignature) {
-    const isNamed = signature.kind === "named";
+    const isNamed = signature.kind === TypeSignatureKind.NAMED;
     if (!isNamed) {
       return undefined;
     }
@@ -250,7 +251,7 @@ export class MemberBuilder extends TypeClassifier {
     const value = method.parameters[1]?.type;
     const isSetter = method.name.startsWith(ATTACHED_SETTER_PREFIX)
       && method.parameters.length === ATTACHED_SETTER_PARAMETERS;
-    const targetName = target?.kind === "named" ? target.type.name : "";
+    const targetName = target?.kind === TypeSignatureKind.NAMED ? target.type.name : "";
     const isAttachedSetter = isSetter && value !== undefined && targetTypes.has(targetName);
     if (!isAttachedSetter) {
       return;

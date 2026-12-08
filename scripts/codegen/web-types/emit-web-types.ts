@@ -1,3 +1,4 @@
+import { MemberDocKind } from "#scripts/codegen/documentation/member-doc-kind.ts";
 import { handWrittenElements } from "./emit-hand-written-web-types.ts";
 import {
   displayTypeOf,
@@ -163,7 +164,7 @@ function attachedAttributeOf({ attached, sets }: {
   const displayType = displayTypeOf(attached);
   const description = descriptionParagraphsOf({
     text: attached.documentation,
-    kind: "P",
+    kind: MemberDocKind.PROPERTY,
     winName: attached.name,
     inputType,
     displayType
@@ -195,7 +196,7 @@ function attributesOf({ level, sets }: {
     ...level.properties.map(property => attributeOf({
       level,
       key: property.key,
-      kind: "P",
+      kind: MemberDocKind.PROPERTY,
       winName: property.winName,
       inputType: inputTypeOf(property),
       displayType: displayTypeOf(property),
@@ -209,7 +210,7 @@ function attributesOf({ level, sets }: {
     ...level.events.map(event => attributeOf({
       level,
       key: event.key,
-      kind: "E",
+      kind: MemberDocKind.EVENT,
       winName: event.winName,
       inputType: undefined,
       displayType: undefined,

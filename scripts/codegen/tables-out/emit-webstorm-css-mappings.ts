@@ -1,3 +1,4 @@
+import { OUTPUT_SETTER } from "#src/css/translate/engine/property-kit.js";
 import { cssNameEntries, settersOf } from "./css-names.ts";
 import { enumNamesTypeOf } from "#scripts/codegen/emit/emit.ts";
 import type { ClassModel } from "#scripts/codegen/metadata/model.ts";
@@ -156,7 +157,7 @@ function loweredValue({ cssName, winName, value }: {
   });
   const [only] = setters;
   const isOnlyThis = setters.length === 1 && only?.property.toLowerCase() === winName.toLowerCase();
-  const isSetter = only?.kind === "setter" && isOnlyThis;
+  const isSetter = only?.kind === OUTPUT_SETTER && isOnlyThis;
   return isSetter ? only.value : undefined;
 }
 

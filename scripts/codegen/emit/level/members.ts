@@ -1,3 +1,4 @@
+import { MemberDocKind } from "#scripts/codegen/documentation/member-doc-kind.ts";
 import type { AttachedModel, BindableModel, ClassModel, EventModel, ObservedModel, PropertyModel } from "#scripts/codegen/metadata/model.ts";
 import { chain } from "#scripts/codegen/emit/shared/constants.ts";
 import type { Converter } from "#scripts/codegen/emit/shared/converters.ts";
@@ -22,7 +23,7 @@ export function emitProperty({ property, level, imports, isSlot }: {
     member: [
       ...memberDocLines({
         level,
-        kind: "P",
+        kind: MemberDocKind.PROPERTY,
         winName: property.winName,
         inputType: inputTypeOf(property)
       }),
@@ -175,7 +176,7 @@ export function emitObserved({ observed, level, imports }: {
     member: [
       ...memberDocLines({
         level,
-        kind: "P",
+        kind: MemberDocKind.PROPERTY,
         winName: observed.winName
       }),
       `  ${observed.key}?: ${type} | undefined;`
