@@ -916,7 +916,7 @@
     "fallow-config-avi12": "github:avi12/lint-config#v0.4.14&path:/packages/fallow-config",
     "kotlin-config-avi12": "github:avi12/lint-config#v0.7.0&path:/packages/kotlin-config",
     "lint-staged": "^17.7.0",
-    "oxlint": "1.90.0",
+    "oxlint": "1.97.0",
     "oxlint-config-avi12": "github:avi12/lint-config#v0.4.14&path:/packages/oxlint-config",
     "oxlint-plugin-naming": "github:avi12/lint-config#v0.4.14&path:/packages/oxlint-plugin-naming",
     "postcss": "^8.5.34",
