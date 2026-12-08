@@ -43,6 +43,7 @@ monorepo needs no build step (the repository is a pnpm workspace, see
 | `winui-svelte/app/shell` | `src/app/shell/index.ts` | `trash()`, `openWith()`, `createShortcut()`, `readShortcut()`, `registerAppPath()`, `ShellFailure` (opt-in; see Shell verbs) |
 | `winui-svelte/app/activation` | `src/app/activation/index.ts` | `installProtocolHandlers()`, `registerFileTypes()`, `launchAtLogin()`, `startActivation()`, `shareTargetActivation()`, `ActivationKind` (opt-in; see Activation) |
 | `winui-svelte/web-apis/built-in-ai` | `src/web-apis/built-in-ai/index.ts` | `LanguageModel`, `Summarizer`, `Rewriter`, `windowsAiStatus()`, `unlockWindowsAiFeature()` (opt-in; see Built-in AI) |
+| `winui-svelte/ai-imaging` | `src/media/ai-imaging/index.ts` | `upscaleImage()`, `describeImage()`, `recognizeImageText()`, `extractImageObject()`, `imagingStatus()`, `prepareImaging()` (opt-in; see AI imaging) |
 | `winui-svelte/app/recovery` | `src/app/recovery/index.ts` | `createRecoveryState()` (opt-in; see Recovery state) |
 | `winui-svelte/app/native-messaging` | `src/app/native-messaging/index.ts` | `registerNativeMessagingHost()`, `unregisterNativeMessagingHost()`, `NativeMessagingBrowser` (opt-in; see Native messaging host) |
 | `winui-svelte/win32` | `src/win32/index.ts` | `bindDll()`, `bind()`, `hasPackageIdentity()` and the memory helpers (opt-in escape hatch; see Win32 seam) |
@@ -7951,6 +7952,25 @@ the five properties
 - Extra: `commitButtonText` in the options
 - `ContactChooser` is the one interface the real picker (`windowsContactChooser`)
   and the tests implement
+
+## AI imaging (`winui-svelte/ai-imaging`)
+
+The imaging models of Windows AI (`Microsoft.Windows.AI.Imaging`), over
+`ImageData`
+
+- `imagingStatus(feature)` answers an `AiReason` for an `ImagingFeature`;
+  `prepareImaging({ feature, onProgress, signal })` is the one call that
+  downloads a model
+- `upscaleImage({ image, width, height })` returns the larger image
+- `describeImage({ image, style })` returns text; `DescriptionStyle` is
+  `BRIEF`, `DETAILED`, `DIAGRAM` or `ACCESSIBLE`
+- `recognizeImageText({ image })` returns lines with words, corner points and
+  confidence
+- `extractImageObject({ image, rects, points, excludedPoints })` returns a
+  grayscale mask of the object
+- Each takes a `signal`, and throws `NotSupportedError` while its feature is not
+  ready, which is the case without NPU hardware
+- Not verified by this repository's tests: the models' output
 
 ## Built-in AI (`winui-svelte/web-apis/built-in-ai`)
 

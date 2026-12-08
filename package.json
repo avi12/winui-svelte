@@ -234,6 +234,10 @@
       "types": "./dist/updater/index.d.ts",
       "default": "./dist/updater/index.js"
     },
+    "./ai-imaging": {
+      "types": "./dist/media/ai-imaging/index.d.ts",
+      "default": "./dist/media/ai-imaging/index.js"
+    },
     "./image-search": {
       "types": "./dist/image-search/index.d.ts",
       "default": "./dist/image-search/index.js"
