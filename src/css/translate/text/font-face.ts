@@ -1,4 +1,5 @@
-import type { Declaration, FontFaceRule, Severity } from "#src/css/translate/types.js";
+import type { Severity } from "#src/css/translate/types.js";
+import type { Declaration, FontFaceRule } from "#src/css/translate/types.js";
 import { splitCommas } from "#src/css/parse/syntax/split.js";
 
 // `@font-face`: the family name and the font file a style sheet ships. WinUI

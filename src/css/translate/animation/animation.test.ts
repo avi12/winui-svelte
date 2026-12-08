@@ -1,73 +1,8 @@
-import { tracksOf } from "./animation-tracks.ts";
-import type { Track } from "./animation-tracks.ts";
 import { storyboardXaml, timeSpan } from "./animation-xaml.ts";
-import type { AnimationSpec } from "./animation-xaml.ts";
-import { loadWinuiCatalogue } from "#src/css/translate/engine/catalogue.js";
 import { isLinear, mirrorEasing, parseEasing, stepLevels } from "./easing.ts";
-import { formatDiagnostic, translateStyleSheet } from "#src/css/translate/translate.js";
+import { FADE_FRAMES, longhands, spec, tracksFor, translate } from "#src/css/translate/animation/animation/test-support/fixtures.js";
 import assert from "node:assert/strict";
 import { test } from "node:test";
-
-const resources = loadWinuiCatalogue();
-
-function translate(css: string) {
-  const translation = translateStyleSheet({
-    file: "a.svelte",
-    css,
-    resources
-  });
-  return {
-    sheet: translation.sheet,
-    errors: translation.diagnostics.filter(diagnostic => diagnostic.severity === "error").map(formatDiagnostic)
-  };
-}
-
-function tracksFor(css: string) {
-  const { sheet, errors } = translate(css);
-  assert.deepEqual(errors, []);
-  const [keyframes] = sheet.keyframes;
-  assert.ok(keyframes);
-  const tracks = tracksOf({
-    keyframes,
-    report() {}
-  });
-  assert.ok(tracks);
-  return tracks;
-}
-
-const opacityTrack: Track = {
-  target: "Opacity",
-  kind: "double",
-  brush: null,
-  isTransform: false,
-  frames: [
-    {
-      offset: 0,
-      value: 0,
-      easing: null
-    },
-    {
-      offset: 1,
-      value: 1,
-      easing: null
-    }
-  ]
-};
-
-function spec(overrides: Partial<AnimationSpec>) {
-  return {
-    name: "fade",
-    durationMs: 1000,
-    delayMs: 0,
-    easing: "linear",
-    iterations: 1,
-    direction: "normal",
-    fill: "none",
-    isPaused: false,
-    tracks: [opacityTrack],
-    ...overrides
-  } satisfies AnimationSpec;
-}
 
 test("@keyframes becomes data: offsets in order, a list sharing its declarations", () => {
   const { sheet, errors } = translate("@keyframes pulse { 50%, 0% { opacity: 0.5 } to { opacity: 1 } from { opacity: 0 } }");
@@ -261,12 +196,6 @@ test("a color track mixes channels and animates a Color", () => {
   assert.match(xaml, /<DiscreteColorKeyFrame KeyTime="0:00:00\.500" Value="#FF808080"\/>/u);
 });
 
-function longhands(css: string) {
-  const { sheet, errors } = translate(css);
-  assert.deepEqual(errors, []);
-  return Object.fromEntries((sheet.rules[0]?.declarations ?? []).map(({ property, value }) => [property, value]));
-}
-
 test("the animation shorthand sets all eight longhands, those it omits to their initial value", () => {
   assert.deepEqual(longhands(".a { animation: fade 2s ease-in 100ms infinite alternate forwards paused }"), {
     "animation-name": "fade",
@@ -356,8 +285,6 @@ test("a keyword property in @keyframes fails the build on a word it does not kno
   const { errors } = translate("@keyframes x { to { text-align: sideways } }");
   assert.match(errors.join(), /@keyframes x: text-align: expected one of left, start, center, right, end, justify, found "sideways"/u);
 });
-
-const FADE_FRAMES = "@keyframes fade { from { opacity: 0 } to { opacity: 1 } }";
 
 test("an animation on scroll() builds, and the animation shorthand reads the timeline", () => {
   const { errors } = translate(`${FADE_FRAMES}\n.a { animation: fade linear both scroll(root block); animation-range: 10% 90% }`);
