@@ -20,4 +20,4 @@ minimumReleaseAgeExclude:
   - '@tsrs/win32-x64@0.24.0-ts7.1.0-beta'
   - tsrs@0.24.0-ts7.1.0-beta
 patchedDependencies:
-  svelte-language-server@0.18.5: patches/svelte-language-server@0.18.5.patch
+  svelte-language-server@0.18.8: patches/svelte-language-server@0.18.8.patch

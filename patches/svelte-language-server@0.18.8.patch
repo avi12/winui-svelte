@@ -1,5 +1,5 @@
 diff --git a/dist/src/plugins/typescript/features/InlayHintProvider.js b/dist/src/plugins/typescript/features/InlayHintProvider.js
-index 776bb55983a114b2b81b7c8f257878aed1204ea5..8a7d6518546aa471af0f0381f7c2ced6ecae8882 100644
+index be16c28c8b7ef7e4339a64a2dccca4784aabdded..2bd57509b215391f2c2fb522ef8bbf8b156a8d64 100644
 --- a/dist/src/plugins/typescript/features/InlayHintProvider.js
 +++ b/dist/src/plugins/typescript/features/InlayHintProvider.js
 @@ -37,7 +37,8 @@ class InlayHintProviderImpl {
@@ -12,7 +12,7 @@ index 776bb55983a114b2b81b7c8f257878aed1204ea5..8a7d6518546aa471af0f0381f7c2ced6
              .map(async (inlayHint) => ({
              label: await this.convertInlayHintLabelParts(inlayHint, snapshotMap),
              position: this.getOriginalPosition(document, tsDoc, inlayHint),
-@@ -185,6 +186,25 @@ class InlayHintProviderImpl {
+@@ -206,6 +207,25 @@ class InlayHintProviderImpl {
              typescript_1.default.isArrowFunction(expression.arguments[0]) &&
              this.getTypeAnnotationPosition(expression.arguments[0]) === inlayHint.position);
      }
