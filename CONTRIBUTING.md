@@ -597,7 +597,7 @@ To add a Svelte release
 
 ## Patches
 
-`patches/svelte-language-server@0.18.5.patch` (applied by pnpm through
+`patches/svelte-language-server@0.18.8.patch` (applied by pnpm through
 `patchedDependencies` in `pnpm-workspace.yaml`) stops the editor check from
 reporting the inlay hints svelte2tsx writes for a component's content snippet
 It affects only `pnpm check:editor`, never the published package
