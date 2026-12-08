@@ -83,7 +83,8 @@ export interface TrayChanges<Extras extends readonly TrayExtra[]> {
   readonly isVisible?: boolean | undefined;
 }
 
-interface TrayBase<Extras extends readonly TrayExtra[]> {
+/** What every tray handle has. */
+export interface TrayBase<Extras extends readonly TrayExtra[]> {
   /** Changes the picture, the tooltip or whether the icon shows. */
   update(changes: TrayChanges<Extras>): void;
 
