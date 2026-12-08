@@ -1,55 +1,33 @@
 import type { DragFeedback, Position } from "./drag-event.ts";
 import type { DropArgs } from "./drop-target.ts";
-import { clientPointOf } from "#src/data-transfer/native.js";
+import {
+  clientDipOf,
+  FALLBACK_SCALE,
+  HIT_SIZE,
+  modifiersOf,
+  parentOf,
+  positionIn,
+  type WindowControl,
+  type WindowRoot,
+  type WindowZone
+} from "#src/data-transfer/drag/window-drop/geometry.js";
 import { copyOf, readerOf, sourceOfReader } from "#src/data-transfer/ole/ole-data-object.js";
-import type { OleDataCall, OleDragCall, OleDropHandler, OleEffect } from "#src/data-transfer/ole/ole-drop-target.js";
-import { registerOleDropTarget } from "#src/data-transfer/ole/ole-drop-target.js";
+import {
+  type OleDataCall,
+  type OleDragCall,
+  type OleDropHandler,
+  type OleEffect,
+  registerOleDropTarget
+} from "#src/data-transfer/ole/ole-drop-target.js";
 import { identityOf } from "#src/winrt/native-identity.js";
 import { projectAs } from "#winui/lifetime";
-import type { WindowId } from "#winui/microsoft/ui/windowing/AppWindow";
-import { AppWindow } from "#winui/microsoft/ui/windowing/AppWindow";
+import { AppWindow, type WindowId } from "#winui/microsoft/ui/windowing/AppWindow";
 import { VisualTreeHelper } from "#winui/microsoft/ui/xaml/media/VisualTreeHelper";
 import { UIElement } from "#winui/microsoft/ui/xaml/UIElement";
-import { DragDropModifiers } from "#winui/windows/application-model/data-transfer/drag-drop/DragDropModifiers";
 
-// A drag from another app reaches the window as OLE calls (ole-drop-target.ts);
-// WinUI's own drop events never fire for it. This routes each call the way
-// WinUI routes a drag it does receive: the element under the cursor, then the
-// nearest ancestor that is a drop zone answers, and a point outside every zone
-// answers "no drop" (the forbidden sign).
+export type { WindowControl, WindowZone } from "#src/data-transfer/drag/window-drop/geometry.js";
 
-const MK_SHIFT = 0x4;
-const MK_CONTROL = 0x8;
-const MK_ALT = 0x20;
-const MK_LBUTTON = 0x1;
-const MK_RBUTTON = 0x2;
-const MK_MBUTTON = 0x10;
 const NO_EFFECT = 0;
-const FALLBACK_SCALE = 1;
-const HIT_SIZE = 1;
-
-/** What a drop zone answers the window's drags with: the calls of its binding. */
-export interface WindowZone {
-  enter(args: DropArgs): void;
-  over(args: DropArgs): void;
-  leave(args: DropArgs): void;
-  drop(args: DropArgs): Promise<void>;
-}
-
-/** The part of a control's XamlRoot the window needs. */
-export interface WindowRoot {
-  readonly content: object | null;
-  readonly rasterizationScale?: number;
-  readonly contentIslandEnvironment?: {
-    readonly appWindowId: WindowId;
-  };
-}
-
-/** The part of a control that tells which window it is in. */
-export interface WindowControl {
-  readonly xamlRoot?: WindowRoot | null;
-  onLoaded?(callback: () => void): () => void;
-}
 
 interface Entry {
   readonly control: WindowControl;
@@ -297,66 +275,6 @@ function reportError(error: unknown) {
   queueMicrotask(() => {
     throw error;
   });
-}
-
-const MODIFIER_OF_KEY = [
-  [MK_SHIFT, DragDropModifiers.Shift],
-  [MK_CONTROL, DragDropModifiers.Control],
-  [MK_ALT, DragDropModifiers.Alt],
-  [MK_LBUTTON, DragDropModifiers.LeftButton],
-  [MK_MBUTTON, DragDropModifiers.MiddleButton],
-  [MK_RBUTTON, DragDropModifiers.RightButton]
-] as const;
-
-function modifiersOf(keys: number) {
-  let modifiers = 0;
-  for (const [key, modifier] of MODIFIER_OF_KEY) {
-    const isHeld = (keys & key) !== 0;
-    if (isHeld) {
-      modifiers |= modifier;
-    }
-  }
-
-  return modifiers;
-}
-
-function parentOf(node: object) {
-  const parent: object | null | undefined = VisualTreeHelper.getParent(projectAs(node, UIElement));
-  return parent ?? null;
-}
-
-// A screen point in the window content's device-independent pixels.
-function clientDipOf({ hwnd, point, scale }: {
-  hwnd: bigint;
-  point: Position;
-  scale: number;
-}) {
-  const client = clientPointOf({
-    hwnd,
-    point
-  });
-  return {
-    x: client.x / scale,
-    y: client.y / scale
-  };
-}
-
-function positionIn({ content, relativeTo, local }: {
-  content: object | null;
-  relativeTo: object;
-  local: Position;
-}) {
-  const hasNoContent = content === null;
-  if (hasNoContent) {
-    return local;
-  }
-
-  const toTarget = projectAs(content, UIElement).transformToVisual(projectAs(relativeTo, UIElement));
-  const { x, y } = toTarget.transformPoint(local);
-  return {
-    x,
-    y
-  };
 }
 
 const windows = new Map<bigint, WindowDrop>();

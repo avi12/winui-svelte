@@ -1,74 +1,42 @@
 import { ChromeEvent } from "./chrome-event.ts";
 import { selectItems } from "./download-query.ts";
-import type { DownloadRecord, StoredItem } from "./download-record.ts";
-import { deltaOf, DownloadIntent, newItem, publicItem } from "./download-record.ts";
+import {
+  deltaOf,
+  DownloadIntent,
+  type DownloadRecord,
+  newItem,
+  publicItem,
+  type StoredItem
+} from "./download-record.ts";
+import {
+  type DownloadDelta,
+  type DownloadItem,
+  type DownloadOptions,
+  type DownloadQuery,
+  DownloadState,
+  InterruptReason,
+  parseDownloadOptions,
+  parseDownloadQuery
+} from "./download-types.ts";
 import { assertRelativeFilename } from "./transfer/download-target.ts";
-import type { TransferContext } from "./transfer/download-transfer.ts";
-import { transfer } from "./transfer/download-transfer.ts";
-import type { DownloadDelta, DownloadItem, DownloadOptions, DownloadQuery } from "./download-types.ts";
-import { DownloadState, InterruptReason, parseDownloadOptions, parseDownloadQuery } from "./download-types.ts";
+import { transfer, type TransferContext } from "./transfer/download-transfer.ts";
 import { interruptionOf } from "./transfer/interrupt-reason.ts";
 import { revealInExplorer } from "#src/data-transfer/services/launcher.js";
+import {
+  DOWNLOADS_FOLDER,
+  type DownloadsOptions,
+  globalSavePicker,
+  isUserCancel
+} from "#src/downloads/chrome-downloads/save-picker.js";
 import { ProgressOperation } from "#src/progress/operations/progress-operation.js";
 import type { ProgressRegistry } from "#src/progress/operations/progress-registry.js";
 import { bindTaskbarProgress } from "#src/progress/taskbar-progress.js";
-import { FileSystemFileHandle } from "#src/web-apis/files/file-system.js";
 import { existsSync } from "node:fs";
 import { rm, unlink } from "node:fs/promises";
 import { homedir } from "node:os";
 import path from "node:path";
 
-const DOWNLOADS_FOLDER = "Downloads";
-const SAVE_PICKER = "showSaveFilePicker";
-const ABORT_ERROR = "AbortError";
-
-/** What the `Downloads` object takes. */
-export interface DownloadsOptions {
-  /** The folder a relative `filename` is inside; the user's Downloads folder by default. */
-  readonly directory?: string;
-
-  /** Stands in for the global `fetch`; the tests give one. */
-  readonly fetch?: typeof fetch;
-
-  /**
-   * Where each download lists its progress operation: the app-wide registry by
-   * default (so `<TaskbarProgress />` shows it), `false` for none.
-   */
-  readonly progress?: ProgressRegistry | false;
-
-  /** Opens Explorer on a file or folder; `revealInExplorer` by default, the tests give a fake. */
-  readonly reveal?: (location: string) => void;
-
-  /**
-   * Asks the user where to save (`saveAs`); the global `showSaveFilePicker`
-   * by default, which `installFileSystem` defines.
-   */
-  readonly pickSaveFile?: TransferContext["pickSaveFile"];
-}
-
-function isSavePicker(value: unknown): value is (init: { suggestedName: string }) => Promise<unknown> {
-  return typeof value === "function";
-}
-
-async function globalSavePicker(init: { suggestedName: string }) {
-  const picker: unknown = Object.getOwnPropertyDescriptor(globalThis, SAVE_PICKER)?.value;
-  const isMissing = !isSavePicker(picker);
-  if (isMissing) {
-    throw new Error(`saveAs needs ${SAVE_PICKER}: call installFileSystem first, or pass pickSaveFile`);
-  }
-
-  const handle: unknown = await picker(init);
-  const isHandle = handle instanceof FileSystemFileHandle;
-  if (!isHandle) {
-    throw new TypeError(`${SAVE_PICKER} did not return a file handle`);
-  }
-
-  return handle;
-}
-
-function isUserCancel(error: unknown) {
-  return error instanceof DOMException && error.name === ABORT_ERROR;
-}
+export type { DownloadsOptions } from "#src/downloads/chrome-downloads/save-picker.js";
 
 /**
  * `chrome.downloads` for a Windows app: the same names and shapes, with
