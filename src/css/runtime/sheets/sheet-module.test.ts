@@ -1,46 +1,10 @@
-import {
-  compileSheetModule,
-  scopeClassOf,
-  scopedMarkup,
-  SheetError,
-  translateComponent
-} from "./sheet-module.ts";
-import { loadWinuiCatalogue } from "#src/css/translate/engine/catalogue.js";
+import { compileSheetModule, scopeClassOf, scopedMarkup, SheetError, translateComponent } from "./sheet-module.ts";
+import { FILENAME, moduleFor, PARENT, resources, SOURCE } from "#src/css/runtime/sheets/sheet-module/test-support/fixtures.js";
 import assert from "node:assert/strict";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { test } from "node:test";
 import { compile } from "svelte/compiler";
-
-// Real Svelte compiles; the sheet must carry the class the elements get.
-
-const resources = loadWinuiCatalogue();
-const FILENAME = "C:/app/ui/card.svelte";
-
-// WebStorm reads this template as a Svelte file and parses the custom
-// property `--accent` in its <style> as a decrement of `accent`.
-// noinspection JSUnresolvedReference
-const SOURCE = `<border class="card" class:big={true}>
-  <text-block class="title">hi</text-block>
-</border>
-
-<style>
-  .card { padding: 12px 16px; background: var(--card-background-fill-color-default) }
-  text-block.title { font-weight: 600 }
-  :global(:root) { --accent: #0af }
-  @media (prefers-color-scheme: dark) { :global(:root) { --accent: #fa0 } }
-</style>
-`;
-
-function moduleFor(text: string) {
-  return compileSheetModule({
-    filename: FILENAME,
-    source: text,
-    sheetId: "ui/card.svelte",
-    resources,
-    runtimeModule: "winui-svelte/css"
-  });
-}
 
 test("the sheet's selectors carry the class the component's elements get", () => {
   const result = moduleFor(SOURCE);
@@ -250,22 +214,6 @@ test("a container the build cannot lower is still the translator's error", () =>
     (error: unknown) => error instanceof SheetError && /justify-items has no WinUI meaning \(is lowered by the component build/u.test(error.message)
   );
 });
-
-// WebStorm reads the component source below as Svelte, where `extra` and the
-// directives have no declaration.
-// noinspection JSUnresolvedReference
-const PARENT = `<script>
-  import { TextBlock, StackPanel } from "winui-svelte/components";
-  let { extra } = $props();
-</script>
-<StackPanel class="page"><TextBlock class="title">Hi</TextBlock><TextBlock class={extra}>x</TextBlock><TextBlock>y</TextBlock><text-block class="title"/></StackPanel>
-<style>
-  .page { padding: 4px }
-  .title { font-size: 20px }
-  :global(.shared) { gap: 3px }
-  .missing { opacity: 0.5 }
-</style>
-`;
 
 test("a rule reaches the component instances of its own markup, and a global one stays unscoped", () => {
   const result = moduleFor(PARENT);

@@ -1,13 +1,15 @@
 import type { ResourceCatalogue } from "./resources.ts";
-import { sharedStylesheetsOf, withSharedResources } from "./shared-sheets.ts";
-import { resolveRelationalSelectors } from "#src/css/relational/relational.js";
-import { withInstancesAsElements, withScopedInstances } from "#src/css/relational/selectors/scope.js";
-import { LAZY_GROUPS } from "#src/css/translate/engine/lazy-groups.js";
-import { errorsOf, formatDiagnostic, translateStyleSheet } from "#src/css/translate/translate.js";
-import type { Diagnostic, FontFaceRule, Rule, StyleSheetData } from "#src/css/translate/types.js";
-import { markupStyleProperties } from "#src/css/validate/checks/markup-declarations.js";
 import type { CompileOptions, Warning } from "svelte/compiler";
+import type { Diagnostic, Rule, StyleSheetData } from "#src/css/translate/types.js";
 import { compile } from "svelte/compiler";
+import { withInstancesAsElements, withScopedInstances } from "#src/css/relational/selectors/scope.js";
+import { resolveRelationalSelectors } from "#src/css/relational/relational.js";
+import { markupStyleProperties } from "#src/css/validate/checks/markup-declarations.js";
+import { groupRegistration, HOT_ACCEPT, registrationCode, SheetError } from "./sheet-registration.ts";
+import { sharedStylesheetsOf, withSharedResources } from "./shared-sheets.ts";
+import { errorsOf, translateStyleSheet } from "#src/css/translate/translate.js";
+
+export { SheetError } from "./sheet-registration.ts";
 
 /**
  * Neither a query nor `.svelte.` in the name: the Vite plugin compiles
@@ -15,12 +17,8 @@ import { compile } from "svelte/compiler";
  */
 export const SHEET_SUFFIX = "-winui-css.js";
 
-const HOT_ACCEPT = "\nif (import.meta.hot) {\n  import.meta.hot.accept();\n}";
-const REGISTER_ALIAS = "registerWinuiSheet";
-const GROUPS_ALIAS = "registerWinuiGroups";
-const LAZY_ALIAS = "winuiLazyGroups";
-const FONT_ALIAS = "registerWinuiFont";
 const UNUSED_SELECTOR = "css_unused_selector";
+
 const PROBE = "<i></i><style>i{color:red}</style>";
 
 /**
@@ -55,6 +53,7 @@ export interface SheetModule {
 }
 
 const probed = new Map<string, string>();
+
 const TRANSLATION_CACHE_SIZE = 64;
 
 interface CachedTranslation {
@@ -117,79 +116,6 @@ export function scopedMarkup({ source, file, filename, rootDir }: {
       rootDir
     })
   });
-}
-
-/** A stylesheet with something WinUI cannot say; the message lists every error, one per line. */
-export class SheetError extends Error {
-  readonly diagnostics: Diagnostic[];
-
-  constructor(diagnostics: Diagnostic[]) {
-    super(diagnostics.filter(diagnostic => diagnostic.severity === "error").map(formatDiagnostic).join("\n"));
-    this.diagnostics = diagnostics;
-  }
-}
-
-// The imports and calls that register the opt-in groups the sheet's properties need.
-function groupRegistration({ sheet, markupRules, runtimeModule }: {
-  sheet: StyleSheetData;
-  markupRules: readonly Rule[];
-  runtimeModule: string;
-}) {
-  const used = LAZY_GROUPS.filter(lazy => sheet.rules.some(lazy.isNeededBy) || markupRules.some(lazy.isNeededBy));
-  const hasUsed = used.length > 0;
-  if (!hasUsed) {
-    return [];
-  }
-
-  const imports = used.map((lazy, index) => {
-    const from = JSON.stringify(runtimeModule + lazy.subpath);
-    return `import { ${lazy.exportName} as ${LAZY_ALIAS}${index} } from ${from};`;
-  });
-  return [
-    `import { registerPropertyGroups as ${GROUPS_ALIAS} } from ${JSON.stringify(runtimeModule)};`,
-    ...imports,
-    ...used.map((_, index) => `${GROUPS_ALIAS}(${LAZY_ALIAS}${index}());`)
-  ];
-}
-
-// The calls that register the font files a sheet's `@font-face` rules name,
-// each relative to this module (the sheet's own folder).
-function fontRegistration({ fontFaces, runtimeModule }: {
-  fontFaces: readonly FontFaceRule[];
-  runtimeModule: string;
-}) {
-  const hasFonts = fontFaces.length > 0;
-  if (!hasFonts) {
-    return [];
-  }
-
-  return [
-    `import { registerFont as ${FONT_ALIAS} } from ${JSON.stringify(runtimeModule)};`,
-    ...fontFaces.map(({ family, source }) => `${FONT_ALIAS}({ family: ${JSON.stringify(family)}, source: ${JSON.stringify(source)}, base: import.meta.url });`)
-  ];
-}
-
-// The statements that register a sheet. They name nothing a component might
-// (the import is aliased), so they can be appended to a compiled component.
-function registrationCode({ sheet, fontFaces, markupRules, runtimeModule }: {
-  sheet: StyleSheetData;
-  fontFaces: readonly FontFaceRule[];
-  markupRules: readonly Rule[];
-  runtimeModule: string;
-}) {
-  return [
-    ...fontRegistration({
-      fontFaces,
-      runtimeModule
-    }),
-    `import { registerStyleSheet as ${REGISTER_ALIAS} } from ${JSON.stringify(runtimeModule)};`,
-    ...groupRegistration({
-      sheet,
-      markupRules,
-      runtimeModule
-    }),
-    `${REGISTER_ALIAS}(${JSON.stringify(sheet)});`
-  ].join("\n");
 }
 
 // The properties a component's markup sets (`style:clip-path={shape}`) as

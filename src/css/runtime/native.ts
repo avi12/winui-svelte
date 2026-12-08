@@ -1,33 +1,10 @@
+import type { DictionaryLike, ListLike, ProjectedType, StoryboardLike } from "./native-members.ts";
+import type { BoxedValue } from "#src/winrt/native-value.js";
 import type { CssNative } from "./runtime.ts";
-import { installCssRuntime } from "./runtime.ts";
-import { gridLengthParts, GridUnit, trackListParts } from "#src/components/values/values.js";
+import { gridLength, isDictionary, isList, isRecord, memberOf, readMember, subscribeToEvent, whenLoaded } from "./native-members.ts";
+import { trackListParts } from "#src/components/values/values.js";
 import { XAML_NAMESPACES } from "#src/css/translate/engine/cascade.js";
-import type { BoxedValue, NativeValue } from "#src/winrt/native-value.js";
-
-interface ProjectedType<Instance extends object> {
-  readonly prototype: Instance;
-}
-
-interface DictionaryLike {
-  lookup(key: BoxedValue): BoxedValue;
-}
-
-interface StoryboardLike {
-  children: {
-    size: number;
-    getAt(index: number): object;
-  };
-  begin(): void;
-  pause(): void;
-  stop(): void;
-}
-
-interface ListLike {
-  append(item: object): void;
-  clear(): void;
-  indexOf(item: object): number;
-  removeAt(index: number): void;
-}
+import { installCssRuntime } from "./runtime.ts";
 
 /**
  * The WinUI the CSS runtime touches: the package's WinUI import site (the
@@ -64,93 +41,10 @@ export interface CssWinui {
 // A color animation names the brush of the element (`Background.(SolidColorBrush.Color)`):
 // the runtime targets the element's own brush by its Color, whatever the element's type.
 const BRUSH_COLOR_PATH = /^(\w)(\w*)\.\(SolidColorBrush\.Color\)$/u;
+
 const BRUSH_COLOR = "Color";
+
 const XAML_ELEMENT_NAME = /^<\w+/u;
-
-function subscribeToEvent({ control, event, handler }: {
-  control: object;
-  event: string;
-  handler: () => void;
-}) {
-  const subscribe = readMember({
-    target: control,
-    key: `on${event}`
-  });
-  if (!isEventMethod(subscribe)) {
-    return null;
-  }
-
-  const unsubscribe = subscribe.call(control, handler);
-  return typeof unsubscribe === "function" ? () => unsubscribe() : null;
-}
-
-// Runs `run` now on a loaded control, else when it loads; returns what stops waiting.
-function whenLoaded({ control, run }: {
-  control: object;
-  run: () => void;
-}) {
-  const isLoaded = readMember({
-    target: control,
-    key: "isLoaded"
-  }) === true;
-  if (isLoaded) {
-    run();
-    return () => undefined;
-  }
-
-  const unsubscribe = subscribeToEvent({
-    control,
-    event: "Loaded",
-    handler: run
-  });
-  return () => unsubscribe?.();
-}
-
-// A WinUI property's name as its projected member (`OpacityTransition` is `opacityTransition`).
-function memberOf(property: string) {
-  return `${property.charAt(0).toLowerCase()}${property.slice(1)}`;
-}
-
-function isRecord(value: NativeValue): value is Record<string, NativeValue> {
-  return (typeof value === "object" || typeof value === "function") && value !== null;
-}
-
-function readMember({ target, key }: {
-  target: NativeValue;
-  key: string;
-}) {
-  return isRecord(target) ? target[key] : undefined;
-}
-
-function isDictionary(value: NativeValue): value is DictionaryLike {
-  return isRecord(value) && typeof value["lookup"] === "function";
-}
-
-function isList(value: NativeValue): value is ListLike {
-  return isRecord(value) && ["append", "clear", "indexOf", "removeAt"].every(method => typeof value[method] === "function");
-}
-
-function isEventMethod(value: NativeValue): value is (handler: () => void) => NativeValue {
-  return typeof value === "function";
-}
-
-const GRID_UNIT_NAMES = new Map<string, keyof CssWinui["GridUnitType"]>([
-  [GridUnit.AUTO, "Auto"],
-  [GridUnit.PIXEL, "Pixel"],
-  [GridUnit.STAR, "Star"]
-]);
-
-// "Auto", "*", "2*" or pixels, as WinUI's GridLength.
-function gridLength({ winui, text }: {
-  winui: CssWinui;
-  text: string;
-}) {
-  const { unit, value } = gridLengthParts(text);
-  return {
-    value,
-    gridUnitType: winui.GridUnitType[GRID_UNIT_NAMES.get(unit) ?? "Pixel"]
-  };
-}
 
 /**
  * The one place the CSS runtime touches WinUI: how a dictionary is loaded and

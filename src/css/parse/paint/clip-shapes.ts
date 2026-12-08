@@ -1,8 +1,13 @@
+import { FillRule } from "#src/win2d/context-2d/names.js";
+import { CORNERS } from "./clip-resolve.ts";
+import { PERCENT_SCALE } from "./clip-resolve.ts";
+import { ZERO } from "./clip-resolve.ts";
+import { z } from "zod";
+import { parseLength, parsePercent } from "#src/css/parse/math/values.js";
 import { splitSlash, splitWords } from "#src/css/parse/syntax/split.js";
 import { parsePathData } from "#src/css/parse/math/svg-path.js";
-import type { PathCommand } from "#src/css/parse/math/svg-path.js";
-import { parseLength, parsePercent } from "#src/css/parse/math/values.js";
-import { z } from "zod";
+
+export { resolveClipShape, type ResolvedClip } from "./clip-resolve.ts";
 
 // The basic shapes of `clip-path`: `inset()` (with `round`), `circle()`,
 // `ellipse()`, `polygon()` and `path()`. A shape is read at build time with its
@@ -14,14 +19,14 @@ const LENGTH = z.object({
   isPercent: z.boolean()
 });
 
-const RADIUS = z.union([LENGTH, z.enum(["closest-side", "farthest-side"])]);
+export const RADIUS = z.union([LENGTH, z.enum(["closest-side", "farthest-side"])]);
 
 const CENTER = z.object({
   x: LENGTH,
   y: LENGTH
 });
 
-const RULE = z.enum(["nonzero", "evenodd"]);
+const RULE = z.enum(FillRule);
 
 const CLIP_SHAPE = z.discriminatedUnion("kind", [
   z.object({
@@ -59,42 +64,8 @@ const CLIP_SHAPE = z.discriminatedUnion("kind", [
 /** A `clip-path` basic shape, as written. */
 export type ClipShape = z.infer<typeof CLIP_SHAPE>;
 
-type Length = z.infer<typeof LENGTH>;
-
-/** A shape in pixels of the element it clips, ready to be drawn. */
-export type ResolvedClip =
-  | {
-    readonly kind: "ellipse";
-    readonly x: number;
-    readonly y: number;
-    readonly radiusX: number;
-    readonly radiusY: number;
-  }
-  | {
-    readonly kind: "rounded";
-    readonly x: number;
-    readonly y: number;
-    readonly width: number;
-    readonly height: number;
-    /** The corners, from the top left clockwise. */
-    readonly radii: readonly {
-      readonly x: number;
-      readonly y: number;
-    }[];
-  }
-  | {
-    readonly kind: "polygon";
-    readonly rule: "nonzero" | "evenodd";
-    readonly points: readonly {
-      readonly x: number;
-      readonly y: number;
-    }[];
-  }
-  | {
-    readonly kind: "path";
-    readonly rule: "nonzero" | "evenodd";
-    readonly commands: readonly PathCommand[];
-  };
+/** A length of a clip shape. */
+export type Length = z.infer<typeof LENGTH>;
 
 /** What reading a `clip-path` gives: the shape (null for `none`), or why it is not one. */
 type ClipResult =
@@ -108,9 +79,11 @@ type ClipResult =
   };
 
 const SHAPE_FUNCTION = /^([a-z]+)\((.*)\)$/isu;
-const CORNERS = 4;
+
 const MAX_POSITION_WORDS = 2;
+
 const HALF = 0.5;
+
 const POSITION_KEYWORDS = new Map([
   ["left", 0],
   ["top", 0],
@@ -118,16 +91,14 @@ const POSITION_KEYWORDS = new Map([
   ["right", 1],
   ["bottom", 1]
 ]);
-const ZERO: Length = {
-  value: 0,
-  isPercent: false
-};
-const PERCENT_SCALE = 100;
+
 const CENTERED: Length = {
   value: HALF * PERCENT_SCALE,
   isPercent: true
 };
+
 const GEOMETRY_BOXES = new Set(["border-box", "padding-box", "content-box", "margin-box", "fill-box", "stroke-box", "view-box"]);
+
 const UNSUPPORTED = new Set(["rect", "xywh", "url"]);
 
 function lengthOf(word: string) {
@@ -294,8 +265,8 @@ function ellipseShape(argumentsText: string) {
 
 function polygonShape(argumentsText: string) {
   const [first = "", ...rest] = argumentsText.split(",").map(part => part.trim());
-  const isRule = first === "nonzero" || first === "evenodd";
-  const rule = isRule ? first : "nonzero";
+  const isRule = first === FillRule.NONZERO || first === FillRule.EVENODD;
+  const rule = isRule ? first : FillRule.NONZERO;
   const pointTexts = isRule ? rest : [first, ...rest];
   const points = pointTexts.map(text => lengthsOf(splitWords(text)));
   const isValid = points.length >= 1 && points.every(point => point !== null && point.length === 2);
@@ -327,9 +298,9 @@ function pathShape(argumentsText: string) {
     return failure("path() takes an optional fill rule and the path data in quotes");
   }
 
-  const [, ruleText = "nonzero", , data = ""] = match;
+  const [, ruleText = FillRule.NONZERO, , data = ""] = match;
   const result = parsePathData(data);
-  const rule = ruleText.toLowerCase() === "evenodd" ? "evenodd" : "nonzero";
+  const rule = ruleText.toLowerCase() === FillRule.EVENODD ? FillRule.EVENODD : FillRule.NONZERO;
   return result.isValid ? {
     isValid: true,
     shape: {
@@ -379,174 +350,4 @@ export function parseClipPath(text: string) {
 /** The shape a write of the CSS runtime carries, from its JSON. */
 export function readClipShape(json: string) {
   return CLIP_SHAPE.parse(JSON.parse(json));
-}
-
-function lengthPixels({ length, reference }: {
-  length: Length;
-  reference: number;
-}) {
-  return length.isPercent ? length.value / PERCENT_SCALE * reference : length.value;
-}
-
-// A circle or ellipse radius along one axis (a percentage is of that axis' size).
-function radiusPixels({ radius, reference, closest, farthest }: {
-  radius: z.infer<typeof RADIUS>;
-  reference: number;
-  closest: number;
-  farthest: number;
-}) {
-  const isClosest = radius === "closest-side";
-  if (isClosest) {
-    return closest;
-  }
-
-  const isFarthest = radius === "farthest-side";
-  if (isFarthest) {
-    return farthest;
-  }
-
-  return lengthPixels({
-    length: radius,
-    reference
-  });
-}
-
-function cornerRadii({ shape, width, height }: {
-  shape: Extract<ClipShape, { kind: "inset" }>;
-  width: number;
-  height: number;
-}) {
-  return Array.from({ length: CORNERS }, (_unused, iCorner) => ({
-    x: lengthPixels({
-      length: shape.radiiX[iCorner] ?? ZERO,
-      reference: width
-    }),
-    y: lengthPixels({
-      length: shape.radiiY[iCorner] ?? ZERO,
-      reference: height
-    })
-  }));
-}
-
-/**
- * The shape against the size of the element it clips, in pixels: percentages
- * are of the width, the height (a circle's radius: of the root of the mean of
- * their squares), and `closest-side` and `farthest-side` of the center.
- */
-export function resolveClipShape({ shape, width, height }: {
-  shape: ClipShape;
-  width: number;
-  height: number;
-}) {
-  const isPolygon = shape.kind === "polygon";
-  if (isPolygon) {
-    return {
-      kind: "polygon",
-      rule: shape.rule,
-      points: shape.points.map(point => ({
-        x: lengthPixels({
-          length: point.x,
-          reference: width
-        }),
-        y: lengthPixels({
-          length: point.y,
-          reference: height
-        })
-      }))
-    } satisfies ResolvedClip;
-  }
-
-  const isPath = shape.kind === "path";
-  if (isPath) {
-    const result = parsePathData(shape.data);
-    return {
-      kind: "path",
-      rule: shape.rule,
-      commands: result.isValid ? result.commands : []
-    } satisfies ResolvedClip;
-  }
-
-  const isInset = shape.kind === "inset";
-  if (isInset) {
-    const [top, right, bottom, left] = [
-      lengthPixels({
-        length: shape.top,
-        reference: height
-      }),
-      lengthPixels({
-        length: shape.right,
-        reference: width
-      }),
-      lengthPixels({
-        length: shape.bottom,
-        reference: height
-      }),
-      lengthPixels({
-        length: shape.left,
-        reference: width
-      })
-    ];
-    return {
-      kind: "rounded",
-      x: left,
-      y: top,
-      width: Math.max(0, width - left - right),
-      height: Math.max(0, height - top - bottom),
-      radii: cornerRadii({
-        shape,
-        width,
-        height
-      })
-    } satisfies ResolvedClip;
-  }
-
-  const [x, y] = [
-    lengthPixels({
-      length: shape.center.x,
-      reference: width
-    }),
-    lengthPixels({
-      length: shape.center.y,
-      reference: height
-    })
-  ];
-  const sides = {
-    x: [Math.min(x, width - x), Math.max(x, width - x)],
-    y: [Math.min(y, height - y), Math.max(y, height - y)]
-  };
-  const diagonal = Math.sqrt((width * width + height * height) / 2);
-  const isCircle = shape.kind === "circle";
-  if (isCircle) {
-    const radius = radiusPixels({
-      radius: shape.radius,
-      reference: diagonal,
-      closest: Math.min(...sides.x, ...sides.y),
-      farthest: Math.max(...sides.x, ...sides.y)
-    });
-    return {
-      kind: "ellipse",
-      x,
-      y,
-      radiusX: radius,
-      radiusY: radius
-    } satisfies ResolvedClip;
-  }
-
-  return {
-    kind: "ellipse",
-    x,
-    y,
-    radiusX: radiusPixels({
-      radius: shape.radiusX,
-      reference: width,
-      closest: sides.x[0] ?? 0,
-      farthest: sides.x[1] ?? 0
-    }),
-    radiusY: radiusPixels({
-      radius: shape.radiusY,
-      reference: height,
-      closest: sides.y[0] ?? 0,
-      farthest: sides.y[1] ?? 0
-    })
-  } satisfies ResolvedClip;
 }

@@ -1,3 +1,5 @@
+import type { Severity } from "#src/css/translate/types.js";
+
 /**
  * What the validator reports, in the shape Svelte's own diagnostics have so
  * the Svelte language server, `svelte-check`, Vite and stylelint all show the
@@ -27,7 +29,7 @@ export type ValidationCode = (typeof ValidationCode)[keyof typeof ValidationCode
 /** A problem in a component's `<style>`, located exactly. */
 export interface ValidationDiagnostic {
   code: ValidationCode;
-  severity: "error" | "warning";
+  severity: Severity;
   message: string;
   filename: string;
   start: ValidationPosition;

@@ -1,147 +1,16 @@
-import { candidatesOf, hasArguments, hasUnseenContent, isAlwaysInside } from "#src/css/relational/has/has-argument.js";
-import type { TemplateElement } from "./template-elements.ts";
 import { UnresolvableSelector } from "./unresolvable.ts";
-import {
-  Combinator,
-  parseComplexSelector,
-  splitSelectorList,
-  STATE_PSEUDO_CLASSES
-} from "#src/css/parse/selectors/complex-selector.js";
+import type { TemplateElement } from "./template-elements.ts";
+import { allOf, anyOf, isNthPosition, matchOf, maybe, NO_MATCH, parseNth, YES } from "./match-result.ts";
 import type { Compound } from "#src/css/parse/selectors/complex-selector.js";
+import { Combinator, parseComplexSelector, splitSelectorList, STATE_PSEUDO_CLASSES } from "#src/css/parse/selectors/complex-selector.js";
+import type { Match } from "./match-result.ts";
+import { candidatesOf, hasArguments, hasUnseenContent, isAlwaysInside } from "#src/css/relational/has/has-argument.js";
 
 export { UnresolvableSelector };
 
-/** Whether an element matches: yes, no, or not knowable from the markup (with why). */
-type Match =
-  | {
-    kind: "yes";
-  }
-  | {
-    kind: "no";
-  }
-  | {
-    kind: "maybe";
-    reason: string;
-  };
-
-const YES: Match = { kind: "yes" };
-const NO_MATCH: Match = { kind: "no" };
-const RADIX = 10;
-const OFFSET_GROUP = 3;
-const NTH_PATTERN = /^\s*([+-]?\d*)n\s*(?:([+-])\s*(\d+))?\s*$/iu;
-const PLAIN_NUMBER = /^\s*\d+\s*$/u;
-const KEYWORD_NTH = new Map([
-  ["odd", {
-    step: 2,
-    offset: 1
-  }],
-  ["even", {
-    step: 2,
-    offset: 0
-  }]
-]);
 const POSITIONAL = new Set(["first-child", "last-child", "only-child", "nth-child", "nth-last-child"]);
+
 const LISTS = new Set(["is", "where", "not"]);
-
-function maybe(reason: string) {
-  return {
-    kind: "maybe",
-    reason
-  } satisfies Match;
-}
-
-// Every match must hold: one no is no, else one maybe is maybe.
-function allOf(matches: readonly Match[]) {
-  let result: Match = YES;
-  for (const match of matches) {
-    const isNo = match.kind === "no";
-    if (isNo) {
-      return NO_MATCH;
-    }
-
-    const isUncertain = match.kind === "maybe" && result.kind === "yes";
-    if (isUncertain) {
-      result = match;
-    }
-  }
-
-  return result;
-}
-
-// One match is enough: one yes is yes, else one maybe is maybe.
-function anyOf(matches: readonly Match[]) {
-  let result: Match = NO_MATCH;
-  for (const match of matches) {
-    const isYes = match.kind === "yes";
-    if (isYes) {
-      return YES;
-    }
-
-    const isUncertain = match.kind === "maybe" && result.kind === "no";
-    if (isUncertain) {
-      result = match;
-    }
-  }
-
-  return result;
-}
-
-function matchOf(isMatch: boolean) {
-  return isMatch ? YES : NO_MATCH;
-}
-
-function stepOf(raw: string) {
-  const isImplicit = raw === "" || raw === "+";
-  if (isImplicit) {
-    return 1;
-  }
-
-  return raw === "-" ? -1 : Number.parseInt(raw, RADIX);
-}
-
-// `an+b`, `odd`, `even` or a number: the step and offset, or null for anything else.
-function parseNth(argument: string) {
-  const keyword = KEYWORD_NTH.get(argument.trim().toLowerCase());
-  const isKeyword = keyword !== undefined;
-  if (isKeyword) {
-    return keyword;
-  }
-
-  const isPlain = PLAIN_NUMBER.test(argument);
-  if (isPlain) {
-    return {
-      step: 0,
-      offset: Number.parseInt(argument, RADIX)
-    };
-  }
-
-  const match = NTH_PATTERN.exec(argument);
-  const isMatchMissing = match === null;
-  if (isMatchMissing) {
-    return null;
-  }
-
-  const sign = match[2] === "-" ? -1 : 1;
-  return {
-    step: stepOf(match[1] ?? ""),
-    offset: sign * Number.parseInt(match[OFFSET_GROUP] ?? "0", RADIX)
-  };
-}
-
-function isNthPosition({ position, step, offset }: {
-  position: number;
-  step: number;
-  offset: number;
-}) {
-  const distance = position - offset;
-  const isFixed = step === 0;
-  if (isFixed) {
-    return distance === 0;
-  }
-
-  const index = distance / step;
-  return index >= 0 && Number.isInteger(index);
-}
 
 function describe(element: TemplateElement) {
   return `<${element.name}>`;

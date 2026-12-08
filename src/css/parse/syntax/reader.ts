@@ -1,7 +1,8 @@
+import type { Severity } from "#src/css/translate/types.js";
 import { parseColor } from "#src/css/parse/color/colors.js";
 import { parseLength, parseVariable, splitWords } from "#src/css/parse/math/values.js";
 import type { ResourceKind, VariableResolution } from "#src/css/runtime/sheets/resources.js";
-import type { Declaration, Keyframes, Severity, SourcePosition } from "#src/css/translate/types.js";
+import type { Declaration, Keyframes, SourcePosition } from "#src/css/translate/types.js";
 
 /** What lowering a declaration needs from its surroundings. */
 export interface LowerOptions {
