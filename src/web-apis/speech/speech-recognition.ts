@@ -1,200 +1,49 @@
+import { windowsSpeechRecognitionBackend } from "./speech-recognition-source.ts";
+import { MediaPermission, windowsMediaAccess } from "#src/web-apis/capture/media-access.js";
 import { HandlerEventTarget } from "#src/web-apis/events/event-handlers.js";
 import { defineProperty } from "#src/web-apis/install.js";
-import { MediaPermission, windowsMediaAccess } from "#src/web-apis/capture/media-access.js";
+import {
+  SpeechGrammarList,
+  SpeechRecognitionErrorEvent,
+  SpeechRecognitionEvent,
+  SpeechRecognitionResult,
+  SpeechRecognitionResultList
+} from "#src/web-apis/speech/speech-recognition/results.js";
+import {
+  type HeardAlternative,
+  type RecognitionControl,
+  type RecognitionEnding,
+  type RecognitionListener,
+  type SpeechRecognitionBackend,
+  SpeechRecognitionErrorCode,
+  type SpeechRecognitionExtras,
+  type SpeechRecognitionScenario
+} from "#src/web-apis/speech/speech-recognition/types.js";
 import { PermissionStateName } from "#src/web-apis/system/permissions.js";
-import { windowsSpeechRecognitionBackend } from "./speech-recognition-source.ts";
 
-/** The `SpeechRecognitionErrorCode` values. */
-export const SpeechRecognitionErrorCode = {
-  NO_SPEECH: "no-speech",
-  ABORTED: "aborted",
-  AUDIO_CAPTURE: "audio-capture",
-  NETWORK: "network",
-  NOT_ALLOWED: "not-allowed",
-  SERVICE_NOT_ALLOWED: "service-not-allowed",
-  BAD_GRAMMAR: "bad-grammar",
-  LANGUAGE_NOT_SUPPORTED: "language-not-supported"
-} as const;
-/** One of the values of `SpeechRecognitionErrorCode`. */
-export type SpeechRecognitionErrorCode = (typeof SpeechRecognitionErrorCode)[keyof typeof SpeechRecognitionErrorCode];
-
-/** What the recognizer is listening for; WinUI-only. */
-export type SpeechRecognitionScenario = "dictation" | "web-search" | "form-filling";
-
-/** What Windows adds to a `SpeechRecognition`; a browser ignores every member. */
-export interface SpeechRecognitionExtras {
-  /** What the speech is for: free `dictation` (the default), a `web-search` query or `form-filling`. */
-  scenario?: SpeechRecognitionScenario;
-
-  /** Words or phrases the speech is expected to be one of; the result is then one of them. */
-  phrases?: readonly string[];
-}
+export type {
+  HeardAlternative,
+  RecognitionControl,
+  RecognitionEnding,
+  RecognitionListener,
+  RecognitionOptions,
+  SpeechRecognitionBackend,
+  SpeechRecognitionExtras,
+  SpeechRecognitionScenario,
+} from "#src/web-apis/speech/speech-recognition/types.js";
+export { SpeechRecognitionErrorCode } from "#src/web-apis/speech/speech-recognition/types.js";
+export {
+  SpeechGrammarList,
+  SpeechRecognitionAlternative,
+  SpeechRecognitionErrorEvent,
+  SpeechRecognitionEvent,
+  SpeechRecognitionResult,
+  SpeechRecognitionResultList,
+} from "#src/web-apis/speech/speech-recognition/results.js";
 
 declare global {
   // The extras join the standard type wherever this module is imported.
   interface SpeechRecognition extends SpeechRecognitionExtras {}
-}
-
-/** What a recognizer is started with. */
-export interface RecognitionOptions {
-  readonly language: string;
-  readonly isContinuous: boolean;
-  readonly isInterimEnabled: boolean;
-  readonly maxAlternatives: number;
-  readonly scenario: SpeechRecognitionScenario;
-  readonly phrases: readonly string[];
-}
-
-/** One heard alternative. */
-export interface HeardAlternative {
-  readonly transcript: string;
-  readonly confidence: number;
-}
-
-/** How a recognition ended, in the spec's terms. */
-export type RecognitionEnding = SpeechRecognitionErrorCode | "completed";
-
-/** What the backend tells about a recognition it runs. */
-export interface RecognitionListener {
-  onAudioStart(): void;
-  onSpeechStart(): void;
-  onInterim(transcript: string): void;
-  onFinal(alternatives: readonly HeardAlternative[]): void;
-  onEnd(ending: RecognitionEnding): void;
-}
-
-/** What the page can do to a recognition in progress. */
-export interface RecognitionControl {
-  stop(): void;
-  abort(): void;
-}
-
-/** What `SpeechRecognition` listens with: Windows' `SpeechRecognizer` in the app, a fake in the tests. */
-export interface SpeechRecognitionBackend {
-  access(): PermissionStateName;
-  start(options: {
-    options: RecognitionOptions;
-    listener: RecognitionListener;
-  }): RecognitionControl;
-}
-
-/** The standard `SpeechRecognitionAlternative`. */
-export class SpeechRecognitionAlternative {
-  readonly transcript: string;
-  readonly confidence: number;
-
-  /** Made by the recognizer. */
-  constructor(alternative: HeardAlternative) {
-    this.transcript = alternative.transcript;
-    this.confidence = alternative.confidence;
-  }
-}
-
-/** The standard `SpeechRecognitionResult`: the alternatives heard for one phrase, indexable. */
-export class SpeechRecognitionResult {
-  readonly isFinal: boolean;
-  readonly length: number;
-  readonly [index: number]: SpeechRecognitionAlternative;
-
-  /** Made by the recognizer. */
-  constructor({ alternatives, isFinal }: {
-    alternatives: readonly HeardAlternative[];
-    isFinal: boolean;
-  }) {
-    this.isFinal = isFinal;
-    this.length = alternatives.length;
-    for (const [i, alternative] of alternatives.entries()) {
-      Object.defineProperty(this, i, {
-        value: new SpeechRecognitionAlternative(alternative),
-        enumerable: true
-      });
-    }
-  }
-
-  /** The alternative at an index, or `null`. */
-  item(index: number) {
-    return this[index] ?? null;
-  }
-}
-
-/** The standard `SpeechRecognitionResultList`. */
-export class SpeechRecognitionResultList {
-  readonly length: number;
-  readonly [index: number]: SpeechRecognitionResult;
-
-  /** Made by the recognizer. */
-  constructor(results: readonly SpeechRecognitionResult[]) {
-    this.length = results.length;
-    for (const [i, result] of results.entries()) {
-      Object.defineProperty(this, i, {
-        value: result,
-        enumerable: true
-      });
-    }
-  }
-
-  /** The result at an index, or `null`. */
-  item(index: number) {
-    return this[index] ?? null;
-  }
-}
-
-/** The `result` and `nomatch` event. */
-export class SpeechRecognitionEvent extends Event {
-  readonly resultIndex: number;
-  readonly results: SpeechRecognitionResultList;
-
-  constructor(type: string, init: {
-    resultIndex: number;
-    results: SpeechRecognitionResultList;
-  }) {
-    super(type);
-    this.resultIndex = init.resultIndex;
-    this.results = init.results;
-  }
-}
-
-/** The `error` event. */
-export class SpeechRecognitionErrorEvent extends Event {
-  readonly error: SpeechRecognitionErrorCode;
-  readonly message: string;
-
-  constructor(type: string, init: {
-    error: SpeechRecognitionErrorCode;
-    message?: string;
-  }) {
-    super(type);
-    this.error = init.error;
-    this.message = init.message ?? "";
-  }
-}
-
-/** The standard `SpeechGrammarList`; Windows takes the extra `phrases` instead of grammars. */
-export class SpeechGrammarList {
-  private readonly grammars: {
-    src: string;
-    weight: number;
-  }[] = [];
-
-  get length() {
-    return this.grammars.length;
-  }
-
-  /** Adds a grammar by text. */
-  addFromString(grammar: string, weight = 1) {
-    this.grammars.push({
-      src: grammar,
-      weight
-    });
-  }
-
-  /** Adds a grammar by address. */
-  addFromURI(src: string, weight = 1) {
-    this.grammars.push({
-      src,
-      weight
-    });
-  }
 }
 
 /** The standard `SpeechRecognition`: listens to the microphone and reports what was said. */

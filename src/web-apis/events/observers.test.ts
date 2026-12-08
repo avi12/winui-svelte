@@ -1,138 +1,19 @@
-import { createTreeRenderer } from "#src/renderer/tree/tree.js";
+import {
+  createTree,
+  DELAY,
+  element,
+  FakeControl,
+  HALF,
+  install,
+  observeDelayed,
+  SCALE,
+  SQUARE,
+  WINDOW_HEIGHT
+} from "#src/web-apis/events/observers/test-support/fixtures.js";
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-// The three observers over stand-in controls and a real (platform-less) tree,
-// with the deferred work run by hand: sizes, intersections with the window, an
-// effective viewport and a root, and the tree's children, attributes and text.
-
-const {
-  installObservers,
-  IntersectionObserver,
-  MutationObserver,
-  ResizeObserver
-} = await import("./observers.ts");
-
-const WINDOW_WIDTH = 800;
-const WINDOW_HEIGHT = 600;
-const SCALE = 1.5;
-const SQUARE = 100;
-const HALF = 0.5;
-
-class FakeControl {
-  actualWidth = 0;
-  actualHeight = 0;
-  origin = {
-    x: 0,
-    y: 0
-  };
-  readonly xamlRoot = {
-    rasterizationScale: SCALE,
-    size: {
-      width: WINDOW_WIDTH,
-      height: WINDOW_HEIGHT
-    },
-    onChanged: (listener: () => void) => {
-      this.rootListeners.add(listener);
-      return () => this.rootListeners.delete(listener);
-    }
-  };
-  private readonly sizeListeners = new Set<() => void>();
-  private readonly rootListeners = new Set<() => void>();
-  private readonly viewportListeners = new Set<(sender: unknown, args: {
-    effectiveViewport: {
-      x: number;
-      y: number;
-      width: number;
-      height: number;
-    };
-  }) => void>();
-
-  onSizeChanged(listener: () => void) {
-    this.sizeListeners.add(listener);
-    return () => this.sizeListeners.delete(listener);
-  }
-
-  onEffectiveViewportChanged(listener: (sender: unknown, args: {
-    effectiveViewport: {
-      x: number;
-      y: number;
-      width: number;
-      height: number;
-    };
-  }) => void) {
-    this.viewportListeners.add(listener);
-    return () => this.viewportListeners.delete(listener);
-  }
-
-  transformToVisual() {
-    return {
-      transformBounds: (rect: {
-        x: number;
-        y: number;
-        width: number;
-        height: number;
-      }) => ({
-        ...rect,
-        x: rect.x + this.origin.x,
-        y: rect.y + this.origin.y
-      })
-    };
-  }
-
-  place({ x, y, width, height }: {
-    x: number;
-    y: number;
-    width: number;
-    height: number;
-  }) {
-    this.origin = {
-      x,
-      y
-    };
-    this.actualWidth = width;
-    this.actualHeight = height;
-    for (const listener of this.sizeListeners) {
-      listener();
-    }
-  }
-
-  clipTo(effectiveViewport: {
-    x: number;
-    y: number;
-    width: number;
-    height: number;
-  }) {
-    for (const listener of this.viewportListeners) {
-      listener(this, { effectiveViewport });
-    }
-  }
-
-  get listenerCount() {
-    return this.sizeListeners.size + this.viewportListeners.size + this.rootListeners.size;
-  }
-}
-
-function element(control: FakeControl) {
-  return {
-    native: {
-      control
-    }
-  };
-}
-
-function install() {
-  const queue: (() => void)[] = [];
-  const uninstall = installObservers({ schedule: work => queue.push(work) });
-  return {
-    uninstall,
-    run() {
-      for (const work of queue.splice(0)) {
-        work();
-      }
-    }
-  };
-}
+const { IntersectionObserver, MutationObserver, ResizeObserver, installObservers } = await import("./observers.ts");
 
 test("a ResizeObserver reports a size once it is not 0 by 0, and again when it changes", () => {
   const { uninstall, run } = install();
@@ -298,18 +179,6 @@ test("a root element and a root margin set the viewport", () => {
   uninstall();
 });
 
-function createTree() {
-  return createTreeRenderer<object>({
-    create: () => ({}),
-    setAttribute() {},
-    removeAttribute() {},
-    childrenChanged() {},
-    fragmentChanged() {},
-    removed() {},
-    listen: () => null
-  });
-}
-
 test("a MutationObserver sees children, attributes and text, with old values", () => {
   const { uninstall, run } = install();
   const tree = createTree();
@@ -395,87 +264,6 @@ test("uninstalling puts the tree's operations back and removes the classes", () 
   assert.equal(typeof globalThis.ResizeObserver, "undefined");
   assert.equal(typeof globalThis.MutationObserver, "undefined");
 });
-
-function createTimer() {
-  let time = 0;
-  const waits = new Set<{
-    at: number;
-    work: () => void;
-  }>();
-  return {
-    waits,
-    now: () => time,
-    after({ milliseconds, work }: {
-      milliseconds: number;
-      work: () => void;
-    }) {
-      const wait = {
-        at: time + milliseconds,
-        work
-      };
-      waits.add(wait);
-      return () => {
-        waits.delete(wait);
-      };
-    },
-    advance(milliseconds: number) {
-      time += milliseconds;
-      for (const wait of waits) {
-        const isDue = wait.at <= time;
-        if (isDue) {
-          waits.delete(wait);
-          wait.work();
-        }
-      }
-    }
-  };
-}
-
-function observeDelayed() {
-  const timer = createTimer();
-  const queue: (() => void)[] = [];
-  const uninstall = installObservers({
-    schedule: work => queue.push(work),
-    timer
-  });
-  const control = new FakeControl();
-  control.place({
-    x: 0,
-    y: 0,
-    width: SQUARE,
-    height: SQUARE
-  });
-  const seen: boolean[] = [];
-  const observer = new IntersectionObserver(entries => seen.push(...entries.map(entry => entry.isIntersecting)), {
-    delay: DELAY
-  });
-  const target = element(control);
-  observer.observe(target);
-  for (const work of queue.splice(0)) {
-    work();
-  }
-
-  function moveTo(y: number) {
-    control.place({
-      x: 0,
-      y,
-      width: SQUARE,
-      height: SQUARE
-    });
-  }
-
-  return {
-    timer,
-    control,
-    observer,
-    target,
-    seen,
-    moveTo,
-    uninstall
-  };
-}
-
-const DELAY = 100;
 
 test("an IntersectionObserver's delay spaces its reports and ends on the last state", () => {
   const { timer, observer, seen, moveTo, uninstall } = observeDelayed();

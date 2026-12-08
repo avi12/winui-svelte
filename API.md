@@ -6876,6 +6876,7 @@ installed
   as never pressed
 - Extras: `playEffect("trigger-rumble", { leftTrigger, rightTrigger })`,
   `isWireless` and `batteryPercent`
+- `GamepadEffectType` names the effects `playEffect` takes
 - `windowsGamepadBackend` is the real `GamepadBackend`; a test gives devices
   with `read`, `vibrate` and `battery`
 
@@ -7294,6 +7295,8 @@ switches (`DeviceAccessInformation`); `installMediaRecorder()` defines
   `MediaRecorder`, `BlobEvent` and `MediaRecorderErrorEvent`, exported as well
   as installed, so code typed without the DOM library can name them;
   `CAMERA_AXES` lists the names of a camera's axes
+- `RecordingState` names the states of a `MediaRecorder`, and `CameraPanel` the
+  side of the device a camera is on
 - `enumerateDevices()` lists inputs and outputs; until the camera or
   microphone may be used it lists one blank entry per kind, as browsers do
 - `getUserMedia({ audio, video })` opens one `MediaCapture` for the camera and

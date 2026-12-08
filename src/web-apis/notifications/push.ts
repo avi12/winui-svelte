@@ -1,16 +1,32 @@
 import { DomErrorName, domException } from "#src/web-apis/events/dom-exception.js";
 import { HandlerEventTarget } from "#src/web-apis/events/event-handlers.js";
 import { defineNavigatorProperty, defineProperty } from "#src/web-apis/install.js";
+import {
+  HEX_RADIX,
+  PushEvent,
+  PushMessageData,
+  PushSubscription,
+  PushSubscriptionOptions,
+  type PushSubscriptionOptionsInit,
+  SUPPORTED_ENCODINGS
+} from "#src/web-apis/notifications/push/message.js";
 import { PermissionName, PermissionStateName, registerPermission } from "#src/web-apis/system/permissions.js";
 import {
   PushNotificationChannelStatus
 } from "#winui/microsoft/windows/push-notifications/PushNotificationChannelStatus";
 import { PushNotificationManager } from "#winui/microsoft/windows/push-notifications/PushNotificationManager";
 
+export type { PushSubscriptionOptionsInit } from "#src/web-apis/notifications/push/message.js";
+export {
+  PushEvent,
+  PushMessageData,
+  PushSubscription,
+  PushSubscriptionOptions,
+} from "#src/web-apis/notifications/push/message.js";
+
 const WINDOWS_EPOCH_OFFSET_MILLISECONDS = 11_644_473_600_000;
+
 const TICKS_PER_MILLISECOND = 10_000;
-const HEX_RADIX = 16;
-const SUPPORTED_ENCODINGS = ["aes128gcm"];
 
 /** A subscription's channel: what Windows' push service gave this app. */
 export interface PushChannel {
@@ -39,126 +55,6 @@ export interface PushInstallOptions {
    * default `remoteId` of `subscribe`.
    */
   readonly remoteId?: string;
-}
-
-/** The options of `PushManager.subscribe`. */
-export interface PushSubscriptionOptionsInit {
-  readonly userVisibleOnly?: boolean;
-  readonly applicationServerKey?: BufferSource | string | null;
-
-  /** The Azure app id for Windows' notification service; overrides the install option. WinUI-only. */
-  readonly remoteId?: string;
-}
-
-/** What a push subscription was made with. */
-export class PushSubscriptionOptions {
-  readonly userVisibleOnly: boolean;
-  readonly applicationServerKey: ArrayBuffer | null;
-
-  /** Made by `PushManager.subscribe`. */
-  constructor({ userVisibleOnly, applicationServerKey }: {
-    userVisibleOnly: boolean;
-    applicationServerKey: ArrayBuffer | null;
-  }) {
-    this.userVisibleOnly = userVisibleOnly;
-    this.applicationServerKey = applicationServerKey;
-  }
-
-  get [Symbol.toStringTag]() {
-    return "PushSubscriptionOptions";
-  }
-}
-
-/** The bytes of a push message, with the readers the spec names. */
-export class PushMessageData {
-  private readonly data: Uint8Array;
-
-  /** Made by the push event. */
-  constructor(data: Uint8Array) {
-    this.data = data;
-  }
-
-  arrayBuffer() {
-    return this.data.slice().buffer;
-  }
-
-  blob() {
-    return new Blob([this.data.slice()]);
-  }
-
-  bytes() {
-    return this.data.slice();
-  }
-
-  json() {
-    const parsed: unknown = JSON.parse(this.text());
-    return parsed;
-  }
-
-  text() {
-    return new TextDecoder().decode(this.data);
-  }
-
-  get [Symbol.toStringTag]() {
-    return "PushMessageData";
-  }
-}
-
-/** The event `PushManager` fires for each message; WinUI-only (a browser fires it at the service worker). */
-export class PushEvent extends Event {
-  readonly data: PushMessageData | null;
-
-  /** Made when a message arrives. */
-  constructor(type: string, init: { data?: Uint8Array } = {}) {
-    super(type);
-    this.data = init.data === undefined ? null : new PushMessageData(init.data);
-  }
-}
-
-/** A push subscription: the channel URI to give the app's server. */
-export class PushSubscription {
-  readonly endpoint: string;
-  readonly expirationTime: number | null;
-  readonly options: PushSubscriptionOptions;
-  private readonly channel: PushChannel;
-  private readonly release: () => void;
-
-  /** Made by `PushManager.subscribe`. */
-  constructor({ channel, options, release }: {
-    channel: PushChannel;
-    options: PushSubscriptionOptions;
-    release: () => void;
-  }) {
-    this.channel = channel;
-    this.endpoint = channel.uri;
-    this.expirationTime = channel.expirationTime;
-    this.options = options;
-    this.release = release;
-  }
-
-  /** Windows' channel has no encryption keys of its own; always `null`. */
-  getKey() {
-    return null;
-  }
-
-  /** Closes the channel; resolves `true`. */
-  async unsubscribe() {
-    this.channel.close();
-    this.release();
-    return true;
-  }
-
-  toJSON() {
-    return {
-      endpoint: this.endpoint,
-      expirationTime: this.expirationTime,
-      keys: {}
-    };
-  }
-
-  get [Symbol.toStringTag]() {
-    return "PushSubscription";
-  }
 }
 
 declare global {

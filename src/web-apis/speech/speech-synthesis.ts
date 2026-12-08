@@ -1,280 +1,55 @@
+import { windowsSpeechSynthesisBackend } from "./speech-synthesis-source.ts";
 import { HandlerEventTarget } from "#src/web-apis/events/event-handlers.js";
 import { defineProperty } from "#src/web-apis/install.js";
-import { windowsSpeechSynthesisBackend } from "./speech-synthesis-source.ts";
+import {
+  type SpeechBoundary,
+  type SpeechControl,
+  type SpeechRequest,
+  type SpeechSynthesisBackend,
+  SpeechSynthesisErrorCode,
+  type SpeechSynthesisUtteranceExtras,
+  type SpeechSynthesisVoiceExtras
+} from "#src/web-apis/speech/speech-synthesis/types.js";
+import {
+  SpeechSynthesisErrorEvent,
+  SpeechSynthesisEvent,
+  type SpeechSynthesisEventInit,
+  SpeechSynthesisUtterance,
+  SpeechSynthesisVoice
+} from "#src/web-apis/speech/speech-synthesis/utterance.js";
+
+export type {
+  SpeechBoundary,
+  SpeechControl,
+  SpeechListener,
+  SpeechRequest,
+  SpeechSilence,
+  SpeechSynthesisBackend,
+  SpeechSynthesisUtteranceExtras,
+  SpeechSynthesisVoiceExtras,
+  SpeechVoiceGender,
+  SpeechVoiceInfo,
+} from "#src/web-apis/speech/speech-synthesis/types.js";
+export { SpeechSynthesisErrorCode } from "#src/web-apis/speech/speech-synthesis/types.js";
+export {
+  SpeechSynthesisErrorEvent,
+  SpeechSynthesisEvent,
+  SpeechSynthesisUtterance,
+  SpeechSynthesisVoice,
+} from "#src/web-apis/speech/speech-synthesis/utterance.js";
 
 const MILLISECONDS_PER_SECOND = 1000;
+
 const MIN_RATE = 0.1;
+
 const MAX_RATE = 10;
+
 const MAX_PITCH = 2;
-
-/** The `SpeechSynthesisErrorCode` values. */
-export const SpeechSynthesisErrorCode = {
-  CANCELED: "canceled",
-  INTERRUPTED: "interrupted",
-  AUDIO_BUSY: "audio-busy",
-  AUDIO_HARDWARE: "audio-hardware",
-  NETWORK: "network",
-  SYNTHESIS_UNAVAILABLE: "synthesis-unavailable",
-  SYNTHESIS_FAILED: "synthesis-failed",
-  LANGUAGE_UNAVAILABLE: "language-unavailable",
-  VOICE_UNAVAILABLE: "voice-unavailable",
-  TEXT_TOO_LONG: "text-too-long",
-  INVALID_ARGUMENT: "invalid-argument",
-  NOT_ALLOWED: "not-allowed"
-} as const;
-/** One of the values of `SpeechSynthesisErrorCode`. */
-export type SpeechSynthesisErrorCode = (typeof SpeechSynthesisErrorCode)[keyof typeof SpeechSynthesisErrorCode];
-
-/** The gender a Windows voice has; WinUI-only. */
-export type SpeechVoiceGender = "male" | "female";
-
-/** How much silence Windows puts after punctuation or after an utterance. */
-export type SpeechSilence = "default" | "minimal";
-
-/** What Windows adds to a `SpeechSynthesisVoice`. */
-export interface SpeechSynthesisVoiceExtras {
-  /** The voice's gender. */
-  readonly gender?: SpeechVoiceGender;
-
-  /** The voice's description, such as `Microsoft David - English (United States)`. */
-  readonly description?: string;
-}
-
-/** What Windows adds to a `SpeechSynthesisUtterance`; a browser ignores every member. */
-export interface SpeechSynthesisUtteranceExtras {
-  /**
-   * Reads `text` as SSML (`<speak>...</speak>`). A `<bookmark>` raises a `mark` event only for a voice that
-   * reports bookmarks; the Microsoft voices installed with Windows do not.
-   */
-  isSsml?: boolean;
-
-  /** Silence after punctuation: Windows' `default`, or the `minimal` it offers. */
-  punctuationSilence?: SpeechSilence;
-
-  /** Silence after the utterance: Windows' `default`, or the `minimal` it offers. */
-  appendedSilence?: SpeechSilence;
-}
 
 declare global {
   // The extras join the standard types wherever this module is imported.
   interface SpeechSynthesisVoice extends SpeechSynthesisVoiceExtras {}
   interface SpeechSynthesisUtterance extends SpeechSynthesisUtteranceExtras {}
-}
-
-/** A voice Windows has, as the backend reports it. */
-export interface SpeechVoiceInfo {
-  readonly id: string;
-  readonly name: string;
-  readonly language: string;
-  readonly isDefault: boolean;
-  readonly isLocal: boolean;
-  readonly gender: SpeechVoiceGender;
-  readonly description: string;
-}
-
-/** One utterance as the backend is asked to speak it. */
-export interface SpeechRequest {
-  readonly text: string;
-  readonly isSsml: boolean;
-  readonly voiceId: string | undefined;
-  readonly language: string;
-  readonly rate: number;
-  readonly pitch: number;
-  readonly volume: number;
-  readonly punctuationSilence: SpeechSilence;
-  readonly appendedSilence: SpeechSilence;
-}
-
-/** A word, sentence or SSML bookmark the speech reached. */
-export interface SpeechBoundary {
-  readonly kind: "word" | "sentence" | "mark";
-  readonly text: string;
-}
-
-/** What the backend tells about an utterance it speaks. */
-export interface SpeechListener {
-  onStart(): void;
-  onBoundary(boundary: SpeechBoundary): void;
-  onEnd(): void;
-  onError(code: SpeechSynthesisErrorCode): void;
-}
-
-/** What the page can do to an utterance being spoken. */
-export interface SpeechControl {
-  pause(): void;
-  resume(): void;
-  cancel(): void;
-}
-
-/** What `speechSynthesis` speaks with: Windows' `SpeechSynthesizer` in the app, a fake in the tests. */
-export interface SpeechSynthesisBackend {
-  voices(): readonly SpeechVoiceInfo[];
-  speak(options: {
-    request: SpeechRequest;
-    listener: SpeechListener;
-  }): SpeechControl;
-}
-
-/** The standard `SpeechSynthesisVoice`. */
-export class SpeechSynthesisVoice {
-  readonly voiceURI: string;
-  readonly name: string;
-  readonly lang: string;
-  readonly localService: boolean;
-  readonly default: boolean;
-  readonly gender: SpeechVoiceGender;
-  readonly description: string;
-
-  /** Made by `speechSynthesis.getVoices()`. */
-  constructor(info: SpeechVoiceInfo) {
-    this.voiceURI = info.id;
-    this.name = info.name;
-    this.lang = info.language;
-    this.localService = info.isLocal;
-    this.default = info.isDefault;
-    this.gender = info.gender;
-    this.description = info.description;
-  }
-
-  get [Symbol.toStringTag]() {
-    return "SpeechSynthesisVoice";
-  }
-}
-
-/** What `new SpeechSynthesisEvent(type, init)` takes. */
-export interface SpeechSynthesisEventInit extends EventInit {
-  readonly utterance: SpeechSynthesisUtterance;
-  readonly charIndex?: number;
-  readonly charLength?: number;
-  readonly elapsedTime?: number;
-  readonly name?: string;
-}
-
-/** The event of an utterance: `start`, `end`, `pause`, `resume`, `mark` and `boundary`. */
-export class SpeechSynthesisEvent extends Event {
-  readonly utterance: SpeechSynthesisUtterance;
-  readonly charIndex: number;
-  readonly charLength: number;
-  readonly elapsedTime: number;
-  readonly name: string;
-
-  constructor(type: string, init: SpeechSynthesisEventInit) {
-    super(type, init);
-    this.utterance = init.utterance;
-    this.charIndex = init.charIndex ?? 0;
-    this.charLength = init.charLength ?? 0;
-    this.elapsedTime = init.elapsedTime ?? 0;
-    this.name = init.name ?? "";
-  }
-}
-
-/** The `error` event of an utterance. */
-export class SpeechSynthesisErrorEvent extends SpeechSynthesisEvent {
-  readonly error: SpeechSynthesisErrorCode;
-
-  constructor(type: string, init: SpeechSynthesisEventInit & { readonly error: SpeechSynthesisErrorCode }) {
-    super(type, init);
-    this.error = init.error;
-  }
-}
-
-/** The standard `SpeechSynthesisUtterance`: a text to speak, and how. */
-export class SpeechSynthesisUtterance extends HandlerEventTarget {
-  text: string;
-  lang = "";
-  voice: Pick<SpeechSynthesisVoice, "voiceURI"> | null = null;
-  volume = 1;
-  rate = 1;
-  pitch = 1;
-  isSsml = false;
-  punctuationSilence: SpeechSilence = "default";
-  appendedSilence: SpeechSilence = "default";
-
-  constructor(text = "") {
-    super();
-    this.text = String(text);
-  }
-
-  get onstart() {
-    return this.getHandler("start");
-  }
-
-  set onstart(handler: EventListener | null) {
-    this.setHandler({
-      type: "start",
-      handler
-    });
-  }
-
-  get onend() {
-    return this.getHandler("end");
-  }
-
-  set onend(handler: EventListener | null) {
-    this.setHandler({
-      type: "end",
-      handler
-    });
-  }
-
-  get onerror() {
-    return this.getHandler("error");
-  }
-
-  set onerror(handler: EventListener | null) {
-    this.setHandler({
-      type: "error",
-      handler
-    });
-  }
-
-  get onpause() {
-    return this.getHandler("pause");
-  }
-
-  set onpause(handler: EventListener | null) {
-    this.setHandler({
-      type: "pause",
-      handler
-    });
-  }
-
-  get onresume() {
-    return this.getHandler("resume");
-  }
-
-  set onresume(handler: EventListener | null) {
-    this.setHandler({
-      type: "resume",
-      handler
-    });
-  }
-
-  get onmark() {
-    return this.getHandler("mark");
-  }
-
-  set onmark(handler: EventListener | null) {
-    this.setHandler({
-      type: "mark",
-      handler
-    });
-  }
-
-  get onboundary() {
-    return this.getHandler("boundary");
-  }
-
-  set onboundary(handler: EventListener | null) {
-    this.setHandler({
-      type: "boundary",
-      handler
-    });
-  }
-
-  get [Symbol.toStringTag]() {
-    return "SpeechSynthesisUtterance";
-  }
 }
 
 interface ActiveSpeech {
