@@ -1069,8 +1069,8 @@ Stated plainly, so nobody finds them by surprise:
   Clicks, double clicks, middle clicks and right clicks (with their position)
   are also read from the pointer and the buttons every 30 ms
   Keyboard activation (Enter, the context-menu key, Shift+F10), touch and pen
-  work on x64; a click on a balloon cannot be heard, and on arm64 the keyboard
-  cannot either
+  work on x64, and so do clicks on a balloon; on arm64 neither the keyboard
+  nor a balloon can be heard
   The `menu` snippet opens its
   flyout from a one-pixel window made on the right click
   A Tauri or Electron
@@ -1152,7 +1152,7 @@ Stated plainly, so nobody finds them by surprise:
   while the window runs) are resolved
   against the component's markup at build time
   A Style cannot reach an element's parent, children or siblings, so these are
-  build errors that say what to write instead: `float`, `position: sticky`,
+  build errors that say what to write instead: `float`,
   `flex-wrap` outside a `<canvas>` (see "Wrapping chips"), a % size other than
   100%, `calc()` with a % or a variable, any unit but px, deg, s, ms, fr, auto and unitless numbers (the compiler and
   stylelint both refuse it), container style queries, `clip-path` as

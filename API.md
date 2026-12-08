@@ -290,12 +290,12 @@ The first row, for chips of any width:
   (`UniformGridLayout` is uniform, `LinedFlowLayout` needs one line height and
   aspect ratios from its items)
 
-## Transitions (`winui-svelte/element-animation`, `winui-svelte/element-effects`)
 A `Hyperlink` takes `accessKey` with `onaccesskeyinvoked`,
 `onaccesskeydisplayrequested` and `onaccesskeydisplaydismissed`; the other text
 elements (`Run`, `Span`, `Paragraph`) have no such events, WinUI does not
 implement them
 
+## Transitions (`winui-svelte/element-animation`, `winui-svelte/element-effects`)
 
 Svelte's `transition:`, `in:`, `out:` and `animate:` run unchanged: Svelte's
 runtime asks its elements for `animate()`, `getComputedStyle`,
@@ -4006,7 +4006,8 @@ So on x64 the owner window gets a procedure of a few bytes of machine code
 writes the `wParam` and `lParam` of the callback message into a ring and
 returns, and every other message goes to `DefWindowProcW`; the tray reads the
 ring on each poll
-That is how Enter, the context-menu key, Shift+F10, touch and pen reach the
+That is how Enter, the context-menu key, Shift+F10, touch, pen and the balloon
+events reach the
 handlers
 On arm64 the procedure is not available, so only the polled gestures below work
 The tray polls instead: every 30 ms while the pointer is on the taskbar or
@@ -4019,9 +4020,9 @@ reads is still reported by the next one)
 It reads input; it never sends any
 What this means:
 
-| Works | Cannot be heard |
+| Works by polling (all there is on arm64) | Not heard by polling |
 |---|---|
-| click, double click, middle click, right click with its position (the menu opens there) | `NIN_BALLOONUSERCLICK` / `NIN_BALLOONTIMEOUT` (so `notify` has no click event), `NIN_POPUPOPEN` hover cards |
+| click, double click, middle click, right click with its position (the menu opens there) | `NIN_BALLOONUSERCLICK` / `NIN_BALLOONTIMEOUT` (so on arm64 `notify` has no click event), `NIN_POPUPOPEN` hover cards |
 | icon swap on theme and DPI, restart of explorer, update, hide | clicks on an icon the user has moved into the hidden overflow flyout while it is closed |
 
 Menus: write the flyout in the `menu` snippet and a right click opens it at
@@ -5522,7 +5523,6 @@ directly
 - `i18n.flowDirection` is `"LeftToRight"` or `"RightToLeft"`, for the
   `flowDirection` prop
 
-## Chrome i18n (`winui-svelte/chrome/i18n`)
 ### MRT Core `.pri` strings (`winui-svelte/i18n/pri`)
 
 ```ts
@@ -5546,6 +5546,7 @@ const i18n = createI18n({
 - It needs the Windows App SDK started, as any WinUI class does; apps that do
   not import the subpath load none of it
 
+## Chrome i18n (`winui-svelte/chrome/i18n`)
 
 `chrome.i18n` for a native app: `getMessage` is synchronous, over the
 standard `_locales/<locale>/messages.json` files, so an unmodified
@@ -7958,10 +7959,13 @@ LanguageModel.availability(): Promise<"unavailable" | "downloadable" | "download
 LanguageModel.create({ initialPrompts? }): Promise<LanguageModel>;   // the conversation so far
 session.prompt(input, { signal? }): Promise<string>;                  // string or messages
 session.promptStreaming(input, { signal? }): ReadableStream<string>;
+session.append(input, { signal? }): Promise<void>;                    // no answer asked
 Summarizer.create() -> summarize(input, { signal? });
 Rewriter.create({ tone? }) -> rewrite(input, { signal? });           // "as-is" | "more-formal" | "more-casual"
 session.destroy();
 const Availability = { UNAVAILABLE, DOWNLOADABLE, DOWNLOADING, AVAILABLE };
+const MessageRole = { SYSTEM, USER, ASSISTANT };
+const MessageContentType = { TEXT };                                  // text only
 const RewriterTone = { AS_IS, MORE_FORMAL, MORE_CASUAL };
 windowsAiBackend(): AiBackend;                                        // the default backend
 windowsAiStatus(): { availability; reason };                          // why, see AiReason
@@ -7989,13 +7993,10 @@ Tell a screen reader what happened, and check the window for what it would
 trip on; each is opt-in, and the audit is for development only
 
 ```svelte
-session.append(input, { signal? }): Promise<void>;                    // no answer asked
 <script lang="ts">
   import { announce, LivePriority, liveRegion } from "winui-svelte/accessibility";
   import { elementRef } from "winui-svelte";
   import { TextBlock } from "winui-svelte/components";
-const MessageRole = { SYSTEM, USER, ASSISTANT };
-const MessageContentType = { TEXT };                                  // text only
 
   const status = elementRef<TextBlock>();
 </script>
