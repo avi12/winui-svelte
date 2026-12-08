@@ -1,6 +1,9 @@
 import { UPDATE_REQUEST } from "./protocol.ts";
 import type { TrayReply } from "./protocol.ts";
+import { isBun } from "#src/runtime/runtime-engine.js";
+import { createRequire } from "node:module";
 import { createServer } from "node:net";
+import { fileURLToPath } from "node:url";
 
 /**
  * The tray process's side of the dev server: it keeps running, and on request
@@ -91,14 +94,20 @@ function liveTrays<TTray extends { readonly guid: string }>({ load, claim, creat
 }
 
 /**
- * Loads an entrypoint's bundle afresh on each call; Node keeps a module per
- * URL, so each load has its own.
+ * Loads an entrypoint's bundle afresh on each call. Node keeps a module per
+ * URL, so each load has its own; Bun ignores the URL's query and keeps a module
+ * per file, so the file is dropped from its cache.
  * @param url The bundle's URL.
  */
 export function entryLoader<TTray>(url: URL) {
   let version = 0;
   return async () => {
     version++;
+
+    if (isBun()) {
+      delete createRequire(import.meta.url).cache[fileURLToPath(url)];
+    }
+
     const module: { default: TTray | readonly TTray[] } = await import(/* @vite-ignore */ `${url.href}?v=${version}`);
     return module.default;
   };
