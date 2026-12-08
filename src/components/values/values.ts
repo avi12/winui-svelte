@@ -1,266 +1,55 @@
-import type { FluentGlyphName } from "#src/components/fluent-glyph.js";
-import { FluentGlyph } from "#src/components/fluent-glyph.js";
-import type { DurationType, RepeatBehaviorType } from "#src/components/generated/bindings.js";
-import type { ResourceRecordInput } from "#src/components/elements/resource-record.js";
-import { PRESENTATION_NAMESPACE } from "#src/css/translate/engine/cascade.js";
-import { FONT_WEIGHTS } from "#src/css/translate/text/text-properties.js";
+import type { ColorInput, ColorText, CornerRadiusInput, NumbersInput, PointListInput, ThicknessInput } from "./value-types.ts";
+import { ColorKeyword, GridUnit } from "./value-types.ts";
 import type { NativeValue } from "#src/winrt/native-value.js";
+import { FONT_WEIGHTS } from "#src/css/translate/text/text-properties.js";
+import { PRESENTATION_NAMESPACE } from "#src/css/translate/engine/cascade.js";
+import type { ResourceRecordInput } from "#src/components/elements/resource-record.js";
+import { FluentGlyph } from "#src/components/fluent-glyph.js";
+import type { FluentGlyphName } from "#src/components/fluent-glyph.js";
 
-// The plain values a component's props take, and how each is read: pure, so
-// they are tested without WinUI. convert.ts turns them into the bindings'.
-
-/** The four sides of a thickness (margin, padding, border width), in pixels. */
-export interface ThicknessValue {
-  left: number;
-  top: number;
-  right: number;
-  bottom: number;
-}
-
-/** The four corners of a corner radius, in pixels. */
-export interface CornerRadiusValue {
-  topLeft: number;
-  topRight: number;
-  bottomRight: number;
-  bottomLeft: number;
-}
-
-/** A color as WinUI's four 0-255 channels. */
-export interface ColorValue {
-  a: number;
-  r: number;
-  g: number;
-  b: number;
-}
-
-/** How a grid track is sized: to its content, to a pixel count, or to a share of what is left. */
-export const GridUnit = {
-  AUTO: "auto",
-  PIXEL: "pixel",
-  STAR: "star"
-} as const;
-
-/** A grid track unit: one of the `GridUnit` values. */
-export type GridUnit = (typeof GridUnit)[keyof typeof GridUnit];
-
-/**
- * 8 for every side, [8, 4] for left-right and top-bottom, [left, top, right,
- * bottom] as XAML writes them, or a string: CSS order ("top right bottom
- * left", 1 to 4 values, `px` allowed) or, with commas, XAML's.
- */
-export type ThicknessInput =
-  | number
-  | string
-  | readonly [number, number]
-  | readonly [number, number, number, number]
-  | ThicknessValue;
-
-/**
- * The same four-sided input for a corner radius, in the order XAML writes the
- * corners: top left, top right, bottom right, bottom left.
- */
-export type CornerRadiusInput =
-  | number
-  | string
-  | readonly [number, number]
-  | readonly [number, number, number, number]
-  | CornerRadiusValue;
-
-/** The words a color prop takes besides hex text. */
-export const ColorKeyword = {
-  TRANSPARENT: "transparent"
-} as const;
-
-/** One of `ColorKeyword`'s values. */
-export type ColorKeyword = (typeof ColorKeyword)[keyof typeof ColorKeyword];
-
-/** Hex color text: "#rgb", "#rrggbb" or "#aarrggbb". */
-export type HexColor = `#${string}`;
-
-/** A color as text: hex, or a `ColorKeyword`. */
-export type ColorText = HexColor | ColorKeyword;
-
-/** A color as text, or WinUI's own value. */
-export type ColorInput = ColorText | ColorValue;
-
-/**
- * An object property such as a button's content: a string, number or boolean
- * (boxed first) or an object (a control, a WinRT value) as it is; null clears
- * it. WinUI types these Object, and they hold whatever the app puts there.
- */
-export type ObjectInput = string | number | boolean | object | null;
-
-/**
- * An object property that holds only a WinRT object (a collection, a template,
- * a scroll host), never a boxed value; null clears it.
- */
-export type ObjectReferenceInput = object | null;
-
-/** A length of time in WinRT's 100 ns ticks. */
-export interface TimeSpanValue {
-  duration: bigint;
-}
-
-/**
- * A length of time: a number of milliseconds, or text with its unit ("0.3s",
- * "300ms", "2m", "1h") or as a clock ("0:00:05", "00:00:00.3"; text without a
- * unit is milliseconds), or WinUI's own value.
- */
-export type TimeSpanInput = number | string | TimeSpanValue;
-
-/** A duration as WinUI stores it. */
-export interface DurationValue {
-  timeSpan: TimeSpanValue;
-  type: DurationType;
-}
-
-/**
- * How long a timeline plays: a number of milliseconds, text such as "0.3s",
- * "auto" for the length of its content, "forever", or WinUI's own value.
- */
-export type DurationInput = number | string | DurationValue;
-
-/** The moment of a key frame as WinUI stores it. */
-export interface KeyTimeValue {
-  timeSpan: TimeSpanValue;
-}
-
-/** When a key frame is reached, from the start: a time span (see `TimeSpanInput`) or WinUI's own value. */
-export type KeyTimeInput = number | string | KeyTimeValue;
-
-/** A repeat behavior as WinUI stores it. */
-export interface RepeatBehaviorValue {
-  count: number;
-  duration: TimeSpanValue;
-  type: RepeatBehaviorType;
-}
-
-/**
- * How a timeline repeats: a number of times (3, or "3x"), a length of time
- * ("2s"), "forever", or WinUI's own value.
- */
-export type RepeatBehaviorInput = number | string | RepeatBehaviorValue;
-
-/** A font weight as WinUI stores it, 1 to 999. */
-export interface FontWeightValue {
-  weight: number;
-}
-
-/** The names WinUI's FontWeights gives the weights, in any case. */
-export type FontWeightName = Uncapitalize<(typeof FONT_WEIGHTS)[number]["name"]>;
-
-/** A weight by name ("bold") or number (700), or WinUI's own value. */
-export type FontWeightInput = FontWeightName | number | FontWeightValue;
-
-/** A point in device-independent pixels. */
-export interface PointValue {
-  x: number;
-  y: number;
-}
-
-/** A point: [x, y], or {x, y}. */
-export type PointInput = readonly [number, number] | PointValue;
-
-/** A width and a height in device-independent pixels. */
-export interface SizeValue {
-  width: number;
-  height: number;
-}
-
-/** A size: [width, height], or {width, height}. */
-export type SizeInput = readonly [number, number] | SizeValue;
-
-/** A rectangle in device-independent pixels. */
-export interface RectValue {
-  x: number;
-  y: number;
-  width: number;
-  height: number;
-}
-
-/** A rectangle: [x, y, width, height], or {x, y, width, height}. */
-export type RectInput = readonly [number, number, number, number] | RectValue;
-
-/** A 2D transform matrix as WinUI stores it. */
-export interface MatrixValue {
-  m11: number;
-  m12: number;
-  m21: number;
-  m22: number;
-  offsetX: number;
-  offsetY: number;
-}
-
-/** A matrix: [m11, m12, m21, m22, offsetX, offsetY], or the object with those names. */
-export type MatrixInput = readonly [number, number, number, number, number, number] | MatrixValue;
-
-/** Three numbers: a scale, a translation, an axis. */
-export interface Vector3Value {
-  x: number;
-  y: number;
-  z: number;
-}
-
-/** A vector: [x, y, z], or {x, y, z}. */
-export type Vector3Input = readonly [number, number, number] | Vector3Value;
-
-/** A moment as WinUI stores it: 100 ns ticks since 1601-01-01 UTC. */
-export interface DateTimeValue {
-  universalTime: bigint;
-}
-
-/** A moment: a `Date`, milliseconds since 1970 UTC, an ISO 8601 string, or WinUI's own value. */
-export type DateInput = Date | number | string | DateTimeValue;
-
-/** A list of numbers: an array, or text separated by commas or spaces. */
-export type NumbersInput = readonly number[] | string;
-
-/** A list of points: an array of points, or text of coordinate pairs ("0,0 10,10 20,0"). */
-export type PointListInput = readonly PointInput[] | string;
+export { type ColorInput, ColorKeyword, type ColorText, type CornerRadiusInput, type DateInput, type DateTimeValue, type DurationInput, type FontWeightInput, GridUnit, type HexColor, type KeyTimeInput, type MatrixInput, type NumbersInput, type ObjectInput, type ObjectReferenceInput, type PointInput, type PointListInput, type RectInput, type RepeatBehaviorInput, type SizeInput, type ThicknessInput, type TimeSpanInput, type TimeSpanValue, type Vector3Input, type Vector3Value } from "./value-types.ts";
+export { dateTicks, DurationKind, durationParts, RepeatKind, repeatParts, ticksDate, ticksMilliseconds, timeSpanTicks } from "./time-values.ts";
 
 const CSS_SEPARATOR = /\s+/u;
+
 const LIST_SEPARATOR = ",";
+
 const SPACE = " ";
+
 const PIXEL_SUFFIX = "px";
+
 const AUTO_KEYWORD = "Auto";
+
 const STAR_SUFFIX = "*";
+
 const MAX_CHANNEL = 255;
+
 const HEX_RADIX = 16;
+
 const SHORT_HEX_LENGTH = 3;
+
 const ALPHA_HEX_LENGTH = 8;
+
 const HEX_PAIR = /../gu;
+
 const COLOR_PATTERN = /^#(?:[0-9a-f]{3}|[0-9a-f]{6}|[0-9a-f]{8})$/iu;
 
-const TICKS_PER_MILLISECOND = 10_000;
-const MILLISECONDS_PER_SECOND = 1000;
-const SECONDS_PER_MINUTE = 60;
-const MINUTES_PER_HOUR = 60;
-const MILLISECONDS_PER_MINUTE = SECONDS_PER_MINUTE * MILLISECONDS_PER_SECOND;
-const MILLISECONDS_PER_HOUR = MINUTES_PER_HOUR * MILLISECONDS_PER_MINUTE;
-const MILLISECONDS_PER_UNIT = new Map([
-  ["ms", 1],
-  ["s", MILLISECONDS_PER_SECOND],
-  ["m", MILLISECONDS_PER_MINUTE],
-  ["h", MILLISECONDS_PER_HOUR]
-]);
-const DEFAULT_TIME_UNIT = "ms";
-const UNIT_PATTERN = /^(-?(?:\d+\.?\d*|\.\d+))\s*(ms|s|m|h)?$/iu;
-const CLOCK_SEPARATOR = ":";
-const CLOCK_UNITS = [MILLISECONDS_PER_HOUR, MILLISECONDS_PER_MINUTE, MILLISECONDS_PER_SECOND] as const;
-const NEGATIVE_SIGN = "-";
-const AUTOMATIC_NAMES = new Set(["auto", "automatic"]);
-const FOREVER_NAME = "forever";
-const COUNT_PATTERN = /^(\d+(?:\.\d+)?)x$/iu;
 const MAX_FONT_WEIGHT = 999;
+
 const POINT_LENGTH = 2;
-// WinRT's DateTime counts from 1601-01-01 UTC, JavaScript's Date from 1970.
-const EPOCH_OFFSET_MILLISECONDS = 11_644_473_600_000;
+
 const SVG_EXTENSION = ".svg";
+
 const SVG_DATA_PREFIX = "data:image/svg+xml";
+
 const SVG_SNIFF_BYTES = 1024;
+
 const SVG_ROOT = /<svg[\s>]/iu;
+
 const URI_SUFFIX = /[?#].*$/u;
+
 const XML_SPECIALS = /[&<>"]/gu;
+
 const XML_ESCAPES = new Map([
   ["&", "&amp;"],
   ["<", "&lt;"],
@@ -408,6 +197,7 @@ export function gridLengthParts(input: number | string) {
 }
 
 const TRACK_SEPARATOR = ",";
+
 const BOUND_SEPARATOR = ":";
 
 function trackBound(text: string | undefined) {
@@ -490,137 +280,6 @@ export function attachedList(input: AttachedInput) {
   return isEntry(input) ? [input] : input;
 }
 
-function millisecondsOfClock(text: string) {
-  const isNegative = text.startsWith(NEGATIVE_SIGN);
-  const clock = isNegative ? text.slice(1) : text;
-  const parts = clock.split(CLOCK_SEPARATOR).map(Number);
-  const hasClockParts = parts.length >= 2 && parts.length <= CLOCK_UNITS.length;
-  const isClock = hasClockParts && parts.every(part => Number.isFinite(part));
-  if (!isClock) {
-    throw new TypeError(`"${text}" is not a time span`);
-  }
-
-  let total = 0;
-  for (const [iPart, part] of parts.entries()) {
-    total += part * (CLOCK_UNITS[iPart] ?? 0);
-  }
-
-  return isNegative ? -total : total;
-}
-
-function millisecondsOf(text: string) {
-  const trimmed = text.trim();
-  const match = UNIT_PATTERN.exec(trimmed);
-  const hasUnit = match !== null;
-  if (!hasUnit) {
-    return millisecondsOfClock(trimmed);
-  }
-
-  const [, amount = "", unit = DEFAULT_TIME_UNIT] = match;
-  return Number(amount) * (MILLISECONDS_PER_UNIT.get(unit.toLowerCase()) ?? 1);
-}
-
-/** A time span input as WinRT ticks (100 ns); throws a `TypeError` for text that is not a time span. */
-export function timeSpanTicks(input: number | string) {
-  const isNumber = typeof input === "number";
-  const milliseconds = isNumber ? input : millisecondsOf(input);
-  const isMeasure = Number.isFinite(milliseconds);
-  if (!isMeasure) {
-    throw new TypeError(`${String(input)} is not a time span`);
-  }
-
-  return BigInt(Math.round(milliseconds * TICKS_PER_MILLISECOND));
-}
-
-/** WinRT ticks as milliseconds, the form a number input takes. */
-export function ticksMilliseconds(ticks: bigint) {
-  return Number(ticks) / TICKS_PER_MILLISECOND;
-}
-
-/** How a duration is measured: by its content, by a time span, or without end. */
-export const DurationKind = {
-  AUTOMATIC: "automatic",
-  TIME_SPAN: "timeSpan",
-  FOREVER: "forever"
-} as const;
-
-/** A duration kind: one of the `DurationKind` values. */
-export type DurationKind = (typeof DurationKind)[keyof typeof DurationKind];
-
-/** A duration input (not WinUI's own value) as its kind and, for a time span, its ticks. */
-export function durationParts(input: number | string) {
-  const isText = typeof input === "string";
-  const name = isText ? input.trim().toLowerCase() : "";
-  const isAutomatic = AUTOMATIC_NAMES.has(name);
-  if (isAutomatic) {
-    return {
-      kind: DurationKind.AUTOMATIC,
-      ticks: 0n
-    };
-  }
-
-  const isForever = name === FOREVER_NAME;
-  if (isForever) {
-    return {
-      kind: DurationKind.FOREVER,
-      ticks: 0n
-    };
-  }
-
-  return {
-    kind: DurationKind.TIME_SPAN,
-    ticks: timeSpanTicks(input)
-  };
-}
-
-/** How a timeline repeats: a number of times, for a length of time, or without end. */
-export const RepeatKind = {
-  COUNT: "count",
-  DURATION: "duration",
-  FOREVER: "forever"
-} as const;
-
-/** A repeat kind: one of the `RepeatKind` values. */
-export type RepeatKind = (typeof RepeatKind)[keyof typeof RepeatKind];
-
-/** A repeat input (not WinUI's own value) as its kind, its count and, for a length of time, its ticks. */
-export function repeatParts(input: number | string) {
-  const isCount = typeof input === "number";
-  if (isCount) {
-    return {
-      kind: RepeatKind.COUNT,
-      count: input,
-      ticks: 0n
-    };
-  }
-
-  const text = input.trim();
-  const isForever = text.toLowerCase() === FOREVER_NAME;
-  if (isForever) {
-    return {
-      kind: RepeatKind.FOREVER,
-      count: 0,
-      ticks: 0n
-    };
-  }
-
-  const [, times] = COUNT_PATTERN.exec(text) ?? [];
-  const hasTimes = times !== undefined;
-  if (hasTimes) {
-    return {
-      kind: RepeatKind.COUNT,
-      count: Number(times),
-      ticks: 0n
-    };
-  }
-
-  return {
-    kind: RepeatKind.DURATION,
-    count: 0,
-    ticks: timeSpanTicks(text)
-  };
-}
-
 /**
  * The weight a name (WinUI's FontWeights, in any case), a number or numeric
  * text stands for; throws a `RangeError` for any other.
@@ -667,32 +326,6 @@ export function pointList(input: PointListInput) {
   }
 
   return points;
-}
-
-function millisecondsOfDate(input: Date | number | string) {
-  const isDate = input instanceof Date;
-  if (isDate) {
-    return input.getTime();
-  }
-
-  const isText = typeof input === "string";
-  return isText ? Date.parse(input) : input;
-}
-
-/** A date input as WinRT ticks (100 ns since 1601-01-01 UTC); throws a `TypeError` for a date that is not one. */
-export function dateTicks(input: Date | number | string) {
-  const milliseconds = millisecondsOfDate(input);
-  const isMoment = Number.isFinite(milliseconds);
-  if (!isMoment) {
-    throw new TypeError(`${String(input)} is not a date`);
-  }
-
-  return (BigInt(Math.round(milliseconds)) + BigInt(EPOCH_OFFSET_MILLISECONDS)) * BigInt(TICKS_PER_MILLISECOND);
-}
-
-/** WinRT ticks since 1601-01-01 UTC as a `Date`, for a date WinUI hands to a handler. */
-export function ticksDate(ticks: bigint) {
-  return new Date(Number(ticks / BigInt(TICKS_PER_MILLISECOND)) - EPOCH_OFFSET_MILLISECONDS);
 }
 
 /** Whether a URI names an SVG image: an SVG data URI, or a path ending in `.svg`. */
