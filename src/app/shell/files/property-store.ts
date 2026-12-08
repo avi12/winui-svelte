@@ -1,7 +1,7 @@
 import { type DynWinRtValue, WinGuid } from "@microsoft/dynwinrt";
 import { DynComMethodSig, DynComUnsafe } from "@microsoft/dynwinrt/com/unsafe";
 import { DynComRawMemory } from "@microsoft/dynwinrt/com/unsafe/raw";
-import { bindDll, POINTER_BYTES, WIDE_CHAR_BYTES, wideMemory } from "#src/win32/win32-calls.js";
+import { bindDll, I32, POINTER, POINTER_BYTES, WIDE_CHAR_BYTES, wideMemory } from "#src/win32/win32-calls.js";
 
 // IPropertyStore (propsys.h) over the string properties of a shell link. A
 // PROPERTYKEY is a GUID and a number; a string PROPVARIANT is VT_LPWSTR and a
@@ -62,13 +62,13 @@ export function createPropertyStore() {
   const kernel = bindDll({
     dll: "kernel32.dll",
     functions: {
-      length: ["lstrlenW", ["pointer"], "i32"]
+      length: ["lstrlenW", [POINTER], I32]
     }
   });
   const ole = bindDll({
     dll: "ole32.dll",
     functions: {
-      clear: ["PropVariantClear", ["pointer"], "i32"]
+      clear: ["PropVariantClear", [POINTER], I32]
     }
   });
 

@@ -1,5 +1,5 @@
 import { DynWin32 } from "@microsoft/dynwinrt/win32/unsafe";
-import { addressOf, bind, numberOf } from "#src/win32/win32-calls.js";
+import { addressOf, bind, I32, numberOf, POINTER, U32 } from "#src/win32/win32-calls.js";
 import { setWindowLongPointer } from "#src/window/placement/native.js";
 
 export { changeExtendedStyles, changeStyles, ExtendedStyle, hasExtendedStyles, placeTopmost, WindowStyle } from "#src/window/placement/native.js";
@@ -17,14 +17,14 @@ const getDpiForWindow = bind({
   dll: "user32.dll",
   entryPoint: "GetDpiForWindow",
   parameters: ["handle"],
-  returnType: "u32"
+  returnType: U32
 });
 
 const setAppUserModelId = bind({
   dll: "shell32.dll",
   entryPoint: "SetCurrentProcessExplicitAppUserModelID",
-  parameters: ["pointer"],
-  returnType: "i32"
+  parameters: [POINTER],
+  returnType: I32
 });
 
 /**
@@ -50,7 +50,7 @@ const getForegroundWindow = bind({
   dll: "user32.dll",
   entryPoint: "GetForegroundWindow",
   parameters: [],
-  returnType: "pointer"
+  returnType: POINTER
 });
 
 /** The handle of the window the user is working in; 0 when no window has the foreground. */
@@ -80,8 +80,8 @@ const VIRTUAL_SCREEN_HEIGHT = 79;
 const getSystemMetrics = bind({
   dll: "user32.dll",
   entryPoint: "GetSystemMetrics",
-  parameters: ["i32"],
-  returnType: "i32"
+  parameters: [I32],
+  returnType: I32
 });
 
 function metricOf(index: number) {

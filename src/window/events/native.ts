@@ -1,5 +1,5 @@
 import { DynWin32, DynWin32Unsafe } from "@microsoft/dynwinrt/win32/unsafe";
-import { addressOf, bind, numberOf, pointerOf, wideMemory } from "#src/win32/win32-calls.js";
+import { addressOf, bind, I32, numberOf, POINTER, pointerOf, U32, wideMemory } from "#src/win32/win32-calls.js";
 
 export const WAIT_OBJECT_0 = 0;
 
@@ -45,8 +45,8 @@ export function createNamedEvent({ name, isSet, isAutoReset }: {
   const create = bind({
     dll: "kernel32.dll",
     entryPoint: "CreateEventW",
-    parameters: ["pointer", "i32", "i32", "pointer"],
-    returnType: "pointer"
+    parameters: [POINTER, I32, I32, POINTER],
+    returnType: POINTER
   });
   const text = name === null ? null : wideMemory(name);
   try {
@@ -71,20 +71,20 @@ export function isCompletionPortWaitable() {
   const create = bind({
     dll: "kernel32.dll",
     entryPoint: "CreateIoCompletionPort",
-    parameters: ["pointer", "pointer", "u64", "u32"],
-    returnType: "pointer"
+    parameters: [POINTER, POINTER, "u64", U32],
+    returnType: POINTER
   });
   const post = bind({
     dll: "kernel32.dll",
     entryPoint: "PostQueuedCompletionStatus",
-    parameters: ["pointer", "u32", "u64", "pointer"],
-    returnType: "i32"
+    parameters: [POINTER, U32, "u64", POINTER],
+    returnType: I32
   });
   const close = bind({
     dll: "kernel32.dll",
     entryPoint: "CloseHandle",
-    parameters: ["pointer"],
-    returnType: "i32"
+    parameters: [POINTER],
+    returnType: I32
   });
   const created = create.invoke([
     DynWin32Unsafe.pointer(NO_FILE_HANDLE),
@@ -118,8 +118,8 @@ export function openNamedEvent(name: string) {
   const open = bind({
     dll: "kernel32.dll",
     entryPoint: "OpenEventW",
-    parameters: ["u32", "i32", "pointer"],
-    returnType: "pointer"
+    parameters: [U32, I32, POINTER],
+    returnType: POINTER
   });
   const text = wideMemory(name);
   try {
@@ -137,8 +137,8 @@ export function changeEvent({ event, isSet }: {
   const change = bind({
     dll: "kernel32.dll",
     entryPoint: isSet ? "SetEvent" : "ResetEvent",
-    parameters: ["pointer"],
-    returnType: "i32"
+    parameters: [POINTER],
+    returnType: I32
   });
   change.invoke([DynWin32Unsafe.pointer(event)]);
 }
@@ -151,8 +151,8 @@ export function waitForHandle({ handle, milliseconds }: {
   const wait = bind({
     dll: "kernel32.dll",
     entryPoint: "WaitForSingleObject",
-    parameters: ["pointer", "u32"],
-    returnType: "u32"
+    parameters: [POINTER, U32],
+    returnType: U32
   });
   const result = wait.invoke([DynWin32Unsafe.pointer(handle), DynWin32.u32(milliseconds)]).returnValue;
   return numberOf(result) === WAIT_OBJECT_0;

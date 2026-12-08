@@ -1,21 +1,21 @@
 import type { HotkeyWin32 } from "./registry.ts";
 import { DynWin32, DynWin32Unsafe } from "@microsoft/dynwinrt/win32/unsafe";
-import { bind, numberOf } from "#src/win32/win32-calls.js";
+import { bind, I32, numberOf, POINTER, U32 } from "#src/win32/win32-calls.js";
 
 /** `RegisterHotKey` and `UnregisterHotKey` for the calling thread's queue (no window: `hWnd` is null). */
 export function createHotkeyWin32() {
   const registerHotKey = bind({
     dll: "user32.dll",
     entryPoint: "RegisterHotKey",
-    parameters: ["pointer", "i32", "u32", "u32"],
-    returnType: "i32",
+    parameters: [POINTER, I32, U32, U32],
+    returnType: I32,
     shouldCaptureLastError: true
   });
   const unregisterHotKey = bind({
     dll: "user32.dll",
     entryPoint: "UnregisterHotKey",
-    parameters: ["pointer", "i32"],
-    returnType: "i32"
+    parameters: [POINTER, I32],
+    returnType: I32
   });
   const noWindow = DynWin32Unsafe.pointer(null);
   return {

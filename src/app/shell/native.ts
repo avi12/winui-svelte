@@ -5,15 +5,7 @@ import { DynWinRtValue, WinGuid } from "@microsoft/dynwinrt";
 import { initializeCom } from "@microsoft/dynwinrt/com/unsafe";
 import { DynCom, DynComMethodSig, DynComUnsafe } from "@microsoft/dynwinrt/com/unsafe";
 import { DynComRawMemory, DynComRawOwnedComPointer } from "@microsoft/dynwinrt/com/unsafe/raw";
-import {
-  bind,
-  numberOf,
-  POINTER_BYTES,
-  pointerOf,
-  WIDE_CHAR_BYTES,
-  wideMemory,
-  withMemory
-} from "#src/win32/win32-calls.js";
+import { bind, I32, numberOf, POINTER, POINTER_BYTES, pointerOf, WIDE_CHAR_BYTES, wideMemory, withMemory } from "#src/win32/win32-calls.js";
 
 // SHFileOperationW for the Recycle Bin, and IShellLink with IPersistFile for
 // shortcuts. Neither interface has a WinRT form, so their methods are declared
@@ -208,8 +200,8 @@ export function createShellNative() {
   const fileOperation = bind({
     dll: "shell32.dll",
     entryPoint: "SHFileOperationW",
-    parameters: ["pointer"],
-    returnType: "i32"
+    parameters: [POINTER],
+    returnType: I32
   });
   const link = linkMethods();
   const persist = persistMethods();

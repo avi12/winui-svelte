@@ -2,7 +2,7 @@ import type { TaskbarBackend } from "./taskbar.ts";
 import { DynWinRtValue, WinGuid } from "@microsoft/dynwinrt";
 import { DynCom, DynComMethodSig, DynComUnsafe } from "@microsoft/dynwinrt/com/unsafe";
 import { DynComRawMemory } from "@microsoft/dynwinrt/com/unsafe/raw";
-import { bind, POINTER_BYTES, pointerOf } from "#src/win32/win32-calls.js";
+import { bind, I32, POINTER, POINTER_BYTES, pointerOf } from "#src/win32/win32-calls.js";
 import { createIconFileCalls, createPixelIconCalls } from "#src/win32/win32-icons.js";
 
 // ITaskbarList3 (shobjidl_core.h) has no WinRT form, so its methods are
@@ -79,8 +79,8 @@ export function createTaskbarNative() {
   const flashWindow = bind({
     dll: "user32.dll",
     entryPoint: "FlashWindowEx",
-    parameters: ["pointer"],
-    returnType: "i32"
+    parameters: [POINTER],
+    returnType: I32
   });
   const methods = taskbarMethods();
   let list: DynWinRtValue | null = null;

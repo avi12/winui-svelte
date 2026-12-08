@@ -1,3 +1,4 @@
+import { PackageArchitecture } from "#src/runtime/architecture.js";
 import { appUrl, resolveIdentity } from "./identity.ts";
 import type { AppIdentity, IdentitySources } from "./identity.ts";
 import { detectInstalled, fileVersionStore } from "./installed.ts";
@@ -18,8 +19,8 @@ import type { StoreBackend } from "#src/store/types.js";
 
 const MANIFEST_VERSION = 3;
 const ARCHITECTURES = new Map([
-  ["x64", "x86-64"],
-  ["arm64", "arm64"],
+  [PackageArchitecture.X64, "x86-64"],
+  [PackageArchitecture.ARM64, PackageArchitecture.ARM64],
   ["ia32", "x86-32"]
 ]);
 

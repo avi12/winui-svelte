@@ -1,10 +1,4 @@
-import {
-  addressOf,
-  bind,
-  bindDll,
-  POINTER_BYTES,
-  pointerOf
-} from "./win32-calls.ts";
+import { addressOf, bind, bindDll, I32, POINTER, POINTER_BYTES, pointerOf, U32 } from "./win32-calls.ts";
 import { DynComRawMemory } from "@microsoft/dynwinrt/com/unsafe/raw";
 import { DynWin32, DynWin32Unsafe } from "@microsoft/dynwinrt/win32/unsafe";
 
@@ -41,10 +35,10 @@ export function createIconFileCalls() {
   const { loadImage, destroyIcon, systemDpi, metricsForDpi } = bindDll({
     dll: "user32.dll",
     functions: {
-      loadImage: ["LoadImageW", ["pointer", "pointer", "u32", "i32", "i32", "u32"], "pointer"],
-      destroyIcon: ["DestroyIcon", ["pointer"], "i32"],
-      systemDpi: ["GetDpiForSystem", [], "u32"],
-      metricsForDpi: ["GetSystemMetricsForDpi", ["i32", "u32"], "i32"]
+      loadImage: ["LoadImageW", [POINTER, POINTER, U32, I32, I32, U32], POINTER],
+      destroyIcon: ["DestroyIcon", [POINTER], I32],
+      systemDpi: ["GetDpiForSystem", [], U32],
+      metricsForDpi: ["GetSystemMetricsForDpi", [I32, U32], I32]
     }
   });
 
@@ -76,20 +70,20 @@ export function createPixelIconCalls() {
   const createBitmap = bind({
     dll: "gdi32.dll",
     entryPoint: "CreateBitmap",
-    parameters: ["i32", "i32", "u32", "u32", "pointer"],
-    returnType: "pointer"
+    parameters: [I32, I32, U32, U32, POINTER],
+    returnType: POINTER
   });
   const deleteObject = bind({
     dll: "gdi32.dll",
     entryPoint: "DeleteObject",
-    parameters: ["pointer"],
-    returnType: "i32"
+    parameters: [POINTER],
+    returnType: I32
   });
   const createIconIndirect = bind({
     dll: "user32.dll",
     entryPoint: "CreateIconIndirect",
-    parameters: ["pointer"],
-    returnType: "pointer"
+    parameters: [POINTER],
+    returnType: POINTER
   });
 
   function bitmapOf({ width, height, bitsPerPixel, bits }: {

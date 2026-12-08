@@ -1,3 +1,4 @@
+import { SystemErrorCode } from "#src/runtime/system-error-code.js";
 import { writeFile } from "node:fs/promises";
 
 const INTERNET_ZONE = 3;
@@ -34,7 +35,7 @@ export async function markOfTheWeb({ path, hostUrl }: {
   } catch (error) {
     const hasCode = error instanceof Error && "code" in error;
     const code = hasCode ? error.code : undefined;
-    const isStreamUnsupported = code === "EINVAL" || code === "ENOENT";
+    const isStreamUnsupported = code === SystemErrorCode.INVALID || code === SystemErrorCode.NOT_FOUND;
     if (!isStreamUnsupported) {
       throw error;
     }

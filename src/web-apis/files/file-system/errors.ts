@@ -1,3 +1,4 @@
+import { SystemErrorCode } from "#src/runtime/system-error-code.js";
 import { DomErrorName, domException } from "#src/web-apis/events/dom-exception.js";
 import path from "node:path";
 
@@ -27,7 +28,7 @@ export function translated(error: unknown) {
   const hasCode = isError && "code" in error;
   const code = hasCode ? error.code : undefined;
   const message = isError ? error.message : String(error);
-  const isMissing = code === "ENOENT";
+  const isMissing = code === SystemErrorCode.NOT_FOUND;
   if (isMissing) {
     return domException({
       name: DomErrorName.NOT_FOUND,
@@ -35,7 +36,7 @@ export function translated(error: unknown) {
     });
   }
 
-  const isOccupied = code === "EEXIST" || code === "ENOTEMPTY";
+  const isOccupied = code === SystemErrorCode.EXISTS || code === SystemErrorCode.NOT_EMPTY;
   if (isOccupied) {
     return fileSystemError({
       name: DomErrorName.INVALID_MODIFICATION,
@@ -43,7 +44,7 @@ export function translated(error: unknown) {
     });
   }
 
-  const isDenied = code === "EACCES" || code === "EPERM" || code === "EBUSY";
+  const isDenied = code === SystemErrorCode.ACCESS_DENIED || code === SystemErrorCode.NOT_PERMITTED || code === SystemErrorCode.BUSY;
   if (isDenied) {
     return fileSystemError({
       name: DomErrorName.NO_MODIFICATION_ALLOWED,

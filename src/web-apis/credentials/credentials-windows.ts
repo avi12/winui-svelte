@@ -2,7 +2,7 @@ import { UserVerificationResult } from "./credentials-authenticator.ts";
 import type { CredentialsBackend, CredentialVault, PlatformKeyStore } from "./credentials-authenticator.ts";
 import { DomErrorName, domException } from "#src/web-apis/events/dom-exception.js";
 import { bufferOf, bytesOf } from "#src/winrt/winrt-buffers.js";
-import { addressOf, bind } from "#src/win32/win32-calls.js";
+import { addressOf, bind, POINTER } from "#src/win32/win32-calls.js";
 import { KeyCredentialCreationOption } from "#winui/windows/security/credentials/KeyCredentialCreationOption";
 import { KeyCredentialManager } from "#winui/windows/security/credentials/KeyCredentialManager";
 import { KeyCredentialStatus } from "#winui/windows/security/credentials/KeyCredentialStatus";
@@ -69,7 +69,7 @@ function foregroundWindow() {
     dll: "user32.dll",
     entryPoint: "GetForegroundWindow",
     parameters: [],
-    returnType: "pointer"
+    returnType: POINTER
   });
   return addressOf(getForegroundWindow.invoke([]).returnValue);
 }

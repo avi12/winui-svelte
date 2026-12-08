@@ -1,5 +1,5 @@
 import type { DynComRawMemory } from "@microsoft/dynwinrt/com/unsafe/raw";
-import { bindDll, DWORD_BYTES, POINTER_BYTES, withMemory } from "#src/win32/win32-calls.js";
+import { bindDll, DWORD_BYTES, I32, POINTER, POINTER_BYTES, U32, withMemory } from "#src/win32/win32-calls.js";
 
 // Two questions of the process's package identity, answered with kernel32 calls
 // only, no WinRT: this module is on the path of `winui-svelte/bootstrap`, which
@@ -24,8 +24,8 @@ const COUNT_OFFSET = DWORD_BYTES;
 const appModel = bindDll({
   dll: "kernel32.dll",
   functions: {
-    currentPackageFullName: ["GetCurrentPackageFullName", ["pointer", "pointer"], "i32"],
-    currentPackageInfo: ["GetCurrentPackageInfo", ["u32", "pointer", "pointer", "pointer"], "i32"]
+    currentPackageFullName: ["GetCurrentPackageFullName", [POINTER, POINTER], I32],
+    currentPackageInfo: ["GetCurrentPackageInfo", [U32, POINTER, POINTER, POINTER], I32]
   }
 });
 

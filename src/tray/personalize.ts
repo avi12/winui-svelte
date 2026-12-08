@@ -1,4 +1,4 @@
-import { bindDll, DWORD_BYTES, wideMemory, withMemory } from "#src/win32/win32-calls.js";
+import { bindDll, DWORD_BYTES, I32, POINTER, U32, wideMemory, withMemory } from "#src/win32/win32-calls.js";
 
 const HKEY_CURRENT_USER = 0x80000001n;
 const REG_DWORD_ONLY = 0x10;
@@ -26,7 +26,7 @@ export function createLightReader({ value, isLightWhenMissing }: {
   const { registryValue } = bindDll({
     dll: "advapi32.dll",
     functions: {
-      registryValue: ["RegGetValueW", ["pointer", "pointer", "pointer", "u32", "pointer", "pointer", "pointer"], "i32"]
+      registryValue: ["RegGetValueW", [POINTER, POINTER, POINTER, U32, POINTER, POINTER, POINTER], I32]
     }
   });
   return () => withMemory({

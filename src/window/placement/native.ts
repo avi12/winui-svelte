@@ -1,11 +1,11 @@
 import { DynWin32 } from "@microsoft/dynwinrt/win32/unsafe";
-import { bind } from "#src/win32/win32-calls.js";
+import { bind, I32, I64, U32 } from "#src/win32/win32-calls.js";
 
 export const setWindowLongPointer = bind({
   dll: "user32.dll",
   entryPoint: "SetWindowLongPtrW",
-  parameters: ["handle", "i32", "i64"],
-  returnType: "i64"
+  parameters: ["handle", I32, I64],
+  returnType: I64
 });
 
 const EXTENDED_STYLE_INDEX = -20;
@@ -19,8 +19,8 @@ export const UNSIGNED_BITS = 64;
 const getWindowLongPointer = bind({
   dll: "user32.dll",
   entryPoint: "GetWindowLongPtrW",
-  parameters: ["handle", "i32"],
-  returnType: "i64"
+  parameters: ["handle", I32],
+  returnType: I64
 });
 
 /**
@@ -94,8 +94,8 @@ export function changeExtendedStyles({ hwnd, styles, isOn }: {
 const setWindowPosition = bind({
   dll: "user32.dll",
   entryPoint: "SetWindowPos",
-  parameters: ["handle", "handle", "i32", "i32", "i32", "i32", "u32"],
-  returnType: "i32"
+  parameters: ["handle", "handle", I32, I32, I32, I32, U32],
+  returnType: I32
 });
 
 const SWP_NOSIZE = 0x0001;

@@ -1,4 +1,4 @@
-import { bindDll } from "#src/win32/win32-calls.js";
+import { bindDll, I32, POINTER, U32 } from "#src/win32/win32-calls.js";
 import { createNamedEvent, openNamedEvent } from "#src/window/native.js";
 import { inspect } from "node:util";
 import { isMainThread } from "node:worker_threads";
@@ -43,8 +43,8 @@ function terminate(code: number) {
   const kernel32 = bindDll({
     dll: "kernel32.dll",
     functions: {
-      currentProcess: ["GetCurrentProcess", [], "pointer"],
-      terminateProcess: ["TerminateProcess", ["pointer", "u32"], "i32"]
+      currentProcess: ["GetCurrentProcess", [], POINTER],
+      terminateProcess: ["TerminateProcess", [POINTER, U32], I32]
     }
   });
   kernel32.terminateProcess(kernel32.currentProcess(), code >>> 0);

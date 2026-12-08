@@ -3,7 +3,7 @@ import type { MailboxMessage } from "./events/message-mailbox.ts";
 import { canRunMachineCode } from "#src/native-code/executable.js";
 import { createPointerShare } from "./events/pointer-share.ts";
 import { DynComRawMemory } from "@microsoft/dynwinrt/com/unsafe/raw";
-import { bindDll, DWORD_BYTES, WIDE_CHAR_BYTES, wideMemory, withMemory } from "#src/win32/win32-calls.js";
+import { bindDll, DWORD_BYTES, I32, I64, POINTER, U32, WIDE_CHAR_BYTES, wideMemory, withMemory } from "#src/win32/win32-calls.js";
 import { allowForeground, bringWindowToFront } from "#src/win32/win32-foreground.js";
 import { createIconFileCalls } from "#src/win32/win32-icons.js";
 import { decodeKeyState, PointerButtonKey } from "#src/win32/win32-key-state.js";
@@ -177,23 +177,23 @@ export function createTrayNative({ writeBalloon }: { writeBalloon?: BalloonWrite
     functions: {
       createWindow: [
         "CreateWindowExW",
-        ["u32", "pointer", "pointer", "u32", "i32", "i32", "i32", "i32", "pointer", "pointer", "pointer", "pointer"],
-        "pointer"
+        [U32, POINTER, POINTER, U32, I32, I32, I32, I32, POINTER, POINTER, POINTER, POINTER],
+        POINTER
       ],
-      destroyWindow: ["DestroyWindow", ["pointer"], "i32"],
-      cursorPosition: ["GetCursorPos", ["pointer"], "i32"],
-      keyState: ["GetAsyncKeyState", ["i32"], "i32"],
-      windowFromPoint: ["WindowFromPoint", ["i64"], "pointer"],
-      ancestor: ["GetAncestor", ["pointer", "u32"], "pointer"],
-      className: ["GetClassNameW", ["pointer", "pointer", "i32"], "i32"],
-      peekMessage: ["PeekMessageW", ["pointer", "pointer", "u32", "u32", "u32"], "i32"]
+      destroyWindow: ["DestroyWindow", [POINTER], I32],
+      cursorPosition: ["GetCursorPos", [POINTER], I32],
+      keyState: ["GetAsyncKeyState", [I32], I32],
+      windowFromPoint: ["WindowFromPoint", [I64], POINTER],
+      ancestor: ["GetAncestor", [POINTER, U32], POINTER],
+      className: ["GetClassNameW", [POINTER, POINTER, I32], I32],
+      peekMessage: ["PeekMessageW", [POINTER, POINTER, U32, U32, U32], I32]
     }
   });
   const shell32 = bindDll({
     dll: "shell32.dll",
     functions: {
-      notify: ["Shell_NotifyIconW", ["u32", "pointer"], "i32"],
-      iconRect: ["Shell_NotifyIconGetRect", ["pointer", "pointer"], "i32"]
+      notify: ["Shell_NotifyIconW", [U32, POINTER], I32],
+      iconRect: ["Shell_NotifyIconGetRect", [POINTER, POINTER], I32]
     }
   });
   const icons = createIconFileCalls();

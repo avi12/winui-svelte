@@ -1,3 +1,4 @@
+import { SystemErrorCode } from "#src/runtime/system-error-code.js";
 import { extraPackages } from "#scripts/codegen/tables.ts";
 import { filesIn } from "#scripts/files-in.ts";
 import {
@@ -71,7 +72,7 @@ const bindingsManifest = {
 // A library a running app has loaded cannot be deleted or overwritten; the
 // build leaves it where it is and copies over the rest, so a window that links
 // this package can stay open while it is rebuilt.
-const KEPT_CODES = new Set(["EPERM", "EBUSY", "ENOTEMPTY"]);
+const KEPT_CODES = new Set<string>([SystemErrorCode.NOT_PERMITTED, SystemErrorCode.BUSY, SystemErrorCode.NOT_EMPTY]);
 
 function isKept(error: unknown) {
   return error instanceof Error && "code" in error && typeof error.code === "string" && KEPT_CODES.has(error.code);

@@ -1,5 +1,5 @@
 import { DynWin32 } from "@microsoft/dynwinrt/win32/unsafe";
-import { bind, numberOf, pointerOf, wideMemory } from "#src/win32/win32-calls.js";
+import { bind, I32, numberOf, POINTER, pointerOf, U32, wideMemory } from "#src/win32/win32-calls.js";
 
 /**
  * Registers this process with Windows for a restart after a crash.
@@ -10,8 +10,8 @@ export function createRestartRegistrar() {
   const registerApplicationRestart = bind({
     dll: "kernel32.dll",
     entryPoint: "RegisterApplicationRestart",
-    parameters: ["pointer", "u32"],
-    returnType: "i32"
+    parameters: [POINTER, U32],
+    returnType: I32
   });
   return ({ commandLine, flags }: {
     commandLine: string;

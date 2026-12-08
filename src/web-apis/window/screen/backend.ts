@@ -1,13 +1,13 @@
 import { getDisplayMonitors, windowsDisplaySource } from "#src/devices/display/display.js";
 import { BASE_DPI, type ScreenBackend } from "#src/web-apis/window/screen/classes.js";
-import { bind, numberOf } from "#src/win32/win32-calls.js";
+import { bind, numberOf, U32 } from "#src/win32/win32-calls.js";
 
 function systemScale() {
   const systemDpi = bind({
     dll: "user32.dll",
     entryPoint: "GetDpiForSystem",
     parameters: [],
-    returnType: "u32"
+    returnType: U32
   });
   return numberOf(systemDpi.invoke([]).returnValue) / BASE_DPI;
 }

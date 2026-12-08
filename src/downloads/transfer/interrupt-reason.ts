@@ -1,3 +1,4 @@
+import { SystemErrorCode } from "#src/runtime/system-error-code.js";
 import { InterruptReason } from "#src/downloads/download-types.js";
 import { DownloadError } from "./fetch-to-file.ts";
 
@@ -8,12 +9,12 @@ const HTTP_NOT_FOUND = 404;
 const HTTP_GONE = 410;
 
 const FILE_CODES = new Map<string, InterruptReason>([
-  ["EACCES", InterruptReason.FILE_ACCESS_DENIED],
-  ["EPERM", InterruptReason.FILE_ACCESS_DENIED],
-  ["EBUSY", InterruptReason.FILE_ACCESS_DENIED],
-  ["ENOSPC", InterruptReason.FILE_NO_SPACE],
-  ["ENAMETOOLONG", InterruptReason.FILE_NAME_TOO_LONG],
-  ["EFBIG", InterruptReason.FILE_TOO_LARGE]
+  [SystemErrorCode.ACCESS_DENIED, InterruptReason.FILE_ACCESS_DENIED],
+  [SystemErrorCode.NOT_PERMITTED, InterruptReason.FILE_ACCESS_DENIED],
+  [SystemErrorCode.BUSY, InterruptReason.FILE_ACCESS_DENIED],
+  [SystemErrorCode.NO_SPACE, InterruptReason.FILE_NO_SPACE],
+  [SystemErrorCode.NAME_TOO_LONG, InterruptReason.FILE_NAME_TOO_LONG],
+  [SystemErrorCode.FILE_TOO_LARGE, InterruptReason.FILE_TOO_LARGE]
 ]);
 
 function reasonOfStatus(status: number) {

@@ -1,6 +1,6 @@
 import { DynWin32, DynWin32Unsafe } from "@microsoft/dynwinrt/win32/unsafe";
 import { NULL_ADDRESS } from "#src/devices/printing/native.js";
-import { addressOf, bind, DWORD_BYTES, numberOf, pointerOf, withMemory } from "#src/win32/win32-calls.js";
+import { addressOf, bind, DWORD_BYTES, I32, numberOf, POINTER, pointerOf, U32, withMemory } from "#src/win32/win32-calls.js";
 
 export { shellPrint, windowsPrinterSource } from "#src/devices/printing/native.js";
 export { windowsDisplayConfig } from "#src/devices/display/native.js";
@@ -21,26 +21,26 @@ export function createIdleReader() {
   const getLastInput = bind({
     dll: "user32.dll",
     entryPoint: "GetLastInputInfo",
-    parameters: ["pointer"],
-    returnType: "i32"
+    parameters: [POINTER],
+    returnType: I32
   });
   const getTickCount = bind({
     dll: "kernel32.dll",
     entryPoint: "GetTickCount",
     parameters: [],
-    returnType: "u32"
+    returnType: U32
   });
   const openInputDesktop = bind({
     dll: "user32.dll",
     entryPoint: "OpenInputDesktop",
-    parameters: ["u32", "i32", "u32"],
-    returnType: "pointer"
+    parameters: [U32, I32, U32],
+    returnType: POINTER
   });
   const closeDesktop = bind({
     dll: "user32.dll",
     entryPoint: "CloseDesktop",
-    parameters: ["pointer"],
-    returnType: "i32"
+    parameters: [POINTER],
+    returnType: I32
   });
   return function read() {
     return withMemory({

@@ -1,3 +1,4 @@
+import { PackageArchitecture } from "#src/runtime/architecture.js";
 import { BootstrapMode, RuntimeSource } from "./bootstrap-mode.ts";
 import { DpiAwareness, requestDpiAwareness } from "#src/window/display/dpi-awareness.js";
 import { guardProcessExit } from "#src/window/host/host-exit.js";
@@ -79,7 +80,7 @@ export interface RuntimeProcess {
 export class WindowsAppRuntimeMissing extends Error {}
 
 function assertSupportedPlatform() {
-  const isSupported = process.platform === "win32" && (process.arch === "x64" || process.arch === "arm64");
+  const isSupported = process.platform === "win32" && (process.arch === PackageArchitecture.X64 || process.arch === PackageArchitecture.ARM64);
   if (!isSupported) {
     throw new Error(`winui-svelte runs on Windows (x64 or arm64) only, not ${process.platform} ${process.arch}`);
   }

@@ -1,4 +1,4 @@
-import { bindDll } from "#src/win32/win32-calls.js";
+import { bindDll, I32, POINTER } from "#src/win32/win32-calls.js";
 
 // The process's DPI awareness, apart from the window runtime: it imports no
 // WinRT, so it runs on a host's main thread before anything else. Bound when
@@ -117,10 +117,10 @@ function bindUser32() {
   return bindDll({
     dll: "user32.dll",
     functions: {
-      setProcess: ["SetProcessDpiAwarenessContext", ["pointer"], "i32"],
-      thread: ["GetThreadDpiAwarenessContext", [], "pointer"],
-      setThread: ["SetThreadDpiAwarenessContext", ["pointer"], "pointer"],
-      areEqual: ["AreDpiAwarenessContextsEqual", ["pointer", "pointer"], "i32"]
+      setProcess: ["SetProcessDpiAwarenessContext", [POINTER], I32],
+      thread: ["GetThreadDpiAwarenessContext", [], POINTER],
+      setThread: ["SetThreadDpiAwarenessContext", [POINTER], POINTER],
+      areEqual: ["AreDpiAwarenessContextsEqual", [POINTER, POINTER], I32]
     }
   });
 }

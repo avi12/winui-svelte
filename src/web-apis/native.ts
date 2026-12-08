@@ -1,6 +1,6 @@
 import { DynWin32, DynWin32Unsafe } from "@microsoft/dynwinrt/win32/unsafe";
 import { DynComRawMemory } from "@microsoft/dynwinrt/com/unsafe/raw";
-import { addressOf, bind, bindDll, DWORD_BYTES, numberOf, pointerOf } from "#src/win32/win32-calls.js";
+import { addressOf, bind, bindDll, DWORD_BYTES, I32, numberOf, POINTER, pointerOf, U32 } from "#src/win32/win32-calls.js";
 
 const INVALID_COLOR = 0xffffffff;
 const BYTE_MASK = 0xff;
@@ -23,20 +23,20 @@ export function createScreenPixelReader() {
   const getDeviceContext = bind({
     dll: "user32.dll",
     entryPoint: "GetDC",
-    parameters: ["pointer"],
-    returnType: "pointer"
+    parameters: [POINTER],
+    returnType: POINTER
   });
   const releaseDeviceContext = bind({
     dll: "user32.dll",
     entryPoint: "ReleaseDC",
-    parameters: ["pointer", "pointer"],
-    returnType: "i32"
+    parameters: [POINTER, POINTER],
+    returnType: I32
   });
   const getPixel = bind({
     dll: "gdi32.dll",
     entryPoint: "GetPixel",
-    parameters: ["pointer", "i32", "i32"],
-    returnType: "u32"
+    parameters: [POINTER, I32, I32],
+    returnType: U32
   });
   return ({ x, y }: {
     x: number;
@@ -72,17 +72,17 @@ export function createWindowStack() {
   const user32 = bindDll({
     dll: "user32.dll",
     functions: {
-      window: ["GetWindow", ["pointer", "u32"], "pointer"],
-      isVisible: ["IsWindowVisible", ["pointer"], "i32"],
-      isIconic: ["IsIconic", ["pointer"], "i32"],
-      rect: ["GetWindowRect", ["pointer", "pointer"], "i32"],
-      toScreen: ["ClientToScreen", ["pointer", "pointer"], "i32"]
+      window: ["GetWindow", [POINTER, U32], POINTER],
+      isVisible: ["IsWindowVisible", [POINTER], I32],
+      isIconic: ["IsIconic", [POINTER], I32],
+      rect: ["GetWindowRect", [POINTER, POINTER], I32],
+      toScreen: ["ClientToScreen", [POINTER, POINTER], I32]
     }
   });
   const dwm = bindDll({
     dll: "dwmapi.dll",
     functions: {
-      attribute: ["DwmGetWindowAttribute", ["pointer", "u32", "pointer", "u32"], "i32"]
+      attribute: ["DwmGetWindowAttribute", [POINTER, U32, POINTER, U32], I32]
     }
   });
   const memory = DynComRawMemory.allocate(RECT_BYTES, DWORD_BYTES);

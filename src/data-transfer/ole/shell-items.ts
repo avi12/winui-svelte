@@ -1,10 +1,4 @@
-import {
-  bindDll,
-  DWORD_BYTES,
-  NO_ADDRESS,
-  WIDE_CHAR_BYTES,
-  withMemory
-} from "#src/win32/win32-calls.js";
+import { bindDll, DWORD_BYTES, I32, NO_ADDRESS, POINTER, WIDE_CHAR_BYTES, withMemory } from "#src/win32/win32-calls.js";
 
 // Explorer's address bar and navigation pane drag a folder as "Shell IDList
 // Array" (a parent folder and the items in it, as shell item ids), with no
@@ -20,9 +14,9 @@ function makeCalls() {
   return bindDll({
     dll: "shell32.dll",
     functions: {
-      combineIds: ["ILCombine", ["pointer", "pointer"], "pointer"],
-      pathOfIds: ["SHGetPathFromIDListW", ["pointer", "pointer"], "i32"],
-      freeIds: ["ILFree", ["pointer"], "i32"]
+      combineIds: ["ILCombine", [POINTER, POINTER], POINTER],
+      pathOfIds: ["SHGetPathFromIDListW", [POINTER, POINTER], I32],
+      freeIds: ["ILFree", [POINTER], I32]
     }
   });
 }

@@ -6,7 +6,7 @@ import { dispatchNextMessage } from "#src/window/loop/message-pump.js";
 import { isBun } from "#src/runtime/runtime-engine.js";
 import { DynComRawMemory } from "@microsoft/dynwinrt/com/unsafe/raw";
 import { DynWin32, DynWin32Unsafe } from "@microsoft/dynwinrt/win32/unsafe";
-import { bind, numberOf, POINTER_BYTES, pointerOf, withMemory } from "#src/win32/win32-calls.js";
+import { bind, I32, I64, numberOf, POINTER, POINTER_BYTES, pointerOf, U32, withMemory } from "#src/win32/win32-calls.js";
 import { stat } from "node:fs";
 import { isSignalled, reportedHandleAddress, WAIT_OBJECT_0 } from "#src/window/events/native.js";
 
@@ -47,32 +47,32 @@ export function createMessageSource({ wake, hostExit }: {
   const peekMessage = bind({
     dll: "user32.dll",
     entryPoint: "PeekMessageW",
-    parameters: ["pointer", "pointer", "u32", "u32", "u32"],
-    returnType: "i32"
+    parameters: [POINTER, POINTER, U32, U32, U32],
+    returnType: I32
   });
   const translateMessage = bind({
     dll: "user32.dll",
     entryPoint: "TranslateMessage",
-    parameters: ["pointer"],
-    returnType: "i32"
+    parameters: [POINTER],
+    returnType: I32
   });
   const dispatchMessage = bind({
     dll: "user32.dll",
     entryPoint: "DispatchMessageW",
-    parameters: ["pointer"],
-    returnType: "i64"
+    parameters: [POINTER],
+    returnType: I64
   });
   const waitForMessage = bind({
     dll: "user32.dll",
     entryPoint: "MsgWaitForMultipleObjectsEx",
-    parameters: ["u32", "pointer", "u32", "u32", "u32"],
-    returnType: "u32"
+    parameters: [U32, POINTER, U32, U32, U32],
+    returnType: U32
   });
   const preTranslateMessage = bind({
     dll: "Microsoft.UI.Windowing.Core.dll",
     entryPoint: "ContentPreTranslateMessage",
-    parameters: ["pointer"],
-    returnType: "i32"
+    parameters: [POINTER],
+    returnType: I32
   });
   const message = DynComRawMemory.allocate(MESSAGE_BYTES, MESSAGE_ALIGNMENT);
   const messagePointer = pointerOf(message);
@@ -149,14 +149,14 @@ export function requestFineTimerResolution() {
   const begin = bind({
     dll: "winmm.dll",
     entryPoint: "timeBeginPeriod",
-    parameters: ["u32"],
-    returnType: "u32"
+    parameters: [U32],
+    returnType: U32
   });
   const end = bind({
     dll: "winmm.dll",
     entryPoint: "timeEndPeriod",
-    parameters: ["u32"],
-    returnType: "u32"
+    parameters: [U32],
+    returnType: U32
   });
   begin.invoke([DynWin32.u32(TIMER_PERIOD_MILLISECONDS)]);
   return () => {
@@ -230,8 +230,8 @@ function bindQueryObject() {
   return bind({
     dll: "ntdll.dll",
     entryPoint: "NtQueryObject",
-    parameters: ["pointer", "u32", "pointer", "u32", "pointer"],
-    returnType: "i32"
+    parameters: [POINTER, U32, POINTER, U32, POINTER],
+    returnType: I32
   });
 }
 
@@ -287,8 +287,8 @@ export function findLoopCompletionPort() {
   const copyMemory = bind({
     dll: "kernel32.dll",
     entryPoint: "RtlMoveMemory",
-    parameters: ["pointer", "pointer", "u64"],
-    returnType: "i32"
+    parameters: [POINTER, POINTER, "u64"],
+    returnType: I32
   });
   const queryObject = bindQueryObject();
   const scratch = DynComRawMemory.allocate(POINTER_BYTES, POINTER_ALIGNMENT);

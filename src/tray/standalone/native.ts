@@ -3,7 +3,7 @@ import { createMenuThread } from "./menu/menu-thread.ts";
 import { MenuItemKind } from "#src/tray/menu/types.js";
 import type { ResolvedCheck, ResolvedCommand, ResolvedMenuItem, ResolvedRadio } from "#src/tray/menu/types.js";
 import type { MenuIconCalls } from "#src/tray/icon/tray-extras.js";
-import { bindDll, POINTER_BYTES, wideMemory } from "#src/win32/win32-calls.js";
+import { bindDll, I32, POINTER, POINTER_BYTES, U32, wideMemory } from "#src/win32/win32-calls.js";
 
 const MIIM_STATE = 0x1;
 const MIIM_ID = 0x2;
@@ -122,9 +122,9 @@ export function createMenuBuilder({ icons }: { readonly icons?: MenuIconCalls | 
   const { createPopup, destroyMenu, insertItem } = bindDll({
     dll: "user32.dll",
     functions: {
-      createPopup: ["CreatePopupMenu", [], "pointer"],
-      destroyMenu: ["DestroyMenu", ["pointer"], "i32"],
-      insertItem: ["InsertMenuItemW", ["pointer", "u32", "i32", "pointer"], "i32"]
+      createPopup: ["CreatePopupMenu", [], POINTER],
+      destroyMenu: ["DestroyMenu", [POINTER], I32],
+      insertItem: ["InsertMenuItemW", [POINTER, U32, I32, POINTER], I32]
     }
   });
 

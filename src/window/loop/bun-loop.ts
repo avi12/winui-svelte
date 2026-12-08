@@ -1,3 +1,4 @@
+import { I32 } from "#src/win32/win32-calls.js";
 import { uiTimers } from "#src/window/timers/ui-timers.js";
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -85,7 +86,7 @@ export function openBunLoop() {
       },
       [BACKEND_TIMEOUT]: {
         args: ["ptr"],
-        returns: "i32"
+        returns: I32
       }
     });
     const { libuv } = uiTimers();

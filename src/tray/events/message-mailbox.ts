@@ -1,6 +1,6 @@
 import { DynComRawMemory } from "@microsoft/dynwinrt/com/unsafe/raw";
 import { hex, immediate32, immediate64, loadMachineCode, procedureAddress } from "#src/native-code/executable.js";
-import { bindDll } from "#src/win32/win32-calls.js";
+import { bindDll, I32, I64, POINTER } from "#src/win32/win32-calls.js";
 
 // The shell hands the tray icon's keyboard and touch activation to the owner window as sent messages, which
 // only a window procedure sees. The package has no native callback, so the procedure is a few bytes of
@@ -23,7 +23,7 @@ const NOTHING_SEEN = 0n;
 const user32 = bindDll({
   dll: "user32.dll",
   functions: {
-    setProcedure: ["SetWindowLongPtrW", ["pointer", "i32", "i64"], "pointer"]
+    setProcedure: ["SetWindowLongPtrW", [POINTER, I32, I64], POINTER]
   }
 });
 

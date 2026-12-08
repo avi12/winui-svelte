@@ -1,6 +1,6 @@
 import type { ForegroundSource } from "./foreground-filter.ts";
 import { DynComRawMemory } from "@microsoft/dynwinrt/com/unsafe/raw";
-import { bindDll, DWORD_BYTES, WIDE_CHAR_BYTES, wideMemory } from "#src/win32/win32-calls.js";
+import { bindDll, DWORD_BYTES, I32, POINTER, U32, WIDE_CHAR_BYTES, wideMemory } from "#src/win32/win32-calls.js";
 import { FOREGROUND_QUERY_CALLS } from "#src/win32/win32-foreground.js";
 
 // The Win32 calls behind foreground tracking. Bound when a function is called, never when the module loads.
@@ -16,16 +16,16 @@ function bindUser32() {
     dll: "user32.dll",
     functions: {
       ...FOREGROUND_QUERY_CALLS,
-      className: ["GetClassNameW", ["pointer", "pointer", "i32"], "i32"],
+      className: ["GetClassNameW", [POINTER, POINTER, I32], I32],
       createWindow: [
         "CreateWindowExW",
-        ["u32", "pointer", "pointer", "u32", "i32", "i32", "i32", "i32", "pointer", "pointer", "pointer", "pointer"],
-        "pointer"
+        [U32, POINTER, POINTER, U32, I32, I32, I32, I32, POINTER, POINTER, POINTER, POINTER],
+        POINTER
       ],
-      destroyWindow: ["DestroyWindow", ["pointer"], "i32"],
-      registerShellHook: ["RegisterShellHookWindow", ["pointer"], "i32"],
-      deregisterShellHook: ["DeregisterShellHookWindow", ["pointer"], "i32"],
-      registerMessage: ["RegisterWindowMessageW", ["pointer"], "u32"]
+      destroyWindow: ["DestroyWindow", [POINTER], I32],
+      registerShellHook: ["RegisterShellHookWindow", [POINTER], I32],
+      deregisterShellHook: ["DeregisterShellHookWindow", [POINTER], I32],
+      registerMessage: ["RegisterWindowMessageW", [POINTER], U32]
     }
   });
 }

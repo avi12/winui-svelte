@@ -13,8 +13,8 @@ import { DynComRawMemory } from "@microsoft/dynwinrt/com/unsafe/raw";
 import { pictureOf } from "#src/tray/menu/resolve/icon.js";
 import type { MenuIcon } from "#src/tray/menu/types.js";
 import { createLightReader, PersonalizeValue } from "#src/tray/personalize.js";
-import type { MenuIconCalls, MenuIconsExtra } from "#src/tray/icon/tray-extras.js";
-import { bindDll, POINTER_BYTES, wideMemory, withMemory } from "#src/win32/win32-calls.js";
+import { type MenuIconCalls, type MenuIconsExtra, TrayExtraKind } from "#src/tray/icon/tray-extras.js";
+import { bindDll, I32, I64, POINTER, POINTER_BYTES, U32, wideMemory, withMemory } from "#src/win32/win32-calls.js";
 import { BYTES_PER_PIXEL } from "#src/win32/win32-icons.js";
 import { statSync } from "node:fs";
 import path from "node:path";
@@ -73,34 +73,34 @@ function createMenuIconCalls() {
   const { dpi, metrics } = bindDll({
     dll: "user32.dll",
     functions: {
-      dpi: ["GetDpiForSystem", [], "u32"],
-      metrics: ["GetSystemMetricsForDpi", ["i32", "u32"], "i32"]
+      dpi: ["GetDpiForSystem", [], U32],
+      metrics: ["GetSystemMetricsForDpi", [I32, U32], I32]
     }
   });
   const { createSection, deleteObject } = bindDll({
     dll: "gdi32.dll",
     functions: {
-      createSection: ["CreateDIBSection", ["pointer", "pointer", "u32", "pointer", "pointer", "u32"], "pointer"],
-      deleteObject: ["DeleteObject", ["pointer"], "i32"]
+      createSection: ["CreateDIBSection", [POINTER, POINTER, U32, POINTER, POINTER, U32], POINTER],
+      deleteObject: ["DeleteObject", [POINTER], I32]
     }
   });
   const { copyMemory } = bindDll({
     dll: "kernel32.dll",
     functions: {
-      copyMemory: ["RtlMoveMemory", ["pointer", "pointer", "i64"], "i32"]
+      copyMemory: ["RtlMoveMemory", [POINTER, POINTER, I64], I32]
     }
   });
   const gdiplus = bindDll({
     dll: "gdiplus.dll",
     functions: {
-      startup: ["GdiplusStartup", ["pointer", "pointer", "pointer"], "i32"],
-      shutdown: ["GdiplusShutdown", ["pointer"], "i32"],
-      fromFile: ["GdipCreateBitmapFromFile", ["pointer", "pointer"], "i32"],
-      imageWidth: ["GdipGetImageWidth", ["pointer", "pointer"], "i32"],
-      imageHeight: ["GdipGetImageHeight", ["pointer", "pointer"], "i32"],
-      lockBits: ["GdipBitmapLockBits", ["pointer", "pointer", "u32", "i32", "pointer"], "i32"],
-      unlockBits: ["GdipBitmapUnlockBits", ["pointer", "pointer"], "i32"],
-      dispose: ["GdipDisposeImage", ["pointer"], "i32"]
+      startup: ["GdiplusStartup", [POINTER, POINTER, POINTER], I32],
+      shutdown: ["GdiplusShutdown", [POINTER], I32],
+      fromFile: ["GdipCreateBitmapFromFile", [POINTER, POINTER], I32],
+      imageWidth: ["GdipGetImageWidth", [POINTER, POINTER], I32],
+      imageHeight: ["GdipGetImageHeight", [POINTER, POINTER], I32],
+      lockBits: ["GdipBitmapLockBits", [POINTER, POINTER, U32, I32, POINTER], I32],
+      unlockBits: ["GdipBitmapUnlockBits", [POINTER, POINTER], I32],
+      dispose: ["GdipDisposeImage", [POINTER], I32]
     }
   });
   const readAppsAreLight = createLightReader({
@@ -314,7 +314,7 @@ function createMenuIconCalls() {
  * no line shows an icon and none of this code is in the bundle.
  */
 export const menuIcons: MenuIconsExtra = {
-  kind: "menuIcons",
+  kind: TrayExtraKind.MENU_ICONS,
   createCalls() {
     return createMenuIconCalls();
   }

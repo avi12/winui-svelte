@@ -1,9 +1,10 @@
+import { SystemErrorCode } from "#src/runtime/system-error-code.js";
 import { packagesFolder } from "./install-layout.ts";
 import { mkdir, open, readFile, rm } from "node:fs/promises";
 import path from "node:path";
 
 const LOCK_FILE = ".update.lock";
-const FILE_EXISTS = "EEXIST";
+const FILE_EXISTS = SystemErrorCode.EXISTS;
 const EXCLUSIVE_CREATE = "wx";
 
 /** Another process is already downloading or applying an update. */

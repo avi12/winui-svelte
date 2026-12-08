@@ -1,10 +1,4 @@
-import {
-  bind,
-  numberOf,
-  POINTER_BYTES,
-  pointerOf,
-  withMemory
-} from "#src/win32/win32-calls.js";
+import { bind, I32, numberOf, POINTER, POINTER_BYTES, pointerOf, withMemory } from "#src/win32/win32-calls.js";
 
 // Windows.UI.Composition.Compositor (the system's, which the transparent
 // backdrop needs) refuses to be created on a thread with no
@@ -24,8 +18,8 @@ const APARTMENT_TYPE_OFFSET = 8;
 const createDispatcherQueueController = bind({
   dll: "coremessaging.dll",
   entryPoint: "CreateDispatcherQueueController",
-  parameters: ["pointer", "pointer"],
-  returnType: "i32"
+  parameters: [POINTER, POINTER],
+  returnType: I32
 });
 
 let isEnsured = false;

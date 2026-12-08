@@ -1,5 +1,5 @@
 import { DynWin32, DynWin32Unsafe } from "@microsoft/dynwinrt/win32/unsafe";
-import { bind, numberOf, pointerOf, wideMemory } from "#src/win32/win32-calls.js";
+import { bind, I32, numberOf, POINTER, pointerOf, U32, wideMemory } from "#src/win32/win32-calls.js";
 
 /** What `MessageBoxW` is given. */
 export interface MessageBoxCall {
@@ -23,8 +23,8 @@ export function createNoticeNative() {
   const messageBox = bind({
     dll: "user32.dll",
     entryPoint: "MessageBoxW",
-    parameters: ["pointer", "pointer", "pointer", "u32"],
-    returnType: "i32"
+    parameters: [POINTER, POINTER, POINTER, U32],
+    returnType: I32
   });
   const native: NoticeNative = {
     messageBox({ owner, title, message, flags }) {

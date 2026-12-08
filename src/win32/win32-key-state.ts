@@ -1,3 +1,4 @@
+import { I32 } from "./win32-calls.ts";
 import { bindDll } from "#src/win32/win32-calls.js";
 
 // Reading a key or a mouse button with GetAsyncKeyState: the one place that
@@ -41,7 +42,7 @@ export function createKeyStateReader() {
   const { keyState } = bindDll({
     dll: "user32.dll",
     functions: {
-      keyState: ["GetAsyncKeyState", ["i32"], "i32"]
+      keyState: ["GetAsyncKeyState", [I32], I32]
     }
   });
   return (virtualKey: number) => decodeKeyState(keyState(virtualKey));

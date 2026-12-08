@@ -1,3 +1,4 @@
+import { HttpMethod } from "#src/runtime/http-method.js";
 import type { EngineUpload } from "./engines.ts";
 import { ENGINES, ImageSearchEngine, UploadEncoding } from "./engines.ts";
 import { z } from "zod";
@@ -33,7 +34,7 @@ export interface ImageSearchField {
  */
 export interface ImageSearchRequest {
   readonly engine: ImageSearchEngine;
-  readonly method: "GET" | "POST";
+  readonly method: typeof HttpMethod.GET | typeof HttpMethod.POST;
   readonly url: string;
   readonly fields: readonly ImageSearchField[];
 }
@@ -85,7 +86,7 @@ export async function buildImageSearchRequest(options: {
   if (isAddress) {
     return {
       engine,
-      method: "GET",
+      method: HttpMethod.GET,
       url: definition.resultUrlForImageUrl(image.url),
       fields: []
     } satisfies ImageSearchRequest;
@@ -103,7 +104,7 @@ export async function buildImageSearchRequest(options: {
   });
   return {
     engine,
-    method: "POST",
+    method: HttpMethod.POST,
     url: upload.url,
     fields: [field]
   } satisfies ImageSearchRequest;

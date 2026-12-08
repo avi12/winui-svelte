@@ -1,3 +1,4 @@
+import { I32, POINTER, U32 } from "./win32-calls.ts";
 import { bindDll } from "#src/win32/win32-calls.js";
 
 // Bringing a window to the front, apart from the window runtime: a tray-only
@@ -13,9 +14,9 @@ const ASFW_ANY = 0xFFFFFFFF;
 
 /** The user32 rows every foreground call shares: which window is in front, whose it is, whether it still exists. */
 export const FOREGROUND_QUERY_CALLS = {
-  foreground: ["GetForegroundWindow", [], "pointer"],
-  threadOf: ["GetWindowThreadProcessId", ["pointer", "pointer"], "u32"],
-  isWindow: ["IsWindow", ["pointer"], "i32"]
+  foreground: ["GetForegroundWindow", [], POINTER],
+  threadOf: ["GetWindowThreadProcessId", [POINTER, POINTER], U32],
+  isWindow: ["IsWindow", [POINTER], I32]
 } as const;
 
 function bindUser32() {
@@ -23,13 +24,13 @@ function bindUser32() {
     dll: "user32.dll",
     functions: {
       ...FOREGROUND_QUERY_CALLS,
-      isIconic: ["IsIconic", ["pointer"], "i32"],
-      isHung: ["IsHungAppWindow", ["pointer"], "i32"],
-      show: ["ShowWindow", ["pointer", "i32"], "i32"],
-      attach: ["AttachThreadInput", ["u32", "u32", "i32"], "i32"],
-      toTop: ["BringWindowToTop", ["pointer"], "i32"],
-      setForeground: ["SetForegroundWindow", ["pointer"], "i32"],
-      allow: ["AllowSetForegroundWindow", ["u32"], "i32"]
+      isIconic: ["IsIconic", [POINTER], I32],
+      isHung: ["IsHungAppWindow", [POINTER], I32],
+      show: ["ShowWindow", [POINTER, I32], I32],
+      attach: ["AttachThreadInput", [U32, U32, I32], I32],
+      toTop: ["BringWindowToTop", [POINTER], I32],
+      setForeground: ["SetForegroundWindow", [POINTER], I32],
+      allow: ["AllowSetForegroundWindow", [U32], I32]
     }
   });
 }
@@ -51,7 +52,7 @@ export function bringWindowToFront(hwnd: bigint) {
   const { currentThread } = bindDll({
     dll: "kernel32.dll",
     functions: {
-      currentThread: ["GetCurrentThreadId", [], "u32"]
+      currentThread: ["GetCurrentThreadId", [], U32]
     }
   });
   const isGone = user32.isWindow(hwnd) === 0;

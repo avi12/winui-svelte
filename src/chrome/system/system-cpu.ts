@@ -1,10 +1,11 @@
+import { PackageArchitecture } from "#src/runtime/architecture.js";
 import type { SystemBackend } from "./system-backend.ts";
 import type { CpuInfo } from "./system-types.ts";
 
 const ARCHITECTURE_NAMES = new Map([
-  ["x64", "x86-64"],
+  [PackageArchitecture.X64, "x86-64"],
   ["ia32", "x86-32"],
-  ["arm64", "arm64"],
+  [PackageArchitecture.ARM64, PackageArchitecture.ARM64],
   ["arm", "arm"]
 ]);
 
@@ -29,7 +30,7 @@ export class SystemCpu {
   async getInfo() {
     const cpus = this.backend.cpus();
     const architecture = this.backend.architecture();
-    const isX64 = architecture === "x64";
+    const isX64 = architecture === PackageArchitecture.X64;
     return {
       numOfProcessors: cpus.length,
       archName: ARCHITECTURE_NAMES.get(architecture) ?? architecture,

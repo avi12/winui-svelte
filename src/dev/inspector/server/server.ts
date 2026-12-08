@@ -1,3 +1,4 @@
+import { HttpMethod } from "#src/runtime/http-method.js";
 import { DISCOVERY_FOLDER, INSPECT_PATH, LOOPBACK } from "./discovery.ts";
 import type { InspectorAddress } from "./discovery.ts";
 import { InspectKind, requestSchema, responseSchema } from "#src/dev/inspector/schema.js";
@@ -136,7 +137,7 @@ export async function startInspectorServer({ port, root, folder = DISCOVERY_FOLD
       return;
     }
 
-    const isInspect = request.method === "POST" && request.url === INSPECT_PATH;
+    const isInspect = request.method === HttpMethod.POST && request.url === INSPECT_PATH;
     if (!isInspect) {
       reply({
         response,

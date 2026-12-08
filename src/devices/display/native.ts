@@ -2,7 +2,7 @@ import type { DynComRawMemory } from "@microsoft/dynwinrt/com/unsafe/raw";
 import { DynWin32, DynWin32Unsafe } from "@microsoft/dynwinrt/win32/unsafe";
 import type { DisplayConfigSource } from "#src/devices/display/display-config.js";
 import { SUCCESS } from "#src/devices/printing/native.js";
-import { bind, DWORD_BYTES, numberOf, withMemory } from "#src/win32/win32-calls.js";
+import { bind, DWORD_BYTES, I32, numberOf, POINTER, U32, withMemory } from "#src/win32/win32-calls.js";
 
 const QDC_ONLY_ACTIVE_PATHS = 0x2;
 
@@ -63,20 +63,20 @@ export function windowsDisplayConfig() {
   const getSizes = bind({
     dll: "user32.dll",
     entryPoint: "GetDisplayConfigBufferSizes",
-    parameters: ["u32", "pointer", "pointer"],
-    returnType: "i32"
+    parameters: [U32, POINTER, POINTER],
+    returnType: I32
   });
   const query = bind({
     dll: "user32.dll",
     entryPoint: "QueryDisplayConfig",
-    parameters: ["u32", "pointer", "pointer", "pointer", "pointer", "pointer"],
-    returnType: "i32"
+    parameters: [U32, POINTER, POINTER, POINTER, POINTER, POINTER],
+    returnType: I32
   });
   const getInfo = bind({
     dll: "user32.dll",
     entryPoint: "DisplayConfigGetDeviceInfo",
-    parameters: ["pointer"],
-    returnType: "i32"
+    parameters: [POINTER],
+    returnType: I32
   });
   function pointerTo({ memory, offset }: {
     memory: DynComRawMemory;

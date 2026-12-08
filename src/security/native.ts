@@ -2,13 +2,7 @@ import { DataProtectionError } from "./data-protection-error.ts";
 import { ProtectionScope } from "./protection-scope.ts";
 import { DynComRawMemory } from "@microsoft/dynwinrt/com/unsafe/raw";
 import { DynWin32 } from "@microsoft/dynwinrt/win32/unsafe";
-import {
-  bind,
-  bindDll,
-  numberOf,
-  pointerOf,
-  wideMemory
-} from "#src/win32/win32-calls.js";
+import { bind, bindDll, I32, numberOf, POINTER, pointerOf, U32, wideMemory } from "#src/win32/win32-calls.js";
 
 // DPAPI (`CryptProtectData`, `CryptUnprotectData`) over the Win32 seam. A
 // DATA_BLOB on x64 is a u32 length, four bytes of padding, then the pointer.
@@ -74,7 +68,7 @@ function realLocalFree({ address }: {
   bindDll({
     dll: "kernel32.dll",
     functions: {
-      localFree: ["LocalFree", ["pointer"], "pointer"]
+      localFree: ["LocalFree", [POINTER], POINTER]
     }
   }).localFree(address);
 }
@@ -194,8 +188,8 @@ export function createDataProtection({ allocate, localFree }: DataProtectionNati
       const call = bind({
         dll: LIBRARY,
         entryPoint: operation,
-        parameters: Array.from({ length: PARAMETER_COUNT }, (_, i) => i === FLAGS_PARAMETER ? "u32" : "pointer"),
-        returnType: "i32",
+        parameters: Array.from({ length: PARAMETER_COUNT }, (_, i) => i === FLAGS_PARAMETER ? U32 : POINTER),
+        returnType: I32,
         shouldCaptureLastError: true
       });
       const result = call.invoke([

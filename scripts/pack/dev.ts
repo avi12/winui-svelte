@@ -1,3 +1,4 @@
+import { SystemErrorCode } from "#src/runtime/system-error-code.js";
 import {
   copyShippedFile,
   isAliasedFile,
@@ -24,7 +25,7 @@ const SETTLE_MILLISECONDS = 60;
 const RETRY_MILLISECONDS = 150;
 
 function isReadError(error: unknown) {
-  return error instanceof Error && "code" in error && ["EBUSY", "ENOENT", "EPERM"].includes(String(error.code));
+  return error instanceof Error && "code" in error && new Set<string>([SystemErrorCode.BUSY, SystemErrorCode.NOT_FOUND, SystemErrorCode.NOT_PERMITTED]).has(String(error.code));
 }
 
 // A file tsrs is still writing, or an editor is saving, cannot be read yet.

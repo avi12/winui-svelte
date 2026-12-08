@@ -1,4 +1,4 @@
-import { bindDll } from "#src/win32/win32-calls.js";
+import { bindDll, POINTER, U32 } from "#src/win32/win32-calls.js";
 
 const SET_PREFERRED_APP_MODE_ORDINAL = 135n;
 const FLUSH_MENU_THEMES_ORDINAL = 136n;
@@ -62,14 +62,14 @@ export function createMenuTheme() {
   const { loadLibrary, procAddress } = bindDll({
     dll: "kernel32.dll",
     functions: {
-      loadLibrary: ["LoadLibraryW", ["pointer"], "pointer"],
-      procAddress: ["GetProcAddress", ["pointer", "pointer"], "pointer"]
+      loadLibrary: ["LoadLibraryW", [POINTER], POINTER],
+      procAddress: ["GetProcAddress", [POINTER, POINTER], POINTER]
     }
   });
   const { callAddress } = bindDll({
     dll: "user32.dll",
     functions: {
-      callAddress: ["CallWindowProcW", ["pointer", "pointer", "u32", "pointer", "pointer"], "pointer"]
+      callAddress: ["CallWindowProcW", [POINTER, POINTER, U32, POINTER, POINTER], POINTER]
     }
   });
   const uxtheme = loadLibrary("uxtheme.dll");

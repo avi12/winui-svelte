@@ -1,6 +1,6 @@
 import type { DynComRawMemory } from "@microsoft/dynwinrt/com/unsafe/raw";
 import { DynWin32, DynWin32Unsafe } from "@microsoft/dynwinrt/win32/unsafe";
-import { DWORD_BYTES } from "#src/win32/win32-calls.js";
+import { DWORD_BYTES, I32, POINTER, U32 } from "#src/win32/win32-calls.js";
 import type { PrinterRecord, PrinterSource } from "#src/devices/printing/printer-source.js";
 import {
   addressOf,
@@ -82,14 +82,14 @@ export function windowsPrinterSource() {
   const enumPrinters = bind({
     dll: "winspool.drv",
     entryPoint: "EnumPrintersW",
-    parameters: ["u32", "pointer", "u32", "pointer", "u32", "pointer", "pointer"],
-    returnType: "i32"
+    parameters: [U32, POINTER, U32, POINTER, U32, POINTER, POINTER],
+    returnType: I32
   });
   const getDefault = bind({
     dll: "winspool.drv",
     entryPoint: "GetDefaultPrinterW",
-    parameters: ["pointer", "pointer"],
-    returnType: "i32"
+    parameters: [POINTER, POINTER],
+    returnType: I32
   });
   function enumerate({ buffer, counts, size }: {
     buffer: DynComRawMemory | null;
@@ -201,8 +201,8 @@ export function shellPrint({ path, printerName, window = NO_WINDOW }: {
   const shellExecute = bind({
     dll: "shell32.dll",
     entryPoint: "ShellExecuteW",
-    parameters: ["pointer", "pointer", "pointer", "pointer", "pointer", "i32"],
-    returnType: "pointer"
+    parameters: [POINTER, POINTER, POINTER, POINTER, POINTER, I32],
+    returnType: POINTER
   });
   const hasPrinter = printerName !== undefined;
   const verb = wideMemory(hasPrinter ? "printto" : "print");

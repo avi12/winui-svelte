@@ -1,5 +1,5 @@
 import { DynComRawMemory } from "@microsoft/dynwinrt/com/unsafe/raw";
-import { bind, bindDll, DWORD_BYTES, pointerOf, withMemory } from "#src/win32/win32-calls.js";
+import { bind, bindDll, DWORD_BYTES, I32, I64, POINTER, pointerOf, U32, withMemory } from "#src/win32/win32-calls.js";
 import type { TrayWorkArea } from "#src/tray/native-types.js";
 
 export const OFFSET_SIZE = 0;
@@ -29,8 +29,8 @@ export function createCursorReader() {
   const getCursorPosition = bind({
     dll: "user32.dll",
     entryPoint: "GetCursorPos",
-    parameters: ["pointer"],
-    returnType: "i32"
+    parameters: [POINTER],
+    returnType: I32
   });
   const point = DynComRawMemory.allocate(POINT_BYTES, DWORD_BYTES);
   return () => {
@@ -58,8 +58,8 @@ export function createWorkAreaReader() {
   const { monitorFromPoint, monitorInfo } = bindDll({
     dll: "user32.dll",
     functions: {
-      monitorFromPoint: ["MonitorFromPoint", ["i64", "u32"], "pointer"],
-      monitorInfo: ["GetMonitorInfoW", ["pointer", "pointer"], "i32"]
+      monitorFromPoint: ["MonitorFromPoint", [I64, U32], POINTER],
+      monitorInfo: ["GetMonitorInfoW", [POINTER, POINTER], I32]
     }
   });
   const reader: TrayWorkArea = {

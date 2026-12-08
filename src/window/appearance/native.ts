@@ -1,5 +1,5 @@
 import { DynWin32, DynWin32Unsafe } from "@microsoft/dynwinrt/win32/unsafe";
-import { bind, numberOf, pointerOf, withMemory } from "#src/win32/win32-calls.js";
+import { bind, I32, I64, numberOf, POINTER, pointerOf, U32, withMemory } from "#src/win32/win32-calls.js";
 import { changeExtendedStyles, ExtendedStyle, UNSIGNED_BITS } from "#src/window/placement/native.js";
 
 const WDA_NONE = 0;
@@ -33,43 +33,43 @@ const RECT_ALIGNMENT = 4;
 const setWindowDisplayAffinity = bind({
   dll: "user32.dll",
   entryPoint: "SetWindowDisplayAffinity",
-  parameters: ["handle", "u32"],
-  returnType: "i32"
+  parameters: ["handle", U32],
+  returnType: I32
 });
 
 const getWindowDisplayAffinity = bind({
   dll: "user32.dll",
   entryPoint: "GetWindowDisplayAffinity",
-  parameters: ["handle", "pointer"],
-  returnType: "i32"
+  parameters: ["handle", POINTER],
+  returnType: I32
 });
 
 const setLayeredWindowAttributes = bind({
   dll: "user32.dll",
   entryPoint: "SetLayeredWindowAttributes",
-  parameters: ["handle", "u32", "u32", "u32"],
-  returnType: "i32"
+  parameters: ["handle", U32, U32, U32],
+  returnType: I32
 });
 
 const createRoundRectRegion = bind({
   dll: "gdi32.dll",
   entryPoint: "CreateRoundRectRgn",
-  parameters: ["i32", "i32", "i32", "i32", "i32", "i32"],
-  returnType: "i64"
+  parameters: [I32, I32, I32, I32, I32, I32],
+  returnType: I64
 });
 
 const setWindowRegion = bind({
   dll: "user32.dll",
   entryPoint: "SetWindowRgn",
-  parameters: ["handle", "pointer", "i32"],
-  returnType: "i32"
+  parameters: ["handle", POINTER, I32],
+  returnType: I32
 });
 
 const getWindowRegionBox = bind({
   dll: "user32.dll",
   entryPoint: "GetWindowRgnBox",
-  parameters: ["handle", "pointer"],
-  returnType: "i32"
+  parameters: ["handle", POINTER],
+  returnType: I32
 });
 
 /**
@@ -166,15 +166,15 @@ const PREFERENCE_ALIGNMENT = 4;
 const extendFrameIntoClientArea = bind({
   dll: "dwmapi.dll",
   entryPoint: "DwmExtendFrameIntoClientArea",
-  parameters: ["handle", "pointer"],
-  returnType: "i32"
+  parameters: ["handle", POINTER],
+  returnType: I32
 });
 
 const setWindowAttribute = bind({
   dll: "dwmapi.dll",
   entryPoint: "DwmSetWindowAttribute",
-  parameters: ["handle", "u32", "pointer", "u32"],
-  returnType: "i32"
+  parameters: ["handle", U32, POINTER, U32],
+  returnType: I32
 });
 
 /**
