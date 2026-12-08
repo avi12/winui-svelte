@@ -1,3 +1,13 @@
+/** What the system transport controls ask for. */
+export const MediaSessionRequestKind = {
+  ACTION: "action",
+  SHUFFLE: "shuffle",
+  REPEAT: "repeat"
+} as const;
+
+/** What the system transport controls ask for. */
+export type MediaSessionRequestKind = (typeof MediaSessionRequestKind)[keyof typeof MediaSessionRequestKind];
+
 /** The `MediaSessionAction` values the Windows media overlay can raise. */
 export const MediaSessionAction = {
   PLAY: "play",
@@ -113,15 +123,15 @@ export interface MediaSessionSnapshot {
 /** What the overlay asked for. */
 export type MediaSessionRequest =
   | {
-    readonly kind: "action";
+    readonly kind: typeof MediaSessionRequestKind.ACTION;
     readonly details: MediaSessionActionDetails;
   }
   | {
-    readonly kind: "shuffle";
+    readonly kind: typeof MediaSessionRequestKind.SHUFFLE;
     readonly isEnabled: boolean;
   }
   | {
-    readonly kind: "repeat";
+    readonly kind: typeof MediaSessionRequestKind.REPEAT;
     readonly mode: MediaSessionAutoRepeatMode;
   };
 

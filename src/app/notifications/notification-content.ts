@@ -1,3 +1,13 @@
+/** The controls of a notification. */
+export const NotificationControlKind = {
+  BUTTON: "button",
+  TEXT_INPUT: "text-input",
+  SELECTION: "selection"
+} as const;
+
+/** The controls of a notification. */
+export type NotificationControlKind = (typeof NotificationControlKind)[keyof typeof NotificationControlKind];
+
 /** How urgent a notification is; Windows gives each a different look and behaviour. */
 export const NotificationScenario = {
   REMINDER: "reminder",
@@ -56,7 +66,7 @@ export interface NotificationChoice {
 /** A control the notification carries: a button, a text box or a selection. */
 export type NotificationControl =
   | {
-    readonly kind: "button";
+    readonly kind: typeof NotificationControlKind.BUTTON;
     readonly title: string;
     readonly arguments: ReadonlyMap<string, string>;
     readonly style?: NotificationButtonStyle;
@@ -65,13 +75,13 @@ export type NotificationControl =
     readonly inputId?: string;
   }
   | {
-    readonly kind: "text-input";
+    readonly kind: typeof NotificationControlKind.TEXT_INPUT;
     readonly id: string;
     readonly placeholder?: string;
     readonly title?: string;
   }
   | {
-    readonly kind: "selection";
+    readonly kind: typeof NotificationControlKind.SELECTION;
     readonly id: string;
     readonly title?: string;
     readonly items: readonly NotificationChoice[];

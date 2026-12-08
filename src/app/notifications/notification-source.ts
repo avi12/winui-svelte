@@ -1,4 +1,4 @@
-import type { NotificationContent, NotificationControl } from "./notification-content.ts";
+import { type NotificationContent, type NotificationControl, NotificationControlKind } from "./notification-content.ts";
 import { scheduleToast } from "./notification-schedule.ts";
 import type { NotificationBackend, NotificationSpec } from "./notify.ts";
 import { ticksOf } from "./windows-time.ts";
@@ -80,7 +80,7 @@ function ifDefined<T>(value: T | undefined, apply: (defined: T) => void) {
 
 function addSelection({ builder, control }: {
   builder: AppNotificationBuilder;
-  control: Extract<NotificationControl, { kind: "selection" }>;
+  control: Extract<NotificationControl, { kind: typeof NotificationControlKind.SELECTION }>;
 }) {
   const box = new AppNotificationComboBox(control.id);
   box.setTitle(control.title ?? "");
@@ -94,7 +94,7 @@ function addSelection({ builder, control }: {
 
 function addButton({ builder, control }: {
   builder: AppNotificationBuilder;
-  control: Extract<NotificationControl, { kind: "button" }>;
+  control: Extract<NotificationControl, { kind: typeof NotificationControlKind.BUTTON }>;
 }) {
   const button = new AppNotificationButton(control.title);
   for (const [key, value] of control.arguments) {
@@ -112,13 +112,13 @@ function addControl({ builder, control }: {
   builder: AppNotificationBuilder;
   control: NotificationControl;
 }) {
-  const isTextInput = control.kind === "text-input";
+  const isTextInput = control.kind === NotificationControlKind.TEXT_INPUT;
   if (isTextInput) {
     builder.addTextBox(control.id, control.placeholder ?? "", control.title ?? "");
     return;
   }
 
-  const isSelection = control.kind === "selection";
+  const isSelection = control.kind === NotificationControlKind.SELECTION;
   if (isSelection) {
     addSelection({
       builder,

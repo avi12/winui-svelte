@@ -17,6 +17,15 @@ export const DWORD_BYTES = 4;
 /** The address of a null pointer. */
 export const NO_ADDRESS = 0n;
 
+/** The `pointer` type of a bound function. */
+export const POINTER = "pointer";
+/** The `u32` type of a bound function. */
+export const U32 = "u32";
+/** The `i32` type of a bound function. */
+export const I32 = "i32";
+/** The `i64` type of a bound function. */
+export const I64 = "i64";
+
 /** A Win32 function to bind: its DLL, name, parameter types and return type (`pointer`, `i32`, `u32`, `i64`). */
 interface BindOptions {
   dll: string;
@@ -41,7 +50,7 @@ export function bind({ dll, entryPoint, parameters, returnType, shouldCaptureLas
     parameters: parameters.map(type => ({
       type,
       direction: "in",
-      nullable: type === "pointer"
+      nullable: type === POINTER
     })),
     returnType,
     captureLastError: shouldCaptureLastError
@@ -49,7 +58,7 @@ export function bind({ dll, entryPoint, parameters, returnType, shouldCaptureLas
 }
 
 /** The types a parameter of a bound function can have. */
-type ValueType = "pointer" | "u32" | "i32" | "i64";
+type ValueType = typeof POINTER | typeof U32 | typeof I32 | typeof I64;
 
 /** What a call passes for each type; a `pointer` takes memory, an address, null or a string (wide). */
 interface Arguments {
@@ -91,10 +100,10 @@ function argumentOf({ type, value }: {
 
   const isWide = typeof value === "bigint";
   if (isWide) {
-    return type === "pointer" ? DynWin32Unsafe.pointer(value) : DynWin32.i64(value);
+    return type === POINTER ? DynWin32Unsafe.pointer(value) : DynWin32.i64(value);
   }
 
-  return type === "u32" ? DynWin32.u32(value) : DynWin32.i32(value);
+  return type === U32 ? DynWin32.u32(value) : DynWin32.i32(value);
 }
 
 /**
@@ -122,7 +131,7 @@ export function bindDll<const Functions extends Readonly<Record<string, Signatur
         value: values[i] ?? null
       }));
       const { returnValue } = bound.invoke(wrapped);
-      return returnType === "pointer" ? addressOf(returnValue) : numberOf(returnValue);
+      return returnType === POINTER ? addressOf(returnValue) : numberOf(returnValue);
     }
 
     return [name, call] as const;

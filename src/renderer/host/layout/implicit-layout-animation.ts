@@ -1,7 +1,7 @@
 import { nativeControl } from "#src/renderer/host/control.js";
 import { read } from "#src/renderer/host/values/reflect.js";
 import { timeSpanOf } from "#src/components/convert.js";
-import { parseEasing } from "#src/css/translate/animation/easing.js";
+import { EasingCurveKind, parseEasing } from "#src/css/translate/animation/easing.js";
 import type { NativeValue } from "#src/winrt/native-value.js";
 import { isMotionReducedBySystem } from "#src/window/media/reduced-motion.js";
 import { systemSettingsStore } from "#src/window/media/settings-store.js";
@@ -77,7 +77,7 @@ function offsetCollection({ compositor, duration, easing }: {
   easing: LayoutEasing;
 }) {
   const curve = parseEasing(easing);
-  const isBezier = curve?.kind === "bezier";
+  const isBezier = curve?.kind === EasingCurveKind.BEZIER;
   const animation = compositor.createVector3KeyFrameAnimation();
   animation.target = OFFSET_PROPERTY;
   animation.duration = timeSpanOf(duration);

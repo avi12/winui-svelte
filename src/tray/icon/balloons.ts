@@ -1,7 +1,7 @@
 import { BalloonIcon, NotifyOperation, OFFSET_FLAGS, writeWide } from "#src/tray/native.js";
 import type { BalloonWriter } from "#src/tray/native.js";
 import { TrayBalloonIcon } from "#src/tray/tray-core.js";
-import type { BalloonsExtra } from "./tray-extras.ts";
+import { type BalloonsExtra, TrayExtraKind } from "./tray-extras.ts";
 
 const BALLOON_BODY_CHARS = 256;
 const BALLOON_TITLE_CHARS = 64;
@@ -34,7 +34,7 @@ function writeBalloon({ memory, balloon }: Parameters<BalloonWriter>[0]) {
  * the icon. Without it the balloon code is not in the bundle.
  */
 export const balloons: BalloonsExtra = {
-  kind: "balloons",
+  kind: TrayExtraKind.BALLOONS,
   writeBalloon,
   extend(context) {
     return {

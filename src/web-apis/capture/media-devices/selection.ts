@@ -1,3 +1,4 @@
+import { FacingMode, MediaDeviceKind } from "./types.ts";
 import { CameraPanel } from "#src/web-apis/capture/media-devices/types.js";
 import { MediaPermission } from "#src/web-apis/capture/media-access.js";
 import {
@@ -16,15 +17,15 @@ const FACING_PENALTY = 2;
  *
  */
 export function inputKindOf(permission: MediaPermission) {
-  return permission === MediaPermission.CAMERA ? "videoinput" : "audioinput";
+  return permission === MediaPermission.CAMERA ? MediaDeviceKind.VIDEO_INPUT : MediaDeviceKind.AUDIO_INPUT;
 }
 
 function panelMatches({ panel, facing }: {
   panel: CameraPanel;
   facing: string;
 }) {
-  const isUser = facing === "user";
-  const isEnvironment = facing === "environment";
+  const isUser = facing === FacingMode.USER;
+  const isEnvironment = facing === FacingMode.ENVIRONMENT;
   return (isUser && panel === CameraPanel.FRONT) || (isEnvironment && panel === CameraPanel.BACK);
 }
 

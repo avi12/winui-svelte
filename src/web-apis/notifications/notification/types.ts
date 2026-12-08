@@ -1,3 +1,4 @@
+import type { NotificationControlKind } from "#src/app/notifications/notification-content.js";
 import type {
   NotificationButtonStyle,
   NotificationChoice,
@@ -39,7 +40,7 @@ export interface NotificationAction {
  */
 export type NotificationButton =
   | {
-    readonly type?: "button";
+    readonly type?: typeof NotificationControlKind.BUTTON;
     readonly action: string;
     readonly title: string;
     readonly style?: NotificationButtonStyle;
@@ -50,13 +51,13 @@ export type NotificationButton =
     readonly inputId?: string;
   }
   | {
-    readonly type: "text-input";
+    readonly type: typeof NotificationControlKind.TEXT_INPUT;
     readonly id: string;
     readonly placeholder?: string;
     readonly title?: string;
   }
   | {
-    readonly type: "selection";
+    readonly type: typeof NotificationControlKind.SELECTION;
     readonly id: string;
     readonly title?: string;
     readonly items: readonly NotificationChoice[];

@@ -1,3 +1,4 @@
+import { MediaSessionRequestKind } from "#src/web-apis/media/media-session/types.js";
 import type {
   MediaMetadataExtras,
   MediaSessionAction,
@@ -166,7 +167,7 @@ export function windowsMediaSessionBackend({ player }: {
         const isMapped = action !== undefined;
         if (isMapped) {
           raise({
-            kind: "action",
+            kind: MediaSessionRequestKind.ACTION,
             details: {
               action
             }
@@ -175,7 +176,7 @@ export function windowsMediaSessionBackend({ player }: {
       }),
       controls.onPlaybackPositionChangeRequested((_sender, args) => {
         raise({
-          kind: "action",
+          kind: MediaSessionRequestKind.ACTION,
           details: {
             action: "seekto",
             seekTime: secondsOf(args.requestedPlaybackPosition)
@@ -184,13 +185,13 @@ export function windowsMediaSessionBackend({ player }: {
       }),
       controls.onShuffleEnabledChangeRequested((_sender, args) => {
         raise({
-          kind: "shuffle",
+          kind: MediaSessionRequestKind.SHUFFLE,
           isEnabled: args.requestedShuffleEnabled
         });
       }),
       controls.onAutoRepeatModeChangeRequested((_sender, args) => {
         raise({
-          kind: "repeat",
+          kind: MediaSessionRequestKind.REPEAT,
           mode: repeatModeOf(args.requestedAutoRepeatMode)
         });
       })

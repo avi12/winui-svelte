@@ -7290,6 +7290,7 @@ the Permissions API's `camera` and `microphone` from the Windows privacy
 switches (`DeviceAccessInformation`); `installMediaRecorder()` defines
 `MediaRecorder` and `BlobEvent`
 
+- `MediaDeviceKind` is the type of `MediaDeviceInfo.kind`
 - The classes are `MediaDevices`, `MediaStream`, `MediaStreamTrack`,
   `MediaDeviceInfo`, `OverconstrainedError`, `ImageCapture`, `CropTarget`,
   `MediaRecorder`, `BlobEvent` and `MediaRecorderErrorEvent`, exported as well

@@ -1,11 +1,11 @@
-import type { BoundsExtra } from "#src/tray/icon/tray-extras.js";
+import { type BoundsExtra, TrayExtraKind } from "#src/tray/icon/tray-extras.js";
 
 /**
  * The extra that adds `bounds` to a tray icon: pass it in `extras` and the handle says where the shell
  * draws the icon.
  */
 export const bounds: BoundsExtra = {
-  kind: "bounds",
+  kind: TrayExtraKind.BOUNDS,
   extend(context) {
     return {
       bounds() {

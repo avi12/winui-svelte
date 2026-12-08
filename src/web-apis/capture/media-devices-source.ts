@@ -1,11 +1,10 @@
-import { CameraPanel } from "#src/web-apis/capture/media-devices/types.js";
+import { CameraPanel, CursorCapture, MediaDeviceKind, SurfaceKind } from "#src/web-apis/capture/media-devices/types.js";
 import { windowsMediaAccess } from "./media-access.ts";
 import type { VideoMode } from "./media-constraints.ts";
 import type {
   CaptureDevice,
   DisplayRequest,
   DisplaySurface,
-  MediaDeviceKind,
   MediaDevicesBackend,
   OpenRequest
 } from "./media-devices.ts";
@@ -36,7 +35,7 @@ const deviceClasses = {
   videoinput: DeviceClass.VideoCapture
 } satisfies Record<MediaDeviceKind, DeviceClass>;
 
-const KINDS = ["audioinput", "audiooutput", "videoinput"] as const;
+const KINDS = [MediaDeviceKind.AUDIO_INPUT, MediaDeviceKind.AUDIO_OUTPUT, MediaDeviceKind.VIDEO_INPUT] as const;
 
 function panelOf(panel: number | undefined) {
   const isFront = panel === PANEL_FRONT;
@@ -108,13 +107,13 @@ async function pickDisplay(request: DisplayRequest) {
   const frames = openFrameSource({
     item,
     targetFramesPerSecond: request.targetFramesPerSecond,
-    isCursorCaptured: request.cursor === "always"
+    isCursorCaptured: request.cursor === CursorCapture.ALWAYS
   });
   const surface = {
     name: item.displayName,
     width: item.size.width,
     height: item.size.height,
-    surface: isMonitor ? "monitor" as const : "window" as const,
+    surface: isMonitor ? SurfaceKind.MONITOR : SurfaceKind.WINDOW,
     native: item,
     cursor: request.cursor,
     frames,

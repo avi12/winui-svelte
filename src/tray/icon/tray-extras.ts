@@ -3,6 +3,18 @@ import type { Balloon, BalloonWriter, NotifyOperation, ScreenRect } from "#src/t
 import type { MenuColorScheme } from "#src/tray/standalone/menu/menu-theme.js";
 import type { BalloonOptions, TrayIconImage } from "#src/tray/tray-core.js";
 
+/** The opt-in extras of a tray icon. */
+export const TrayExtraKind = {
+  BALLOONS: "balloons",
+  BOUNDS: "bounds",
+  THEMED_ICON: "themedIcon",
+  MENU_ICONS: "menuIcons"
+} as const;
+
+/** The opt-in extras of a tray icon. */
+type TrayExtraKind = (typeof TrayExtraKind)[keyof typeof TrayExtraKind];
+
+
 /** What an extra may use of a live tray icon. */
 export interface TrayContext {
   /** Sends one Shell_NotifyIcon call for this icon; false when the shell refused. */
@@ -16,7 +28,7 @@ export interface TrayContext {
 
 /** The extra that adds `notify`: balloons over the icon. Import `balloons`. */
 export interface BalloonsExtra {
-  readonly kind: "balloons";
+  readonly kind: typeof TrayExtraKind.BALLOONS;
   readonly writeBalloon: BalloonWriter;
   extend(context: TrayContext): {
     /** Shows a balloon over the icon. Its click cannot be heard (see the README). */
@@ -26,7 +38,7 @@ export interface BalloonsExtra {
 
 /** The extra that adds `bounds`: where the shell draws the icon. Import `bounds`. */
 export interface BoundsExtra {
-  readonly kind: "bounds";
+  readonly kind: typeof TrayExtraKind.BOUNDS;
   extend(context: TrayContext): {
     /** Where the shell draws the icon, in screen pixels; null when it does not. */
     bounds(): ScreenRect | null;
@@ -35,7 +47,7 @@ export interface BoundsExtra {
 
 /** The extra that lets `icon` be a picture for each taskbar theme, swapped as it changes. Import `themedIcon`. */
 export interface ThemedIconExtra {
-  readonly kind: "themedIcon";
+  readonly kind: typeof TrayExtraKind.THEMED_ICON;
   createReader(): () => boolean;
 }
 
@@ -62,7 +74,7 @@ export interface MenuIconCalls {
 
 /** The extra that draws the `icon` of the lines of a standalone tray's menu. Import `menuIcons`. */
 export interface MenuIconsExtra {
-  readonly kind: "menuIcons";
+  readonly kind: typeof TrayExtraKind.MENU_ICONS;
   createCalls(): MenuIconCalls;
 }
 

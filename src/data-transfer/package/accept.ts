@@ -4,8 +4,8 @@ import type { NativeFile } from "./native-file.ts";
 
 /** What a drag or the clipboard can carry. */
 export const DataKind = {
-  file: "file",
-  directory: "directory",
+  file: FileKind.file,
+  directory: FileKind.directory,
   text: "text",
   html: "html",
   uri: "uri",

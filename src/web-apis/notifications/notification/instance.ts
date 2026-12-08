@@ -1,3 +1,4 @@
+import { NotificationControlKind } from "#src/app/notifications/notification-content.js";
 import {
   type NotificationControl,
   type NotificationProgress,
@@ -295,7 +296,7 @@ export class Notification extends HandlerEventTarget {
 
   private inputIds() {
     return this.buttons.flatMap(button => {
-      const hasInput = button.type === "text-input" || button.type === "selection";
+      const hasInput = button.type === NotificationControlKind.TEXT_INPUT || button.type === NotificationControlKind.SELECTION;
       return hasInput ? [button.id] : [];
     });
   }
@@ -325,26 +326,26 @@ export class Notification extends HandlerEventTarget {
 
   private controls() {
     const standard = this.actions.map<NotificationControl>(item => ({
-      kind: "button",
+      kind: NotificationControlKind.BUTTON,
       title: item.title,
       arguments: this.argumentsFor(item.action),
       ...iconField(item.icon)
     }));
     const extra = this.buttons.map<NotificationControl>(button => {
-      const isTextInput = button.type === "text-input";
+      const isTextInput = button.type === NotificationControlKind.TEXT_INPUT;
       if (isTextInput) {
         return {
-          kind: "text-input",
+          kind: NotificationControlKind.TEXT_INPUT,
           id: button.id,
           ...button.placeholder === undefined ? {} : { placeholder: button.placeholder },
           ...button.title === undefined ? {} : { title: button.title }
         };
       }
 
-      const isSelection = button.type === "selection";
+      const isSelection = button.type === NotificationControlKind.SELECTION;
       if (isSelection) {
         return {
-          kind: "selection",
+          kind: NotificationControlKind.SELECTION,
           id: button.id,
           items: button.items,
           ...button.title === undefined ? {} : { title: button.title },
@@ -353,7 +354,7 @@ export class Notification extends HandlerEventTarget {
       }
 
       return {
-        kind: "button",
+        kind: NotificationControlKind.BUTTON,
         title: button.title,
         arguments: this.argumentsFor(button.action),
         ...button.style === undefined ? {} : { style: button.style },

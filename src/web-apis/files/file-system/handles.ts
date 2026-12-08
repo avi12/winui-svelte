@@ -1,5 +1,5 @@
 import { mediaTypeOf } from "#src/data-transfer/package/mime.js";
-import { type NativeFile, nativeFileAt } from "#src/data-transfer/package/native-file.js";
+import { FileKind, type NativeFile, nativeFileAt } from "#src/data-transfer/package/native-file.js";
 import type { ProgressOperation, ProgressOperationOptions } from "#src/progress/operations/progress-operation.js";
 import { trackOperation } from "#src/progress/operations/track-operation.js";
 import { DomErrorName, domException } from "#src/web-apis/events/dom-exception.js";
@@ -173,7 +173,7 @@ export class FileSystemDirectoryHandle extends FileSystemHandle {
   getFileHandle(name: string, options: FileSystemGetHandleOptions = {}) {
     return this.entryLocation({
       name,
-      kind: "file",
+      kind: FileKind.file,
       shouldCreate: options.create === true,
       create: location => closeSync(openSync(location, "a"))
     }).then(location => new FileSystemFileHandle(location));
@@ -188,7 +188,7 @@ export class FileSystemDirectoryHandle extends FileSystemHandle {
   getDirectoryHandle(name: string, options: FileSystemGetHandleOptions = {}) {
     return this.entryLocation({
       name,
-      kind: "directory",
+      kind: FileKind.directory,
       shouldCreate: options.create === true,
       create: location => mkdirSync(location)
     }).then(location => new FileSystemDirectoryHandle(location));
@@ -280,7 +280,7 @@ export class FileSystemDirectoryHandle extends FileSystemHandle {
 
   private entryLocation({ name, kind, shouldCreate, create }: {
     name: string;
-    kind: "file" | "directory";
+    kind: typeof FileKind.file | typeof FileKind.directory;
     shouldCreate: boolean;
     create: (location: string) => void;
   }) {
@@ -299,7 +299,7 @@ export class FileSystemDirectoryHandle extends FileSystemHandle {
 
   private assertEntry({ location, kind, shouldCreate, create }: {
     location: string;
-    kind: "file" | "directory";
+    kind: typeof FileKind.file | typeof FileKind.directory;
     shouldCreate: boolean;
     create: () => void;
   }) {
@@ -318,7 +318,7 @@ export class FileSystemDirectoryHandle extends FileSystemHandle {
     }
 
     const isDirectory = statSync(location).isDirectory();
-    const isMatch = isDirectory === (kind === "directory");
+    const isMatch = isDirectory === (kind === FileKind.directory);
     if (!isMatch) {
       throw fileSystemError({
         name: DomErrorName.TYPE_MISMATCH,

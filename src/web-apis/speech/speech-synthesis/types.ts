@@ -1,3 +1,13 @@
+/** The boundaries of an utterance. */
+export const SpeechBoundaryKind = {
+  WORD: "word",
+  SENTENCE: "sentence",
+  MARK: "mark"
+} as const;
+
+/** The boundaries of an utterance. */
+type SpeechBoundaryKind = (typeof SpeechBoundaryKind)[keyof typeof SpeechBoundaryKind];
+
 /** The `SpeechSynthesisErrorCode` values. */
 export const SpeechSynthesisErrorCode = {
   CANCELED: "canceled",
@@ -73,7 +83,7 @@ export interface SpeechRequest {
 
 /** A word, sentence or SSML bookmark the speech reached. */
 export interface SpeechBoundary {
-  readonly kind: "word" | "sentence" | "mark";
+  readonly kind: typeof SpeechBoundaryKind.WORD | typeof SpeechBoundaryKind.SENTENCE | typeof SpeechBoundaryKind.MARK;
   readonly text: string;
 }
 

@@ -8,8 +8,46 @@ import { DomErrorName } from "#src/web-apis/events/dom-exception.js";
 import type { PermissionStateName } from "#src/web-apis/system/permissions.js";
 import type { MediaCapture } from "#winui/windows/media/capture/MediaCapture";
 
+/** The values of `facingMode`. */
+export const FacingMode = {
+  USER: "user",
+  ENVIRONMENT: "environment"
+} as const;
+
+/** The values of `facingMode`. */
+export type FacingMode = (typeof FacingMode)[keyof typeof FacingMode];
+
+
+/** The kinds of surface a screen capture shows. */
+export const SurfaceKind = {
+  MONITOR: "monitor",
+  WINDOW: "window"
+} as const;
+
+/** The kinds of surface a screen capture shows. */
+export type SurfaceKind = (typeof SurfaceKind)[keyof typeof SurfaceKind];
+
+
+/** Whether a screen capture draws the mouse cursor. */
+export const CursorCapture = {
+  ALWAYS: "always",
+  NEVER: "never"
+} as const;
+
+/** Whether a screen capture draws the mouse cursor. */
+export type CursorCapture = (typeof CursorCapture)[keyof typeof CursorCapture];
+
+
 /** The three values of `MediaDeviceInfo.kind`. */
-export type MediaDeviceKind = "audioinput" | "audiooutput" | "videoinput";
+export const MediaDeviceKind = {
+  AUDIO_INPUT: "audioinput",
+  AUDIO_OUTPUT: "audiooutput",
+  VIDEO_INPUT: "videoinput"
+} as const;
+
+/** The three values of `MediaDeviceInfo.kind`. */
+/** One of the values of `MediaDeviceKind`. */
+export type MediaDeviceKind = (typeof MediaDeviceKind)[keyof typeof MediaDeviceKind];
 
 /** The side of the device a camera faces from. */
 export const CameraPanel = {
@@ -120,11 +158,11 @@ export interface DisplaySurface {
   readonly name: string;
   readonly width: number;
   readonly height: number;
-  readonly surface: "monitor" | "window";
+  readonly surface: typeof SurfaceKind.MONITOR | typeof SurfaceKind.WINDOW;
 
   /** The `GraphicsCaptureItem`; absent in a fake. */
   readonly native: unknown;
-  readonly cursor: "always" | "never";
+  readonly cursor: typeof CursorCapture.ALWAYS | typeof CursorCapture.NEVER;
 
   /** The surface's frames, for `ImageCapture` and `cropTo`; absent in a fake that has none. */
   readonly frames?: FrameSource;
@@ -133,7 +171,7 @@ export interface DisplaySurface {
 
 /** What the backend is asked to show a picker for. */
 export interface DisplayRequest {
-  readonly cursor: "always" | "never";
+  readonly cursor: typeof CursorCapture.ALWAYS | typeof CursorCapture.NEVER;
 
   /** A monitor to open without the picker; the picker is shown when it is absent. */
   readonly monitor: ResolvedMonitor | undefined;
@@ -186,7 +224,7 @@ export interface MediaStreamConstraints extends MediaStreamConstraintExtras {
 /** What Windows adds to `getDisplayMedia`'s options. */
 export interface DisplayMediaExtras {
   /** Whether the mouse cursor is drawn; `always` by default. `video.cursor` is the standard way and wins. */
-  readonly cursor?: "always" | "never";
+  readonly cursor?: typeof CursorCapture.ALWAYS | typeof CursorCapture.NEVER;
 }
 
 /**

@@ -1,3 +1,4 @@
+import { type CursorCapture, FacingMode, type SurfaceKind } from "./types.ts";
 import { CameraPanel } from "#src/web-apis/capture/media-devices/types.js";
 import type { CaptureDevice, MediaDeviceKind } from "#src/web-apis/capture/media-devices/types.js";
 
@@ -24,10 +25,10 @@ export function facingSettingsOf(panel: CameraPanel) {
   const isFront = panel === CameraPanel.FRONT;
   const isBack = panel === CameraPanel.BACK;
   if (isFront) {
-    return { facingMode: "user" as const };
+    return { facingMode: FacingMode.USER };
   }
 
-  return isBack ? { facingMode: "environment" as const } : {};
+  return isBack ? { facingMode: FacingMode.ENVIRONMENT } : {};
 }
 
 /** The standard `MediaDeviceInfo`. */
@@ -75,9 +76,9 @@ export interface MediaTrackSettings {
   readonly height?: number;
   readonly frameRate?: number;
   readonly aspectRatio?: number;
-  readonly facingMode?: "user" | "environment";
-  readonly displaySurface?: "monitor" | "window";
-  readonly cursor?: "always" | "never";
+  readonly facingMode?: typeof FacingMode.USER | typeof FacingMode.ENVIRONMENT;
+  readonly displaySurface?: typeof SurfaceKind.MONITOR | typeof SurfaceKind.WINDOW;
+  readonly cursor?: typeof CursorCapture.ALWAYS | typeof CursorCapture.NEVER;
 }
 
 /** What `getCapabilities()` of a track reports. */

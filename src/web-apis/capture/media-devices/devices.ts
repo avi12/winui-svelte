@@ -1,3 +1,4 @@
+import { CursorCapture, MediaDeviceKind } from "./types.ts";
 import { MediaKind } from "#src/web-apis/capture/media-devices/types.js";
 import { parseMonitor } from "#src/capture/schema.js";
 import { MediaPermission } from "#src/web-apis/capture/media-access.js";
@@ -15,7 +16,6 @@ import { type CaptureSource, MediaStreamTrack, notReadable } from "#src/web-apis
 import {
   type CaptureDevice,
   type DisplayMediaStreamOptions,
-  type MediaDeviceKind,
   type MediaDevicesBackend,
   type MediaStreamConstraints,
   type OpenRequest,
@@ -66,7 +66,7 @@ export class MediaDevices extends HandlerEventTarget {
   async enumerateDevices() {
     const devices = await this.backend.devices();
     const infos: MediaDeviceInfo[] = [];
-    for (const kind of ["audioinput", "audiooutput", "videoinput"] as const) {
+    for (const kind of [MediaDeviceKind.AUDIO_INPUT, MediaDeviceKind.AUDIO_OUTPUT, MediaDeviceKind.VIDEO_INPUT] as const) {
       const ofKind = devices.filter(device => device.kind === kind);
       const isRevealed = this.isRevealed(kind);
       const listed = isRevealed ? ofKind : ofKind.slice(0, 1);
@@ -187,7 +187,7 @@ export class MediaDevices extends HandlerEventTarget {
     const constraints = typeof options.video === "object" ? options.video : {};
     const hasMonitor = constraints.monitor !== undefined;
     const surface = await this.backend.pickDisplay({
-      cursor: constraints.cursor === "never" ? "never" : options.cursor ?? "always",
+      cursor: constraints.cursor === CursorCapture.NEVER ? CursorCapture.NEVER : options.cursor ?? CursorCapture.ALWAYS,
       monitor: hasMonitor ? parseMonitor(constraints.monitor) : undefined,
       targetFramesPerSecond: framesPerSecondOf(constraints)
     });
@@ -226,7 +226,7 @@ export class MediaDevices extends HandlerEventTarget {
   }
 
   private isRevealed(kind: MediaDeviceKind) {
-    const permission = kind === "videoinput" ? MediaPermission.CAMERA : MediaPermission.MICROPHONE;
+    const permission = kind === MediaDeviceKind.VIDEO_INPUT ? MediaPermission.CAMERA : MediaPermission.MICROPHONE;
     return this.isCaptureOpened || this.backend.access(permission) === PermissionState.GRANTED;
   }
 

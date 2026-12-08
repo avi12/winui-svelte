@@ -9,6 +9,17 @@ import {
   writeSync
 } from "node:fs";
 
+/** The commands of a writable file stream. */
+export const WriteCommandType = {
+  WRITE: "write",
+  SEEK: "seek",
+  TRUNCATE: "truncate"
+} as const;
+
+/** The commands of a writable file stream. */
+export type WriteCommandType = (typeof WriteCommandType)[keyof typeof WriteCommandType];
+
+
 const SWAP_SUFFIX = ".swap";
 
 /** What `createWritable` takes. */
@@ -19,16 +30,16 @@ export interface FileSystemCreateWritableOptions {
 /** One command of `FileSystemWritableFileStream.write`. */
 export type WriteParams =
   | {
-    readonly type: "write";
+    readonly type: typeof WriteCommandType.WRITE;
     readonly data?: FileSystemWriteChunk;
     readonly position?: number | null;
   }
   | {
-    readonly type: "seek";
+    readonly type: typeof WriteCommandType.SEEK;
     readonly position: number;
   }
   | {
-    readonly type: "truncate";
+    readonly type: typeof WriteCommandType.TRUNCATE;
     readonly size: number;
   };
 
@@ -85,16 +96,16 @@ export class FileSystemWritableFileStream extends WritableStream<FileSystemWrite
     }
     async function apply(input: FileSystemWriteInput) {
       const params = isWriteParams(input) ? input : {
-        type: "write",
+        type: WriteCommandType.WRITE,
         data: input
       } as const;
-      const isSeek = params.type === "seek";
+      const isSeek = params.type === WriteCommandType.SEEK;
       if (isSeek) {
         position = params.position;
         return;
       }
 
-      const isTruncate = params.type === "truncate";
+      const isTruncate = params.type === WriteCommandType.TRUNCATE;
       if (isTruncate) {
         ftruncateSync(descriptor, params.size);
         position = Math.min(position, params.size);
@@ -135,7 +146,7 @@ export class FileSystemWritableFileStream extends WritableStream<FileSystemWrite
   /** Moves the position the next write starts at. */
   async seek(position: number) {
     await this.write({
-      type: "seek",
+      type: WriteCommandType.SEEK,
       position
     });
   }
@@ -143,7 +154,7 @@ export class FileSystemWritableFileStream extends WritableStream<FileSystemWrite
   /** Cuts or extends the file to a size. */
   async truncate(size: number) {
     await this.write({
-      type: "truncate",
+      type: WriteCommandType.TRUNCATE,
       size
     });
   }

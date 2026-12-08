@@ -1,6 +1,17 @@
 import type { WebView2Like } from "#src/messaging/web-view2/core.js";
 import { callDevToolsMethod } from "#src/messaging/web-view2/protocol.js";
 
+/** The mouse events of the DevTools protocol. */
+const CdpMouseEvent = {
+  PRESSED: "mousePressed",
+  RELEASED: "mouseReleased",
+  MOVED: "mouseMoved"
+} as const;
+
+/** The mouse events of the DevTools protocol. */
+type CdpMouseEvent = (typeof CdpMouseEvent)[keyof typeof CdpMouseEvent];
+
+
 /** The kind of a key event. */
 export const KeyEventType = {
   KEY_DOWN: "keyDown",
@@ -55,7 +66,7 @@ export function keyEventParameters({ type, key, text, modifiers = 0 }: {
 
 /** The parameters of `Input.dispatchMouseEvent`. */
 function mouseEventParameters({ type, x, y, button, clickCount }: {
-  type: "mousePressed" | "mouseReleased" | "mouseMoved";
+  type: typeof CdpMouseEvent.PRESSED | typeof CdpMouseEvent.RELEASED | typeof CdpMouseEvent.MOVED;
   x: number;
   y: number;
   button: MouseButton;
@@ -101,7 +112,7 @@ export async function dispatchMouseClick({ control, x, y, button = MouseButton.L
   button?: MouseButton;
   clickCount?: number;
 }) {
-  function send(type: "mousePressed" | "mouseReleased") {
+  function send(type: typeof CdpMouseEvent.PRESSED | typeof CdpMouseEvent.RELEASED) {
     return callDevToolsMethod({
       control,
       method: DISPATCH_MOUSE_EVENT,
@@ -115,7 +126,7 @@ export async function dispatchMouseClick({ control, x, y, button = MouseButton.L
     });
   }
 
-  await Promise.all([send("mousePressed"), send("mouseReleased")]);
+  await Promise.all([send(CdpMouseEvent.PRESSED), send(CdpMouseEvent.RELEASED)]);
 }
 
 /**

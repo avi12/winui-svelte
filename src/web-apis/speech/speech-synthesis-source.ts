@@ -1,3 +1,4 @@
+import { SpeechBoundaryKind } from "#src/web-apis/speech/speech-synthesis/types.js";
 import type {
   SpeechBoundary,
   SpeechControl,
@@ -95,11 +96,11 @@ function boundariesOf({ stream, request }: {
   const plain = markupFree(request);
   const parts = new Map([
     [WORD_TRACK, {
-      kind: "word" as const,
+      kind: SpeechBoundaryKind.WORD,
       texts: plain.match(WORD_PATTERN) ?? []
     }],
     [SENTENCE_TRACK, {
-      kind: "sentence" as const,
+      kind: SpeechBoundaryKind.SENTENCE,
       texts: plain.match(SENTENCE_PATTERN) ?? []
     }]
   ]);
@@ -108,7 +109,7 @@ function boundariesOf({ stream, request }: {
     const part = parts.get(track.label);
     for (const [i, cue] of [...(track.cues ?? [])].entries()) {
       boundaries.push({
-        kind: part?.kind ?? "mark",
+        kind: part?.kind ?? SpeechBoundaryKind.MARK,
         text: (part?.texts[i] ?? "").trim(),
         milliseconds: timeOf(cue.startTime)
       });
@@ -117,7 +118,7 @@ function boundariesOf({ stream, request }: {
 
   for (const marker of stream.markers ?? []) {
     boundaries.push({
-      kind: "mark",
+      kind: SpeechBoundaryKind.MARK,
       text: marker.text,
       milliseconds: timeOf(marker.time)
     });

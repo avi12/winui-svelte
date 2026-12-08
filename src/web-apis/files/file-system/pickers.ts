@@ -1,3 +1,4 @@
+import { FileKind } from "#src/data-transfer/package/native-file.js";
 import { pickerExtensionsOf } from "#src/data-transfer/package/accept.js";
 import { type PickerOwner, pickFiles, pickSaveFile } from "#src/data-transfer/services/pickers.js";
 import { DomErrorName, domException } from "#src/web-apis/events/dom-exception.js";
@@ -109,7 +110,7 @@ function startOf(init: FilePickerInit) {
   const hasHandle = startIn instanceof FileSystemHandle;
   if (hasHandle) {
     return {
-      startFolder: startIn.kind === "file" ? path.dirname(startIn.path) : startIn.path
+      startFolder: startIn.kind === FileKind.file ? path.dirname(startIn.path) : startIn.path
     };
   }
 

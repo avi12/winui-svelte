@@ -1,21 +1,7 @@
 import { windowsMediaSessionBackend } from "./media-session-source.ts";
 import { HandlerEventTarget } from "#src/web-apis/events/event-handlers.js";
 import { defineNavigatorProperty, defineProperty } from "#src/web-apis/install.js";
-import {
-  isPlaybackState,
-  isSupportedAction,
-  MediaMetadata,
-  type MediaMetadataExtras,
-  type MediaPositionState,
-  type MediaSessionAction,
-  type MediaSessionActionHandler,
-  type MediaSessionAutoRepeatMode,
-  type MediaSessionBackend,
-  type MediaSessionExtras,
-  type MediaSessionPlaybackState,
-  type MediaSessionRequest,
-  STANDARD_ONLY_ACTIONS
-} from "#src/web-apis/media/media-session/types.js";
+import { isPlaybackState, isSupportedAction, MediaMetadata, type MediaMetadataExtras, type MediaPositionState, type MediaSessionAction, type MediaSessionActionHandler, type MediaSessionAutoRepeatMode, type MediaSessionBackend, type MediaSessionExtras, type MediaSessionPlaybackState, type MediaSessionRequest, MediaSessionRequestKind, STANDARD_ONLY_ACTIONS } from "#src/web-apis/media/media-session/types.js";
 import type { MediaPlayer } from "#winui/windows/media/playback/MediaPlayer";
 
 export type {
@@ -222,14 +208,14 @@ export class MediaSession extends HandlerEventTarget {
   }
 
   private receive(request: MediaSessionRequest) {
-    const isShuffle = request.kind === "shuffle";
+    const isShuffle = request.kind === MediaSessionRequestKind.SHUFFLE;
     if (isShuffle) {
       this.isShuffleEnabled = request.isEnabled;
       this.dispatchEvent(new Event("shufflechange"));
       return;
     }
 
-    const isRepeat = request.kind === "repeat";
+    const isRepeat = request.kind === MediaSessionRequestKind.REPEAT;
     if (isRepeat) {
       this.autoRepeatMode = request.mode;
       this.dispatchEvent(new Event("repeatchange"));

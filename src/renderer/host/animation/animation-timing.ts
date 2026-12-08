@@ -1,4 +1,4 @@
-import type { Easing } from "#src/css/translate/animation/easing.js";
+import { type Easing, EasingCurveKind } from "#src/css/translate/animation/easing.js";
 import { LINEAR, parseEasing, stepLevels } from "#src/css/translate/animation/easing.js";
 
 const SOLVER_STEPS = 24;
@@ -85,7 +85,7 @@ function bezierCoordinate({ first, second, position }: {
 }
 
 function solveBezier({ easing, progress }: {
-  easing: Easing & { kind: "bezier" };
+  easing: Easing & { kind: typeof EasingCurveKind.BEZIER };
   progress: number;
 }) {
   const { x1, y1, x2, y2 } = easing;
@@ -118,7 +118,7 @@ function ease({ easing, progress }: {
     return Math.min(Math.max(progress, 0), 1);
   }
 
-  const isBezier = easing.kind === "bezier";
+  const isBezier = easing.kind === EasingCurveKind.BEZIER;
   if (isBezier) {
     return solveBezier({
       easing,

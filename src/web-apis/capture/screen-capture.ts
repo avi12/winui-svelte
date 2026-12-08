@@ -1,4 +1,4 @@
-import { MediaKind, TrackState } from "#src/web-apis/capture/media-devices/types.js";
+import { type CursorCapture, MediaKind, type SurfaceKind, TrackState } from "#src/web-apis/capture/media-devices/types.js";
 import { DomErrorName, domException } from "#src/web-apis/events/dom-exception.js";
 import { ImageBitmap } from "#src/web-apis/images/images.js";
 import type { ConstrainNumber, MediaTrackConstraints } from "./media-constraints.ts";
@@ -35,8 +35,8 @@ export interface DisplayConstraintExtras {
 
 /** The video constraints of `getDisplayMedia`: the standard ones, with the extras. */
 export interface DisplayVideoConstraints extends MediaTrackConstraints, DisplayConstraintExtras {
-  readonly displaySurface?: "monitor" | "window" | "browser";
-  readonly cursor?: "always" | "motion" | "never";
+  readonly displaySurface?: typeof SurfaceKind.MONITOR | typeof SurfaceKind.WINDOW | "browser";
+  readonly cursor?: typeof CursorCapture.ALWAYS | "motion" | typeof CursorCapture.NEVER;
 }
 
 function upperBoundOf(constraint: ConstrainNumber | undefined) {

@@ -1,3 +1,4 @@
+import { FacingMode } from "./types.ts";
 import { CameraPanel, MediaKind, TrackState } from "#src/web-apis/capture/media-devices/types.js";
 import {
   blockingConstraint,
@@ -242,7 +243,7 @@ export class MediaStreamTrack extends HandlerEventTarget {
       width: range("width"),
       height: range("height"),
       frameRate: range("frameRate"),
-      ...(isFacingKnown ? { facingMode: [device?.panel === CameraPanel.BACK ? "environment" : "user"] } : {})
+      ...(isFacingKnown ? { facingMode: [device?.panel === CameraPanel.BACK ? FacingMode.ENVIRONMENT : FacingMode.USER] } : {})
     };
     return capabilities;
   }

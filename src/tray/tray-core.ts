@@ -1,3 +1,4 @@
+import { TrayExtraKind } from "#src/tray/icon/tray-extras.js";
 import { createClickDetector, TrayGesture } from "./events/click-detector.ts";
 import type { TrayPointerEvent } from "./events/click-detector.ts";
 import { NotifyOperation } from "./native.ts";
@@ -36,7 +37,7 @@ function pathOf({ image, isLight }: {
 }
 
 function isThemedIcon(extra: TrayExtra): extra is ThemedIconExtra {
-  return extra.kind === "themedIcon";
+  return extra.kind === TrayExtraKind.THEMED_ICON;
 }
 
 /**

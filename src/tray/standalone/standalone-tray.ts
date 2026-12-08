@@ -10,14 +10,7 @@ import { createTrayNative } from "#src/tray/native.js";
 import type { TrayNative } from "#src/tray/native.js";
 import { createTrayCore, DISMISSAL_ECHO_MILLISECONDS } from "#src/tray/tray-core.js";
 import type { TrayIconOptions, TrayScheduler } from "#src/tray/tray-core.js";
-import type {
-  BalloonsExtra,
-  ImageOf,
-  MenuIconCalls,
-  MenuIconsExtra,
-  TrayExtra,
-  TrayHandle
-} from "#src/tray/icon/tray-extras.js";
+import { type BalloonsExtra, type ImageOf, type MenuIconCalls, type MenuIconsExtra, type TrayExtra, TrayExtraKind, type TrayHandle } from "#src/tray/icon/tray-extras.js";
 
 /** The menu of `createStandaloneTray`; `ItemId` is the union of the ids of `menu`. */
 interface StandaloneMenuOptions<ItemId extends string, Extras extends readonly TrayExtra[]>
@@ -82,11 +75,11 @@ export type StandaloneTrayOptions<
 > = StandaloneMenuOptions<ItemId, Extras> & (StandaloneLiteOptions | StandaloneProfileOptions<ItemId>);
 
 function isBalloons(extra: TrayExtra): extra is BalloonsExtra {
-  return extra.kind === "balloons";
+  return extra.kind === TrayExtraKind.BALLOONS;
 }
 
 function isMenuIcons(extra: TrayExtra): extra is MenuIconsExtra {
-  return extra.kind === "menuIcons";
+  return extra.kind === TrayExtraKind.MENU_ICONS;
 }
 
 // The menu runs its message loop on a thread of its own and ends only when the user picks a line or a

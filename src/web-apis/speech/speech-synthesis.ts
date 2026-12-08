@@ -1,15 +1,7 @@
 import { windowsSpeechSynthesisBackend } from "./speech-synthesis-source.ts";
 import { HandlerEventTarget } from "#src/web-apis/events/event-handlers.js";
 import { defineProperty } from "#src/web-apis/install.js";
-import {
-  type SpeechBoundary,
-  type SpeechControl,
-  type SpeechRequest,
-  type SpeechSynthesisBackend,
-  SpeechSynthesisErrorCode,
-  type SpeechSynthesisUtteranceExtras,
-  type SpeechSynthesisVoiceExtras
-} from "#src/web-apis/speech/speech-synthesis/types.js";
+import { type SpeechBoundary, SpeechBoundaryKind, type SpeechControl, type SpeechRequest, type SpeechSynthesisBackend, SpeechSynthesisErrorCode, type SpeechSynthesisUtteranceExtras, type SpeechSynthesisVoiceExtras } from "#src/web-apis/speech/speech-synthesis/types.js";
 import {
   SpeechSynthesisErrorEvent,
   SpeechSynthesisEvent,
@@ -311,7 +303,7 @@ export class SpeechSynthesis extends HandlerEventTarget {
     speech: ActiveSpeech;
     boundary: SpeechBoundary;
   }) {
-    const isMark = boundary.kind === "mark";
+    const isMark = boundary.kind === SpeechBoundaryKind.MARK;
     if (isMark) {
       this.fire({
         speech,
@@ -326,7 +318,7 @@ export class SpeechSynthesis extends HandlerEventTarget {
     const found = speech.utterance.text.indexOf(boundary.text, speech.searchFrom);
     const isFound = found >= 0;
     const charIndex = isFound ? found : speech.searchFrom;
-    speech.searchFrom = charIndex + (boundary.kind === "word" ? boundary.text.length : 0);
+    speech.searchFrom = charIndex + (boundary.kind === SpeechBoundaryKind.WORD ? boundary.text.length : 0);
     this.fire({
       speech,
       type: "boundary",

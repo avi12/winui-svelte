@@ -13,7 +13,13 @@ import type { DynComRawMemory } from "@microsoft/dynwinrt/com/unsafe/raw";
 // get_Length and GetElement.
 
 /** One parameter of a COM method's signature. */
-export type DynComMethodSigStep = "int" | "pointer";
+const DynComMethodSigStep = {
+  INT: "int",
+  POINTER: "pointer"
+} as const;
+
+/** One parameter of a COM method's signature. */
+export type DynComMethodSigStep = (typeof DynComMethodSigStep)[keyof typeof DynComMethodSigStep];
 
 /** A COM object held, with its raw address. */
 export interface Held {
@@ -25,7 +31,7 @@ export interface Held {
 function signatureOf(steps: readonly DynComMethodSigStep[]) {
   let signature = new DynComMethodSig();
   for (const step of steps) {
-    signature = signature.addIn(step === "int" ? DynCom.i32Type() : DynComUnsafe.unclassifiedPointerType());
+    signature = signature.addIn(step === DynComMethodSigStep.INT ? DynCom.i32Type() : DynComUnsafe.unclassifiedPointerType());
   }
 
   return signature;
@@ -67,21 +73,21 @@ export function createUiaInterfaces() {
     name: "IUIAutomation",
     iid: IID_AUTOMATION,
     slots: {
-      [AUTOMATION_ELEMENT_FROM_HANDLE_SLOT]: ["pointer", "pointer"],
-      [AUTOMATION_FOCUSED_ELEMENT_SLOT]: ["pointer"],
-      [AUTOMATION_CONTROL_VIEW_CONDITION_SLOT]: ["pointer"],
-      [AUTOMATION_CREATE_CACHE_REQUEST_SLOT]: ["pointer"]
+      [AUTOMATION_ELEMENT_FROM_HANDLE_SLOT]: [DynComMethodSigStep.POINTER, DynComMethodSigStep.POINTER],
+      [AUTOMATION_FOCUSED_ELEMENT_SLOT]: [DynComMethodSigStep.POINTER],
+      [AUTOMATION_CONTROL_VIEW_CONDITION_SLOT]: [DynComMethodSigStep.POINTER],
+      [AUTOMATION_CREATE_CACHE_REQUEST_SLOT]: [DynComMethodSigStep.POINTER]
     }
   });
   const elementSlots: Record<number, readonly DynComMethodSigStep[]> = {
-    [ELEMENT_FIND_ALL_BUILD_CACHE_SLOT]: ["int", "pointer", "pointer", "pointer"],
-    [ELEMENT_GET_CURRENT_PATTERN_AS_SLOT]: ["int", "pointer", "pointer"],
-    [ELEMENT_GET_CACHED_PROPERTY_VALUE_SLOT]: ["int", "pointer"],
-    [ELEMENT_GET_CURRENT_PROPERTY_VALUE_SLOT]: ["int", "pointer"]
+    [ELEMENT_FIND_ALL_BUILD_CACHE_SLOT]: [DynComMethodSigStep.INT, DynComMethodSigStep.POINTER, DynComMethodSigStep.POINTER, DynComMethodSigStep.POINTER],
+    [ELEMENT_GET_CURRENT_PATTERN_AS_SLOT]: [DynComMethodSigStep.INT, DynComMethodSigStep.POINTER, DynComMethodSigStep.POINTER],
+    [ELEMENT_GET_CACHED_PROPERTY_VALUE_SLOT]: [DynComMethodSigStep.INT, DynComMethodSigStep.POINTER],
+    [ELEMENT_GET_CURRENT_PROPERTY_VALUE_SLOT]: [DynComMethodSigStep.INT, DynComMethodSigStep.POINTER]
   };
   for (const base of GETTER_SLOTS) {
-    elementSlots[base] = ["pointer"];
-    elementSlots[base + CACHED_OFFSET] = ["pointer"];
+    elementSlots[base] = [DynComMethodSigStep.POINTER];
+    elementSlots[base + CACHED_OFFSET] = [DynComMethodSigStep.POINTER];
   }
 
   const elementInterface = interfaceOf({
@@ -93,46 +99,46 @@ export function createUiaInterfaces() {
     name: "IUIAutomationCacheRequest",
     iid: IID_CACHE_REQUEST,
     slots: {
-      [CACHE_REQUEST_ADD_PROPERTY_SLOT]: ["int"],
-      [CACHE_REQUEST_PUT_TREE_FILTER_SLOT]: ["pointer"]
+      [CACHE_REQUEST_ADD_PROPERTY_SLOT]: [DynComMethodSigStep.INT],
+      [CACHE_REQUEST_PUT_TREE_FILTER_SLOT]: [DynComMethodSigStep.POINTER]
     }
   });
   const arrayInterface = interfaceOf({
     name: "IUIAutomationElementArray",
     iid: IID_ELEMENT_ARRAY,
     slots: {
-      [ARRAY_LENGTH_SLOT]: ["pointer"],
-      [ARRAY_GET_ELEMENT_SLOT]: ["int", "pointer"]
+      [ARRAY_LENGTH_SLOT]: [DynComMethodSigStep.POINTER],
+      [ARRAY_GET_ELEMENT_SLOT]: [DynComMethodSigStep.INT, DynComMethodSigStep.POINTER]
     }
   });
   const rangeArrayInterface = interfaceOf({
     name: "IUIAutomationTextRangeArray",
     iid: IID_TEXT_RANGE_ARRAY,
     slots: {
-      [ARRAY_LENGTH_SLOT]: ["pointer"],
-      [ARRAY_GET_ELEMENT_SLOT]: ["int", "pointer"]
+      [ARRAY_LENGTH_SLOT]: [DynComMethodSigStep.POINTER],
+      [ARRAY_GET_ELEMENT_SLOT]: [DynComMethodSigStep.INT, DynComMethodSigStep.POINTER]
     }
   });
   const textPatternInterface = interfaceOf({
     name: "IUIAutomationTextPattern",
     iid: IID_TEXT_PATTERN,
     slots: {
-      [TEXT_PATTERN_VISIBLE_RANGES_SLOT]: ["pointer"],
-      [TEXT_PATTERN_DOCUMENT_RANGE_SLOT]: ["pointer"]
+      [TEXT_PATTERN_VISIBLE_RANGES_SLOT]: [DynComMethodSigStep.POINTER],
+      [TEXT_PATTERN_DOCUMENT_RANGE_SLOT]: [DynComMethodSigStep.POINTER]
     }
   });
   const textRangeInterface = interfaceOf({
     name: "IUIAutomationTextRange",
     iid: IID_TEXT_RANGE,
     slots: {
-      [TEXT_RANGE_GET_TEXT_SLOT]: ["int", "pointer"]
+      [TEXT_RANGE_GET_TEXT_SLOT]: [DynComMethodSigStep.INT, DynComMethodSigStep.POINTER]
     }
   });
   const valuePatternInterface = interfaceOf({
     name: "IUIAutomationValuePattern",
     iid: IID_VALUE_PATTERN,
     slots: {
-      [VALUE_PATTERN_VALUE_SLOT]: ["pointer"]
+      [VALUE_PATTERN_VALUE_SLOT]: [DynComMethodSigStep.POINTER]
     }
   });
   return {
