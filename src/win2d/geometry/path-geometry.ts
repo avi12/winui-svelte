@@ -1,3 +1,4 @@
+import { FillRule } from "#src/win2d/context-2d/names.js";
 import type { PathCommand } from "#src/css/parse/math/svg-path.js";
 import { CanvasArcSize } from "#winui/microsoft/graphics/canvas/geometry/CanvasArcSize";
 import { CanvasFigureLoop } from "#winui/microsoft/graphics/canvas/geometry/CanvasFigureLoop";
@@ -15,20 +16,20 @@ import type { ICanvasResourceCreator } from "#winui/microsoft/graphics/canvas/IC
 const HALF_TURN_DEGREES = 180;
 
 /** What a path is filled by: the nonzero or the even-odd rule. */
-export type FillRule = "nonzero" | "evenodd";
+export type { FillRule };
 
 /**
  * The geometry of path commands. The pen is closed at the end of each figure
  * a move or the end of the commands finishes, so a path that was never closed
  * stays open (its length is that of its line, a fill closes it).
  */
-export function geometryOfCommands({ creator, commands, rule = "nonzero" }: {
+export function geometryOfCommands({ creator, commands, rule = FillRule.NONZERO }: {
   creator: ICanvasResourceCreator;
   commands: readonly PathCommand[];
   rule?: FillRule;
 }) {
   const builder = new CanvasPathBuilder(creator);
-  const isEvenOdd = rule === "evenodd";
+  const isEvenOdd = rule === FillRule.EVENODD;
   const determination = isEvenOdd ? CanvasFilledRegionDetermination.Alternate : CanvasFilledRegionDetermination.Winding;
   builder.setFilledRegionDetermination(determination);
   let isFigureOpen = false;

@@ -1,3 +1,4 @@
+import { FillRule } from "#src/win2d/context-2d/names.js";
 import type { ElementSize } from "#src/win2d/element/element-lifecycle.js";
 import type { ShadowLayer } from "#src/css/parse/paint/box-shadow.js";
 import type { ResolvedClip } from "#src/css/parse/paint/clip-shapes.js";
@@ -91,7 +92,7 @@ export function shadowFrame({ layer, size }: {
     isVisible: width > 0 && height > 0,
     clip: {
       kind: "path",
-      rule: "evenodd",
+      rule: FillRule.EVENODD,
       commands: [...everything, ...hole]
     } satisfies ResolvedClip
   };

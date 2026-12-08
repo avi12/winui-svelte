@@ -1,3 +1,4 @@
+import { FillRule } from "#src/win2d/context-2d/names.js";
 import { geometryOfCommands } from "./path-geometry.ts";
 import { sharedDevice } from "#src/win2d/canvas/resources.js";
 import type { ResolvedClip } from "#src/css/parse/paint/clip-shapes.js";
@@ -104,7 +105,7 @@ function roundedCommands({ x, y, width, height, radii }: {
 function pathGeometry({ compositor, commands, rule }: {
   compositor: Compositor;
   commands: readonly PathCommand[];
-  rule: "nonzero" | "evenodd";
+  rule: FillRule;
 }) {
   const canvasGeometry = geometryOfCommands({
     creator: sharedDevice(),
@@ -197,7 +198,7 @@ function geometryOf({ compositor, shape }: {
   return pathGeometry({
     compositor,
     commands: roundedCommands(shape),
-    rule: "nonzero"
+    rule: FillRule.NONZERO
   });
 }
 
