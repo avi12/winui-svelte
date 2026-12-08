@@ -1,3 +1,4 @@
+import { NODE_TEST_ARGUMENTS, TEST_TIMEOUT_MILLISECONDS } from "#scripts/test-limits.ts";
 import { isBun } from "#src/runtime/runtime-engine.js";
 import { backgroundEnvironment } from "#src/window/events/background-mode.js";
 import { spawn, spawnSync } from "node:child_process";
@@ -23,7 +24,6 @@ const TEST_FOLDER = path.join(PACKAGE_ROOT, "test");
 const RESULT_FOLDER = path.join(PACKAGE_ROOT, ".verify", "test-windows");
 const SUMMARY_PATH = path.join(PACKAGE_ROOT, ".verify", "test-windows.txt");
 const FILE_TIMEOUT_MILLISECONDS = 600_000;
-const TEST_TIMEOUT_MILLISECONDS = 120_000;
 const MILLISECONDS_PER_SECOND = 1000;
 const DESKTOP_VARIABLE = "WINUI_SVELTE_TEST_DESKTOP";
 const DEFAULT_DESKTOP = "default";
@@ -139,8 +139,7 @@ function runnerArguments({ file, logPath, reportPath }: {
   return [
     "--disable-warning=ExperimentalWarning",
     "--enable-source-maps",
-    "--test",
-    `--test-timeout=${TEST_TIMEOUT_MILLISECONDS}`,
+    ...NODE_TEST_ARGUMENTS,
     "--test-reporter=spec",
     `--test-reporter-destination=${logPath}`,
     "--test-reporter=junit",

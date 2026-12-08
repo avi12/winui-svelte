@@ -1,3 +1,4 @@
+import { TEST_RUN_CEILING_MILLISECONDS, TEST_TIMEOUT_MILLISECONDS } from "#scripts/test-limits.ts";
 import { spawnSync } from "node:child_process";
 import path from "node:path";
 
@@ -8,7 +9,6 @@ import path from "node:path";
 // Name files or folders to run only those.
 
 const PACKAGE_ROOT = path.join(import.meta.dirname, "..");
-const TEST_TIMEOUT_MILLISECONDS = 120_000;
 const TEST_PATHS = ["./src", "./scripts", "./ide/shared", "./ide/vscode", "./test/mount/mount-all.test.ts"];
 
 const named = process.argv.slice(2);
@@ -24,6 +24,8 @@ const result = spawnSync(process.execPath, [
     ...process.env,
     NODE_ENV: ""
   },
-  stdio: "inherit"
+  stdio: "inherit",
+  // `bun test` takes no preload that outlives a hung load; the process is ended instead.
+  timeout: TEST_RUN_CEILING_MILLISECONDS
 });
 process.exitCode = result.status ?? 1;
