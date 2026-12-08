@@ -1107,6 +1107,31 @@ initWindowsAppSdk({ dpiAwareness: undefined }); // leave the process alone
 processDpiAwareness();                          // "per-monitor-v2"
 ```
 
+### Self-contained apps
+
+`buildApp({ ..., selfContained: {} })` ships the Windows App SDK with the app,
+so the machine needs no runtime installed, as Microsoft's
+[self-contained deployment](https://learn.microsoft.com/windows/apps/package-and-deploy/self-contained-deploy/deploy-self-contained-apps)
+does
+The output folder gets the files of the runtime's framework package (about
+100 MB) and `app.exe`, a copy of the building machine's `node.exe` whose
+manifest declares the runtime's WinRT classes; start the app with it
+(`app.exe main.js`)
+`initWindowsAppSdk` sees the runtime beside the executable and reports
+`runtime: "self-contained"`
+
+| Option | Default | Meaning |
+|---|---|---|
+| `executableName` | `app.exe` | The copy's file name |
+| `runtimePackage` | newest 2.2 in the NuGet cache | `Microsoft.WindowsAppRuntime.2.msix` |
+| `winappExecutable` | the installed `@microsoft/winappcli` | Edits the copy's manifest |
+
+- The copy of `node.exe` is left unsigned; sign it before shipping
+- What needs the runtime's other packages (push notifications) stays
+  unavailable, as in any self-contained app
+- Not covered: the .NET host (`winui-svelte/dotnet`) and `packageApp`, whose
+  manifest still depends on the installed runtime
+
 ### Packaged apps
 
 An MSIX app whose manifest declares

@@ -16,7 +16,9 @@ export const RuntimeSource = {
   /** The bootstrapper found the installed runtime. */
   bootstrapper: "bootstrapper",
   /** The process's own package brought it. */
-  package: "package"
+  package: "package",
+  /** The app ships it beside its executable. */
+  selfContained: "self-contained"
 } as const;
 
 /** One of the `RuntimeSource` values. */

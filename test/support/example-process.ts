@@ -75,25 +75,28 @@ export class ExampleProcess {
   }
 
   // Runs a built bundle (a file of JavaScript) under plain Node, as a shipped app runs: from its own folder.
-  static startBundle({ file, env = {} }: {
+  static startBundle({ file, env = {}, executable }: {
     file: string;
+    executable?: string;
     env?: Record<string, string>;
   }) {
     return ExampleProcess.spawnNode({
       script: file,
       args: [],
       env,
-      folder: path.dirname(file)
+      folder: path.dirname(file),
+      ...(executable === undefined ? {} : { executable })
     });
   }
 
-  private static spawnNode({ script, args, env, folder = PACKAGE_ROOT }: {
+  private static spawnNode({ script, args, env, folder = PACKAGE_ROOT, executable = process.execPath }: {
+    executable?: string;
     script: string;
     args: string[];
     env: Record<string, string>;
     folder?: string;
   }) {
-    const child = spawn(process.execPath, ["--disable-warning=ExperimentalWarning", "--enable-source-maps", script, ...args], {
+    const child = spawn(executable, ["--disable-warning=ExperimentalWarning", "--enable-source-maps", script, ...args], {
       cwd: folder,
       env: {
         ...backgroundEnvironment(),

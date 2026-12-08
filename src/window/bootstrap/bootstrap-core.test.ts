@@ -8,7 +8,7 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { afterEach, beforeEach, test } from "node:test";
 
-const VARIABLES = ["PATH", "WEBVIEW2_USER_DATA_FOLDER", "WINAPPSDK_BOOTSTRAP_DLL_PATH"];
+const VARIABLES = ["MICROSOFT_WINDOWSAPPRUNTIME_BASE_DIRECTORY", "PATH", "WEBVIEW2_USER_DATA_FOLDER", "WINAPPSDK_BOOTSTRAP_DLL_PATH"];
 const PROFILE = path.join(tmpdir(), "winui-svelte-bootstrap-test-profile");
 const MARKER = "0x80070032";
 
@@ -46,14 +46,16 @@ afterEach(() => {
   });
 });
 
-function stand({ hasRuntime, failure }: {
+function stand({ hasRuntime, isSelfContained = false, failure }: {
   hasRuntime: boolean;
+  isSelfContained?: boolean;
   failure?: Error;
 }) {
   const calls: number[] = [];
   const runtimeProcess = {
     bootstrapperFolders: () => [],
     hasWindowsAppRuntimeDependency: () => hasRuntime,
+    hasSelfContainedRuntime: () => isSelfContained,
     initWinappsdk(major: number) {
       calls.push(major);
       const isFailing = failure !== undefined;
@@ -170,4 +172,18 @@ test("webViewUserDataFolder false leaves the variable alone", () => {
     }
   });
   assert.equal(process.env["WEBVIEW2_USER_DATA_FOLDER"], undefined);
+});
+
+test("a self-contained app skips the bootstrapper and names its runtime folder", () => {
+  const { calls, runtimeProcess } = stand({
+    hasRuntime: false,
+    isSelfContained: true
+  });
+  const result = start({
+    runtimeProcess,
+    folders: [emptyFolder]
+  });
+  assert.equal(result.runtime, RuntimeSource.selfContained);
+  assert.deepEqual(calls, []);
+  assert.equal(process.env["MICROSOFT_WINDOWSAPPRUNTIME_BASE_DIRECTORY"], `${path.dirname(process.execPath)}${path.sep}`);
 });

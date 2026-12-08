@@ -2,7 +2,7 @@ import { startWindowsAppSdk } from "./bootstrap-core.ts";
 import type { WindowsAppSdkOptions } from "./bootstrap-core.ts";
 import { hasWindowsAppRuntimeDependency } from "./package-identity.ts";
 import { initWinappsdk } from "@microsoft/dynwinrt";
-import { bootstrapperFolders } from "#src/runtime-files.js";
+import { bootstrapperFolders, hasSelfContainedRuntime } from "#src/runtime-files.js";
 
 export { WindowsAppRuntimeMissing } from "./bootstrap-core.ts";
 export { installWindowsAppRuntime } from "./runtime-install.ts";
@@ -20,7 +20,8 @@ export { hasPackageIdentity } from "./package-identity.ts";
  *
  * @param options - Which runtime, where its bootstrapper is, and how to start it.
  * @returns `runtime`: `"package"` when the process's own package brought the
- *     runtime and the bootstrapper was skipped, `"bootstrapper"` otherwise.
+ *     runtime and the bootstrapper was skipped, `"self-contained"` when the app
+ *     ships it, `"bootstrapper"` otherwise.
  * @throws {Error} on a platform other than Windows x64 or arm64
  * @throws {WindowsAppRuntimeMissing} when the runtime is not installed
  */
@@ -30,6 +31,7 @@ export function initWindowsAppSdk(options: WindowsAppSdkOptions = {}) {
     runtimeProcess: {
       bootstrapperFolders,
       hasWindowsAppRuntimeDependency,
+      hasSelfContainedRuntime,
       initWinappsdk
     }
   });

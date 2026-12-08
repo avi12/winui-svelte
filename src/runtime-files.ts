@@ -14,6 +14,15 @@ const BOOTSTRAPPER_FOLDER = "bin";
 /** The bootstrapper's file name. */
 export const BOOTSTRAPPER_NAME = "Microsoft.WindowsAppRuntime.Bootstrap.dll";
 
+/** The Windows App SDK release the package is built against. */
+export const WindowsAppSdkVersion = {
+  MAJOR: 2,
+  MINOR: 2
+} as const;
+
+/** The runtime library whose presence beside the executable marks a self-contained app. */
+export const SELF_CONTAINED_RUNTIME_LIBRARY = "Microsoft.WindowsAppRuntime.dll";
+
 const RESTORED_FOLDERS = [".winapp", "bin"];
 
 /**
@@ -65,4 +74,14 @@ export function bootstrapperFolders() {
     bootstrapperFolderIn(import.meta.dirname),
     path.join(import.meta.dirname, "..", ...RESTORED_FOLDERS, process.arch)
   ];
+}
+
+/**
+ * Whether the running executable ships the Windows App SDK beside itself
+ * (`buildApp`'s `selfContained`).
+ *
+ * @returns False under an installed `node.exe`.
+ */
+export function hasSelfContainedRuntime() {
+  return existsSync(path.join(path.dirname(process.execPath), SELF_CONTAINED_RUNTIME_LIBRARY));
 }

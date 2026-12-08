@@ -9,6 +9,8 @@ import { DynWin32, DynWin32Unsafe } from "@microsoft/dynwinrt/win32/unsafe";
 import { bind, I32, I64, numberOf, POINTER, POINTER_BYTES, pointerOf, U32, withMemory } from "#src/win32/win32-calls.js";
 import { stat } from "node:fs";
 import { isSignalled, reportedHandleAddress, WAIT_OBJECT_0 } from "#src/window/events/native.js";
+import { hasSelfContainedRuntime } from "#src/runtime-files.js";
+import path from "node:path";
 
 const MESSAGE_BYTES = 48;
 
@@ -36,9 +38,29 @@ const WAIT_FAILED = 0xffffffff;
 
 const TIMER_PERIOD_MILLISECONDS = 1;
 
+const WINDOWING_LIBRARY = "Microsoft.UI.Windowing.Core.dll";
+
+// A bare name is looked up only in System32 and the package graph, but also
+// finds a library already loaded: a self-contained app's is beside its
+// executable, so it is loaded from there first.
+function loadSelfContained(library: string) {
+  if (!hasSelfContainedRuntime()) {
+    return;
+  }
+
+  const loadLibrary = bind({
+    dll: "kernel32.dll",
+    entryPoint: "LoadLibraryW",
+    parameters: [POINTER],
+    returnType: POINTER
+  });
+  loadLibrary.invoke([DynWin32.wideString(path.join(path.dirname(process.execPath), library))]);
+}
+
 // ContentPreTranslateMessage is exported by the Windows App SDK's
 // Microsoft.UI.Windowing.Core.dll, which the bootstrapper put in the process's
-// package graph: the bare name binds it, like a System32 DLL.
+// package graph, where the bare name binds it; a self-contained app has it
+// beside its executable instead.
 /** This thread's Win32 message queue, for the message pump; call it on the thread whose queue it is. */
 export function createMessageSource({ wake, hostExit }: {
   wake?: LibuvWake | undefined;
@@ -68,8 +90,9 @@ export function createMessageSource({ wake, hostExit }: {
     parameters: [U32, POINTER, U32, U32, U32],
     returnType: U32
   });
+  loadSelfContained(WINDOWING_LIBRARY);
   const preTranslateMessage = bind({
-    dll: "Microsoft.UI.Windowing.Core.dll",
+    dll: WINDOWING_LIBRARY,
     entryPoint: "ContentPreTranslateMessage",
     parameters: [POINTER],
     returnType: I32

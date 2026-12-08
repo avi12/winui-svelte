@@ -1,4 +1,6 @@
 import { takeApplicationCreator } from "./application-seam.ts";
+import { createSelfContainedApplication } from "./self-contained.ts";
+import { hasSelfContainedRuntime } from "#src/runtime-files.js";
 import { publishWindowLoop } from "#src/window/host/host-exit.js";
 import { startLibuvWake } from "#src/window/loop/libuv-wake.js";
 import { createMessagePump } from "#src/window/loop/message-pump.js";
@@ -19,6 +21,14 @@ import { Application } from "#src/winui.js";
 // the last window closes, as `Application.Start` arranged; with the manager
 // made by hand (xaml-thread.ts) the mode must be set explicitly.
 const ON_LAST_WINDOW_CLOSE = 0;
+
+function defaultApplicationCreator() {
+  if (hasSelfContainedRuntime()) {
+    return createSelfContainedApplication;
+  }
+
+  return (onLaunched: () => void) => Application.create(onLaunched);
+}
 
 /** How `runWindow` starts the application. */
 export interface RunWindowOptions {
@@ -78,7 +88,7 @@ export async function runWindow(options: RunWindowOptions) {
     onQuit: ended.resolve
   });
   const held = startXamlThread(() => {
-    const createApplication = takeApplicationCreator() ?? (onLaunched => Application.create(onLaunched));
+    const createApplication = takeApplicationCreator() ?? defaultApplicationCreator();
     createApplication(() => {
       try {
         Application.current.dispatcherShutdownMode = ON_LAST_WINDOW_CLOSE;

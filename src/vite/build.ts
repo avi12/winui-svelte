@@ -3,9 +3,13 @@ import { discoverEntrypoints, Entrypoint, ENTRYPOINTS_FOLDER } from "./entrypoin
 import { NATIVE_MODULE } from "./plugins/externals.ts";
 import { windowConfig, winuiSvelte } from "./plugins/plugin.ts";
 import { writeRuntimeKit } from "./runtime/runtime-kit.ts";
+import { writeSelfContainedRuntime } from "./runtime/self-contained/write.ts";
+import type { SelfContainedOptions } from "./runtime/self-contained/write.ts";
 import path from "node:path";
 import type { InlineConfig } from "vite";
 import { build, mergeConfig } from "vite";
+
+export type { SelfContainedOptions } from "./runtime/self-contained/write.ts";
 
 /** What `buildApp` needs to know about the app. */
 export interface BuildAppOptions {
@@ -26,6 +30,12 @@ export interface BuildAppOptions {
   outDirectory: string;
   /** Whether to minify. Off by default: the Win2D overloads read parameter names, which a minifier renames. */
   isMinified?: boolean;
+  /**
+   * Ships the Windows App SDK with the app, so the machine needs none
+   * installed: the output holds the runtime and a copy of `node.exe` that
+   * declares it. Start the app with that copy (`app.exe main.js`).
+   */
+  selfContained?: SelfContainedOptions;
   /** Vite settings merged over these, for an `alias` or another plugin. */
   config?: InlineConfig;
 }
@@ -96,7 +106,7 @@ function configOf({ root, name, file, outDirectory, isMinified, isFirst }: {
  * @param options - The app's folder, entries and output.
  * @returns The names of the files written, relative to `outDirectory`.
  */
-export async function buildApp({ root, entries = {}, outDirectory, isMinified = false, config = {} }: BuildAppOptions) {
+export async function buildApp({ root, entries = {}, outDirectory, isMinified = false, selfContained, config = {} }: BuildAppOptions) {
   const { [Entrypoint.TRAY]: trayFile, ...appEntries } = {
     ...discoverEntrypoints(root),
     ...entries
@@ -140,5 +150,13 @@ export async function buildApp({ root, entries = {}, outDirectory, isMinified = 
   }
 
   writeRuntimeKit(outDirectory);
+  const isSelfContained = selfContained !== undefined;
+  if (isSelfContained) {
+    await writeSelfContainedRuntime({
+      ...selfContained,
+      outDirectory
+    });
+  }
+
   return files;
 }

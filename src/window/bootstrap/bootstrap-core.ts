@@ -2,7 +2,7 @@ import { PackageArchitecture } from "#src/runtime/architecture.js";
 import { BootstrapMode, RuntimeSource } from "./bootstrap-mode.ts";
 import { DpiAwareness, requestDpiAwareness } from "#src/window/display/dpi-awareness.js";
 import { guardProcessExit } from "#src/window/host/host-exit.js";
-import { BOOTSTRAPPER_NAME } from "#src/runtime-files.js";
+import { BOOTSTRAPPER_NAME, WindowsAppSdkVersion } from "#src/runtime-files.js";
 import { existsSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
@@ -16,9 +16,8 @@ import path from "node:path";
 const BOOTSTRAP_VARIABLE = "WINAPPSDK_BOOTSTRAP_DLL_PATH";
 const USER_DATA_VARIABLE = "WEBVIEW2_USER_DATA_FOLDER";
 const DEFAULT_APP_NAME = "app";
-// The runtime the package is built against.
-const WINDOWS_APP_SDK_MAJOR = 2;
-const WINDOWS_APP_SDK_MINOR = 2;
+// What a self-contained app's runtime libraries read to find one another.
+const BASE_DIRECTORY_VARIABLE = "MICROSOFT_WINDOWSAPPRUNTIME_BASE_DIRECTORY";
 
 /** Which Windows App SDK runtime to start, and where its bootstrapper may be. */
 export interface WindowsAppSdkOptions {
@@ -57,7 +56,8 @@ export interface WindowsAppSdkOptions {
   dpiAwareness?: DpiAwareness | undefined;
 
   /**
-   * How the runtime is started; `auto` by default: a process whose package
+   * How the runtime is started; `auto` by default: a self-contained app (the
+   * runtime beside its executable) needs no bootstrapper, and a process whose package
    * graph holds the Windows App SDK (an MSIX whose manifest declares the
    * `PackageDependency`) activates WinUI with no bootstrapper, which refuses to
    * run there, so it is skipped; any other process calls it. The environment
@@ -70,6 +70,7 @@ export interface WindowsAppSdkOptions {
 export interface RuntimeProcess {
   bootstrapperFolders(): string[];
   hasWindowsAppRuntimeDependency(): boolean;
+  hasSelfContainedRuntime(): boolean;
   initWinappsdk(major: number, minor: number): void;
 }
 
@@ -105,6 +106,27 @@ function bootstrapPath(folders: string[]) {
   return folders.map(folder => path.join(folder, BOOTSTRAPPER_NAME)).find(candidate => existsSync(candidate));
 }
 
+function runtimeSourceOf({ bootstrap, runtimeProcess }: {
+  bootstrap: BootstrapMode;
+  runtimeProcess: RuntimeProcess;
+}) {
+  const isNever = bootstrap === BootstrapMode.never;
+  if (isNever) {
+    return RuntimeSource.package;
+  }
+
+  const isForced = bootstrap === BootstrapMode.always;
+  if (isForced) {
+    return RuntimeSource.bootstrapper;
+  }
+
+  if (runtimeProcess.hasSelfContainedRuntime()) {
+    return RuntimeSource.selfContained;
+  }
+
+  return runtimeProcess.hasWindowsAppRuntimeDependency() ? RuntimeSource.package : RuntimeSource.bootstrapper;
+}
+
 /**
  * The work of `initWindowsAppSdk`, on a process it is handed: the real one in
  * `bootstrap.ts`, a stand-in in a test.
@@ -125,8 +147,8 @@ export function startWindowsAppSdk({ options, runtimeProcess }: {
   }
 
   const {
-    major = WINDOWS_APP_SDK_MAJOR,
-    minor = WINDOWS_APP_SDK_MINOR,
+    major = WindowsAppSdkVersion.MAJOR,
+    minor = WindowsAppSdkVersion.MINOR,
     folders = [],
     webViewUserDataFolder,
     bootstrap = BootstrapMode.auto
@@ -137,8 +159,16 @@ export function startWindowsAppSdk({ options, runtimeProcess }: {
     process.env[USER_DATA_VARIABLE] = webViewUserDataFolder ?? existing ?? defaultUserDataFolder();
   }
 
-  const isPackageRuntime = bootstrap === BootstrapMode.never
-    || (bootstrap === BootstrapMode.auto && runtimeProcess.hasWindowsAppRuntimeDependency());
+  const runtime = runtimeSourceOf({
+    bootstrap,
+    runtimeProcess
+  });
+  const isBootstrapperNeeded = runtime === RuntimeSource.bootstrapper;
+  const isSelfContained = runtime === RuntimeSource.selfContained;
+  if (isSelfContained) {
+    process.env[BASE_DIRECTORY_VARIABLE] = `${path.dirname(process.execPath)}${path.sep}`;
+  }
+
   const candidates = [...folders, ...runtimeProcess.bootstrapperFolders()];
   const found = bootstrapPath(candidates);
   const isFound = found !== undefined;
@@ -148,12 +178,12 @@ export function startWindowsAppSdk({ options, runtimeProcess }: {
   }
 
   const isNamed = process.env[BOOTSTRAP_VARIABLE] !== undefined;
-  const isMissing = !isFound && !isNamed && !isPackageRuntime;
+  const isMissing = !isFound && !isNamed && isBootstrapperNeeded;
   if (isMissing) {
     throw new WindowsAppRuntimeMissing(`${BOOTSTRAPPER_NAME} not found in ${candidates.join(", ")}: buildApp writes it into the output folder, or name its folder in the folders option`);
   }
 
-  if (!isPackageRuntime) {
+  if (isBootstrapperNeeded) {
     try {
       runtimeProcess.initWinappsdk(major, minor);
     } catch (error) {
@@ -162,5 +192,5 @@ export function startWindowsAppSdk({ options, runtimeProcess }: {
   }
 
   guardProcessExit();
-  return { runtime: isPackageRuntime ? RuntimeSource.package : RuntimeSource.bootstrapper };
+  return { runtime };
 }

@@ -2,6 +2,7 @@ import { ExampleProcess, IS_WINDOWS_APP_SDK_RESTORED, reportedNumber } from "#te
 import { exportAliases, ExportTarget } from "#scripts/export-aliases.ts";
 import { filesIn } from "#scripts/files-in.ts";
 import { buildApp } from "#src/vite/build.js";
+import type { SelfContainedOptions } from "#src/vite/build.js";
 import assert from "node:assert/strict";
 import { mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { createRequire } from "node:module";
@@ -33,7 +34,10 @@ function nativeModuleOf(outDirectory: string) {
   return createRequire(path.join(outDirectory, "main.js")).resolve("@microsoft/dynwinrt");
 }
 
-async function buildExample({ isMinified }: { isMinified: boolean }) {
+async function buildExample({ isMinified, selfContained }: {
+  isMinified: boolean;
+  selfContained?: SelfContainedOptions;
+}) {
   const outDirectory = mkdtempSync(path.join(tmpdir(), isMinified ? "minified-" : "plain-"));
   await buildApp({
     root: PACKAGE_ROOT,
@@ -43,6 +47,7 @@ async function buildExample({ isMinified }: { isMinified: boolean }) {
     },
     outDirectory,
     isMinified,
+    ...(selfContained === undefined ? {} : { selfContained }),
     config: {
       resolve: {
         alias: exportAliases(ExportTarget.BUILT)
@@ -103,3 +108,36 @@ for (const isMinified of [false, true]) {
     }
   });
 }
+
+test("the example built self-contained runs on its own executable and runtime", {
+  skip: !IS_WINDOWS_APP_SDK_RESTORED,
+  timeout: TIMEOUT_MILLISECONDS
+}, async () => {
+  const outDirectory = await buildExample({
+    isMinified: false,
+    selfContained: {}
+  });
+  try {
+    const example = ExampleProcess.startBundle({
+      file: path.join(outDirectory, "main.js"),
+      executable: path.join(outDirectory, "app.exe")
+    });
+    try {
+      await example.ask({
+        command: {
+          cmd: "none"
+        },
+        kind: "view",
+        isWanted: report => report["count"] === 0 && report["isResourceApplied"] === true
+      });
+    } finally {
+      await example.stop();
+    }
+  } finally {
+    rmSync(outDirectory, {
+      recursive: true,
+      force: true,
+      maxRetries: 5
+    });
+  }
+});
