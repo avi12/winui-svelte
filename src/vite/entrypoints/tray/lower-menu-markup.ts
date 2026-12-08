@@ -1,6 +1,9 @@
 import { spanOf } from "./node-span.ts";
-import { TraySvelteError } from "./tray-svelte-error.ts";
 import type { AST } from "svelte/compiler";
+import { errorAt, keyOf, textOf, valueOf } from "#src/vite/entrypoints/tray/menu-values.js";
+import type { MarkupContext } from "#src/vite/entrypoints/tray/menu-values.js";
+
+export type { MarkupContext } from "#src/vite/entrypoints/tray/menu-values.js";
 
 /** The components of `winui-svelte/tray/menu/svelte` that a `tray.svelte` menu is written with. */
 export const MenuComponent = {
@@ -10,6 +13,7 @@ export const MenuComponent = {
   SEPARATOR: "TrayMenuSeparator",
   HEADER: "TrayMenuHeader"
 } as const;
+
 /** One of `MenuComponent`'s values. */
 export type MenuComponent = typeof MenuComponent[keyof typeof MenuComponent];
 
@@ -25,18 +29,6 @@ export function isMenuComponent(name: string): name is MenuComponent {
   return COMPONENT_NAMES.has(name);
 }
 
-/** What lowering a menu needs to know. */
-export interface MarkupContext {
-  readonly source: string;
-  readonly file: string;
-
-  /** The menu component each imported local name stands for. */
-  readonly components: ReadonlyMap<string, MenuComponent>;
-
-  /** The identifier the generated code reaches `MenuItemKind` by. */
-  readonly kindName: string;
-}
-
 type FragmentNode = AST.Fragment["nodes"][number];
 
 const KIND_MEMBERS = new Map([
@@ -44,14 +36,15 @@ const KIND_MEMBERS = new Map([
   ["check", "CHECK"],
   ["radio", "RADIO"]
 ]);
+
 const FIXED_KINDS = {
   [MenuComponent.SUBMENU]: "SUBMENU",
   [MenuComponent.SEPARATOR]: "SEPARATOR",
   [MenuComponent.HEADER]: "HEADER"
 } as const;
-const PLAIN_KEY = /^[A-Za-z_$][\w$]*$/u;
-const TEMPLATE_ESCAPE = /[\\`]|\$\{/gu;
+
 const SIMPLE_LISTS = new Set(["Identifier", "MemberExpression", "CallExpression"]);
+
 const EACH_FALLBACK_PARAMETER = "_item";
 
 const NODE_CONSTRUCTS = new Map([
@@ -63,6 +56,7 @@ const NODE_CONSTRUCTS = new Map([
   ["DebugTag", ["{@debug}", "use console.log in a function"]],
   ["ExpressionTag", ["an {expression} between lines", "write a line as a menu component"]]
 ]);
+
 const DIRECTIVE_CONSTRUCTS = new Map([
   ["BindDirective", "bind:"],
   ["UseDirective", "use:"],
@@ -74,81 +68,6 @@ const DIRECTIVE_CONSTRUCTS = new Map([
   ["AnimateDirective", "animate:"],
   ["AttachTag", "{@attach}"]
 ]);
-
-function errorAt({ context, offset, construct, reason }: {
-  context: MarkupContext;
-  offset: number;
-  construct: string;
-  reason: string;
-}) {
-  return new TraySvelteError({
-    file: context.file,
-    source: context.source,
-    offset,
-    construct,
-    reason
-  });
-}
-
-function textOf({ context, node }: {
-  context: MarkupContext;
-  node: { readonly type: string };
-}) {
-  const { start, end } = spanOf(node);
-  const text = context.source.slice(start, end);
-  return node.type === "SequenceExpression" ? `(${text})` : text;
-}
-
-function templateOf({ context, parts }: {
-  context: MarkupContext;
-  parts: readonly (AST.Text | AST.ExpressionTag)[];
-}) {
-  const [only] = parts;
-  const isPlainText = parts.length === 1 && only?.type === "Text";
-  if (isPlainText) {
-    return JSON.stringify(only.data);
-  }
-
-  const inner = parts.map(part => {
-    const isText = part.type === "Text";
-    if (isText) {
-      return part.data.replaceAll(TEMPLATE_ESCAPE, match => `\\${match}`);
-    }
-
-    return `\${${textOf({
-      context,
-      node: part.expression
-    })}}`;
-  });
-  return `\`${inner.join("")}\``;
-}
-
-function valueOf({ context, attribute }: {
-  context: MarkupContext;
-  attribute: AST.Attribute;
-}) {
-  const { value } = attribute;
-  const isFlag = value === true;
-  if (isFlag) {
-    return "true";
-  }
-
-  if (Array.isArray(value)) {
-    return templateOf({
-      context,
-      parts: value
-    });
-  }
-
-  return textOf({
-    context,
-    node: value.expression
-  });
-}
-
-function keyOf(name: string) {
-  return PLAIN_KEY.test(name) ? name : JSON.stringify(name);
-}
 
 function kindOf({ context, attribute }: {
   context: MarkupContext;
