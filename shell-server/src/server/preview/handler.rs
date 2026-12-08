@@ -39,6 +39,23 @@ const STREAM_LIMIT_BYTES: u64 = 64 * 1024 * 1024;
 const MAXIMUM_PICTURE_SIDE: u32 = 4096;
 const REPLY_WAIT: Duration = Duration::from_secs(30);
 
+/// What the app can answer with: `PreviewKind` of the JavaScript side.
+#[derive(Clone, Copy)]
+enum Reply {
+    Text,
+    Image,
+}
+
+impl Reply {
+    fn parse(reply: &str) -> Option<Self> {
+        match reply {
+            "text" => Some(Self::Text),
+            "image" => Some(Self::Image),
+            _ => None,
+        }
+    }
+}
+
 // Used only on the apartment's thread: not agile, or calls would arrive on any
 // thread, where the child window cannot be destroyed
 #[implement(
@@ -76,9 +93,9 @@ pub(super) fn factory(link: Link, mailbox: Mailbox) -> IClassFactory {
 fn fetch(link: &Link, scratch: &Scratch, side: u32) -> Option<Content> {
     let request = scratch.request("preview");
     let reply = link.deliver(&request, REPLY_WAIT).ok()?;
-    match reply.as_str() {
-        "text" => Content::text(scratch.output()).ok(),
-        "image" => {
+    match Reply::parse(&reply)? {
+        Reply::Text => Content::text(scratch.output()).ok(),
+        Reply::Image => {
             // SAFETY: the first COM call on this worker thread, for WIC
             unsafe { CoInitializeEx(None, COINIT_MULTITHREADED) }
                 .ok()
@@ -88,7 +105,6 @@ fn fetch(link: &Link, scratch: &Scratch, side: u32) -> Option<Content> {
             unsafe { CoUninitialize() };
             bitmap.ok().map(Content::Image)
         }
-        _ => None,
     }
 }
 
