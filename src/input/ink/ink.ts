@@ -1,3 +1,5 @@
+import { type InkStroke, InkTool, parseInk, serializeInk } from "#src/input/ink/format.js";
+import { PenEraser } from "#src/input/pointer/pen-eraser.js";
 import type { PointerFields } from "#src/input/pointer/pointer-fields.js";
 
 // Strokes are flat numbers (x, y, width, ...): a long stroke is one array, not
@@ -8,14 +10,22 @@ const OFFSET_Y = 1;
 const OFFSET_WIDTH = 2;
 const DEFAULT_WIDTH = 4;
 const DEFAULT_COLOR = "#000000";
+const DEFAULT_ERASER_WIDTH = 24;
+const CompositeOperation = {
+  DRAW: "source-over",
+  ERASE: "destination-out"
+} as const;
 /** What a mouse reports while pressed, so it draws at exactly `width`. */
 const NEUTRAL_PRESSURE = 0.5;
+
+export { INK_MIME_TYPE, type InkStroke, InkTool } from "#src/input/ink/format.js";
 
 /** The members of a 2D canvas context that ink draws with. */
 export interface InkContext {
   strokeStyle: unknown;
   lineWidth: number;
   lineCap: string;
+  globalCompositeOperation: string;
   beginPath(): void;
   moveTo(x: number, y: number): void;
   lineTo(x: number, y: number): void;
@@ -23,14 +33,8 @@ export interface InkContext {
 }
 
 /** The members of a pointer event that ink reads. */
-export interface InkPointer extends Pick<PointerFields, "offsetX" | "offsetY" | "pointerId" | "pointerType" | "pressure"> {
+export interface InkPointer extends Pick<PointerFields, "buttons" | "offsetX" | "offsetY" | "pointerId" | "pointerType" | "pressure"> {
   getCoalescedEvents(): readonly Pick<PointerFields, "offsetX" | "offsetY" | "pressure">[];
-}
-
-/** One stroke: its color and `x, y, width` for every point. */
-export interface InkStroke {
-  readonly color: string;
-  readonly points: readonly number[];
 }
 
 function drawSegments({ context, stroke, from }: {
@@ -41,6 +45,8 @@ function drawSegments({ context, stroke, from }: {
   const { points, color } = stroke;
   context.strokeStyle = color;
   context.lineCap = "round";
+  const isEraser = stroke.tool === InkTool.ERASER;
+  context.globalCompositeOperation = isEraser ? CompositeOperation.ERASE : CompositeOperation.DRAW;
   // A single point is a dot: a segment from it to itself
   const isDot = points.length === VALUES_PER_POINT;
   const first = isDot ? 0 : Math.max(from, VALUES_PER_POINT);
@@ -52,6 +58,16 @@ function drawSegments({ context, stroke, from }: {
     context.lineTo(points[i] ?? 0, points[i + OFFSET_Y] ?? 0);
     context.stroke();
   }
+
+  context.globalCompositeOperation = CompositeOperation.DRAW;
+}
+
+function toolFor({ event, selected }: {
+  event: Pick<PointerFields, "buttons">;
+  selected: InkTool;
+}) {
+  const isEraserEnd = (event.buttons & PenEraser.BUTTONS) !== 0;
+  return isEraserEnd ? InkTool.ERASER : selected;
 }
 
 /**
@@ -59,29 +75,34 @@ function drawSegments({ context, stroke, from }: {
  * `down`, `move` and `up` the canvas's pointer events (`up` for
  * `pointercancel` too). Pointers draw at the same time, one stroke each.
  *
- * @param options - `width` at middle pressure, `color`, and `isPenOnly` to
- *     leave touch and mouse to scrolling and clicking.
+ * The pen's eraser end erases whatever the selected tool is. Erasing clears
+ * the canvas's pixels, so draw ink on a canvas of its own.
+ *
+ * @param options - `width` and `eraserWidth` at middle pressure, `color`,
+ *     the starting `tool`, and `isPenOnly` to leave touch and mouse to
+ *     scrolling and clicking.
  * @returns The recorder; `strokes` is what has been drawn.
  */
-export function createInk({ width = DEFAULT_WIDTH, color = DEFAULT_COLOR, isPenOnly = false }: {
+export function createInk({ width = DEFAULT_WIDTH, color = DEFAULT_COLOR, isPenOnly = false, eraserWidth = DEFAULT_ERASER_WIDTH, tool = InkTool.PEN }: {
   width?: number;
+  eraserWidth?: number;
+  tool?: InkTool;
   color?: string;
   isPenOnly?: boolean;
 } = {}) {
   const strokes: InkStroke[] = [];
-  const active = new Map<number, {
-    color: string;
-    points: number[];
-  }>();
+  const active = new Map<number, InkStroke & { points: number[] }>();
   const view: readonly InkStroke[] = strokes;
   let strokeColor = color;
+  let selected = tool;
 
-  function add({ points, pointer }: {
-    points: number[];
+  function add({ stroke, pointer }: {
+    stroke: InkStroke & { points: number[] };
     pointer: Pick<PointerFields, "offsetX" | "offsetY" | "pressure">;
   }) {
     const pressure = pointer.pressure > 0 ? pointer.pressure : NEUTRAL_PRESSURE;
-    points.push(pointer.offsetX, pointer.offsetY, width * (pressure / NEUTRAL_PRESSURE));
+    const base = stroke.tool === InkTool.ERASER ? eraserWidth : width;
+    stroke.points.push(pointer.offsetX, pointer.offsetY, base * (pressure / NEUTRAL_PRESSURE));
   }
 
   return {
@@ -89,6 +110,10 @@ export function createInk({ width = DEFAULT_WIDTH, color = DEFAULT_COLOR, isPenO
     /** The color of the strokes that start from now on. */
     setColor(next: string) {
       strokeColor = next;
+    },
+    /** The tool of the strokes that start from now on. */
+    setTool(next: InkTool) {
+      selected = next;
     },
     down({ event, context }: {
       event: InkPointer;
@@ -101,10 +126,14 @@ export function createInk({ width = DEFAULT_WIDTH, color = DEFAULT_COLOR, isPenO
 
       const stroke = {
         color: strokeColor,
+        tool: toolFor({
+          event,
+          selected
+        }),
         points: []
       };
       add({
-        points: stroke.points,
+        stroke,
         pointer: event
       });
       strokes.push(stroke);
@@ -129,7 +158,7 @@ export function createInk({ width = DEFAULT_WIDTH, color = DEFAULT_COLOR, isPenO
       const passed = coalesced.length === 0 ? [event] : coalesced;
       for (const pointer of passed) {
         add({
-          points: stroke.points,
+          stroke,
           pointer
         });
       }
@@ -160,6 +189,16 @@ export function createInk({ width = DEFAULT_WIDTH, color = DEFAULT_COLOR, isPenO
     clear() {
       strokes.length = 0;
       active.clear();
+    },
+    /** The strokes as a file to save; `load` reads it back. */
+    toBlob() {
+      return serializeInk(strokes);
+    },
+    /** Replaces the strokes with a saved file's; clear the canvas, then `redraw`. Rejects, changing nothing, on another file. */
+    async load(blob: Blob) {
+      const loaded = await parseInk(blob);
+      active.clear();
+      strokes.splice(0, strokes.length, ...loaded);
     }
   };
 }

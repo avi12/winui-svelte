@@ -6439,7 +6439,16 @@ they grow; pen pressure sets the width
   `ink.up` on `pointerup` and `pointercancel`
 - `ink.undo()` and `ink.clear()` change `ink.strokes`; clear the canvas, then
   `ink.redraw(context)`
-- There is no handwriting recognition, eraser or saved ink format
+- `ink.setTool(InkTool.ERASER)`, or the `tool` option, makes the next strokes
+  erase, `eraserWidth` wide; a pen's eraser end erases whatever the tool is
+  (Pointer Events' `buttons` 32, which WinUI pointer events now report)
+- Erasing clears canvas pixels (`globalCompositeOperation` `destination-out`),
+  so draw ink on a canvas of its own; `undo` brings the erased ink back
+- `ink.toBlob()` is the strokes as a `Blob` of type `INK_MIME_TYPE`
+  (versioned JSON); `await ink.load(blob)` replaces the strokes with it, then
+  clear the canvas and `ink.redraw(context)`; another file rejects and changes
+  nothing
+- There is no handwriting recognition
 
 ## Input events and focus (`winui-svelte/input`)
 

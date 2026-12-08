@@ -1,3 +1,4 @@
+import { PenEraser } from "#src/input/pointer/pen-eraser.js";
 import { InputPointerDeviceType } from "#winui/microsoft/ui/input/PointerDeviceType";
 import type { InputPointerPoint } from "#winui/microsoft/ui/input/PointerPoint";
 import { InputPointerUpdateKind } from "#winui/microsoft/ui/input/PointerUpdateKind";
@@ -110,6 +111,18 @@ function maskOf({ isLeft, isRight, isMiddle }: {
   return left | right | middle;
 }
 
+// The pen's eraser end touches as the left button; the web gives it its own.
+function asEraser({ button, buttons }: {
+  button: number;
+  buttons: number;
+}) {
+  const isTouching = (buttons & BUTTON_MASKS.left) !== 0;
+  return {
+    button: button === PRIMARY_BUTTON ? PenEraser.BUTTON : button,
+    buttons: isTouching ? (buttons & ~BUTTON_MASKS.left) | PenEraser.BUTTONS : buttons
+  };
+}
+
 function noCoalescedEvents() {
   return [];
 }
@@ -126,15 +139,7 @@ function fieldsOfPoint({ point, modifiers, getCoalescedEvents }: {
   const wheel = properties.mouseWheelDelta;
   const isHorizontal = properties.isHorizontalMouseWheel;
   const { x, y } = point.position;
-  return {
-    clientX: x,
-    clientY: y,
-    offsetX: x,
-    offsetY: y,
-    pageX: x,
-    pageY: y,
-    x,
-    y,
+  const pressed = {
     button: UPDATE_BUTTONS.get(properties.pointerUpdateKind) ?? buttonOf({
       isLeft,
       isRight,
@@ -144,7 +149,18 @@ function fieldsOfPoint({ point, modifiers, getCoalescedEvents }: {
       isLeft,
       isRight,
       isMiddle
-    }),
+    })
+  };
+  return {
+    clientX: x,
+    clientY: y,
+    offsetX: x,
+    offsetY: y,
+    pageX: x,
+    pageY: y,
+    x,
+    y,
+    ...properties.isEraser ? asEraser(pressed) : pressed,
     pointerId: point.pointerId,
     pointerType: POINTER_TYPES.get(point.pointerDeviceType) ?? PointerType.mouse,
     isPrimary: properties.isPrimary,

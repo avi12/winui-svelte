@@ -240,8 +240,8 @@
       "default": "./dist/input/index.js"
     },
     "./input/ink": {
-      "types": "./dist/input/ink.d.ts",
-      "default": "./dist/input/ink.js"
+      "types": "./dist/input/ink/ink.d.ts",
+      "default": "./dist/input/ink/ink.js"
     },
     "./media": {
       "types": "./dist/media/index.d.ts",
