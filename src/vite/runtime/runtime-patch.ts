@@ -86,8 +86,15 @@ const patches: readonly FilePatch[] = [
         to: ""
       },
       {
-        from: "if (!event.cancelBubble) {",
-        to: "{"
+        from: "if (options.capture || event[propagation_stopped_at] !== dom) {",
+        to: "{",
+        // Before 5.58.1.
+        older: [
+          {
+            from: "if (!event.cancelBubble) {",
+            to: "{"
+          }
+        ]
       },
       {
         from: "return handler?.call(this, event);",

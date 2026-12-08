@@ -884,7 +884,7 @@
     "@microsoft/winappcli": "0.7.1",
     "node-api-dotnet": "0.9.47",
     "stylelint": ">=16",
-    "svelte": "5.51.1 - 5.58.0",
+    "svelte": "5.51.1 - 5.58.1",
     "vite": "8.x"
   },
   "peerDependenciesMeta": {
