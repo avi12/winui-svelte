@@ -6,6 +6,7 @@
 
 mod classes;
 mod command;
+mod details;
 mod preview;
 mod task;
 mod widget;

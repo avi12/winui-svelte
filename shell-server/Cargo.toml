@@ -19,6 +19,10 @@ path = "src/server/main.rs"
 [dependencies]
 windows = { version = "=0.62.2", features = [
   "ApplicationModel_Background",
+  "Data_Json",
+  "Foundation_Collections",
+  "Networking_PushNotifications",
+  "UI_Notifications",
   "Win32_Foundation",
   "Win32_Graphics_Gdi",
   "Win32_Graphics_Imaging",

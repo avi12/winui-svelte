@@ -1,4 +1,6 @@
 import { serveClass } from "./link.ts";
+import { TriggerDetailKind, triggerDetailsOf } from "./trigger-details.ts";
+import type { BackgroundTriggerDetails } from "./trigger-details.ts";
 import { roInitialize } from "@microsoft/dynwinrt";
 import { BackgroundTaskBuilder } from "#winui/windows/application-model/background/BackgroundTaskBuilder";
 import { BackgroundTaskRegistration } from "#winui/windows/application-model/background/BackgroundTaskRegistration";
@@ -13,12 +15,13 @@ import { ToastNotificationHistoryChangedTrigger } from "#winui/windows/applicati
 
 const VERB_TASK = "task";
 
+export { ToastHistoryChange, TriggerDetailKind } from "./trigger-details.ts";
+export type { BackgroundTriggerDetails } from "./trigger-details.ts";
+
 /** What can start a background task, besides a time; the ones Windows accepts from a desktop app. */
 export const BackgroundTrigger = {
   INTERNET_AVAILABLE: "internet-available",
-  PUSH_NOTIFICATION: "push-notification",
-  TOAST_ACTION: "toast-action",
-  TOAST_HISTORY_CHANGED: "toast-history-changed"
+  ...TriggerDetailKind
 } as const;
 /** One of `BackgroundTrigger`. */
 export type BackgroundTrigger = (typeof BackgroundTrigger)[keyof typeof BackgroundTrigger];
@@ -95,7 +98,8 @@ function conditionTypeOf(condition: BackgroundCondition) {
 
 /**
  * Runs the app's background task when Windows asks, starting the app with the
- * manifest's `parameters` if it is closed; call this during startup. The task
+ * manifest's `parameters` if it is closed; call this during startup. `run` also
+ * gets what a push or toast trigger carried. The task
  * ends when `run`'s promise settles. Calling it again for the same class
  * replaces `run`, so a hot swap needs no restart.
  *
@@ -104,17 +108,17 @@ function conditionTypeOf(condition: BackgroundCondition) {
  */
 export function serveBackgroundTask({ classId, run }: {
   classId: string;
-  run: (name: string) => void | Promise<void>;
+  run: (name: string, details?: BackgroundTriggerDetails) => void | Promise<void>;
 }) {
   return serveClass({
     classId,
-    async answer([verb, name]) {
+    async answer([verb, name, details]) {
       const isTask = verb === VERB_TASK && name !== undefined;
       if (!isTask) {
         throw new Error(`unknown request: ${verb}`);
       }
 
-      await run(name);
+      await run(name, triggerDetailsOf(details));
       return "ok";
     }
   });

@@ -854,13 +854,16 @@ parameters: "main.js"
   `ExplorerCommandState`: `ENABLED`, `DISABLED`, `HIDDEN`); Explorer waits about
   150 ms for the last two, and uses the manifest's title while the app is closed
 - `serveBackgroundTask` (`winui-svelte/app/background-task`) takes `classId` and
-  `run(name)`; the task ends when its promise settles
+  `run(name, details)`; the task ends when its promise settles
+  `details` is `undefined` for time and internet runs, and otherwise by `kind`
+  (`TriggerDetailKind`): `content` of a push notification, `argument` and
+  `userInput` of a toast button, or `change` (`ToastHistoryChange`) of a toast
+  history change
 - `registerBackgroundTask` takes `classId`, `name`, either `minutes` (15 or
   more) or a `trigger`, and optionally `conditions`; it returns `id` and
   `unregister`
   - `BackgroundTrigger`: `INTERNET_AVAILABLE`, `PUSH_NOTIFICATION`,
-    `TOAST_ACTION`, `TOAST_HISTORY_CHANGED`; `run` gets only the name, not the
-    trigger's details
+    `TOAST_ACTION`, `TOAST_HISTORY_CHANGED`
   - `BackgroundCondition`: `USER_PRESENT`, `USER_NOT_PRESENT`,
     `INTERNET_AVAILABLE`, `INTERNET_NOT_AVAILABLE`, `SESSION_CONNECTED`,
     `SESSION_DISCONNECTED`, `FREE_NETWORK_AVAILABLE`,
