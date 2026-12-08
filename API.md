@@ -66,6 +66,7 @@ monorepo needs no build step (the repository is a pnpm workspace, see
 
 | `winui-svelte/chrome/commands` | `src/chrome/commands/index.ts` | `ChromeCommands` (`chrome.commands`), `parseShortcut()` (opt-in; see Chrome commands) |
 | `winui-svelte/chrome/action` | `src/chrome/action/index.ts` | `ChromeAction` (`chrome.action`), `createChromeAction()` (opt-in; see Chrome action) |
+| `winui-svelte/i18n/pri` | `src/i18n/pri/pri.ts` | `priResources()`: MRT Core `.pri` strings for `createI18n` (opt-in; see Translation) |
 | `winui-svelte/chrome/i18n` | `src/chrome/i18n/index.ts` | `ChromeI18n` (`chrome.i18n`), `installLanguageDefaults()` (opt-in; see Chrome i18n) |
 | `winui-svelte/chrome/install` | `src/chrome/install.ts` | `installChromeApis()`, `ChromeGlobal`, `ChromeAlarms`, `ChromeSystem` (opt-in; see Chrome global) |
 | `winui-svelte/input` | `src/input/index.ts` | `enableInputEvents()`, `setPointerCapture` / `releasePointerCapture` / `hasPointerCapture`, `activeElement()`, `modifierKeysHeld()`, `moveFocus()`, `trapFocus()`, `PointerType`, `PointerEvent` / `WheelEvent` / `KeyboardEvent` / `FocusEvent` (opt-in; see Input events and focus) |
@@ -4815,19 +4816,9 @@ toolbar.setButtons([{ action: "pause", title: "Pause", icon: "C:\app\pause.ico" 
   `new Intl.DateTimeFormat().resolvedOptions().locale` is the user's locale
   and needs nothing from Windows; a table keyed by language is the portable
   way to translate an app hosted from `node.exe`
-- **WinUI's `ResourceLoader` (`.resw` / `resources.pri`) is not wired up, and
-  by default will not find your strings.** An unpackaged app's default
-  resource file is `resources.pri` next to the running `.exe` (Microsoft's
-  documentation, for apps without package identity: build it with `makepri`
-  without a packaging section and copy it beside the program)
-  Hosted from
-  Node, that program is `node.exe`, in Node's folder, not yours
-  Its bindings
-  have a constructor that takes a `.pri` path (`new ResourceLoader(fileName)`),
-  which would sidestep this; it is not exercised by any test here, so treat it
-  as untried
-  Without package identity the loader also follows the system
-  display language, not the user's preferred-language list
+- **`.resw` strings in a `.pri` file load through `winui-svelte/i18n/pri`**
+  (see Translation); WinUI's own default, `resources.pri` beside the running
+  `.exe`, would be beside `node.exe`
 - **XAML's `x:Uid` does not apply**: components are Svelte, not XAML
 - **Package identity** (an MSIX, or a sparse package) is what unlocks the
   rest of Windows' app model: the per-package resource lookup above, toast
@@ -4836,7 +4827,6 @@ toolbar.setButtons([{ action: "pause", title: "Pause", icon: "C:\app\pause.ico" 
 
 ### Planned, not in the package yet
 
-- A `ResourceLoader` wrapper that finds a `.pri` beside the app
 
 The working example is `examples/services` (`test/app/services.test.ts` runs it in
 a real window; the dialogs themselves need a person and are not opened there)
@@ -5533,6 +5523,29 @@ directly
   `flowDirection` prop
 
 ## Chrome i18n (`winui-svelte/chrome/i18n`)
+### MRT Core `.pri` strings (`winui-svelte/i18n/pri`)
+
+```ts
+import { createI18n } from "winui-svelte/i18n";
+import { priResources } from "winui-svelte/i18n/pri";
+import path from "node:path";
+
+const i18n = createI18n({
+  resources: priResources({ file: path.join(import.meta.dirname, "app.pri") })
+});
+```
+
+- `priResources({ file, resourceMap })`: `file` is built by `makepri` from
+  `.resw` files, with no `<packaging>` section in its config (that splits
+  languages into other files); `resourceMap` is their name, `Resources` by default; a missing
+  file throws
+- The `.pri` answers first, for `i18n.locale`, with MRT's own language matching
+  and default language; the catalogs fill only the keys it lacks
+- A `.resw` name `Title.Text` is the key `Title.Text`; plural variants work as
+  in the catalogs
+- It needs the Windows App SDK started, as any WinUI class does; apps that do
+  not import the subpath load none of it
+
 
 `chrome.i18n` for a native app: `getMessage` is synchronous, over the
 standard `_locales/<locale>/messages.json` files, so an unmodified

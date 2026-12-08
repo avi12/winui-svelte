@@ -4,6 +4,12 @@ import { fillEntry, isNamed } from "./catalog.ts";
 import { isRightToLeft, localeChain, systemLocale } from "./locale.ts";
 import path from "node:path";
 
+/** Strings from outside the catalogs, such as a `.pri` file: the text of a key for a locale, or undefined. */
+export type MessageResources = (query: {
+  readonly locale: string;
+  readonly key: string;
+}) => string | undefined;
+
 /** What `createI18n` takes. */
 export interface I18nOptions {
   /** The starting locale; the system's when omitted. */
@@ -18,6 +24,9 @@ export interface I18nOptions {
   /** Templates by locale, then key; a key may have plural variants (`items.one`, `items.other`). */
   readonly messages?: Readonly<Record<string, Readonly<Record<string, string>>>>;
 
+  /** Asked before the catalogs, which fill what it lacks (`priResources` of `winui-svelte/i18n/pri`). */
+  readonly resources?: MessageResources | undefined;
+
   /** A `_locales` folder of `<locale>/messages.json` files (Chrome's format), read the first time a locale is needed. */
   readonly folder?: string;
 
@@ -26,6 +35,24 @@ export interface I18nOptions {
 
   /** The text of a file, or undefined when it does not exist; the file system by default (tests). */
   readonly readText?: ((file: string) => string | undefined) | undefined;
+}
+
+function firstMessage({ resources, locale, names }: {
+  resources: MessageResources;
+  locale: string;
+  names: readonly string[];
+}) {
+  for (const key of names) {
+    const message = resources({
+      locale,
+      key
+    });
+    if (message !== undefined) {
+      return message;
+    }
+  }
+
+  return undefined;
 }
 
 /**
@@ -48,7 +75,7 @@ export interface I18nOptions {
  * @returns The reactive translator.
  * @throws {Error} When `messages` or a `messages.json` is malformed.
  */
-export function createI18n({ locale, defaultLocale, messages = {}, folder, manifest, readText = readTextIfPresent }: I18nOptions) {
+export function createI18n({ locale, defaultLocale, messages = {}, folder, manifest, readText = readTextIfPresent, resources }: I18nOptions) {
   const inline = parseInline(messages);
   const loaded = new Map<string, Entries | undefined>();
   function entriesOf(tag: string) {
@@ -69,6 +96,18 @@ export function createI18n({ locale, defaultLocale, messages = {}, folder, manif
   }) {
     const count = isNamed(params) ? params["count"] : undefined;
     const names = typeof count === "number" ? [`${key}.${new Intl.PluralRules(current).select(count)}`, key] : [key];
+    const message = resources && firstMessage({
+      resources,
+      locale: current.replaceAll("_", "-"),
+      names
+    });
+    if (message !== undefined) {
+      return {
+        message,
+        placeholders: new Map<string, string>()
+      };
+    }
+
     const chain = localeChain({
       locale: current.replaceAll("_", "-"),
       defaultLocale: fallback?.replaceAll("_", "-")
