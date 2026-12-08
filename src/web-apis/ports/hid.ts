@@ -1,90 +1,30 @@
-import { bytesOfBufferSource, dataViewOf } from "#src/web-apis/files/buffer-source.js";
+import { type HidDeviceInfo, windowsHidBackend } from "./hid-backend.ts";
+import { DomErrorName } from "#src/web-apis/events/dom-exception.js";
 import { chooseAndGrant, createDeviceGrants, grantedDevices } from "#src/web-apis/hardware/device-grants.js";
-import type { DeviceChooser, DeviceGrants } from "#src/web-apis/hardware/device-grants.js";
 import { DevicePresenceTarget } from "#src/web-apis/hardware/device-presence.js";
-import { DomErrorName, domException } from "#src/web-apis/events/dom-exception.js";
-import { HandlerEventTarget } from "#src/web-apis/events/event-handlers.js";
-import type { HidBackend, HidConnection, HidDeviceInfo } from "./hid-backend.ts";
-import { HidFailure, windowsHidBackend } from "./hid-backend.ts";
 import { defineNavigatorProperty } from "#src/web-apis/install.js";
+import {
+  context,
+  guarded,
+  type HidContext,
+  type HidDeviceFilter,
+  type HidInstallOptions,
+  type HidRequestDeviceOptions,
+  requireContext,
+  setContext
+} from "#src/web-apis/ports/hid/context.js";
+import { deviceOf, HIDConnectionEvent } from "#src/web-apis/ports/hid/device.js";
 
-export type { HidBackend, HidConnection, HidDeviceInfo, HidReport } from "./hid-backend.ts";
+export type { HidBackend, HidConnection, HidDeviceInfo, HidReport } from "#src/web-apis/ports/hid-backend.js";
 export type { DeviceChooser } from "#src/web-apis/hardware/device-grants.js";
-export { HidFailure } from "./hid-backend.ts";
-
-const TOP_LEVEL_COLLECTION_TYPE = 1;
-
-/** One way to recognise a device in `requestDevice`: every part given must match. */
-export interface HidDeviceFilter {
-  readonly vendorId?: number;
-  readonly productId?: number;
-  readonly usagePage?: number;
-  readonly usage?: number;
-}
-
-/** The options of `requestDevice`, with the extras a browser does not have. */
-export interface HidRequestDeviceOptions {
-  readonly filters: readonly HidDeviceFilter[];
-  readonly exclusionFilters?: readonly HidDeviceFilter[];
-
-  /** WinUI-only: the picker for this call, instead of the one given at install. */
-  readonly chooser?: DeviceChooser<HidDeviceInfo>;
-
-  /** WinUI-only: ends the chooser. */
-  readonly signal?: AbortSignal;
-}
-
-/** What `installHid` takes. */
-export interface HidInstallOptions {
-  /** Stands in for Windows HID; the tests give one. */
-  readonly backend?: HidBackend;
-
-  /**
-   * The picker `requestDevice` asks. A browser shows a dialog here; without a
-   * chooser (or one on the call) `requestDevice` rejects with `NotAllowedError`.
-   */
-  readonly chooser?: DeviceChooser<HidDeviceInfo>;
-}
-
-interface HidContext {
-  readonly backend: HidBackend;
-  readonly chooser: DeviceChooser<HidDeviceInfo> | undefined;
-  readonly grants: DeviceGrants<HidDeviceInfo>;
-  readonly devices: Map<string, HIDDevice>;
-}
+export { HidFailure } from "#src/web-apis/ports/hid-backend.js";
+export type { HidDeviceFilter, HidInstallOptions, HidRequestDeviceOptions } from "#src/web-apis/ports/hid/context.js";
+export { HIDConnectionEvent, HIDDevice, HIDInputReportEvent } from "#src/web-apis/ports/hid/device.js";
 
 declare global {
   // The WebHID entry point, which the DOM library does not have.
   interface Navigator {
     readonly hid: HID;
-  }
-}
-
-let context: HidContext | undefined;
-
-function requireContext() {
-  if (!context) {
-    throw domException({
-      name: DomErrorName.INVALID_STATE,
-      message: "HID is not installed: call installHid() first"
-    });
-  }
-
-  return context;
-}
-
-async function guarded<T>({ work, name }: {
-  work: () => Promise<T>;
-  name: DomErrorName;
-}) {
-  try {
-    return await work();
-  } catch (thrown) {
-    const isFailure = thrown instanceof HidFailure;
-    throw isFailure ? domException({
-      name,
-      message: thrown.message
-    }) : thrown;
   }
 }
 
@@ -104,222 +44,6 @@ function matchesFilter({ info, filter }: {
   const isPageKept = filter.usagePage === undefined || info.usagePage === filter.usagePage;
   const isUsageKept = filter.usage === undefined || info.usage === filter.usage;
   return isVendorKept && isProductKept && isPageKept && isUsageKept;
-}
-
-/** An input report from an open device. */
-export class HIDInputReportEvent extends Event {
-  readonly device: HIDDevice;
-  readonly reportId: number;
-  readonly data: DataView;
-
-  /** Made when the device sends a report. */
-  constructor(type: string, init: {
-    device: HIDDevice;
-    reportId: number;
-    data: DataView;
-  }) {
-    super(type);
-    this.device = init.device;
-    this.reportId = init.reportId;
-    this.data = init.data;
-  }
-}
-
-/** `connect` and `disconnect` events: the device that came or went. */
-export class HIDConnectionEvent extends Event {
-  readonly device: HIDDevice;
-
-  /** Made when a device the page may use arrives or leaves. */
-  constructor(type: string, init: { device: HIDDevice }) {
-    super(type);
-    this.device = init.device;
-  }
-}
-
-/** One HID device the user allowed this page to use. */
-export class HIDDevice extends HandlerEventTarget {
-  readonly vendorId: number;
-  readonly productId: number;
-  readonly productName: string;
-
-  /** The top-level collection; Windows does not expose the report layout through WinRT. */
-  readonly collections: readonly {
-    readonly usagePage: number;
-    readonly usage: number;
-    readonly type: number;
-    readonly children: readonly object[];
-    readonly inputReports: readonly object[];
-    readonly outputReports: readonly object[];
-    readonly featureReports: readonly object[];
-  }[];
-
-  /** The Windows device interface path. WinUI-only. */
-  readonly interfacePath: string;
-  private connection: HidConnection | undefined;
-  private stopReports: (() => void) | undefined;
-  private readonly known: HidContext;
-
-  /** Made by `getDevices` and `requestDevice`. */
-  constructor(known: HidContext, info: HidDeviceInfo) {
-    super();
-    this.known = known;
-    this.interfacePath = info.id;
-    this.vendorId = info.vendorId;
-    this.productId = info.productId;
-    this.productName = info.productName ?? "";
-    this.collections = [{
-      usagePage: info.usagePage,
-      usage: info.usage,
-      type: TOP_LEVEL_COLLECTION_TYPE,
-      children: [],
-      inputReports: [],
-      outputReports: [],
-      featureReports: []
-    }];
-  }
-
-  get opened() {
-    return this.connection !== undefined;
-  }
-
-  get oninputreport() {
-    return this.getHandler("inputreport");
-  }
-
-  set oninputreport(handler: EventListener | null) {
-    this.setHandler({
-      type: "inputreport",
-      handler
-    });
-  }
-
-  /**
-   * Opens the device; `inputreport` events follow.
-   *
-   * @throws {DOMException} `NotAllowedError` when it cannot be opened.
-   */
-  async open() {
-    const isOpen = this.connection !== undefined;
-    if (isOpen) {
-      return;
-    }
-
-    const connection = await guarded({
-      work: () => this.known.backend.open(this.interfacePath),
-      name: DomErrorName.NOT_ALLOWED
-    });
-    this.connection = connection;
-    this.stopReports = connection.onInputReport(report => this.dispatchEvent(
-      new HIDInputReportEvent("inputreport", {
-        device: this,
-        reportId: report.reportId,
-        data: dataViewOf(report.data)
-      })
-    ));
-  }
-
-  /** Closes the device. */
-  async close() {
-    this.stopReports?.();
-    this.stopReports = undefined;
-    this.connection?.close();
-    this.connection = undefined;
-  }
-
-  /** Takes back the permission. */
-  async forget() {
-    await this.close();
-    this.known.grants.forget(this.interfacePath);
-    this.known.devices.delete(this.interfacePath);
-  }
-
-  /**
-   * Sends an output report.
-   *
-   * @param reportId - The report's id, 0 when the device uses none.
-   * @param data - The report's bytes, without the id.
-   */
-  async sendReport(reportId: number, data: BufferSource) {
-    const connection = this.requireOpen();
-    await guarded({
-      work: () => connection.sendReport({
-        reportId,
-        data: bytesOfBufferSource(data)
-      }),
-      name: DomErrorName.NOT_ALLOWED
-    });
-  }
-
-  /**
-   * Sends a feature report.
-   *
-   * @param reportId - The report's id, 0 when the device uses none.
-   * @param data - The report's bytes, without the id.
-   */
-  async sendFeatureReport(reportId: number, data: BufferSource) {
-    const connection = this.requireOpen();
-    await guarded({
-      work: () => connection.sendFeatureReport({
-        reportId,
-        data: bytesOfBufferSource(data)
-      }),
-      name: DomErrorName.NOT_ALLOWED
-    });
-  }
-
-  /**
-   * Asks for a feature report.
-   *
-   * @param reportId - The report's id, 0 when the device uses none.
-   * @returns The report's bytes, without the id.
-   */
-  async receiveFeatureReport(reportId: number) {
-    const connection = this.requireOpen();
-    const bytes = await guarded({
-      work: () => connection.receiveFeatureReport(reportId),
-      name: DomErrorName.NOT_ALLOWED
-    });
-    return dataViewOf(bytes);
-  }
-
-  /** Called when the device leaves: the open state ends. */
-  markGone() {
-    this.stopReports?.();
-    this.stopReports = undefined;
-    this.connection = undefined;
-  }
-
-  private requireOpen() {
-    const { connection } = this;
-    const isClosed = connection === undefined;
-    if (isClosed) {
-      throw domException({
-        name: DomErrorName.INVALID_STATE,
-        message: "The device is closed."
-      });
-    }
-
-    return connection;
-  }
-
-  get [Symbol.toStringTag]() {
-    return "HIDDevice";
-  }
-}
-
-function deviceOf({ known, info }: {
-  known: HidContext;
-  info: HidDeviceInfo;
-}) {
-  const existing = known.devices.get(info.id);
-  const isKnown = existing !== undefined;
-  if (isKnown) {
-    return existing;
-  }
-
-  const created = new HIDDevice(known, info);
-  known.devices.set(info.id, created);
-  return created;
 }
 
 /** The `navigator.hid` object. */
@@ -448,7 +172,7 @@ export function installHid(options: HidInstallOptions = {}) {
     grants: createDeviceGrants(),
     devices: new Map()
   };
-  context = installed;
+  setContext(installed);
   const hid = new HID(installed);
   const uninstallNavigator = defineNavigatorProperty({
     name: "hid",
@@ -461,6 +185,6 @@ export function installHid(options: HidInstallOptions = {}) {
     }
 
     uninstallNavigator();
-    context = previousContext;
+    setContext(previousContext);
   };
 }

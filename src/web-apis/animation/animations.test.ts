@@ -1,100 +1,23 @@
-import type { AnimationsInstallOptions } from "./animations.ts";
 import { read } from "#src/renderer/host/values/reflect.js";
-import { FakeMotionPanel } from "#src/renderer/testing/fake-controls.js";
-import { createTreeRenderer } from "#src/renderer/tree/tree.js";
+import {
+  animateOn,
+  assertNear,
+  DURATION,
+  FADE,
+  FRAME,
+  HALF,
+  setup
+} from "#src/web-apis/animation/animations/test-support/fixtures.js";
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-// The web Animation over the element animation engine, on a stand-in control
-// and a clock the test moves by hand: the opacity a keyframe pair draws at each
-// moment, pause and resume, reverse, the playback rate, delay, iterations,
-// direction and easing, finished and cancel, KeyframeEffect on its own, and the
-// connected-animation extras.
+const { Animation, KeyframeEffect } = await import("./animations.ts");
 
-const { Animation, installAnimations, KeyframeEffect } = await import("./animations.ts");
-
-const FRAME = 16;
-const DURATION = 192;
-const HALF = DURATION / 2;
 const QUARTER = DURATION / 4;
-const FADE = [{ opacity: 1 }, { opacity: 0 }];
 
-const TOLERANCE = 1e-6;
 const QUARTER_OPACITY = 0.25;
+
 const HALF_OPACITY = 0.5;
-
-function assertNear({ actual, expected }: {
-  actual: number;
-  expected: number;
-}) {
-  assert.ok(Math.abs(actual - expected) < TOLERANCE, `${actual} is not ${expected}`);
-}
-
-function createClock() {
-  let time = 0;
-  let onFrame: (() => void) | null = null;
-  return {
-    now: () => time,
-    every(callback: () => void) {
-      onFrame = callback;
-      return () => {
-        onFrame = null;
-      };
-    },
-    advance(milliseconds: number) {
-      for (let elapsed = 0; elapsed < milliseconds; elapsed += FRAME) {
-        time += FRAME;
-        onFrame?.();
-      }
-    }
-  };
-}
-
-function setup(connectedAnimations?: AnimationsInstallOptions["connectedAnimations"]) {
-  const clock = createClock();
-  const uninstall = installAnimations({
-    clock,
-    isMotionReduced: () => false,
-    warn: () => undefined,
-    ...connectedAnimations === undefined ? {} : { connectedAnimations }
-  });
-  const control = new FakeMotionPanel();
-  const tree = createTreeRenderer<{ control: FakeMotionPanel }>({
-    create: () => ({ control }),
-    setAttribute() {},
-    removeAttribute() {},
-    childrenChanged() {},
-    fragmentChanged() {},
-    removed() {},
-    listen: () => null
-  });
-  const element = tree.createElement("fake-panel");
-  return {
-    clock,
-    control,
-    element,
-    uninstall
-  };
-}
-
-function animateOn({ element, keyframes, options }: {
-  element: object;
-  keyframes: unknown;
-  options: unknown;
-}) {
-  const animate = read(element, "animate");
-  const isDefined = typeof animate === "function";
-  if (!isDefined) {
-    throw new TypeError("animate is not defined on the element");
-  }
-
-  const result: unknown = animate.call(element, keyframes, options);
-  if (!(result instanceof Animation)) {
-    throw new TypeError("animate did not give an Animation");
-  }
-
-  return result;
-}
 
 test("animate() draws the keyframes on the control, finishes, and gives the control back", async () => {
   const { clock, control, element, uninstall } = setup();
@@ -462,44 +385,5 @@ test("the connected-animation extras go to WinUI's service by key", () => {
   assert.equal(start.call(element, "photo"), true);
   assert.equal(start.call(element, "other"), false);
   assert.deepEqual(calls, ["prepare photo", "start photo", "start other"]);
-  uninstall();
-});
-
-test("uninstalling takes the web classes away and leaves the engine's own handle on animate", () => {
-  const { element, uninstall } = setup();
-  assert.equal(typeof globalThis.Animation, "function");
-  uninstall();
-  assert.equal(typeof globalThis.KeyframeEffect, "undefined");
-  const animate = read(element, "animate");
-  assert.ok(animate === undefined || typeof animate === "function");
-});
-
-test("iterationComposite accumulate adds the final keyframe once per iteration gone by", () => {
-  const { clock, control, element, uninstall } = setup();
-  const animation = animateOn({
-    element,
-    keyframes: {
-       translate: ["0px", "10px"] 
-    },
-    options: {
-      duration: DURATION,
-      iterations: 3,
-      iterationComposite: "accumulate"
-    }
-  });
-  clock.advance(DURATION + HALF);
-  assertNear({
-    actual: control.translation.x,
-    expected: 15
-  });
-
-  const { effect } = animation;
-  assert.ok(effect);
-  effect.iterationComposite = "replace";
-  assertNear({
-    actual: control.translation.x,
-    expected: 5
-  });
-  assert.throws(() => new KeyframeEffect(element, FADE, JSON.parse(`{"iterationComposite":"add"}`)), TypeError);
   uninstall();
 });

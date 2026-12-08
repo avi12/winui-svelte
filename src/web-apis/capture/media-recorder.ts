@@ -45,8 +45,15 @@ export interface MediaRecorderBackend {
   start(request: RecordingRequest): Promise<RecordingHandle>;
 }
 
-/** The recorder's state. */
-export type RecordingState = "inactive" | "recording" | "paused";
+/** What a MediaRecorder is doing. */
+export const RecordingState = {
+  INACTIVE: "inactive",
+  RECORDING: "recording",
+  PAUSED: "paused"
+} as const;
+
+/** What a MediaRecorder is doing. */
+export type RecordingState = typeof RecordingState[keyof typeof RecordingState];
 
 const VIDEO_MIME_TYPE = "video/mp4";
 const AUDIO_MIME_TYPE = "audio/mp4";
@@ -81,7 +88,7 @@ export class MediaRecorder extends HandlerEventTarget {
   readonly stream: MediaStream;
   readonly mimeType: string;
   readonly videoQuality: RecordingQuality;
-  private currentState: RecordingState = "inactive";
+  private currentState: RecordingState = RecordingState.INACTIVE;
   private recording: RecordingHandle | undefined;
   private readonly backend: MediaRecorderBackend;
 
@@ -187,7 +194,7 @@ export class MediaRecorder extends HandlerEventTarget {
    * @throws {DOMException} `InvalidStateError` when it already records.
    */
   start(_timeslice?: number) {
-    const isIdle = this.currentState === "inactive";
+    const isIdle = this.currentState === RecordingState.INACTIVE;
     if (!isIdle) {
       throw domException({
         name: DomErrorName.INVALID_STATE,
@@ -195,7 +202,7 @@ export class MediaRecorder extends HandlerEventTarget {
       });
     }
 
-    this.currentState = "recording";
+    this.currentState = RecordingState.RECORDING;
     const request = {
       capture: this.stream.mediaCapture,
       mimeType: this.mimeType,
@@ -206,7 +213,7 @@ export class MediaRecorder extends HandlerEventTarget {
       this.recording = handle;
       this.dispatchEvent(new Event("start"));
     }, (error: unknown) => {
-      this.currentState = "inactive";
+      this.currentState = RecordingState.INACTIVE;
       this.fail(error);
     });
   }
@@ -214,12 +221,12 @@ export class MediaRecorder extends HandlerEventTarget {
   /** Ends the recording: `dataavailable` with all of it, then `stop`. */
   stop() {
     const recording = this.recording;
-    const isActive = this.currentState !== "inactive" && recording !== undefined;
+    const isActive = this.currentState !== RecordingState.INACTIVE && recording !== undefined;
     if (!isActive) {
       return;
     }
 
-    this.currentState = "inactive";
+    this.currentState = RecordingState.INACTIVE;
     this.recording = undefined;
     recording.stop().then(bytes => {
       const type = this.mimeType;
@@ -234,12 +241,12 @@ export class MediaRecorder extends HandlerEventTarget {
   /** Pauses the recording. */
   pause() {
     const recording = this.recording;
-    const isRecording = this.currentState === "recording" && recording !== undefined;
+    const isRecording = this.currentState === RecordingState.RECORDING && recording !== undefined;
     if (!isRecording) {
       return;
     }
 
-    this.currentState = "paused";
+    this.currentState = RecordingState.PAUSED;
     recording.pause().then(() => {
       this.dispatchEvent(new Event("pause"));
     }, (error: unknown) => {
@@ -250,12 +257,12 @@ export class MediaRecorder extends HandlerEventTarget {
   /** Goes on recording. */
   resume() {
     const recording = this.recording;
-    const isPaused = this.currentState === "paused" && recording !== undefined;
+    const isPaused = this.currentState === RecordingState.PAUSED && recording !== undefined;
     if (!isPaused) {
       return;
     }
 
-    this.currentState = "recording";
+    this.currentState = RecordingState.RECORDING;
     recording.resume().then(() => {
       this.dispatchEvent(new Event("resume"));
     }, (error: unknown) => {
@@ -269,7 +276,7 @@ export class MediaRecorder extends HandlerEventTarget {
    * @throws {DOMException} `InvalidStateError` when it does not record.
    */
   requestData() {
-    const isIdle = this.currentState === "inactive";
+    const isIdle = this.currentState === RecordingState.INACTIVE;
     if (isIdle) {
       throw domException({
         name: DomErrorName.INVALID_STATE,

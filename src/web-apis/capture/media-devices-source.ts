@@ -1,3 +1,4 @@
+import { CameraPanel } from "#src/web-apis/capture/media-devices/types.js";
 import { windowsMediaAccess } from "./media-access.ts";
 import type { VideoMode } from "./media-constraints.ts";
 import type {
@@ -40,11 +41,11 @@ const KINDS = ["audioinput", "audiooutput", "videoinput"] as const;
 function panelOf(panel: number | undefined) {
   const isFront = panel === PANEL_FRONT;
   if (isFront) {
-    return "front" as const;
+    return CameraPanel.FRONT;
   }
 
   const isBack = panel === PANEL_BACK;
-  return isBack ? "back" as const : "other" as const;
+  return isBack ? CameraPanel.BACK : CameraPanel.OTHER;
 }
 
 async function devicesOfKind(kind: MediaDeviceKind) {

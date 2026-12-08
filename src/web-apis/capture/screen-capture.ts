@@ -1,3 +1,4 @@
+import { MediaKind, TrackState } from "#src/web-apis/capture/media-devices/types.js";
 import { DomErrorName, domException } from "#src/web-apis/events/dom-exception.js";
 import { ImageBitmap } from "#src/web-apis/images/images.js";
 import type { ConstrainNumber, MediaTrackConstraints } from "./media-constraints.ts";
@@ -248,7 +249,7 @@ export class ImageCapture {
    * @throws {TypeError} when it is not a video track
    */
   constructor(track: MediaStreamTrack) {
-    const isVideo = track.kind === "video";
+    const isVideo = track.kind === MediaKind.VIDEO;
     if (!isVideo) {
       throw new TypeError("ImageCapture takes a video track");
     }
@@ -265,7 +266,7 @@ export class ImageCapture {
    *     track that is neither a screen nor a camera
    */
   grabFrame() {
-    const isEnded = this.track.readyState !== "live";
+    const isEnded = this.track.readyState !== TrackState.LIVE;
     if (isEnded) {
       return Promise.reject(
         domException({
