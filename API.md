@@ -1077,6 +1077,20 @@ window keeps running with the code it has, and the next good save applies)
 `describeError()` / `compileDiagnostic()` / `formatDiagnostic()` are exported
 for tools; `compileSvelte()` throws an `Error` with that message
 
+#### Observing a swap
+
+The handle `startModuleServer()` returns is read only for tests and editors:
+
+- `reloadState` holds `phase` (`idle`, `settling`, `applying`, `applied` or
+  `failed`), `lastError` and the pending restart reasons
+- `awaitSwap()` resolves once no swap is in flight; use it in place of a sleep
+- Each swap ends in a result the window thread reports: `applied` (the new code
+  is live), `reset` (a module evaluated again in place), `restart` (it cannot
+  swap, with a reason) or `failed` (the old code stays live)
+- A `restart` result names its reason and leaves the window running, and the
+  dev server says the change is pending until you reload the app yourself:
+  `native-addon`, `dependency`, `host-schema` or `winui-resource`
+
 ## Window (`winui-svelte/bootstrap`, `/thread`, `/window`)
 
 ```ts
