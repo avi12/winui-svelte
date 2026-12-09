@@ -574,6 +574,7 @@
     ".winapp/**",
     "ide/webstorm/**",
     "src/components/generated/**",
+    "src/vite/dev/live/protocol.generated.ts",
     "src/components/fluent-glyph.ts",
     "ide/vscode/dist/",
     "barcode-native/index.d.cts",

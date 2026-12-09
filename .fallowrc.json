@@ -398,6 +398,11 @@
     "runExternalModule"
   ],
   "ignoreExports": [
+    // Generated from protocol/contract.json: every name is emitted, whether or not TypeScript reads it.
+    {
+      "file": "src/vite/dev/live/protocol.generated.ts",
+      "exports": ["*"]
+    },
     {
       "file": "src/components/generated/**",
       "exports": ["*"]
