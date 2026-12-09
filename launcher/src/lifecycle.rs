@@ -1,4 +1,5 @@
 use crate::application::Application;
+use crate::protocol;
 use crate::version::Version;
 use std::io;
 use std::path::Path;
@@ -7,10 +8,10 @@ use std::thread::sleep;
 use std::time::{Duration, Instant};
 
 /// Set to `1` on the first start after an install
-pub const FIRST_RUN_ENV: &str = "WINUI_SVELTE_FIRST_RUN";
+pub const FIRST_RUN_ENV: &str = protocol::ENV_FIRST_RUN;
 /// Set to `1` on a start that replaces a running copy of the app (an update
 /// applied, or the app restarting itself)
-pub const RESTARTED_ENV: &str = "WINUI_SVELTE_RESTARTED";
+pub const RESTARTED_ENV: &str = protocol::ENV_RESTARTED;
 const FLAG_ON: &str = "1";
 const POLL_INTERVAL: Duration = Duration::from_millis(50);
 
@@ -40,10 +41,10 @@ impl LifecycleEvent {
     /// The command-line switch a hook is started with
     pub fn switch(self) -> &'static str {
         match self {
-            Self::Install => "--install",
-            Self::Updated => "--updated",
-            Self::Obsolete => "--obsolete",
-            Self::Uninstall => "--uninstall",
+            Self::Install => protocol::LAUNCHER_SWITCH_INSTALL,
+            Self::Updated => protocol::LAUNCHER_SWITCH_UPDATED,
+            Self::Obsolete => protocol::LAUNCHER_SWITCH_OBSOLETE,
+            Self::Uninstall => protocol::LAUNCHER_SWITCH_UNINSTALL,
         }
     }
 }
