@@ -1,0 +1,93 @@
+import path from "node:path";
+import { SwapRestartReason } from "#src/vite/dev/swap/state/swap-result.js";
+
+/** What a settled burst of changes asks the shell to do; Vite handles `modules` itself. */
+export interface SwapPlan {
+  readonly modules: readonly string[];
+  readonly assets: readonly string[];
+  readonly dotnet: readonly string[];
+  readonly restart: readonly SwapRestartReason[];
+}
+
+/** Whether a changed file is an image the window may show. */
+export function isAssetFile(file: string) {
+  return ASSET.test(file);
+}
+
+/** Whether a changed file is C# source. */
+export function isDotnetSource(file: string) {
+  return DOTNET_SOURCE.test(file);
+}
+
+/** What the plan needs to know of the server. */
+export interface SwapGraph {
+  /** The folder of the app's `package.json`. */
+  readonly manifestFolder: string;
+  isModule(file: string): boolean;
+}
+
+const DEPENDENCY_FILES = new Set(["package.json", "bun.lock", "bun.lockb", "pnpm-lock.yaml", "package-lock.json", "yarn.lock"]);
+const ASSET = /\.(?:png|jpe?g|gif|bmp|ico|tiff?|webp|svg)$/iu;
+const NATIVE_ADDON = /\.node$/u;
+const WINUI_RESOURCE = /\.(?:xaml|pri|resw)$/iu;
+const DOTNET_SOURCE = /\.cs$/u;
+const HOST_SCHEMA_FILE = "contract.json";
+
+function restartReasonOf({ file, graph }: {
+  readonly file: string;
+  readonly graph: SwapGraph;
+}) {
+  const isDependency = DEPENDENCY_FILES.has(path.basename(file)) && path.dirname(path.resolve(file)) === graph.manifestFolder;
+  if (isDependency) {
+    return SwapRestartReason.DEPENDENCY;
+  }
+
+  if (NATIVE_ADDON.test(file)) {
+    return SwapRestartReason.NATIVE_ADDON;
+  }
+
+  if (WINUI_RESOURCE.test(file)) {
+    return SwapRestartReason.WINUI_RESOURCE;
+  }
+
+  return path.basename(file) === HOST_SCHEMA_FILE ? SwapRestartReason.HOST_SCHEMA : undefined;
+}
+
+/** Sorts a burst of changed files into the actions they need; pure, so it needs no window. */
+export function planSwap({ changes, graph }: {
+  readonly changes: readonly string[];
+  readonly graph: SwapGraph;
+}) {
+  const modules: string[] = [];
+  const assets: string[] = [];
+  const dotnet: string[] = [];
+  const restart = new Set<SwapRestartReason>();
+  for (const file of changes) {
+    const reason = restartReasonOf({
+       file,
+       graph 
+    });
+    if (reason !== undefined) {
+      restart.add(reason);
+    }
+
+    if (isAssetFile(file)) {
+      assets.push(path.resolve(file));
+    }
+
+    if (isDotnetSource(file)) {
+      dotnet.push(path.resolve(file));
+    }
+
+    if (graph.isModule(file)) {
+      modules.push(file);
+    }
+  }
+
+  return {
+    modules,
+    assets,
+    dotnet,
+    restart: [...restart]
+  } satisfies SwapPlan;
+}
