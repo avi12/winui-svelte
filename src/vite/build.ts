@@ -1,6 +1,6 @@
 import { buildTray } from "./entrypoints/tray/build-tray.ts";
 import { discoverEntrypoints, Entrypoint, ENTRYPOINTS_FOLDER } from "./entrypoints/discover.ts";
-import { NATIVE_MODULE } from "./plugins/externals.ts";
+import { ADDON_MODULE, NATIVE_MODULE } from "./plugins/externals.ts";
 import { windowConfig, winuiSvelte } from "./plugins/plugin.ts";
 import { writeRuntimeKit } from "./runtime/runtime-kit.ts";
 import { writeSelfContainedRuntime } from "./runtime/self-contained/write.ts";
@@ -75,7 +75,7 @@ function configOf({ root, name, file, outDirectory, isMinified, isFirst }: {
       minify: isMinified,
       target: "node24",
       rollupOptions: {
-        external: [NATIVE_MODULE],
+        external: [NATIVE_MODULE, ADDON_MODULE],
         input: {
           [name]: file
         },
@@ -101,7 +101,8 @@ function configOf({ root, name, file, outDirectory, isMinified, isFirst }: {
  * `node_modules` of the app and no copy of this package: `@microsoft/dynwinrt`,
  * the native module (an import Node resolves from the `node_modules` in that
  * folder), the Windows App SDK bootstrapper in `bin/<arch>` and the resource
- * catalogue in `css`. They are for the architecture of the machine that builds.
+ * catalogue in `css`. A bundle that imports one of the package's own native
+ * addons gets that addon too, and a `package.json` naming it. They are for the architecture of the machine that builds.
  *
  * @param options - The app's folder, entries and output.
  * @returns The names of the files written, relative to `outDirectory`.

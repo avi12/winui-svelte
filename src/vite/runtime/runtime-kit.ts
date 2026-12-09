@@ -5,9 +5,13 @@ import {
   catalogueFile,
   catalogueFileIn
 } from "#src/runtime-files.js";
-import { copyFileSync, existsSync, mkdirSync, readdirSync } from "node:fs";
+import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import path from "node:path";
+
+// Quoted, as an import or a require of it is written; a comment naming one is not.
+const ADDON_REFERENCE = /["'`]#((?:barcode|callback|direct3d)-native)["'`]/gu;
+const BUNDLE_EXTENSION = ".js";
 
 // The files a built app reads at run time, written next to its bundle so the
 // app needs no `node_modules` and no copy of this package: the native module
@@ -68,8 +72,12 @@ function copyNativeModule(outDirectory: string) {
     });
   }
 
-  // The native module loads the C runtime by name, from its own folder.
-  const systemRoot = process.env["SystemRoot"] ?? "C:Windows";
+  copyCRuntime(path.join(target, NATIVE_MODULE_FOLDER));
+}
+
+// The module loads the C runtime by name, from its own folder.
+function copyCRuntime(folder: string) {
+  const systemRoot = process.env["SystemRoot"] ?? "C:\\Windows";
   const runtime = path.join(systemRoot, "System32", C_RUNTIME);
   if (!existsSync(runtime)) {
     throw new Error(`${C_RUNTIME} not found at ${runtime}`);
@@ -77,8 +85,49 @@ function copyNativeModule(outDirectory: string) {
 
   copyInto({
     source: runtime,
-    folder: path.join(target, NATIVE_MODULE_FOLDER)
+    folder
   });
+}
+
+function importedAddons(outDirectory: string) {
+  const bundles = readdirSync(outDirectory).filter(file => path.extname(file) === BUNDLE_EXTENSION);
+  const names = bundles.flatMap(file => {
+    const code = readFileSync(path.join(outDirectory, file), "utf8");
+    return [...code.matchAll(ADDON_REFERENCE)].map(([, name = ""]) => name);
+  });
+  return [...new Set(names)];
+}
+
+// A `#` import resolves through the nearest package.json: the output gets its own.
+function copyAddons(outDirectory: string) {
+  const addons = importedAddons(outDirectory);
+  if (addons.length === 0) {
+    return;
+  }
+
+  const { resolve } = createRequire(import.meta.url);
+  for (const name of addons) {
+    const loader = resolve(`#${name}`);
+    const folder = path.join(outDirectory, name);
+    const addon = `winui-svelte-${name.replace("-native", "")}.win32-${process.arch}-msvc${NATIVE_EXTENSION}`;
+    for (const file of [loader, path.join(path.dirname(loader), addon), path.join(path.dirname(loader), "THIRD-PARTY-NOTICES.txt")]) {
+      copyInto({
+        source: file,
+        folder
+      });
+    }
+
+    copyCRuntime(folder);
+  }
+
+  const imports = Object.fromEntries(addons.map(name => [`#${name}`, `./${name}/index.cjs`]));
+  const manifest = {
+    type: "module",
+    imports
+  };
+  const text = `${JSON.stringify(manifest, null, 2)}
+`;
+  writeFileSync(path.join(outDirectory, "package.json"), text);
 }
 
 function copyBootstrapper(outDirectory: string) {
@@ -102,13 +151,14 @@ function copyBootstrapper(outDirectory: string) {
  * architecture this process runs: `node_modules/@microsoft/dynwinrt` (its
  * JavaScript and its `.node` file, with the C runtime beside it), `bin/<arch>`
  * (the bootstrapper and the libraries WebView2 and Win2D load by name) and the
- * resource catalogue.
+ * resource catalogue; and each of the package's own addons the bundle imports.
  *
  * @param outDirectory - The folder the bundle was written to.
  * @throws {Error} naming the file when one of them cannot be found.
  */
 export function writeRuntimeKit(outDirectory: string) {
   copyNativeModule(outDirectory);
+  copyAddons(outDirectory);
   copyBootstrapper(outDirectory);
   const catalogue = catalogueFile();
   const target = catalogueFileIn(outDirectory);

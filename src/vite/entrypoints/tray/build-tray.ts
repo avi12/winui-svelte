@@ -5,7 +5,7 @@ import { TRAY_VIRTUAL_ID, trayModule } from "./tray-module.ts";
 import type { TrayDevelopmentBuild } from "./tray-module.ts";
 import { traySourceOf } from "./tray-source.ts";
 import { TRAY_BUNDLE_FILE, TRAY_MANIFEST_FILE, trayManifestFileOf } from "#src/tray/icon/tray-manifest.js";
-import { hasSideEffects, NATIVE_MODULE } from "#src/vite/plugins/externals.js";
+import { ADDON_MODULE, hasSideEffects, NATIVE_MODULE } from "#src/vite/plugins/externals.js";
 import { copyFileSync, mkdirSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import type { InlineConfig } from "vite";
@@ -81,7 +81,7 @@ export async function buildTray({ root, file, outDirectory, isFirst, isMinified,
           minify: isMinified,
           target: "node24",
           rollupOptions: {
-            external: [NATIVE_MODULE],
+            external: [NATIVE_MODULE, ADDON_MODULE],
             treeshake: {
               moduleSideEffects: hasSideEffects
             },
