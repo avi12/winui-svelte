@@ -1,5 +1,5 @@
 import { themeSwatches } from "./winui-swatches.ts";
-import { ResourceKind } from "#src/css/runtime/resources.js";
+import { ResourceKind } from "#src/css/runtime/sheets/resources.js";
 import { readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { z } from "zod";

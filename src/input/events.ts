@@ -7,13 +7,13 @@ import type {
   WheelEvent
 } from "./dom-event.ts";
 import { createDomEvent, targetOf } from "./dom-event.ts";
-import { keyboardFields } from "./keyboard-fields.ts";
-import { rememberPointer } from "./pointer-capture.ts";
-import { pointerFields } from "./pointer-fields.ts";
+import { keyboardFields } from "./keyboard/keyboard-fields.ts";
+import { rememberPointer } from "./pointer/pointer-capture.ts";
+import { pointerFields } from "./pointer/pointer-fields.ts";
 import { withProjected } from "./projected-arguments.ts";
-import type { NativeValue } from "#src/native-value.js";
-import type { EventAdapter } from "#src/renderer/host/event-adapters.js";
-import { eventAdapters } from "#src/renderer/host/event-adapters.js";
+import type { NativeValue } from "#src/winrt/native-value.js";
+import type { EventAdapter } from "#src/renderer/host/values/event-adapters.js";
+import { eventAdapters } from "#src/renderer/host/values/event-adapters.js";
 import { KeyRoutedEventArgs } from "#winui/microsoft/ui/xaml/input/KeyRoutedEventArgs";
 import { PointerRoutedEventArgs } from "#winui/microsoft/ui/xaml/input/PointerRoutedEventArgs";
 import type { UIElement } from "#winui/microsoft/ui/xaml/UIElement";

@@ -1,4 +1,5 @@
-import type { DownloadTaskbar } from "./taskbar-progress.ts";
+import { HttpMethod } from "#src/runtime/http-method.js";
+import type { DownloadTaskbar } from "./transfer/taskbar-progress.ts";
 import { z } from "zod";
 
 /** The states of `DownloadItem.state`, as `chrome.downloads.State`. */
@@ -36,13 +37,6 @@ export const FilenameConflictAction = {
 /** One of the values of `FilenameConflictAction`. */
 export type FilenameConflictAction = (typeof FilenameConflictAction)[keyof typeof FilenameConflictAction];
 
-/** The values of `DownloadOptions.method`, as `chrome.downloads.HttpMethod`. */
-export const HttpMethod = {
-  GET: "GET",
-  POST: "POST"
-} as const;
-/** One of the values of `HttpMethod`. */
-export type HttpMethod = (typeof HttpMethod)[keyof typeof HttpMethod];
 
 const downloadOptionsSchema = z.object({
   url: z.url(),
@@ -174,3 +168,5 @@ export interface DownloadDelta {
   readonly fileSize?: Delta<number>;
   readonly exists?: Delta<boolean>;
 }
+
+export { HttpMethod };

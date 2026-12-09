@@ -1,8 +1,8 @@
 import { inspectApp, listInspectors } from "./client.ts";
-import type { InspectorAddress } from "./discovery.ts";
-import { createInspection } from "./registry.ts";
+import type { InspectorAddress } from "./server/discovery.ts";
+import { createInspection } from "./server/registry.ts";
 import { InspectKind, requestSchema } from "./schema.ts";
-import { startInspectorServer } from "./server.ts";
+import { startInspectorServer } from "./server/server.ts";
 import { createTreeRenderer } from "#src/renderer/tree/tree.js";
 import assert from "node:assert/strict";
 import { mkdtempSync, rmSync } from "node:fs";

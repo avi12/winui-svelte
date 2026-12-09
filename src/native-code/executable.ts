@@ -1,5 +1,6 @@
+import { PackageArchitecture } from "#src/runtime/architecture.js";
 import { DynComRawMemory } from "@microsoft/dynwinrt/com/unsafe/raw";
-import { bindDll, DWORD_BYTES, NO_ADDRESS, withMemory } from "#src/win32-calls.js";
+import { bindDll, DWORD_BYTES, I32, I64, NO_ADDRESS, POINTER, U32, withMemory } from "#src/win32/win32-calls.js";
 
 // The package has no native callback, so a window procedure is a few bytes of x64 machine code. What
 // writing one takes is here; each procedure's instructions stay with the module that needs it.
@@ -11,17 +12,17 @@ const READ_WRITE = 0x04;
 const EXECUTE_READ = 0x20;
 const RELEASE = 0x8000;
 const IMMEDIATE_BYTES = 8;
-const X64_ARCHITECTURE = "x64";
+const X64_ARCHITECTURE = PackageArchitecture.X64;
 
 function kernel32Calls() {
   return bindDll({
     dll: "kernel32.dll",
     functions: {
-      allocate: ["VirtualAlloc", ["pointer", "i64", "u32", "u32"], "pointer"],
-      release: ["VirtualFree", ["pointer", "i64", "u32"], "i32"],
-      protect: ["VirtualProtect", ["pointer", "i64", "u32", "pointer"], "i32"],
-      moduleHandle: ["GetModuleHandleW", ["pointer"], "pointer"],
-      procedureAddress: ["GetProcAddress", ["pointer", "pointer"], "pointer"]
+      allocate: ["VirtualAlloc", [POINTER, I64, U32, U32], POINTER],
+      release: ["VirtualFree", [POINTER, I64, U32], I32],
+      protect: ["VirtualProtect", [POINTER, I64, U32, POINTER], I32],
+      moduleHandle: ["GetModuleHandleW", [POINTER], POINTER],
+      procedureAddress: ["GetProcAddress", [POINTER, POINTER], POINTER]
     }
   });
 }

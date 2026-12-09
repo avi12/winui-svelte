@@ -1,5 +1,5 @@
-import { DOTNET_PROPERTY_KINDS } from "#src/dotnet/contract.js";
-import type { DotnetDescription } from "#src/dotnet/contract.js";
+import { DOTNET_PROPERTY_KINDS } from "#src/dotnet/host/contract.js";
+import type { DotnetDescription } from "#src/dotnet/host/contract.js";
 import { camelCase, EVENT_PREFIX } from "#src/renderer/tree/markup.js";
 
 /** One control of a described library. */

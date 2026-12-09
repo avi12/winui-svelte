@@ -1,8 +1,8 @@
-import type { ProgressSource } from "./progress-source.ts";
-import { ProgressState } from "./progress-state.ts";
-import type { ProgressSnapshot } from "./progress-state.ts";
-import type { TaskbarProgressOptions } from "#src/window/taskbar-calls.js";
-import { TaskbarProgressState } from "#src/window/taskbar-calls.js";
+import type { ProgressSource } from "./operations/progress-source.ts";
+import { ProgressState } from "./operations/progress-state.ts";
+import type { ProgressSnapshot } from "./operations/progress-state.ts";
+import type { TaskbarProgressOptions } from "#src/window/taskbar/taskbar-calls.js";
+import { TaskbarProgressState } from "#src/window/taskbar/taskbar-calls.js";
 
 const PROGRESS_STEPS = 1000;
 

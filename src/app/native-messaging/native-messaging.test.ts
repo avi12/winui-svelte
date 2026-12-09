@@ -1,4 +1,4 @@
-import type { RegistryBackend, ValueAddress } from "#src/app/activation/registry.js";
+import type { RegistryBackend, ValueAddress } from "#src/app/activation/protocols/registry.js";
 import assert from "node:assert/strict";
 import { test } from "node:test";
 

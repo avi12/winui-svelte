@@ -33,6 +33,8 @@ jobs:
       - uses: ./.github/actions/restore-windows-sdk
       - run: rustup target add aarch64-pc-windows-msvc
       - run: pnpm build:barcode:all
+      - run: pnpm build:callback:all
+      - run: pnpm build:direct3d:all
       - run: pnpm build:shell-server --all
       - run: pnpm gen:barcode-notices:check
       - run: pnpm build

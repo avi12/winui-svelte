@@ -8,7 +8,7 @@ import { createStdioTransport, reserveStdout } from "winui-svelte/state/host";
 // relays their JSON lines to the window's thread over a MessagePort. The
 // window (window.ts) has a tray icon, a Mica backdrop, the system settings and
 // a file watcher. A message on the process channel (`send`) asks it to quit,
-// like the core's quit action (test/idle-cpu.test.ts, test/quit.test.ts).
+// like the core's quit action (test/runtime/idle-cpu.test.ts, test/runtime/quit.test.ts).
 
 reserveStdout();
 startWindowsAppSdk();

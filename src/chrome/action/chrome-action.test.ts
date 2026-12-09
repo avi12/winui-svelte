@@ -5,7 +5,7 @@ import { test } from "node:test";
 
 const { ChromeAction } = await import("./chrome-action.ts");
 const { createChromeAction } = await import("./create-chrome-action.ts");
-const { TrayGesture } = await import("#src/tray/click-detector.js");
+const { TrayGesture } = await import("#src/tray/events/click-detector.js");
 
 interface Change {
   readonly icon?: unknown;

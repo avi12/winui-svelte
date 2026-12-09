@@ -5,7 +5,7 @@ export { default as Form } from "./Form.svelte";
 export type { FormComponent, FormComponentProps } from "./Form.d.svelte.ts";
 export { default as FormField } from "./FormField.svelte";
 export type { FormFieldProps } from "./FormField.d.svelte.ts";
-export { ButtonKind } from "./form-controller.svelte.ts";
+export { ButtonKind } from "./controller/form-controller.svelte.ts";
 export type {
   FieldBinding,
   FieldState,
@@ -13,9 +13,9 @@ export type {
   FormSubmission,
   FormSubmitEvent,
   InvalidField
-} from "./form-controller.svelte.ts";
-export { FormValues } from "./form-values.ts";
-export type { FormObject } from "./form-values.ts";
+} from "./controller/form-controller.svelte.ts";
+export { FormValues } from "./controller/form-values.ts";
+export type { FormObject } from "./controller/form-values.ts";
 export {
   checkField,
   colorField,
@@ -29,7 +29,7 @@ export {
   switchField,
   textField,
   timeField
-} from "./native-fields.ts";
-export type { FieldOptions } from "./native-fields.ts";
-export { DEFAULT_MESSAGES, InputType, ValidityFlag, validityOf } from "./validity.ts";
-export type { Constraints, FieldValue, ValidityResult, ValidityState } from "./validity.ts";
+} from "./fields/native-fields.ts";
+export type { FieldOptions } from "./fields/native-fields.ts";
+export { DEFAULT_MESSAGES, InputType, ValidityFlag, validityOf } from "./fields/validity.ts";
+export type { Constraints, FieldValue, ValidityResult, ValidityState } from "./fields/validity.ts";

@@ -1,6 +1,6 @@
 <script lang="ts">
   import type { ExampleCommand, ExampleHost } from "#examples/harness/contract.ts";
-  import { read } from "#src/renderer/host/reflect.js";
+  import { read } from "#src/renderer/host/values/reflect.js";
   import { projectAs } from "#winui/lifetime";
   import { InputSystemCursor } from "#winui/microsoft/ui/input/InputSystemCursor";
   import type { FrameworkElement } from "#winui/microsoft/ui/xaml/FrameworkElement";

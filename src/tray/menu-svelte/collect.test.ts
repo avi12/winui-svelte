@@ -1,7 +1,7 @@
 import { collectMenu } from "./collect.ts";
 import { probeRenderer } from "#src/renderer/testing/tree-probe.js";
 import { NodeType } from "#src/renderer/tree/tree.js";
-import { resolveMenu } from "#src/tray/menu/resolve.js";
+import { resolveMenu } from "#src/tray/menu/resolve/resolve.js";
 import { MenuItemKind, MenuLevel } from "#src/tray/menu/types.js";
 import type { MenuItem } from "#src/tray/menu/types.js";
 import { registerSvelte } from "#src/vite/runtime/loader.js";

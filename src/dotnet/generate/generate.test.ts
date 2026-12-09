@@ -1,4 +1,4 @@
-import { dotnetDescriptionSchema } from "#src/dotnet/contract.js";
+import { dotnetDescriptionSchema } from "#src/dotnet/host/contract.js";
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, unlinkSync, writeFileSync } from "node:fs";

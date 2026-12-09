@@ -7,12 +7,12 @@ import { receiveMessageOnPort } from "node:worker_threads";
 // The single-instance and notification logic: who is primary, what a redirect
 // carries and what is refused, the pipe name, a real pipe between two openers,
 // when the app registers, and what the notification holds. A real second
-// process and a real toast are for test/app.test.ts.
+// process and a real toast are for test/app/app.test.ts.
 
-const { claimInstance } = await import("./single-instance.ts");
-const { argumentsOf, showNotification } = await import("./notify.ts");
-const { decodeRedirect, encodeRedirect, MAX_REDIRECT_BYTES } = await import("./redirect.ts");
-const { openPipe, pipeNameFor } = await import("./instance-pipe.ts");
+const { claimInstance } = await import("./instance/single-instance.ts");
+const { argumentsOf, showNotification } = await import("./notifications/notify.ts");
+const { decodeRedirect, encodeRedirect, MAX_REDIRECT_BYTES } = await import("./instance/redirect.ts");
+const { openPipe, pipeNameFor } = await import("./instance/instance-pipe.ts");
 const { MemoryEnd } = await import("#src/state/transports/memory.js");
 
 function immediately(work: () => void) {

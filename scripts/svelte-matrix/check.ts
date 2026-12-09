@@ -1,4 +1,5 @@
 import { SVELTE_MATRIX } from "./matrix.ts";
+import { NODE_TEST_ARGUMENTS, TEST_RUN_CEILING_MILLISECONDS } from "#scripts/test-limits.ts";
 import { SVELTE_ROOT_ENV } from "#src/vite/runtime/svelte-resolve.js";
 import { spawnSync } from "node:child_process";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
@@ -14,7 +15,6 @@ import { parseArgs } from "node:util";
 
 const PACKAGE_ROOT = path.join(import.meta.dirname, "..", "..");
 const VERIFY_ROOT = path.join(PACKAGE_ROOT, ".verify");
-const TEST_TIMEOUT_MS = 120000;
 const TEST_FILES = [
   "src/renderer/**/*.test.ts",
   "src/components/runtime.test.ts",
@@ -62,12 +62,12 @@ function runTests(version: string) {
     "--disable-warning=ExperimentalWarning",
     "--import",
     PRELOAD,
-    "--test",
-    `--test-timeout=${TEST_TIMEOUT_MS}`,
+    ...NODE_TEST_ARGUMENTS,
     ...TEST_FILES
   ], {
     cwd: PACKAGE_ROOT,
     encoding: "utf8",
+    timeout: TEST_RUN_CEILING_MILLISECONDS,
     env: {
       ...process.env,
       [SVELTE_ROOT_ENV]: installFolder(version)

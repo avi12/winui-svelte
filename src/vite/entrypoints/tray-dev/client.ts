@@ -1,3 +1,4 @@
+import { SystemErrorCode } from "#src/runtime/system-error-code.js";
 import { UPDATE_REQUEST } from "./protocol.ts";
 import { createHash } from "node:crypto";
 import { once } from "node:events";
@@ -8,7 +9,7 @@ import { z } from "zod";
 const PIPE_PREFIX = "\\\\.\\pipe\\winui-svelte-tray-dev-";
 const HASH_CHARACTERS = 16;
 // Nothing listens: no dev tray of this app runs.
-const ABSENT_CODES = new Set(["ENOENT", "ECONNREFUSED"]);
+const ABSENT_CODES = new Set<string>([SystemErrorCode.NOT_FOUND, SystemErrorCode.CONNECTION_REFUSED]);
 
 const replySchema = z.discriminatedUnion("ok", [
   z.object({ ok: z.literal(true) }),

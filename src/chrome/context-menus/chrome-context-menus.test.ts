@@ -7,7 +7,7 @@ import { test } from "node:test";
 
 const { ChromeContextMenus, ContextMenuSurface } = await import("./index.ts");
 const { MenuItemKind } = await import("#src/tray/menu/types.js");
-const { resolveMenu } = await import("#src/tray/menu/resolve.js");
+const { resolveMenu } = await import("#src/tray/menu/resolve/resolve.js");
 
 function pick({ menus, surface, id }: {
   menus: InstanceType<typeof ChromeContextMenus>;

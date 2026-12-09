@@ -1,23 +1,16 @@
-import { createMenuTheme, MenuColorScheme } from "./menu-theme.ts";
-import type { MenuTheme } from "./menu-theme.ts";
+import { createMenuTheme, MenuColorScheme } from "./menu/menu-theme.ts";
+import type { MenuTheme } from "./menu/menu-theme.ts";
 import { createNativeMenu } from "./native.ts";
 import type { NativeChoice, NativeMenu } from "./native.ts";
-import { removeTrayIconsAtExit } from "#src/tray/exit-hook.js";
-import { resolveLite } from "#src/tray/menu/resolve-lite.js";
-import type { MenuResolver } from "#src/tray/menu/resolve-lite.js";
+import { removeTrayIconsAtExit } from "#src/tray/events/exit-hook.js";
+import { resolveLite } from "#src/tray/menu/resolve/resolve-lite.js";
+import type { MenuResolver } from "#src/tray/menu/resolve/resolve-lite.js";
 import type { MenuItem, MenuProfile } from "#src/tray/menu/types.js";
 import { createTrayNative } from "#src/tray/native.js";
 import type { TrayNative } from "#src/tray/native.js";
 import { createTrayCore, DISMISSAL_ECHO_MILLISECONDS } from "#src/tray/tray-core.js";
 import type { TrayIconOptions, TrayScheduler } from "#src/tray/tray-core.js";
-import type {
-  BalloonsExtra,
-  ImageOf,
-  MenuIconCalls,
-  MenuIconsExtra,
-  TrayExtra,
-  TrayHandle
-} from "#src/tray/tray-extras.js";
+import { type BalloonsExtra, type ImageOf, type MenuIconCalls, type MenuIconsExtra, type TrayExtra, TrayExtraKind, type TrayHandle } from "#src/tray/icon/tray-extras.js";
 
 /** The menu of `createStandaloneTray`; `ItemId` is the union of the ids of `menu`. */
 interface StandaloneMenuOptions<ItemId extends string, Extras extends readonly TrayExtra[]>
@@ -82,11 +75,11 @@ export type StandaloneTrayOptions<
 > = StandaloneMenuOptions<ItemId, Extras> & (StandaloneLiteOptions | StandaloneProfileOptions<ItemId>);
 
 function isBalloons(extra: TrayExtra): extra is BalloonsExtra {
-  return extra.kind === "balloons";
+  return extra.kind === TrayExtraKind.BALLOONS;
 }
 
 function isMenuIcons(extra: TrayExtra): extra is MenuIconsExtra {
-  return extra.kind === "menuIcons";
+  return extra.kind === TrayExtraKind.MENU_ICONS;
 }
 
 // The menu runs its message loop on a thread of its own and ends only when the user picks a line or a

@@ -1,7 +1,7 @@
 import type { z } from "zod";
-import type { AppDataEnvironment, AppDataLocation } from "#src/web-apis/app-data-folder.js";
-import { appDataFile } from "#src/web-apis/atomic-file.js";
-import type { StorageFile } from "#src/web-apis/atomic-file.js";
+import type { AppDataEnvironment, AppDataLocation } from "#src/web-apis/files/app-data-folder.js";
+import { appDataFile } from "#src/web-apis/files/atomic-file.js";
+import type { StorageFile } from "#src/web-apis/files/atomic-file.js";
 
 const FILE_NAME = "recovery.json";
 const NOTHING_STAGED = "";

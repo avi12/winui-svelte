@@ -1,5 +1,5 @@
-import { projectAs, PropertyPath, TargetPropertyPath, XamlReader } from "./generated/bindings.ts";
-import type { UIElement } from "./generated/bindings.ts";
+import { projectAs, PropertyPath, TargetPropertyPath, XamlReader } from "#src/components/generated/bindings.js";
+import type { UIElement } from "#src/components/generated/bindings.js";
 
 // Classes WinUI only accepts made ready: a VisualState or a VisualStateGroup
 // is named only when XAML makes it (their Name has no setter, and

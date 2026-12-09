@@ -1,6 +1,6 @@
 import { writeBuffer } from "./pixel-buffer.ts";
 import { ImageSource, projectAs } from "#src/components/generated/bindings.js";
-import { premultiply } from "#src/win2d/premultiply.js";
+import { premultiply } from "#src/win2d/geometry/premultiply.js";
 import { WriteableBitmap } from "#winui/microsoft/ui/xaml/media/imaging/WriteableBitmap";
 
 const CHANNELS = 4;

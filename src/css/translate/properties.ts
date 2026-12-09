@@ -1,19 +1,21 @@
-import { borderThickness, cornerRadius, thicknessGroup } from "./box-properties.ts";
-import { discreteGroup } from "./discrete-properties.ts";
-import { gridPlacement, gridTemplate } from "./grid-properties.ts";
+import type { OUTPUT_CONTENT} from "#src/css/translate/engine/property-kit.js";
+import { OUTPUT_SETTER, OUTPUT_WRITE } from "#src/css/translate/engine/property-kit.js";
+import { borderThickness, cornerRadius, thicknessGroup } from "./layout/box-properties.ts";
+import { discreteGroup } from "./animation/discrete-properties.ts";
+import { gridPlacement, gridTemplate } from "./layout/grid-properties.ts";
 import {
   alignmentProperty,
   display,
   gap,
   overflow
-} from "./layout-properties.ts";
-import { brushProperty, COMPOSITION_PROPERTIES, lengthProperty, simple } from "./property-kit.ts";
-import type { GroupInput, Output, PropertyGroup } from "./property-kit.ts";
-import { fontFamily, fontWeight, letterSpacing, lineHeight } from "./text-properties.ts";
-import type { Declaration } from "./types.ts";
-import { opacity, zIndex } from "./visual-properties.ts";
-import { NOT_A_NUMBER, Reader, UNBOUNDED } from "#src/css/parse/reader.js";
-import type { LowerOptions } from "#src/css/parse/reader.js";
+} from "./layout/layout-properties.ts";
+import { brushProperty, COMPOSITION_PROPERTIES, lengthProperty, simple } from "./engine/property-kit.ts";
+import type { GroupInput, Output, PropertyGroup } from "./engine/property-kit.ts";
+import { fontFamily, fontWeight, letterSpacing, lineHeight } from "./text/text-properties.ts";
+import { type Declaration, SEVERITY_ERROR } from "./types.ts";
+import { opacity, zIndex } from "./paint/visual-properties.ts";
+import { NOT_A_NUMBER, Reader, UNBOUNDED } from "#src/css/parse/syntax/reader.js";
+import type { LowerOptions } from "#src/css/parse/syntax/reader.js";
 
 // Width and Height NaN is "as the parent allows", which a stretching element fills.
 const FILL_SIZES = new Map([
@@ -25,8 +27,8 @@ const BASED_ON_PROPERTY = "-winui-based-on";
 /** The Style a declaration set lowers to. */
 export interface LoweredStyle {
   basedOn: string | null;
-  setters: Extract<Output, { kind: "setter" | "content" }>[];
-  writes: Extract<Output, { kind: "write" }>[];
+  setters: Extract<Output, { kind: typeof OUTPUT_SETTER | typeof OUTPUT_CONTENT }>[];
+  writes: Extract<Output, { kind: typeof OUTPUT_WRITE }>[];
 }
 
 function basedOn(input: GroupInput) {
@@ -262,7 +264,7 @@ export function lowerDeclarations({ computed, options, extraGroups = [] }: {
     const isUnknown = !knownMembers.has(declaration.property) && !declaration.property.startsWith("--");
     if (isUnknown) {
       options.report({
-        severity: "error",
+        severity: SEVERITY_ERROR,
         message: `${declaration.property} has no WinUI meaning (${options.explainUnsupported?.(declaration.property) ?? "no WinUI counterpart"})`,
         position: declaration.at
       });
@@ -279,17 +281,17 @@ function collect(outputs: Output[]) {
     setters: [],
     writes: []
   };
-  const setters = new Map<string, Extract<Output, { kind: "setter" | "content" }>>();
+  const setters = new Map<string, Extract<Output, { kind: typeof OUTPUT_SETTER | typeof OUTPUT_CONTENT }>>();
   for (const output of outputs) {
     const isBasedOn = output.kind === "basedOn";
     if (isBasedOn) {
       style.basedOn = output.key;
-    } else if (output.kind === "write") {
+    } else if (output.kind === OUTPUT_WRITE) {
       style.writes.push(output);
-    } else if (output.kind === "setter" && COMPOSITION_PROPERTIES.has(output.property)) {
+    } else if (output.kind === OUTPUT_SETTER && COMPOSITION_PROPERTIES.has(output.property)) {
       style.writes = style.writes.filter(write => write.target !== output.property);
       style.writes.push({
-        kind: "write",
+        kind: OUTPUT_WRITE,
         target: output.property,
         value: output.value
       });

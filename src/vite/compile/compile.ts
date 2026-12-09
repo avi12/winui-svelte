@@ -1,8 +1,8 @@
 import { withAttachedOwners } from "./attached-owners.ts";
 import { describeError, errorOf } from "./diagnostics.ts";
-import { compileSheetModule, scopedMarkup, SheetError } from "#src/css/runtime/sheet-module.js";
-import { loadWinuiCatalogue } from "#src/css/translate/catalogue.js";
-import { stripTypes } from "#src/strip-types.js";
+import { compileSheetModule, scopedMarkup, SheetError } from "#src/css/runtime/sheets/sheet-module.js";
+import { loadWinuiCatalogue } from "#src/css/translate/engine/catalogue.js";
+import { stripTypes } from "#src/runtime/strip-types.js";
 import path from "node:path";
 import type { CompileOptions as SvelteCompileOptions } from "svelte/compiler";
 import { compile, compileModule, parse } from "svelte/compiler";

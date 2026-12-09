@@ -5,7 +5,7 @@ import { flush } from "winui-svelte";
 import type { WindowHandle } from "winui-svelte/components";
 import { displayAreaOf, DockDisplay } from "winui-svelte/window";
 
-// What a test says to the running example (test/pill-ground.test.ts): `content`
+// What a test says to the running example (test/windows/pill-ground.test.ts): `content`
 // sets how many transcript lines the card holds (none and no key prompt hides
 // the card), `info` reads back what Windows holds for the window, `close`
 // ends it. The real app has none of this; its host replaces `view`.

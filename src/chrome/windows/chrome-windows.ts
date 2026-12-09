@@ -4,7 +4,7 @@ import { WINDOW_ID_CURRENT, WINDOW_ID_NONE, WindowState, WindowType } from "./wi
 import type { ChromeWindow, CreateWindowData, GetWindowInfo, UpdateWindowInfo } from "./window-types.ts";
 import { parseOrThrow } from "#src/chrome/parse-or-throw.js";
 import { ChromeEvent } from "#src/downloads/chrome-event.js";
-import type { WindowBounds } from "#src/window/anchor.js";
+import type { WindowBounds } from "#src/window/placement/anchor.js";
 
 /** What `ChromeWindows` takes. */
 export interface ChromeWindowsOptions {

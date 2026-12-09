@@ -1,7 +1,7 @@
 import { DOMRectReadOnly, installDOMRectReadOnly } from "./dom-rect-read-only.ts";
 import { Symbology } from "#src/barcode/barcode-types.js";
-import type { OcrBox } from "./text-geometry.ts";
-import type { ImageBitmapSource } from "#src/web-apis/images.js";
+import type { OcrBox } from "./text/text-geometry.ts";
+import type { ImageBitmapSource } from "#src/web-apis/images/images.js";
 import { defineProperty } from "#src/web-apis/install.js";
 
 const SUPPORTED_FORMATS: readonly Symbology[] = Object.values(Symbology);
@@ -99,7 +99,7 @@ export class BarcodeDetector {
    * @throws {DOMException} `InvalidStateError` for an image file that cannot be decoded.
    */
   async detect(image: ImageBitmapSource) {
-    const { imageDataOf } = await import("#src/web-apis/images.js");
+    const { imageDataOf } = await import("#src/web-apis/images/images.js");
     const { detectCodes } = await import("#src/barcode/native.js");
     const pixels = await imageDataOf(image);
     const isEmpty = pixels.width === 0 || pixels.height === 0;

@@ -32,7 +32,7 @@ because winapp gives the code generator no `Microsoft.Web.WebView2.Core`
 metadata (so WebView2's events cannot be bound in its run) and trips over
 `SwapChainPanel`'s two `PointerEventArgs`
 Those classes are in
-`bindingsAfterWinapp` in `scripts/codegen/tables.ts`, which keeps them out of the
+`bindingsAfterWinapp` in `scripts/codegen/tables/winmds.ts`, which keeps them out of the
 list winapp is given; the step runs the generator for them alone, adds
 the files winapp's run did not make, and restores `Microsoft.Web.WebView2.Core.dll`
 beside the bootstrappers
@@ -57,7 +57,7 @@ Build once before `pnpm check` or the examples
 
 The package supports Bun 1.4.5 beside Node.js; `pnpm` stays the package manager
 Everything that differs between the two runtimes asks `isBun()`
-(`src/runtime-engine.ts`)
+(`src/runtime/runtime-engine.ts`)
 
 ```powershell
 pnpm test:bun                   # the unit tests and the mount test under Bun
@@ -84,7 +84,7 @@ Bun's test runner writes no spec log, so a failed window test is read from its
 | `pnpm test:windows` | every `test/*.test.ts` that opens real windows (all but the mount test), one file at a time, in the background (see below). Needs an ordinary desktop session |
 | `pnpm gen:components` | regenerates `src/components/generated`, the class list in `package.json` and the tables in the README from WinUI's metadata. Never edit those files by hand |
 | `pnpm gen:ide-data` | writes `ide/webstorm/src/main/resources/winui-ide-data.json`, the one data set both editor plugins read and `web-types.json` is derived from (`pnpm gen:ide-data:check` is a step of `pnpm lint`): the WinUI resource names with their light and dark swatches (`scripts/css/export-winui-resources.ts` writes the swatches), every `winui-svelte/enums` set with its members, the `@attach` helpers and web event names of the entry points, and the CSS properties the translation handles. Run it, then `pnpm gen:components`, after changing any of them |
-| `pnpm fetch:documentation` | by hand, never in `gen:components`: reads Microsoft's published reference for each member the NuGet XML does not document and records its text in `scripts/codegen/documentation-fallback.json` (pinned to a commit; CC BY 4.0, credited in `NOTICE`), then run `pnpm gen:components` |
+| `pnpm fetch:documentation` | by hand, never in `gen:components`: reads Microsoft's published reference for each member the NuGet XML does not document and records its text in `scripts/codegen/documentation/documentation-fallback.json` (pinned to a commit; CC BY 4.0, credited in `NOTICE`), then run `pnpm gen:components` |
 | `pnpm check:svelte-matrix` | runs the Svelte-facing tests against every release of the peer range (slow; see "Svelte versions") |
 | `pnpm check:package` | packs the tarball and runs publint and Are The Types Wrong on it |
 
@@ -96,22 +96,22 @@ changing `src/` and before running an example
 
 Every test window runs in the background, so you can keep working on the same
 desktop while they run: `WINUI_SVELTE_BACKGROUND=1` (set by `pnpm test:windows`
-and by `test/example-process.ts`, read by `src/window/background-mode.ts`)
+and by `test/support/example-process.ts`, read by `src/window/events/background-mode.ts`)
 makes each window open left of every display (computed from the virtual
 screen, never a fixed coordinate), never activate it, never keep it always on
 top and give it no taskbar button or Alt+Tab entry (`WS_EX_NOACTIVATE` and
 `WS_EX_TOOLWINDOW`); WinUI still lays out, paints and answers UI Automation
 Write a window test with `ExampleProcess` and it is in the background with no
 further work; a test that makes a `Window` of its own calls
-`backgroundPlacement` and `keepInBackground` (`src/window/background.ts`)
+`backgroundPlacement` and `keepInBackground` (`src/window/events/background.ts`)
 
 What cannot be hidden:
 
-- A tray icon is in the real notification area while `test/tray-shell.test.ts`
+- A tray icon is in the real notification area while `test/tray/tray-shell.test.ts`
   runs (the only test on the default desktop, see below); the rest of the tray
-  is `test/tray.test.ts`, which runs hidden
+  is `test/tray/tray.test.ts`, which runs hidden
 - WebView2 starts browser processes of its own (they end with the window); they
-  start on the desktop of the test, and `test/web.test.ts` gives each run a
+  start on the desktop of the test, and `test/web/web.test.ts` gives each run a
   profile folder of its own
 - A combo box's drop-down is a window of its own that WinUI keeps on the
   nearest display, so it shows for a moment at the edge of the display next to
@@ -150,7 +150,7 @@ window's close and kills the example it started
 Set `WINUI_SVELTE_TEST_DESKTOP=default` to run every file on the default
 desktop instead; a file run with `node --test` directly is not on its own
 desktop either, so run it through the script
-(`pnpm test:windows test/forms.test.ts`)
+(`pnpm test:windows test/controls/forms.test.ts`)
 
 Start the whole run and read the result later:
 
@@ -163,7 +163,7 @@ cat .verify/test-windows.txt
 priority, each with a timeout of ten minutes; `.verify/test-windows.txt` has a
 PASS, FAIL or TIMEOUT line per file, `.verify/test-windows/<name>.log` the spec
 output and `<name>.xml` the JUnit report; name files to run only those
-(`pnpm test:windows test/web.test.ts`)
+(`pnpm test:windows test/web/web.test.ts`)
 Run each file as its own scheduled task when the machine is shared
 Every scheduled task for a window test uses the action
 `conhost.exe --headless cmd.exe /c "<file>.cmd"`; a bare `.cmd` pops a
@@ -175,10 +175,10 @@ an ordinary desktop session: a process a sandbox or a service started cannot
 launch the browser (WebView2 reports 0x8007139F), and the tests skip where the
 Windows App SDK was not restored or the WebView2 Runtime is not installed
 
-`test/keys.test.ts` drives the keyboard's routes without real input: it
+`test/interaction/keys.test.ts` drives the keyboard's routes without real input: it
 posts `WM_KEYDOWN`, `WM_KEYUP`, `WM_SYSKEYDOWN`, `WM_CHAR` and `WM_IME_CHAR` to
 the `InputSiteWindowClass` window inside the window of `examples/keys` (the
-process the test started; `examples/harness/post-messages.ps1`, never
+process the test started; `examples/harness/tools/post-messages.ps1`, never
 `SendInput`), and reads back what the controls received: the tab order
 (also with Shift), Space on a button, a Ctrl+S `KeyboardAccelerator`, an
 Alt+F access key, typed Latin and Hebrew text, Backspace, Delete, arrows, Home,
@@ -205,7 +205,7 @@ or to `ContentPreTranslateMessage` handling (run `examples/keys` or any app):
   `ContentDialog`
 - Click-through: run `examples/click-through` over Notepad, click and drag
   through the ring and through the hole, and confirm the text caret moves in
-  Notepad (`test/click-through.test.ts` asks Windows who a click would reach
+  Notepad (`test/interaction/click-through.test.ts` asks Windows who a click would reach
   but sends none)
 
 Tests must never inject real input into the desktop of whoever runs them: no
@@ -220,7 +220,7 @@ through its own commands or a fake of the Win32 layer
 
 Node's main thread pumps no Win32 messages
 The shell's callback messages for the icon are still read from its owner
-window (through the mailbox of `src/tray/message-mailbox.ts`), but a
+window (through the mailbox of `src/tray/events/message-mailbox.ts`), but a
 `TrackPopupMenuEx` run on that thread starts with whatever the thread's queue
 holds: the button messages of the click that dismissed the last menu make the
 new menu return 0 at once, and while it is open the whole event loop is blocked
@@ -262,22 +262,22 @@ Everything the generator decides by hand is a table in
   `package.json`, the components table in API.md and the quick start in the README), `pnpm bindings` (the new classes need
   bindings) and `pnpm test`
   Put what the new components must do in
-  `test/Slots.fixture.svelte` and its expectations in `test/mount-all.svelte.ts`
+  `test/components/Slots.fixture.svelte` and its expectations in `test/mount/mount-all.svelte.ts`
   (a value object in a property, items written with `{#each}`), and an emission
   test beside the generator when the output's shape changes
-  (`scripts/codegen/emit-hosted.test.ts`)
+  (`scripts/codegen/emit/emit-hosted.test.ts`)
 
 ## Coverage of WinUI's classes
 
-`scripts/codegen/coverage.test.ts` reads every class of WinUI's metadata and
+`scripts/codegen/metadata/coverage.test.ts` reads every class of WinUI's metadata and
 fails for one that is not a component, hand-written, non-constructible, an
-abstract base, or in `scripts/codegen/not-components.ts` with a reason (a
+abstract base, or in `scripts/codegen/metadata/not-components.ts` with a reason (a
 single entry, a name pattern, or `knownGaps` for what should become a
 component)
 A WinUI update that adds a class fails it until the class is
 sorted
 The counts and the gaps are committed in
-`scripts/codegen/coverage.json`; `UPDATE_COVERAGE=1` rewrites it
+`scripts/codegen/metadata/coverage.json`; `UPDATE_COVERAGE=1` rewrites it
 
 ## Editor integration
 
@@ -462,7 +462,7 @@ under `public/` resolve like any path (`aliases` and `publicFolder` in the
 spec)
 
 No add-on knows a component: to make a new prop previewable, type it with
-`PictureSource` (`src/picture-source.ts`, exported from `winui-svelte/media`
+`PictureSource` (`src/winrt/picture-source.ts`, exported from `winui-svelte/media`
 and `winui-svelte/tray`) and run `pnpm gen:ide-data`
 
 `PictureSource<Extra>` is a string plus the other forms the prop takes
@@ -542,7 +542,7 @@ the plugin's own tests (`ide/webstorm/gradlew test`, run with the same
 ## The Svelte build
 
 winui-svelte runs on a published Svelte (the `svelte` devDependency is the one
-the package is developed on, and the peer range `5.51.1 - 5.58.0` is the span
+the package is developed on, and the peer range `5.51.1 - 5.58.1` is the span
 the matrix below proves)
 It adds no compiler
 option: components compile with Svelte's own compiler, and the tree draws as a
@@ -597,7 +597,7 @@ To add a Svelte release
 
 ## Patches
 
-`patches/svelte-language-server@0.18.5.patch` (applied by pnpm through
+`patches/svelte-language-server@0.18.8.patch` (applied by pnpm through
 `patchedDependencies` in `pnpm-workspace.yaml`) stops the editor check from
 reporting the inlay hints svelte2tsx writes for a component's content snippet
 It affects only `pnpm check:editor`, never the published package
@@ -658,3 +658,16 @@ the Rust toolchain
 - The types in the addon are the contract: a format is added to the Rust
   `Symbology` enum and to the TypeScript `Symbology` object, and a test compares
   them
+
+## Native callback and Direct3D addons
+
+`winui-svelte/native-callback` and `winui-svelte/direct3d` run on the Rust addons
+`callback-native` and `direct3d-native`, which follow the barcode addon's steps
+
+- `pnpm build:callback` and `pnpm build:direct3d` build for this machine; run them
+  before `pnpm test` on a fresh checkout, and commit the `index.d.cts` they write
+- `pnpm build:callback:all` and `pnpm build:direct3d:all` build both
+  architectures, as CI and the publish workflow do
+- `pnpm check:callback` and `pnpm check:direct3d` are part of `pnpm lint`; run
+  `cargo deny check` in the crate after changing a dependency
+- `pnpm gen:barcode-notices` rewrites the notices of all three addons

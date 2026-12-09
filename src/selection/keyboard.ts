@@ -1,4 +1,4 @@
-import type { Point } from "./geometry.ts";
+import type { Point } from "./geometry/geometry.ts";
 import type { SelectorEvent } from "./selector.ts";
 import { SelectorEventKind } from "./selector.ts";
 

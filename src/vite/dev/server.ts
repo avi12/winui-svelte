@@ -1,5 +1,7 @@
 import { describeError, errorOf } from "#src/vite/compile/diagnostics.js";
 import { WINDOW_ENVIRONMENT, winuiSvelte } from "#src/vite/plugins/plugin.js";
+import { LiveEvent } from "./live/events.ts";
+import { externalVersions, liveFilesPlugin } from "./live/server.ts";
 import { LOG_EVENT } from "./runner.ts";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
@@ -144,8 +146,9 @@ function reloadCause() {
   };
 }
 
-function portChannel({ port, named }: {
+function portChannel({ port, named, onListen }: {
   port: MessagePort;
+  onListen: () => void;
   named: (payload: HotPayload) => HotPayload;
 }) {
   const listeners = new Map<string, Set<Listener>>();
@@ -182,6 +185,7 @@ function portChannel({ port, named }: {
     },
     listen() {
       port.on("message", receive);
+      onListen();
     },
     // A server that restarts itself (a changed config) closes the old channel and
     // opens a new one on the same port, so closing only stops listening. The port
@@ -196,7 +200,10 @@ function portChannel({ port, named }: {
 class WindowEnvironment extends DevEnvironment {
   private readonly isNative: (file: string) => boolean;
 
-  constructor({ name, config, channel, isNative }: {
+  private readonly versioned: (url: string) => string;
+
+  constructor({ name, config, channel, isNative, versioned }: {
+    versioned: (url: string) => string;
     name: string;
     config: ResolvedConfig;
     channel: HotChannel;
@@ -207,6 +214,7 @@ class WindowEnvironment extends DevEnvironment {
       transport: channel
     });
     this.isNative = isNative;
+    this.versioned = versioned;
     this.hot.on(LOG_EVENT, (line: string) => {
       process.stderr.write(`[vite] ${line}\n`);
     });
@@ -218,7 +226,7 @@ class WindowEnvironment extends DevEnvironment {
     const isNativeFile = file !== undefined && this.isNative(file);
     if (isNativeFile) {
       return {
-        externalize: pathToFileURL(file).href,
+        externalize: this.versioned(pathToFileURL(file).href),
         type: "module"
       } as const;
     }
@@ -226,7 +234,11 @@ class WindowEnvironment extends DevEnvironment {
     // The runner only learns that a fetch failed; the developer needs the file
     // and line, here on the host's stderr.
     try {
-      return await super.fetchModule(id, importer, options);
+      const fetched = await super.fetchModule(id, importer, options);
+      return "externalize" in fetched ? {
+        ...fetched,
+        externalize: this.versioned(fetched.externalize)
+      } : fetched;
     } catch (error) {
       process.stderr.write(`[vite] ${describeError(errorOf(error))}\n`);
       throw error;
@@ -242,6 +254,24 @@ export async function startModuleServer(options: ModuleServerOptions) {
 
   const hasConfigFile = options.configFile !== undefined;
   const cause = reloadCause();
+  // A second listen is a restarted server on the same port.
+  let hasListened = false;
+  function revalidate() {
+    options.port.postMessage({
+      type: "custom",
+      event: LiveEvent.REVALIDATE
+    });
+  }
+
+  function onListen() {
+    if (hasListened) {
+      revalidate();
+    }
+
+    hasListened = true;
+  }
+
+  const externals = externalVersions(revalidate);
   const server = await createServer({
     configFile: options.configFile ?? false,
     root: options.root,
@@ -258,7 +288,7 @@ export async function startModuleServer(options: ModuleServerOptions) {
         }))
       }
     },
-    plugins: [cause.plugin, ...hasConfigFile ? [] : winuiSvelte()],
+    plugins: [cause.plugin, liveFilesPlugin(), ...hasConfigFile ? [] : winuiSvelte()],
     environments: {
       [WINDOW_ENVIRONMENT]: {
         dev: {
@@ -267,13 +297,16 @@ export async function startModuleServer(options: ModuleServerOptions) {
             config,
             channel: portChannel({
               port: options.port,
-              named: cause.named
+              named: cause.named,
+              onListen
             }),
-            isNative
+            isNative,
+            versioned: externals.versioned
           })
         }
       }
     }
   });
+  options.port.once("close", externals.close);
   return server;
 }

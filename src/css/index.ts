@@ -2,8 +2,8 @@
 // (translateStyleSheet, the Vite plugin) is imported from its own modules so
 // the window's bundle does not carry it.
 
-export { registerFont } from "#src/font-files.js";
-export { unregisterFont } from "#src/font-registry.js";
+export { registerFont } from "#src/fonts/font-files.js";
+export { unregisterFont } from "#src/fonts/font-registry.js";
 export { createCssNative, installCss } from "./runtime/native.ts";
 export type { CssWinui } from "./runtime/native.ts";
 export {
@@ -15,5 +15,5 @@ export {
   unregisterStyleSheet
 } from "./runtime/runtime.ts";
 export type { CssNative, StyledElement } from "./runtime/runtime.ts";
-export { textTransforms } from "./runtime/text-transforms.ts";
+export { textTransforms } from "./runtime/sheets/text-transforms.ts";
 export type { StyleSheetData } from "./translate/types.ts";

@@ -1,0 +1,42 @@
+import { registerControls } from "#src/renderer/host/host.js";
+import { fakeControls, FakePanel, FakeTextBlock, FakeToggle } from "#src/renderer/testing/fake-controls.js";
+import { registerSvelte } from "#src/vite/runtime/loader.js";
+import assert from "node:assert/strict";
+import { test } from "node:test";
+
+// elementRef through a component: the attachment written on the component
+// reaches its element's control, and the ref follows the element's life.
+
+registerControls(fakeControls);
+registerSvelte();
+const { mountControl } = await import("#src/renderer/host/mount.svelte.js");
+const { default: Labeled } = await import("#src/renderer/testing/stores/Labeled.fixture.svelte");
+
+interface Props {
+  isLabelShown: boolean;
+}
+
+test("a ref on a component holds its control while it is shown", () => {
+  const mounted = mountControl<Props>({
+    component: Labeled,
+    props: {
+      isLabelShown: true
+    }
+  });
+  const root: object = mounted.root;
+  assert.ok(root instanceof FakePanel);
+  const [label, toggle] = root.children.items;
+  assert.ok(label instanceof FakeTextBlock);
+  assert.ok(toggle instanceof FakeToggle);
+  assert.equal(label.text, "Start with Windows");
+  assert.equal(toggle.labeledBy, label);
+
+  mounted.set({ isLabelShown: false });
+  assert.equal(toggle.labeledBy, null);
+
+  mounted.set({ isLabelShown: true });
+  const [shownAgain] = root.children.items;
+  assert.ok(shownAgain instanceof FakeTextBlock);
+  assert.equal(toggle.labeledBy, shownAgain);
+  mounted.unmount();
+});

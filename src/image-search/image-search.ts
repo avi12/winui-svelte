@@ -1,3 +1,4 @@
+import { HttpMethod } from "#src/runtime/http-method.js";
 import type { ImageSearchEngine } from "./engines.ts";
 import type { ImageSearchImage, ImageSearchRequest } from "./image-search-request.ts";
 import { buildImageSearchRequest } from "./image-search-request.ts";
@@ -51,14 +52,14 @@ function toFormData(request: ImageSearchRequest) {
  */
 export async function imageSearchUrl(options: ImageSearchOptions) {
   const request = await buildImageSearchRequest(options);
-  const isAddressSearch = request.method === "GET";
+  const isAddressSearch = request.method === HttpMethod.GET;
   if (isAddressSearch) {
     return request.url;
   }
 
   const send = options.fetch ?? fetch;
   const response = await send(request.url, {
-    method: "POST",
+    method: HttpMethod.POST,
     body: toFormData(request),
     redirect: "manual"
   });
@@ -80,7 +81,7 @@ export async function imageSearchUrl(options: ImageSearchOptions) {
  */
 export async function openImageSearch(options: ImageSearchOptions) {
   const url = await imageSearchUrl(options);
-  const { launchUri } = await import("#src/data-transfer/launcher.js");
+  const { launchUri } = await import("#src/data-transfer/services/launcher.js");
   await launchUri(url);
   return url;
 }

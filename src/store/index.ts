@@ -1,9 +1,9 @@
-export * from "./identity.ts";
-export * from "./license.ts";
-export * from "./updates.ts";
-export * from "./package-update.ts";
-export * from "./packages.ts";
-export * from "./startup.ts";
+export * from "./packages/identity.ts";
+export * from "./packages/license.ts";
+export * from "./packages/updates.ts";
+export * from "./packages/package-update.ts";
+export * from "./packages/packages.ts";
+export * from "./packages/startup.ts";
 export type { PackageReply } from "./reply.ts";
 export { PackageStage, PackageUpdateState, SignatureKind, StartupState, UpdateState } from "./states.ts";
 export type {
@@ -19,4 +19,4 @@ export type {
   UpdateOutcome,
   UpdateProgress
 } from "./types.ts";
-export { windowsStoreBackend } from "./windows-backend.ts";
+export { windowsStoreBackend } from "./windows/windows-backend.ts";

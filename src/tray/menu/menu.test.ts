@@ -8,7 +8,7 @@ import {
   resolveMenu
 } from "./index.ts";
 import type { MenuItem, MenuProfile, ResolvedMenuItem } from "./index.ts";
-import { resolveLite } from "./resolve-lite.ts";
+import { resolveLite } from "./resolve/resolve-lite.ts";
 import assert from "node:assert/strict";
 import { test } from "node:test";
 

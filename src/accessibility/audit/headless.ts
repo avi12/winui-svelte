@@ -1,9 +1,9 @@
 import { flushSync, unmount } from "svelte";
 import type { Component } from "svelte";
-import { auditTree } from "./audit-tree.ts";
-import type { AuditHost } from "./audit-tree.ts";
-import { noNativeHost } from "./fake-host.ts";
-import type { FakeNative } from "./fake-host.ts";
+import { auditTree } from "./testing/audit-tree.ts";
+import type { AuditHost } from "./testing/audit-tree.ts";
+import { noNativeHost } from "./testing/fake-host.ts";
+import type { FakeNative } from "./testing/fake-host.ts";
 import { attachedOwners } from "#src/components/generated/attached/owners.js";
 import { levels } from "#src/components/generated/metadata.js";
 import { stubAttachedOwners } from "#src/components/runtime.svelte.js";

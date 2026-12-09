@@ -1,4 +1,4 @@
-import { clean, fail } from "./shared.ts";
+import { clean, fail, GradientSpecKind } from "./shared.ts";
 import type { BrushGradient, GradientPoint, GradientStop } from "./shared.ts";
 
 // A repeating gradient is a brush that covers one period and repeats it
@@ -126,7 +126,7 @@ export function repeating(gradient: BrushGradient) {
     return fail("a repeating gradient needs its first and last stops at different places");
   }
 
-  const isLinear = gradient.kind === "linear";
+  const isLinear = gradient.kind === GradientSpecKind.LINEAR;
   const repeated: BrushGradient = isLinear ? {
     ...gradient,
     start: along({

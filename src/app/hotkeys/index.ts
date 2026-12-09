@@ -1,8 +1,8 @@
 import { createHotkeyWin32 } from "./native.ts";
 import { createHotkeyRegistry, WM_HOTKEY } from "./registry.ts";
 import type { HotkeyOptions } from "./registry.ts";
-import { reportUiError } from "#src/ui-errors.js";
-import { addMessageHook } from "#src/window/message-hooks.js";
+import { reportUiError } from "#src/runtime/ui-errors.js";
+import { addMessageHook } from "#src/window/host/message-hooks.js";
 
 // Global hotkeys: `RegisterHotKey` with no window posts `WM_HOTKEY` to the
 // registering thread's queue, and the message pump of that thread (the UI

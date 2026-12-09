@@ -1,5 +1,5 @@
-import type { MenuTheme } from "./menu-theme.ts";
-import { MenuColorScheme } from "./menu-theme.ts";
+import type { MenuTheme } from "./menu/menu-theme.ts";
+import { MenuColorScheme } from "./menu/menu-theme.ts";
 import type { NativeMenu } from "./native.ts";
 import { createStandaloneTray } from "./standalone-tray.ts";
 import { MenuItemKind } from "#src/tray/menu/types.js";

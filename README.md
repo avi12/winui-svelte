@@ -154,8 +154,8 @@ written with it
 | --- | --- |
 | OS | Windows 10 1809 (17763) or newer, Windows 11 |
 | Runtime | Bun 1.4.5 or newer, or Node 24 or newer ([what differs under Bun](#running-under-bun)) |
-| Windows App SDK runtime | 2.2, installed on the machine. A missing runtime makes `initWindowsAppSdk` throw `WindowsAppRuntimeMissing`; the package does not install it (your app ships the installer and offers it) |
-| Svelte | 5.51.1 to 5.58.0 (the peer range `5.51.1 - 5.58.0` is what `pnpm check:svelte-matrix` proves; the package edits a few spots of Svelte's runtime and says so, naming the file and the release, when one no longer matches) |
+| Windows App SDK runtime | 2.7, installed on the machine. A missing runtime makes `initWindowsAppSdk` throw `WindowsAppRuntimeMissing`; the package does not install it (your app ships the installer and offers it) |
+| Svelte | 5.51.1 to 5.58.1 (the peer range `5.51.1 - 5.58.1` is what `pnpm check:svelte-matrix` proves; the package edits a few spots of Svelte's runtime and says so, naming the file and the release, when one no longer matches) |
 | Vite | 8 (for the dev server and hot reload) |
 
 ## Running under Bun
@@ -390,7 +390,7 @@ bun dist-app/main.js
   your own
 
 [`examples/production`](examples/production) is a host and a window built
-this way, and `test/production-build.test.ts` builds it, plain and minified,
+this way, and `test/app/production-build.test.ts` builds it, plain and minified,
 and runs it on a hidden desktop
 
 ### MSIX and package identity
@@ -533,7 +533,7 @@ names the property:
 ```
 
 Each control joins by an attachment named for its kind (`textField`, `numberField`, `selectField` and the rest), with HTML's constraint validation and a zod `schema`
-[API.md](https://github.com/avi12/winui-svelte/blob/main/API.md#forms-winui-svelteforms) has the attachments, `FormHandle` and how a form behaves; `examples/form` is the working example (`test/forms.test.ts` fills it in
+[API.md](https://github.com/avi12/winui-svelte/blob/main/API.md#forms-winui-svelteforms) has the attachments, `FormHandle` and how a form behaves; `examples/form` is the working example (`test/controls/forms.test.ts` fills it in
 through UI Automation and reads back the errors and the submitted data); the
 gallery's Form submission page shows it
 
@@ -865,7 +865,7 @@ feature and what each one is answered from
 ## State
 
 Svelte's own state tools work unchanged (runes, context, `SvelteMap`, stores)
-`examples/stores` runs them in a real window (`test/stores.test.ts` drives it
+`examples/stores` runs them in a real window (`test/app/stores.test.ts` drives it
 and reads the controls back): `writable`, `readable`, `derived`, a custom store
 and `get`, the `$store` read and `$store = value` write, a store passed as a
 prop or through context, `bind:text`, `bind:value` and `bind:isOn` into a
@@ -873,7 +873,7 @@ store, a store behind `{#each}` and `{#if}`, a store unsubscribed when its
 component is destroyed, `Tween`, `Spring` and the older `tweened` and `spring`
 stores from `svelte/motion`, and `SvelteMap`, `SvelteSet`, `SvelteDate`,
 `createSubscriber` and `MediaQuery` from `svelte/reactivity`
-`src/renderer/testing/stores.test.ts` checks the same store syntax in plain
+`src/renderer/testing/stores/stores.test.ts` checks the same store syntax in plain
 Node, on the DOM shim
 Two things to know: a `readable` that ticks starts its timer with
 `startTimer` from `winui-svelte/window`, because Node's `setInterval` never
@@ -980,6 +980,9 @@ conditions on `exports`), which your Vite compiles (`winuiSvelte()`)
 | `winui-svelte/forms` | `Form`, `FormField` and the attachments that join a control to a form by name, with HTML's constraint validation and zod (opt-in; [`API.md`](https://github.com/avi12/winui-svelte/blob/main/API.md#forms-winui-svelteforms)) |
 | `winui-svelte/store` | `getAppLicense`, `watchLicense`, `checkForUpdates`, `watchPackages`, `getStartupTask`: the Store licence, updates, package events and startup task, answering `hasPackage: false` outside a package (opt-in; [`API.md`](https://github.com/avi12/winui-svelte/blob/main/API.md#store-and-package-winui-sveltestore)) |
 | `winui-svelte/accessibility`, `/accessibility/audit` | `announce` and `liveRegion` say a change to a screen reader (`aria-live`, `role="alert"`) over UI Automation notifications; `auditAccessibility` checks a window for unnamed buttons, unlabeled inputs, duplicate access keys and low contrast (opt-in; [`API.md`](https://github.com/avi12/winui-svelte/blob/main/API.md#accessibility-winui-svelteaccessibility)); `auditComponent` in `/accessibility/audit/headless` runs the layout-free rules with no window) |
+| `winui-svelte/direct3d` | `createDirect3DContext`: HLSL pipelines drawn into a `SwapChainPanel` (opt-in; [`API.md`](https://github.com/avi12/winui-svelte/blob/main/API.md#direct3d-winui-sveltedirect3d)) |
+| `winui-svelte/native-callback` | `createNativeCallback`: a JavaScript function as a window procedure, hook or enumeration callback (opt-in; [`API.md`](https://github.com/avi12/winui-svelte/blob/main/API.md#native-callbacks-winui-sveltenative-callback)) |
+| `winui-svelte/island` | `createXamlIsland`: a component inside an existing window, of this or another process (opt-in; [`API.md`](https://github.com/avi12/winui-svelte/blob/main/API.md#xaml-islands-winui-svelteisland)) |
 | `winui-svelte/automation` | `createUiaWorker` and `withUiaClient` read the exact text and headings of another window over UI Automation (a worker with a hard deadline, so a hung app cannot stall yours); [`API.md`](https://github.com/avi12/winui-svelte/blob/main/API.md#ui-automation-client-winui-svelteautomation) |
 | `winui-svelte/devices`, `/devices/enumeration`, `/devices/input`, `/devices/bluetooth`, `/devices/printers`, `/devices/power`, `/devices/network`, `/devices/audio`, `/devices/display`, `/devices/gamepad`, `/devices/sensors` | device enumeration, input devices, Bluetooth, printers, power, network, displays, audio, gamepads, sensors: Windows' own device APIs as runes (opt-in; [`API.md`](https://github.com/avi12/winui-svelte/blob/main/API.md#windows-devices-winui-sveltedevices)) |
 | `winui-svelte/implicit-layout-animation` | `implicitLayoutAnimation`, `LayoutEasing`: the children of a panel slide to their new places when the layout moves them |
@@ -1017,7 +1020,7 @@ compiles for you; a component compiled through `compileSvelte` (tests,
 ## Size
 
 An app with one `Button` bundles to under the byte budget of the bundle test
-(`scripts/pack/treeshake.test.ts`, the one place the number lives; it is
+(`scripts/pack/bundle/treeshake.test.ts`, the one place the number lives; it is
 lowered as the package shrinks and never raised, and `pnpm test` fails when the
 bundle grows past it), because the package is tree-shakeable: a consumer that
 imports `Button` does not bundle `NavigationView`
@@ -1069,12 +1072,21 @@ Stated plainly, so nobody finds them by surprise:
   Clicks, double clicks, middle clicks and right clicks (with their position)
   are also read from the pointer and the buttons every 30 ms
   Keyboard activation (Enter, the context-menu key, Shift+F10), touch and pen
-  work on x64; a click on a balloon cannot be heard, and on arm64 the keyboard
-  cannot either
+  work on x64, and so do clicks on a balloon; on arm64 neither the keyboard
+  nor a balloon can be heard
   The `menu` snippet opens its
   flyout from a one-pixel window made on the right click
   A Tauri or Electron
   host that already has a tray should keep using it
+- **Direct3D is a small subset.** `winui-svelte/direct3d` draws with HLSL
+  shader model 5 pipelines, vertex attributes of floats and one uniform buffer;
+  it has no textures, depth buffer, compute shaders or WGSL, and a lost device
+  needs a new context
+- **Native callbacks take integers and pointers.** `winui-svelte/native-callback`
+  has no floating point parameters; a call from another thread cannot wait for
+  JavaScript, so it gets the fallback result at once
+- **A XAML island is a child window.** `winui-svelte/island` cannot draw the
+  host's own content over it, and Tab out of it is the host's to arrange
 - **Base and thin acrylic are controller backdrops.** `acrylicBase` and
   `acrylicThin` put WinUI's `DesktopAcrylicController` behind the window, so
   `window.systemBackdrop` reads null for them (the controller holds the
@@ -1152,7 +1164,7 @@ Stated plainly, so nobody finds them by surprise:
   while the window runs) are resolved
   against the component's markup at build time
   A Style cannot reach an element's parent, children or siblings, so these are
-  build errors that say what to write instead: `float`, `position: sticky`,
+  build errors that say what to write instead: `float`,
   `flex-wrap` outside a `<canvas>` (see "Wrapping chips"), a % size other than
   100%, `calc()` with a % or a variable, any unit but px, deg, s, ms, fr, auto and unitless numbers (the compiler and
   stylelint both refuse it), container style queries, `clip-path` as

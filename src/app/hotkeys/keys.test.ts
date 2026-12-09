@@ -1,6 +1,6 @@
 import { HotkeyParseError } from "./errors.ts";
 import { HotkeyModifier, parseHotkey } from "./keys.ts";
-import { KeyCode } from "#src/key-code.js";
+import { KeyCode } from "#src/runtime/key-code.js";
 import assert from "node:assert/strict";
 import { test } from "node:test";
 

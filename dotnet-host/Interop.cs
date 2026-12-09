@@ -15,7 +15,7 @@ namespace WinuiSvelte.Dotnet;
 /// A pointer is the decimal text of an ABI address: returned ones carry a reference the caller owns,
 /// passed ones are borrowed.
 /// </summary>
-public static class Host
+public static partial class Host
 {
     private sealed record Target(PropertyInfo Property, Type Type, PropertyKind? Kind, DependencyProperty? Dependency);
 
@@ -26,6 +26,12 @@ public static class Host
 
     /// <summary>Loads a control library by absolute path; repeating it does nothing.</summary>
     public static void LoadLibrary(string assemblyPath) => Libraries.Load(assemblyPath);
+
+    /// <summary>
+    /// Puts a rebuilt assembly in place of the loaded library of the same file name, for controls made
+    /// from now on; false when no such library is loaded.
+    /// </summary>
+    public static bool ReplaceLibrary(string builtPath) => Libraries.Replace(builtPath);
 
     /// <summary>The loaded library's controls, as JSON.</summary>
     public static string Describe(string assemblyPath) => Description.ToJson(Libraries.Get(assemblyPath));

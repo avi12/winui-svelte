@@ -1,6 +1,6 @@
-import type { ProgressSource } from "./progress-source.ts";
+import type { ProgressSource } from "./operations/progress-source.ts";
 import type { TaskbarProgressTarget } from "./taskbar-progress.ts";
-import type { WindowHandle } from "#src/window/window-handle.js";
+import type { WindowHandle } from "#src/window/host/window-handle.js";
 
 /** The props of `TaskbarProgress`. */
 export interface TaskbarProgressProps {

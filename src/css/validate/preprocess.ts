@@ -1,10 +1,11 @@
+import { SEVERITY_ERROR } from "#src/css/translate/types.js";
 import { positionAt } from "./diagnostic.ts";
 import type { ValidationDiagnostic } from "./diagnostic.ts";
 import { validateComponent } from "./validate.ts";
-import { withScopedInstances } from "#src/css/relational/scope.js";
-import type { ResourceCatalogue } from "#src/css/runtime/resources.js";
-import { unusedSelectorMessages } from "#src/css/runtime/sheet-module.js";
-import { loadWinuiCatalogue } from "#src/css/translate/catalogue.js";
+import { withScopedInstances } from "#src/css/relational/selectors/scope.js";
+import type { ResourceCatalogue } from "#src/css/runtime/sheets/resources.js";
+import { unusedSelectorMessages } from "#src/css/runtime/sheets/sheet-module.js";
+import { loadWinuiCatalogue } from "#src/css/translate/engine/catalogue.js";
 import type { PreprocessorGroup, Warning } from "svelte/compiler";
 
 const PREPROCESSOR_NAME = "winui-svelte";
@@ -100,7 +101,7 @@ export function winuiPreprocess(options: WinuiPreprocessOptions = {}) {
         filename: filename ?? "component.svelte",
         resources
       });
-      const first = diagnostics.find(diagnostic => diagnostic.severity === "error");
+      const first = diagnostics.find(diagnostic => diagnostic.severity === SEVERITY_ERROR);
       const hasError = first !== undefined;
       if (hasError) {
         throw new WinuiStyleError({

@@ -1,4 +1,4 @@
-import type { DotnetDescription } from "#src/dotnet/contract.js";
+import type { DotnetDescription } from "#src/dotnet/host/contract.js";
 import {
   eventPropNameOf,
   hasContent,

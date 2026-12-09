@@ -2,6 +2,7 @@
   "extends": "./tsconfig.json",
   "compilerOptions": {
     "noEmit": false,
+    "incremental": false,
     "declaration": true,
     "declarationMap": true,
     "sourceMap": true,
@@ -12,11 +13,7 @@
   "include": ["src/**/*.ts"],
   "exclude": [
     "src/**/*.test.ts",
-    "src/state/test-support/**",
-    "src/app/com-server/test-support/**",
-    "src/devices/test-support/**",
-    "src/barcode/test-support/**",
-    "src/dotnet/test-support/**",
+    "src/**/test-support/**",
     "src/renderer/testing/fake-controls.ts",
     "src/renderer/testing/tree-probe.ts"
   ]

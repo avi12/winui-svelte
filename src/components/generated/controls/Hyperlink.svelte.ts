@@ -98,6 +98,24 @@ export interface HyperlinkProps extends SpanProps {
    */
   xYFocusUpNavigationStrategy?: EnumInput<typeof XYFocusNavigationStrategy>;
   /**
+   * Occurs when the access key sequence is complete to notify controls that they should hide access key visuals.
+   *
+   * @see https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.documents.textelement.accesskeydisplaydismissed
+   */
+  onaccesskeydisplaydismissed?: Parameters<Hyperlink["onAccessKeyDisplayDismissed"]>[0];
+  /**
+   * Occurs when the access key sequence is started to notify controls that they should show access key visuals.
+   *
+   * @see https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.documents.textelement.accesskeydisplayrequested
+   */
+  onaccesskeydisplayrequested?: Parameters<Hyperlink["onAccessKeyDisplayRequested"]>[0];
+  /**
+   * Occurs when a user completes an access key sequence to notify the element that the access key action should be invoked.
+   *
+   * @see https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.documents.textelement.accesskeyinvoked
+   */
+  onaccesskeyinvoked?: Parameters<Hyperlink["onAccessKeyInvoked"]>[0];
+  /**
    * Occurs when the Hyperlink is clicked.
    *
    * @see https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.documents.hyperlink.click
@@ -152,6 +170,9 @@ export function linkHyperlink(
       "LostFocus"
     ],
     raw: [
+      "AccessKeyDisplayDismissed",
+      "AccessKeyDisplayRequested",
+      "AccessKeyInvoked",
       "Click"
     ]
   });

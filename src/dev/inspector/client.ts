@@ -1,5 +1,6 @@
-import { DISCOVERY_FOLDER, discoverySchema, INSPECT_PATH, LOOPBACK } from "./discovery.ts";
-import type { InspectorAddress } from "./discovery.ts";
+import { HttpMethod } from "#src/runtime/http-method.js";
+import { DISCOVERY_FOLDER, discoverySchema, INSPECT_PATH, LOOPBACK } from "./server/discovery.ts";
+import type { InspectorAddress } from "./server/discovery.ts";
 import { responseSchema } from "./schema.ts";
 import type { InspectRequest } from "./schema.ts";
 import { readdirSync, readFileSync } from "node:fs";
@@ -54,7 +55,7 @@ export function inspectApp({ address, request }: {
       host: LOOPBACK,
       port: address.port,
       path: INSPECT_PATH,
-      method: "POST",
+      method: HttpMethod.POST,
       headers: {
         authorization: `Bearer ${address.token}`
       }

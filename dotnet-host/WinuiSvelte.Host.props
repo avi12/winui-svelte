@@ -5,7 +5,9 @@
     then holds WinuiSvelte.Host.dll beside the libraries.
   -->
   <PropertyGroup>
-    <TargetFramework>net10.0-windows10.0.19041.0</TargetFramework>
+    <!-- Built against the newest Windows SDK, which some libraries require (CommunityToolkit 8.3); runs from 19041. -->
+    <TargetFramework>net10.0-windows10.0.26100.0</TargetFramework>
+    <TargetPlatformMinVersion>10.0.19041.0</TargetPlatformMinVersion>
     <AssemblyName>WinuiSvelte.Host</AssemblyName>
     <RootNamespace>WinuiSvelte.Dotnet</RootNamespace>
     <!-- An executable, so that the build merges the resources and "describe" can run. -->
@@ -27,10 +29,10 @@
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
     <!-- The same version as winapp.yaml, which the JavaScript bindings are generated from. -->
-    <WinuiSvelteWindowsAppSdkVersion Condition="'$(WinuiSvelteWindowsAppSdkVersion)' == ''">2.2.0</WinuiSvelteWindowsAppSdkVersion>
+    <WinuiSvelteWindowsAppSdkVersion Condition="'$(WinuiSvelteWindowsAppSdkVersion)' == ''">2.7.0</WinuiSvelteWindowsAppSdkVersion>
   </PropertyGroup>
   <ItemGroup>
-    <Compile Include="$(MSBuildThisFileDirectory)*.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)*.cs;$(MSBuildThisFileDirectory)controls\*.cs" />
     <PackageReference Include="Microsoft.WindowsAppSDK" Version="$(WinuiSvelteWindowsAppSdkVersion)" />
   </ItemGroup>
 </Project>

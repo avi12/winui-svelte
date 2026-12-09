@@ -4,7 +4,7 @@ import { openCaptureHere } from "./open-capture.ts";
 import type { CaptureFrame } from "#src/capture/frame.js";
 import { defineMessaging } from "#src/messaging/messaging.js";
 import { createMessagePortTransport } from "#src/state/transports/message-port.js";
-import type { OpenedCapture } from "#src/web-apis/media-devices.js";
+import type { OpenedCapture } from "#src/web-apis/capture/media-devices.js";
 import { roInitialize } from "@microsoft/dynwinrt";
 import { workerData } from "node:worker_threads";
 

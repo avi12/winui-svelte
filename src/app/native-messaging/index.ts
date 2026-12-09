@@ -1,7 +1,7 @@
 import { ALL_BROWSERS, BROWSER_KEYS } from "./browsers.ts";
 import type { NativeMessagingBrowser } from "./browsers.ts";
 import { createWindowsRegistry } from "#src/app/activation/native.js";
-import type { RegistryBackend } from "#src/app/activation/registry.js";
+import type { RegistryBackend } from "#src/app/activation/protocols/registry.js";
 import path from "node:path";
 
 export { NativeMessagingBrowser } from "./browsers.ts";

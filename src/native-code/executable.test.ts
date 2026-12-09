@@ -1,5 +1,5 @@
 import { hex, loadMachineCode } from "./executable.ts";
-import { bindDll, DWORD_BYTES, withMemory } from "#src/win32-calls.js";
+import { bindDll, DWORD_BYTES, withMemory } from "#src/win32/win32-calls.js";
 import assert from "node:assert/strict";
 import { test } from "node:test";
 

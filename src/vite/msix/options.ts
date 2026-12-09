@@ -1,3 +1,4 @@
+import { PackageArchitecture } from "#src/runtime/architecture.js";
 import { ExtensionKind, WidgetSize } from "./extension-kinds.ts";
 import { associateFileTypes } from "./shell/file-handlers.ts";
 import { z } from "zod";
@@ -12,13 +13,6 @@ export const PackageLayout = {
 /** One of `PackageLayout`. */
 export type PackageLayout = (typeof PackageLayout)[keyof typeof PackageLayout];
 
-/** The processor architectures a package can name. */
-export const PackageArchitecture = {
-  X64: "x64",
-  ARM64: "arm64"
-} as const;
-/** One of `PackageArchitecture`. */
-export type PackageArchitecture = (typeof PackageArchitecture)[keyof typeof PackageArchitecture];
 
 // Control characters and the two non-characters, which XML 1.0 mostly cannot
 // carry, escaped or not.
@@ -171,3 +165,5 @@ export type AppIdentityOptions = z.input<typeof appSchema> & {
 
 /** What `packageApp` needs. */
 export type PackageAppOptions = z.input<typeof packageSchema>;
+
+export { PackageArchitecture };

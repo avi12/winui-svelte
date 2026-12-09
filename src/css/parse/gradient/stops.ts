@@ -1,8 +1,8 @@
 import { clean, fail, isFailure, MAX_STOP_POSITIONS } from "./shared.ts";
 import type { GradientStop } from "./shared.ts";
 import type { SizedStop } from "./spec.ts";
-import { parseColor } from "#src/css/parse/colors.js";
-import { parseLength, parsePercent, splitWords } from "#src/css/parse/values.js";
+import { parseColor } from "#src/css/parse/color/colors.js";
+import { parseLength, parsePercent, splitWords } from "#src/css/parse/math/values.js";
 
 const MIN_STOPS = 2;
 const TRANSPARENT_ALPHA_PREFIX = "#00";

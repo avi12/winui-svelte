@@ -1,7 +1,7 @@
-import { ExplorerCommandState } from "./explorer-command.ts";
+import { ExplorerCommandState } from "./shell-handlers/explorer-command.ts";
 import { shellPipeName } from "./link.ts";
 import { CLIENT, dist, POLL_MILLISECONDS, run, throwawayPackage } from "./test-support/throwaway-package.ts";
-import { currentUserSid } from "#src/app/instance-pipe.js";
+import { currentUserSid } from "#src/app/instance/instance-pipe.js";
 import { BackgroundTrigger } from "./background-task.ts";
 import { ExtensionKind } from "#src/vite/msix/options.js";
 import { registerAppIdentity } from "#src/vite/msix/package.js";
@@ -27,7 +27,7 @@ function appSource({ commandId, taskId }: {
   return `
 import { appendFileSync, existsSync } from "node:fs";
 import path from "node:path";
-import { serveExplorerCommand, ExplorerCommandState } from ${dist("explorer-command.js")};
+import { serveExplorerCommand, ExplorerCommandState } from ${dist("shell-handlers/explorer-command.js")};
 import {
   serveBackgroundTask,
   registerBackgroundTask,

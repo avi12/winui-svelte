@@ -3,7 +3,7 @@ import { control } from "winui-svelte";
 import { exitApplication } from "winui-svelte/window";
 
 // What the example apps share: the commands every app answers, and a registry
-// of the key controls an app has on screen, which test/examples.test.ts reads.
+// of the key controls an app has on screen, which test/app/examples.test.ts reads.
 
 const present = new Set<string>();
 

@@ -1,13 +1,6 @@
 import type { DynWinRTValue } from "@microsoft/dynwinrt/com/unsafe";
 import { DynWin32, DynWin32Unsafe } from "@microsoft/dynwinrt/win32/unsafe";
-import {
-  bind,
-  bindDll,
-  DWORD_BYTES,
-  NO_ADDRESS,
-  POINTER_BYTES,
-  withMemory
-} from "#src/win32-calls.js";
+import { bind, bindDll, DWORD_BYTES, I32, NO_ADDRESS, POINTER, POINTER_BYTES, U32, withMemory } from "#src/win32/win32-calls.js";
 
 // The flat Win32 calls of a drag from another app: OLE's registration of a
 // window as a drop target, the clipboard format ids and the cursor's place in
@@ -37,24 +30,24 @@ function makeCalls() {
     ...bindDll({
       dll: "ole32.dll",
       functions: {
-        createInstance: ["CoCreateInstance", ["pointer", "pointer", "u32", "pointer", "pointer"], "i32"],
-        oleInitialize: ["OleInitialize", ["pointer"], "i32"],
-        revokeDragDrop: ["RevokeDragDrop", ["pointer"], "i32"]
+        createInstance: ["CoCreateInstance", [POINTER, POINTER, U32, POINTER, POINTER], I32],
+        oleInitialize: ["OleInitialize", [POINTER], I32],
+        revokeDragDrop: ["RevokeDragDrop", [POINTER], I32]
       }
     }),
     ...bindDll({
       dll: "user32.dll",
       functions: {
-        findChildWindow: ["FindWindowExW", ["pointer", "pointer", "pointer", "pointer"], "pointer"],
-        registerFormat: ["RegisterClipboardFormatW", ["pointer"], "u32"],
-        screenToClient: ["ScreenToClient", ["pointer", "pointer"], "i32"]
+        findChildWindow: ["FindWindowExW", [POINTER, POINTER, POINTER, POINTER], POINTER],
+        registerFormat: ["RegisterClipboardFormatW", [POINTER], U32],
+        screenToClient: ["ScreenToClient", [POINTER, POINTER], I32]
       }
     }),
     registerDragDrop: bind({
       dll: "ole32.dll",
       entryPoint: "RegisterDragDrop",
-      parameters: ["pointer", "pointer"],
-      returnType: "i32"
+      parameters: [POINTER, POINTER],
+      returnType: I32
     })
   };
 }

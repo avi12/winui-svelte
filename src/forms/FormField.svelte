@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { formOf } from "./form-controller.svelte.ts";
+  import { formOf } from "./controller/form-controller.svelte.ts";
   import { panelProps } from "./form-field-props.ts";
   import type { FormFieldProps } from "./form-field-props.ts";
   import { liveRegion } from "#src/accessibility/live-region.js";

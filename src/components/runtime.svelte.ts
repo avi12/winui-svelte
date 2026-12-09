@@ -1,108 +1,18 @@
+import type { Access, PlainKey, Subscribe, Unsubscribe, Written } from "#src/components/xaml/linker-values.js";
+import { isCallable, isEnumInput, isEnumTable, isKeyOf, ownerNamed } from "#src/components/xaml/owner-modules.js";
 import { enumValue } from "./convert.ts";
-import type { FlagsInput } from "./convert.ts";
-import type { AttachedModules } from "./generated/attached/owners.ts";
-import { isStructureSyncing } from "#src/renderer/host/structure-sync.js";
+import type { EnumTable } from "#src/components/xaml/owner-modules.js";
 import { eventPropName } from "#src/renderer/tree/markup.js";
-import { guarded, reportUiError } from "#src/ui-errors.js";
-import { tick } from "svelte";
+import { guarded, reportUiError } from "#src/runtime/ui-errors.js";
+import type { AttachedModules } from "#src/components/generated/attached/owners.js";
 import type { Snippet } from "svelte";
+import { isValue } from "#src/components/xaml/linker-values.js";
+import { isStructureSyncing } from "#src/renderer/host/structure-sync.js";
+import { tick } from "svelte";
 
-// What a generated component links its control to its props with. A prop
-// becomes an effect that writes the control's property when it changes; an
-// event prop becomes one subscription for the control's life; a bindable
-// property also listens to the control and writes the user's change back.
+export { isSnippet } from "#src/components/xaml/linker-values.js";
 
-type Unsubscribe = () => void;
-type Subscribe = (handler: () => void) => Unsubscribe;
-
-type EnumTable = Record<string, number>;
-
-function isEnumTable(table: object | undefined): table is EnumTable {
-  return table !== undefined && Object.values(table).every(member => typeof member === "number");
-}
-
-function isEnumInput(value: unknown): value is FlagsInput<EnumTable> {
-  return typeof value === "string" || typeof value === "number" || Array.isArray(value);
-}
-
-function isCallable(value: unknown): value is (...args: unknown[]) => unknown {
-  return typeof value === "function";
-}
-
-function isKeyOf<Target extends object>(target: Target, key: PropertyKey): key is keyof Target {
-  return key in target;
-}
-
-const loadedOwners: Partial<AttachedModules> = {};
-let stubOwners: Partial<Record<keyof AttachedModules, object>> | null = null;
-
-function isOwnerModule<Name extends keyof AttachedModules>(_value: object): _value is AttachedModules[Name] {
-  return true;
-}
-
-function ownerNamed<Name extends keyof AttachedModules>(name: Name) {
-  const stub = stubOwners?.[name];
-  const isStubbed = stub !== undefined && isOwnerModule<Name>(stub);
-  return isStubbed ? stub : loadedOwners[name];
-}
-
-/**
- * Writes every attached property through these modules instead of the loaded
- * ones, until the returned function is called: a headless audit records them
- * where a window would hand them to WinUI.
- *
- * @param modules - A module for each owner a component may name (one missing keeps its loaded module).
- * @returns The function that puts the loaded modules back.
- */
-export function stubAttachedOwners(modules: Partial<Record<keyof AttachedModules, object>>) {
-  const previous = stubOwners;
-  stubOwners = modules;
-  return () => {
-    stubOwners = previous;
-  };
-}
-
-/**
- * Records the module an attached owner's properties are written through.
- *
- * @param options - The owner's name (`Canvas`) and its module.
- */
-export function rememberOwner<Name extends keyof AttachedModules>({ name, module }: {
-  name: Name;
-  module: AttachedModules[Name];
-}) {
-  loadedOwners[name] = module;
-}
-
-// A value a prop can hold once `undefined` (the prop was not given) is out:
-// what `value !== undefined` narrows to. (`NonNullable<unknown>` is `{}`.)
-type Given<Value> = Value & (NonNullable<unknown> | null);
-// What a prop's effect writes: a given value that is not a snippet.
-type Written<Value> = Given<Exclude<Value, Snippet>>;
-
-// The props that name a property of the control that takes what they give.
-type PlainKey<Props, Target> = {
-  [Key in keyof Props & keyof Target]-?: Written<Props[Key]> extends Target[Key] ? Key : never;
-}[keyof Props & keyof Target];
-
-/**
- * Whether a prop holds a snippet, which the component renders in a
- * `<property>` element that fills the property, rather than a value.
- */
-export function isSnippet(value: unknown): value is Snippet {
-  return typeof value === "function";
-}
-
-// A prop's value that is written to the control: not a snippet.
-function isValue<Value>(value: Value): value is Exclude<Value, Snippet> {
-  return !isSnippet(value);
-}
-
-/** How a bindable property is read from its control and written to it. */
-interface Access<Value> {
-  read: () => Value;
-  write: (value: Given<Value>) => void;
-}
+export { rememberOwner, stubAttachedOwners } from "#src/components/xaml/owner-modules.js";
 
 /** Links one control to the props of the component that renders it, and unlinks it. */
 export class Linker {

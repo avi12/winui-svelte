@@ -1,6 +1,6 @@
-import { radiiOf } from "./radial.ts";
+import { radiiOf } from "./shapes/radial.ts";
 import { along, repeating } from "./repeat.ts";
-import { clean, point } from "./shared.ts";
+import { clean, GradientSpecKind, point } from "./shared.ts";
 import type { BrushGradient } from "./shared.ts";
 import type { SizedSpec } from "./spec.ts";
 import { stopsAlong } from "./stops.ts";
@@ -13,8 +13,8 @@ interface Box {
   readonly height: number;
 }
 
-type LinearSpec = Extract<SizedSpec, { kind: "linear" }>;
-type RadialSpec = Extract<SizedSpec, { kind: "radial" }>;
+type LinearSpec = Extract<SizedSpec, { kind: typeof GradientSpecKind.LINEAR }>;
+type RadialSpec = Extract<SizedSpec, { kind: typeof GradientSpecKind.RADIAL }>;
 
 // The unit vector of the gradient line. A corner's line is the perpendicular of
 // the diagonal between the two other corners, as CSS has it.
@@ -43,7 +43,7 @@ function linearOn({ spec, width, height }: Box & {
   });
   const length = Math.abs(width * across) + Math.abs(height * down);
   const brush: BrushGradient = {
-    kind: "linear",
+    kind: GradientSpecKind.LINEAR,
     start: point({
       x: (width - across * length) / 2,
       y: (height - down * length) / 2
@@ -77,7 +77,7 @@ function radialOn({ spec, width, height }: Box & {
     y: spec.radii.y * height
   };
   const brush: BrushGradient = {
-    kind: "radial",
+    kind: GradientSpecKind.RADIAL,
     center: point({
       x: spec.center.x * width,
       y: spec.center.y * height
@@ -107,7 +107,7 @@ function withinOffsets(gradient: BrushGradient) {
     color,
     offset: clean(offset / reach)
   }));
-  const isLinear = gradient.kind === "linear";
+  const isLinear = gradient.kind === GradientSpecKind.LINEAR;
   const stretched: BrushGradient = isLinear ? {
     ...gradient,
     end: along({
@@ -141,7 +141,7 @@ function solid(gradient: BrushGradient) {
 export function resolveSized({ spec, width, height }: Box & {
   spec: SizedSpec;
 }) {
-  const isLinear = spec.kind === "linear";
+  const isLinear = spec.kind === GradientSpecKind.LINEAR;
   const gradient = isLinear ? linearOn({
     spec,
     width,
@@ -162,11 +162,18 @@ export function resolveSized({ spec, width, height }: Box & {
 // A line that runs right or down from the top left, with every stop in px,
 // needs no size at all: its last stop is where it ends.
 function fixedLine(spec: SizedSpec) {
-  if (spec.kind !== "linear" || spec.direction.type !== "angle") {
+  const isAnotherKind = spec.kind !== GradientSpecKind.LINEAR;
+  if (isAnotherKind) {
     return null;
   }
 
-  const { across, down } = spec.direction;
+  const { direction } = spec;
+  const isCorner = direction.type !== "angle";
+  if (isCorner) {
+    return null;
+  }
+
+  const { across, down } = direction;
   const isFromOrigin = Math.max(across, down) === 1 && Math.min(across, down) === 0;
   const isEveryStopFixed = spec.stops.every(({ position, isPixels }) => position === null || position === 0 || isPixels);
   const hasLastPlace = spec.stops.at(-1)?.position !== null;

@@ -1,5 +1,5 @@
-import type { ProgressRegistry } from "#src/progress/progress-registry.js";
-import type { ProgressSource } from "#src/progress/progress-source.js";
+import type { ProgressRegistry } from "#src/progress/operations/progress-registry.js";
+import type { ProgressSource } from "#src/progress/operations/progress-source.js";
 import type {
   MenuCheckItem,
   MenuCommandItem,

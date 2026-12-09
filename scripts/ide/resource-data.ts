@@ -1,4 +1,4 @@
-import { customPropertyOf, ResourceKind } from "#src/css/runtime/resources.js";
+import { customPropertyOf, ResourceKind } from "#src/css/runtime/sheets/resources.js";
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { z } from "zod";

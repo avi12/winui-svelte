@@ -2,8 +2,8 @@ import type { JumpListBackend, ShellLinkSpec } from "./tasks.ts";
 import { DynWinRtValue, WinGuid } from "@microsoft/dynwinrt";
 import { DynCom, DynComMethodSig, DynComUnsafe } from "@microsoft/dynwinrt/com/unsafe";
 import { DynComRawMemory, DynComRawOwnedComPointer, DynComRawPointer } from "@microsoft/dynwinrt/com/unsafe/raw";
-import { createPropertyStore, PropertyKey } from "#src/app/shell/property-store.js";
-import { bindDll, POINTER_BYTES } from "#src/win32-calls.js";
+import { createPropertyStore, PropertyKey } from "#src/app/shell/files/property-store.js";
+import { bindDll, I32, POINTER, POINTER_BYTES } from "#src/win32/win32-calls.js";
 
 // ICustomDestinationList, IObjectCollection, IShellLinkW and IPropertyStore
 // (shobjidl_core.h, propsys.h) have no WinRT form, so their methods are
@@ -83,19 +83,19 @@ function appUserModelIdCalls() {
   const shell = bindDll({
     dll: "shell32.dll",
     functions: {
-      currentId: ["GetCurrentProcessExplicitAppUserModelID", ["pointer"], "i32"]
+      currentId: ["GetCurrentProcessExplicitAppUserModelID", [POINTER], I32]
     }
   });
   const kernel = bindDll({
     dll: "kernel32.dll",
     functions: {
-      length: ["lstrlenW", ["pointer"], "i32"]
+      length: ["lstrlenW", [POINTER], I32]
     }
   });
   const ole = bindDll({
     dll: "ole32.dll",
     functions: {
-      free: ["CoTaskMemFree", ["pointer"], "i32"]
+      free: ["CoTaskMemFree", [POINTER], I32]
     }
   });
   return {

@@ -1,3 +1,5 @@
+import { type Severity, SEVERITY_WARNING } from "#src/css/translate/types.js";
+
 /**
  * What the validator reports, in the shape Svelte's own diagnostics have so
  * the Svelte language server, `svelte-check`, Vite and stylelint all show the
@@ -27,7 +29,7 @@ export type ValidationCode = (typeof ValidationCode)[keyof typeof ValidationCode
 /** A problem in a component's `<style>`, located exactly. */
 export interface ValidationDiagnostic {
   code: ValidationCode;
-  severity: "error" | "warning";
+  severity: Severity;
   message: string;
   filename: string;
   start: ValidationPosition;
@@ -82,6 +84,6 @@ export function frameOf({ source, start, end }: {
 /** A diagnostic as one line plus its frame: `file:line:column: message [code]`. */
 export function formatValidation(diagnostic: ValidationDiagnostic) {
   const { filename, start, message, code, severity, frame } = diagnostic;
-  const level = severity === "warning" ? "warning: " : "";
+  const level = severity === SEVERITY_WARNING ? "warning: " : "";
   return `${filename}:${start.line}:${start.column + 1}: ${level}${message} [winui-svelte/${code}]\n${frame}`;
 }

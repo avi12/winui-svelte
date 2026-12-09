@@ -1,6 +1,6 @@
 import { validateComponent } from "./validate.ts";
-import type { ResourceCatalogue } from "#src/css/runtime/resources.js";
-import { loadWinuiCatalogue } from "#src/css/translate/catalogue.js";
+import type { ResourceCatalogue } from "#src/css/runtime/sheets/resources.js";
+import { loadWinuiCatalogue } from "#src/css/translate/engine/catalogue.js";
 import type { Root } from "postcss";
 import stylelint from "stylelint";
 import type { PostcssResult } from "stylelint";

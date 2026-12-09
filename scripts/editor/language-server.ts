@@ -2,171 +2,31 @@
 // runs: it opens files the way the editor does and asks for what the editor
 // shows (diagnostics and inlay hints). Set EDITOR_CHECK_DEBUG to see the
 // server's own log.
+
 import type { Json } from "#src/messaging/json.js";
-import { jsonSchema } from "#src/messaging/json.js";
 import { type ChildProcessWithoutNullStreams, spawn } from "node:child_process";
-import {
-  copyFileSync,
-  existsSync,
-  lstatSync,
-  mkdirSync,
-  readdirSync,
-  readFileSync,
-  rmdirSync,
-  symlinkSync,
-  unlinkSync
-} from "node:fs";
+import { existsSync, readFileSync, rmdirSync } from "node:fs";
 import { createRequire } from "node:module";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
 import { z } from "zod";
+import { completionSchema, configurationRequestSchema, hoverSchema, inlayHintSchema, messageSchema, publishedSchema } from "#scripts/editor/language-protocol.ts";
+import type { Diagnostic, Message } from "#scripts/editor/language-protocol.ts";
+import { clearFolder, configuration, fileKey, mirror, uriKey, WORKSPACE_FOLDER } from "#scripts/editor/server-workspace.ts";
 
-const positionSchema = z.object({
-  line: z.number(),
-  character: z.number()
-});
+export type { InlayHint } from "#scripts/editor/language-protocol.ts";
 
-const diagnosticSchema = z.object({
-  range: z.object({
-    start: positionSchema
-  }),
-  message: z.string(),
-  code: z.union([z.number(), z.string()]).optional(),
-  source: z.string().optional()
-});
-
-type Diagnostic = z.infer<typeof diagnosticSchema>;
-
-const inlayHintSchema = z.object({
-  position: positionSchema,
-  label: z.union([z.string(), z.array(z.object({ value: z.string() }))])
-});
-
-export type InlayHint = z.infer<typeof inlayHintSchema>;
-
-const completionItemSchema = z.object({ label: z.string() });
-
-// A completion answer: a list, or the items of a CompletionList.
-const completionSchema = z.union([
-  z.array(completionItemSchema),
-  z.object({ items: z.array(completionItemSchema) })
-]).nullable();
-
-// A hover answer: the text of its contents, which are a string, a marked
-// string or a list of them, or a markup content.
-const markedSchema = z.union([z.string(), z.object({ value: z.string() })]);
-const hoverSchema = z.object({
-  contents: z.union([markedSchema, z.array(markedSchema)])
-}).nullable();
-
-const messageSchema = z.object({
-  id: z.number().optional(),
-  method: z.string().optional(),
-  params: jsonSchema.optional(),
-  result: jsonSchema.optional()
-});
-
-type Message = z.infer<typeof messageSchema>;
-
-const publishedSchema = z.object({
-  uri: z.string(),
-  diagnostics: z.array(diagnosticSchema)
-});
-
-const configurationRequestSchema = z.object({
-  items: z.array(z.object({ section: z.string().optional() }))
-});
-
-// The server crawls its workspace for configs and watches it, and under the
-// package that is .worktrees (dozens of other checkouts), .verify and
-// the rest, which never settles. So it is started on a scratch workspace that
-// links in only what the editor would show, not these (dist stays: the package
-// imports itself through its exports, which point there). Each process has a
-// folder of its own, because the tests run in parallel and one shared folder
-// is cleared and rebuilt under another test that is using it.
-const WORKSPACE_FOLDER = path.resolve(import.meta.dirname, "../../.verify/editor-workspace", String(process.pid));
-const UNSEEN_ENTRIES = new Set([".worktrees", ".verify", ".git", ".idea", ".claude", ".fallow", ".winapp", "target"]);
 const HEADER_SEPARATOR = "\r\n\r\n";
+
 const contentLengthPattern = /Content-Length: (\d+)/i;
+
 // The server publishes a file's diagnostics more than once (Svelte's first,
 // TypeScript's after); it has settled when nothing new arrives for this long.
 const SETTLE_MILLISECONDS = 4000;
+
 const POLL_MILLISECONDS = 250;
+
 const SETTLE_TIMEOUT_MILLISECONDS = 300_000;
-
-// The editor's inlay hints, all on, so a type that collapsed to any shows.
-const inlayHints = {
-  parameterNames: {
-    enabled: "all"
-  },
-  parameterTypes: {
-    enabled: true
-  },
-  variableTypes: {
-    enabled: true,
-    suppressWhenTypeMatchesName: false
-  },
-  propertyDeclarationTypes: {
-    enabled: true
-  },
-  functionLikeReturnTypes: {
-    enabled: true
-  }
-};
-const configuration = new Map<string, Json>([
-  ["typescript", { inlayHints }],
-  ["javascript", { inlayHints }],
-  ["svelte", {}]
-]);
-
-// One key per file however the server spells its URI (it lower-cases the
-// drive and escapes its colon).
-function fileKey(file: string) {
-  return uriKey(pathToFileURL(file).href);
-}
-
-function uriKey(uri: string) {
-  return decodeURIComponent(uri).toLowerCase();
-}
-
-// Removes a folder of links and copies without touching what the links point at.
-function clearFolder(folder: string) {
-  if (!existsSync(folder)) {
-    return;
-  }
-
-  for (const entry of readdirSync(folder)) {
-    const entryPath = path.join(folder, entry);
-    const stats = lstatSync(entryPath);
-    if (stats.isDirectory()) {
-      clearFolder(entryPath);
-      rmdirSync(entryPath);
-    } else {
-      unlinkSync(entryPath);
-    }
-  }
-}
-
-// A folder that mirrors `source` for the server: its folders as junctions, its
-// files (tsconfig.json, package.json) as copies, minus UNSEEN_ENTRIES.
-function mirror({ source, target }: {
-  source: string;
-  target: string;
-}) {
-  mkdirSync(target, { recursive: true });
-  for (const entry of readdirSync(source, { withFileTypes: true })) {
-    const isSeen = !UNSEEN_ENTRIES.has(entry.name);
-    const entryPath = path.join(source, entry.name);
-    const entryTarget = path.join(target, entry.name);
-    const isLinked = isSeen && entry.isDirectory();
-    const isCopied = isSeen && entry.isFile();
-    if (isLinked) {
-      symlinkSync(entryPath, entryTarget, "junction");
-    } else if (isCopied) {
-      copyFileSync(entryPath, entryTarget);
-    }
-  }
-}
 
 function sleep(milliseconds: number) {
   return new Promise(resolve => setTimeout(resolve, milliseconds));

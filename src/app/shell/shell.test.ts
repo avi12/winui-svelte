@@ -1,6 +1,6 @@
 import type { ShellBackend, ShortcutProperties } from "./backend.ts";
 import { SUCCESS } from "./kinds.ts";
-import type { RegistryBackend } from "#src/app/activation/registry.js";
+import type { RegistryBackend } from "#src/app/activation/protocols/registry.js";
 import assert from "node:assert/strict";
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -10,10 +10,10 @@ import { test } from "node:test";
 // The shell verbs over fakes: what they check before calling Windows, and what
 // they pass to it. The real calls are in native.test.ts.
 
-const { registerAppPath, unregisterAppPath } = await import("./app-paths.ts");
-const { openWith } = await import("./open-with.ts");
-const { createShortcut, readShortcut } = await import("./shortcut.ts");
-const { trash } = await import("./trash.ts");
+const { registerAppPath, unregisterAppPath } = await import("./files/app-paths.ts");
+const { openWith } = await import("./files/open-with.ts");
+const { createShortcut, readShortcut } = await import("./files/shortcut.ts");
+const { trash } = await import("./files/trash.ts");
 
 function reasonOf(result: {
   ok: boolean;

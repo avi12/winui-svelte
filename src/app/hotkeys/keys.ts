@@ -1,6 +1,6 @@
 import { HotkeyParseError } from "./errors.ts";
-import { KeyCode } from "#src/key-code.js";
-import type { KeyCodeName } from "#src/key-code.js";
+import { KeyCode } from "#src/runtime/key-code.js";
+import type { KeyCodeName } from "#src/runtime/key-code.js";
 
 // The vocabulary of a global hotkey: the modifiers Windows knows and the keys
 // it can bind, named as `KeyboardEvent.code` names them (lowercase, with

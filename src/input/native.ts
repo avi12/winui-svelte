@@ -1,5 +1,5 @@
 import { DynWin32 } from "@microsoft/dynwinrt/win32/unsafe";
-import { bind, numberOf } from "#src/win32-calls.js";
+import { bind, I32, numberOf, U32 } from "#src/win32/win32-calls.js";
 
 const SM_CXDOUBLECLK = 36;
 
@@ -7,14 +7,14 @@ const getDoubleClickTime = bind({
   dll: "user32.dll",
   entryPoint: "GetDoubleClickTime",
   parameters: [],
-  returnType: "u32"
+  returnType: U32
 });
 
 const getSystemMetrics = bind({
   dll: "user32.dll",
   entryPoint: "GetSystemMetrics",
-  parameters: ["i32"],
-  returnType: "i32"
+  parameters: [I32],
+  returnType: I32
 });
 
 /**

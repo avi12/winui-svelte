@@ -1,11 +1,11 @@
-import { auditTree } from "./audit-tree.ts";
+import { auditTree } from "./testing/audit-tree.ts";
 import { visualTreeHost } from "./visual-tree-host.ts";
 import type { DependencyObject } from "#src/components/generated/bindings.js";
 
 export { accessibilityRules, ruleDescriptions } from "./rules.ts";
 export type { AccessibilityRule, AccessibilityRuleId, AuditNode } from "./rules.ts";
-export { auditTree } from "./audit-tree.ts";
-export type { AccessibilityFinding, AuditHost, ElementFacts } from "./audit-tree.ts";
+export { auditTree } from "./testing/audit-tree.ts";
+export type { AccessibilityFinding, AuditHost, ElementFacts } from "./testing/audit-tree.ts";
 export type { Rgba } from "./contrast.ts";
 
 /**

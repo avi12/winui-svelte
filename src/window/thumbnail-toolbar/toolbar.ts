@@ -1,5 +1,5 @@
 import { createThumbnailToolbarNative } from "./native.ts";
-import type { PictureSource } from "#src/picture-source.js";
+import type { PictureSource } from "#src/winrt/picture-source.js";
 
 // A window's thumbnail toolbar. The shell takes the buttons once and then only lets them be changed, so
 // every slot is added at the start and the ones not asked for are hidden.

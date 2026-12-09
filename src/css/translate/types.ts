@@ -1,4 +1,4 @@
-import type { MediaCondition } from "#src/css/parse/media.js";
+import type { MediaCondition } from "#src/css/parse/conditions/media.js";
 
 /**
  * The words every part of the CSS translation shares. Nothing here imports
@@ -11,8 +11,13 @@ export interface SourcePosition {
   column: number;
 }
 
+/** The severity that fails the build. */
+export const SEVERITY_ERROR = "error" as const;
+/** The severity that is only reported. */
+export const SEVERITY_WARNING = "warning" as const;
+
 /** How bad a problem is: an error fails the build, a warning does not. */
-export type Severity = "error" | "warning";
+export type Severity = typeof SEVERITY_ERROR | typeof SEVERITY_WARNING;
 
 /** A problem found while translating a stylesheet. */
 export interface Diagnostic {

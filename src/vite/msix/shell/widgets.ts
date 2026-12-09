@@ -3,7 +3,7 @@
 
 import { ExtensionKind } from "#src/vite/msix/extension-kinds.js";
 import type { ParsedExtension } from "#src/vite/msix/options.js";
-import { escapeXml } from "#src/xml.js";
+import { escapeXml } from "#src/runtime/xml.js";
 import { copyFile, mkdir } from "node:fs/promises";
 import path from "node:path";
 

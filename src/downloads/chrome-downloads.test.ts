@@ -1,113 +1,25 @@
-import type { DownloadDelta } from "./download-types.ts";
+import {
+  BODY,
+  type Context,
+  pause,
+  POLL_ATTEMPTS,
+  serveRanges,
+  settled,
+  withDownloads
+} from "#src/downloads/chrome-downloads/test-support/fixtures.js";
 import assert from "node:assert/strict";
 import { existsSync } from "node:fs";
-import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
-import type { IncomingMessage, ServerResponse } from "node:http";
-import { createServer } from "node:http";
-import { tmpdir } from "node:os";
+import { readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { test } from "node:test";
 
-// The chrome.downloads mirror against a local HTTP server that honours Range,
-// with a stand-in for the taskbar button and for Explorer.
-
+const { zoneIdentifierText } = await import("./transfer/zone-identifier.ts");
 const { Downloads } = await import("./chrome-downloads.ts");
-const { zoneIdentifierText } = await import("./zone-identifier.ts");
-const { FileSystemFileHandle } = await import("#src/web-apis/file-system.js");
+const { FileSystemFileHandle } = await import("#src/web-apis/files/file-system.js");
 
-const BODY = Buffer.from("0123456789".repeat(100));
 const PARTIAL_BYTES = 300;
-const POLL_ATTEMPTS = 200;
-const POLL_MILLISECONDS = 10;
+
 const DROP_MILLISECONDS = 30;
-
-interface Exchange {
-  request: IncomingMessage;
-  response: ServerResponse;
-}
-
-interface Context {
-  url: string;
-  folder: string;
-  downloads: InstanceType<typeof Downloads>;
-  revealed: string[];
-  deltas: DownloadDelta[];
-}
-
-async function withDownloads({ handler, run }: {
-  handler: (exchange: Exchange) => void;
-  run: (context: Context) => Promise<void>;
-}) {
-  const server = createServer((request, response) => handler({
-    request,
-    response
-  }));
-  await new Promise<void>(resolve => server.listen(0, "127.0.0.1", resolve));
-  const folder = await mkdtemp(path.join(tmpdir(), "chrome-downloads-"));
-  const revealed: string[] = [];
-  const downloads = new Downloads({
-    directory: folder,
-    reveal: location => revealed.push(location)
-  });
-  const deltas: DownloadDelta[] = [];
-  downloads.onChanged.addListener(delta => deltas.push(delta));
-  try {
-    const address = server.address();
-    const isTcp = address !== null && typeof address !== "string";
-    assert.ok(isTcp);
-    await run({
-      url: `http://127.0.0.1:${address.port}/file.bin`,
-      folder,
-      downloads,
-      revealed,
-      deltas
-    });
-  } finally {
-    server.close();
-    server.closeAllConnections();
-    await rm(folder, {
-      recursive: true,
-      force: true
-    });
-  }
-}
-
-function serveRanges({ request, response }: Exchange) {
-  const range = /^bytes=(\d+)-$/.exec(request.headers.range ?? "");
-  const start = range?.[1] === undefined ? 0 : Number(range[1]);
-  const slice = BODY.subarray(start);
-  const isWhole = range === null;
-  if (isWhole) {
-    response.writeHead(200, { "content-length": slice.length }).end(slice);
-    return;
-  }
-
-  response.writeHead(206, {
-    "content-length": slice.length,
-    "content-range": `bytes ${start}-${BODY.length - 1}/${BODY.length}`
-  }).end(slice);
-}
-
-function pause() {
-  return new Promise(resolve => setTimeout(resolve, POLL_MILLISECONDS));
-}
-
-async function settled({ downloads, id }: {
-  downloads: Context["downloads"];
-  id: number;
-}) {
-  for (let attempt = 0; attempt < POLL_ATTEMPTS; attempt += 1) {
-    const [item] = await downloads.search({ id });
-    const isDone = item !== undefined && (item.state !== "in_progress" || item.paused);
-    if (isDone) {
-      return item;
-    }
-
-    await pause();
-  }
-
-  throw new Error("The download did not settle");
-}
 
 async function received({ downloads, id }: {
   downloads: Context["downloads"];
@@ -457,51 +369,6 @@ test("a cancelled picker ends USER_CANCELED", async () => {
         id
       });
       assert.equal(item.error, "USER_CANCELED");
-    }
-  });
-});
-
-test("search filters and orders, erase removes, show reveals", async () => {
-  await withDownloads({
-    handler: serveRanges,
-    async run({ url, folder, downloads, revealed }) {
-      const ids: number[] = [];
-      for (const filename of ["a.txt", "b.bin", "c.bin"]) {
-        const id = await downloads.download({
-          url,
-          filename
-        });
-        await settled({
-          downloads,
-          id
-        });
-        ids.push(id);
-      }
-
-      const bins = await downloads.search({
-        query: ["-a.txt"],
-        orderBy: ["-startTime"]
-      });
-      assert.deepEqual(bins.map(item => path.basename(item.filename)).toSorted(), ["b.bin", "c.bin"]);
-      assert.equal((await downloads.search({ query: ["-b.bin", "-c.bin"] })).length, 1);
-      assert.equal((await downloads.search({ filenameRegex: "a\\.txt$" })).length, 1);
-      assert.equal((await downloads.search({ limit: 2 })).length, 2);
-      assert.equal((await downloads.search({ totalBytesGreater: BODY.length })).length, 0);
-      assert.equal((await downloads.search({ state: "complete" })).length, 3);
-
-      const [first = 0, ...others] = ids;
-      await downloads.show(first);
-      await downloads.showDefaultFolder();
-      assert.deepEqual(revealed, [path.join(folder, "a.txt"), folder]);
-
-      await downloads.removeFile(first);
-      assert.equal((await downloads.search({ id: first }))[0]?.exists, false);
-
-      const erased: number[] = [];
-      downloads.onErased.addListener(id => erased.push(id));
-      assert.deepEqual(await downloads.erase({ query: ["-a.txt"] }), others);
-      assert.deepEqual(erased, others);
-      assert.equal((await downloads.search({})).length, 1);
     }
   });
 });

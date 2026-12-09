@@ -3,7 +3,7 @@ import { ExtensionKind, type ManifestOptions, manifestSchema, PackageLayout } fr
 import { isShellExtension, shellServerElements } from "./shell-server.ts";
 import { fileAssociationElements } from "./shell/file-handlers.ts";
 import { widgetProxyElements } from "./shell/widgets.ts";
-import { escapeXml } from "#src/xml.js";
+import { escapeXml } from "#src/runtime/xml.js";
 
 /** Where the logo is, from the app's folder. */
 export const LOGO_PATH = "Assets\\Logo.png";

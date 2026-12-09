@@ -49,7 +49,7 @@ fn main() {
 
 | Piece | Items |
 |---|---|
-| Versions | `Version` (same grammar and order as `src/updater/version.ts`), `installed_versions`, `newest_runnable`, `install_root_of`, `.staging` folders ignored |
+| Versions | `Version` (same grammar and order as `src/updater/release/version.ts`), `installed_versions`, `newest_runnable`, `install_root_of`, `.staging` folders ignored |
 | Stub | `Launcher::forward` starts the newest folder's executable with the arguments passed through |
 | Update | `Launcher::apply` waits for the parent, then asks, then kills; starts the newest version; on a failed start marks it bad (`BAD_MARKER`) and starts the previous one |
 | Switch | `ApplyRequest::parse` reads `--apply <pid> [arguments]`, which `Updater.restart` sends when it has a `launcher`; `APPLY_SWITCH` names it |

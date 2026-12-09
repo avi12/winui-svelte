@@ -11,7 +11,7 @@ import { test } from "node:test";
 // injected: only registry keys are written and removed.
 
 const { createWindowsRegistry } = await import("./native.ts");
-const { installProtocolHandlers } = await import("./protocol-handlers.ts");
+const { installProtocolHandlers } = await import("./protocols/protocol-handlers.ts");
 const { getLaunchAtLogin, launchAtLogin, registerFileTypes, unregisterFileTypes } = await import("./login.ts");
 
 const REG = path.join(process.env["SystemRoot"] ?? "C:\\Windows", "System32", "reg.exe");

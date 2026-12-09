@@ -1,4 +1,4 @@
-import { ProgressState } from "./progress-state.ts";
+import { ProgressState } from "./operations/progress-state.ts";
 import assert from "node:assert/strict";
 import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
@@ -8,12 +8,12 @@ import { test } from "node:test";
 // The operation, the registry and its scopes, the taskbar and tray text, and
 // the file read, with no window: stand-ins for the taskbar button.
 
-const { ProgressOperation } = await import("./progress-operation.ts");
-const { ProgressRegistry } = await import("./progress-registry.ts");
-const { progressText } = await import("./progress-text.ts");
+const { ProgressOperation } = await import("./operations/progress-operation.ts");
+const { ProgressRegistry } = await import("./operations/progress-registry.ts");
+const { progressText } = await import("./operations/progress-text.ts");
 const { bindTaskbarProgress } = await import("./taskbar-progress.ts");
-const { trackOperation } = await import("./track-operation.ts");
-const { FileSystemFileHandle } = await import("#src/web-apis/file-system.js");
+const { trackOperation } = await import("./operations/track-operation.ts");
+const { FileSystemFileHandle } = await import("#src/web-apis/files/file-system.js");
 
 const TOTAL = 200;
 const HALF = 100;

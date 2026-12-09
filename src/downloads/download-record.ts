@@ -1,6 +1,6 @@
 import type { ChromeDownloadOptions, DownloadDelta, DownloadItem, InterruptReason } from "./download-types.ts";
 import { DownloadState } from "./download-types.ts";
-import type { ProgressOperation } from "#src/progress/progress-operation.js";
+import type { ProgressOperation } from "#src/progress/operations/progress-operation.js";
 
 /** What a caller of `pause` or `cancel` asked for, so the transfer's abort is read the right way. */
 export const DownloadIntent = {

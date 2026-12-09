@@ -1,15 +1,7 @@
-import type { RegistryBackend } from "./registry.ts";
+import type { RegistryBackend } from "./protocols/registry.ts";
 import { DynWin32, DynWin32Unsafe } from "@microsoft/dynwinrt/win32/unsafe";
 import type { DynWin32CallResult, DynWin32Value } from "@microsoft/dynwinrt/win32/unsafe";
-import {
-  bind,
-  DWORD_BYTES,
-  numberOf,
-  pointerOf,
-  WIDE_CHAR_BYTES,
-  wideMemory,
-  withMemory
-} from "#src/win32-calls.js";
+import { bind, DWORD_BYTES, I32, numberOf, POINTER, pointerOf, U32, WIDE_CHAR_BYTES, wideMemory, withMemory } from "#src/win32/win32-calls.js";
 
 // The per-user registry hive (HKEY_CURRENT_USER) as the activation
 // registrations use it. The hive is fixed here: nothing in the package can
@@ -93,40 +85,40 @@ export function createWindowsRegistry() {
       dll: "advapi32.dll",
       entryPoint,
       parameters,
-      returnType: "i32"
+      returnType: I32
     });
   }
   const setValue = advapi({
     entryPoint: "RegSetKeyValueW",
-    parameters: ["pointer", "pointer", "pointer", "u32", "pointer", "u32"]
+    parameters: [POINTER, POINTER, POINTER, U32, POINTER, U32]
   });
   const getValue = advapi({
     entryPoint: "RegGetValueW",
-    parameters: ["pointer", "pointer", "pointer", "u32", "pointer", "pointer", "pointer"]
+    parameters: [POINTER, POINTER, POINTER, U32, POINTER, POINTER, POINTER]
   });
   const deleteTree = advapi({
     entryPoint: "RegDeleteTreeW",
-    parameters: ["pointer", "pointer"]
+    parameters: [POINTER, POINTER]
   });
   const deleteValue = advapi({
     entryPoint: "RegDeleteKeyValueW",
-    parameters: ["pointer", "pointer", "pointer"]
+    parameters: [POINTER, POINTER, POINTER]
   });
   const deleteKey = advapi({
     entryPoint: "RegDeleteKeyW",
-    parameters: ["pointer", "pointer"]
+    parameters: [POINTER, POINTER]
   });
   const openKey = advapi({
     entryPoint: "RegOpenKeyExW",
-    parameters: ["pointer", "pointer", "u32", "u32", "pointer"]
+    parameters: [POINTER, POINTER, U32, U32, POINTER]
   });
   const closeKey = advapi({
     entryPoint: "RegCloseKey",
-    parameters: ["pointer"]
+    parameters: [POINTER]
   });
   const queryInfo = advapi({
     entryPoint: "RegQueryInfoKeyW",
-    parameters: Array.from({ length: QUERY_INFO_PARAMETERS }, () => "pointer")
+    parameters: Array.from({ length: QUERY_INFO_PARAMETERS }, () => POINTER)
   });
   const root = DynWin32Unsafe.pointer(HKEY_CURRENT_USER);
 

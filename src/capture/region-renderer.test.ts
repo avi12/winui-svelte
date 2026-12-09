@@ -1,7 +1,7 @@
 import { createRegionRenderer } from "./region-renderer.ts";
 import { roInitialize } from "@microsoft/dynwinrt";
-import { bitmapFromColors, sharedDevice } from "#src/win2d/resources.js";
-import { initWindowsAppSdk } from "#src/window/bootstrap.js";
+import { bitmapFromColors, sharedDevice } from "#src/win2d/canvas/resources.js";
+import { initWindowsAppSdk } from "#src/window/bootstrap/bootstrap.js";
 import {
   CanvasImageInterpolation
 } from "#winui/microsoft/graphics/canvas/CanvasImageInterpolation";

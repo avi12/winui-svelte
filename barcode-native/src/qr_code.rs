@@ -25,8 +25,11 @@ fn matrix_of(image: &Binary) -> Option<BitMatrix> {
     Some(matrix)
 }
 
+/// rxing's own default: finder patterns of any module size count.
+const ANY_MODULE_SIZE: u32 = 0;
+
 fn scan(matrix: &BitMatrix) -> Vec<QrCode> {
-    let mut patterns = FindFinderPatterns(matrix, true);
+    let mut patterns = FindFinderPatterns(matrix, true, ANY_MODULE_SIZE);
     let mut used = Vec::new();
     let mut found = Vec::new();
     for set in GenerateFinderPatternSets(&mut patterns) {

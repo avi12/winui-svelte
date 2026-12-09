@@ -1,7 +1,17 @@
-import type { DropEffectName, EffectAllowedName } from "./drag-effects.ts";
-import { EffectAllowed as Allowed, DropEffect as Effects } from "./drag-effects.ts";
-import type { DragImage, DragImageSource } from "./drag-image.ts";
-import type { NativeFile } from "./native-file.ts";
+import type { DropEffectName, EffectAllowedName } from "./drag/drag-effects.ts";
+import { EffectAllowed as Allowed, DropEffect as Effects } from "./drag/drag-effects.ts";
+import type { DragImage, DragImageSource } from "./drag/drag-image.ts";
+import type { NativeFile } from "./package/native-file.ts";
+
+/** The values of `DataTransferItem.kind`. */
+const DataTransferItemKind = {
+  STRING: "string",
+  FILE: "file"
+} as const;
+
+/** The values of `DataTransferItem.kind`. */
+type DataTransferItemKind = (typeof DataTransferItemKind)[keyof typeof DataTransferItemKind];
+
 
 /** The names the standard formats have on the web. */
 export const FormatType = {
@@ -33,7 +43,7 @@ export interface DataSnapshot {
 
 /** One format of a `DataTransfer`, as the web's `DataTransferItem`. */
 export interface DataTransferItem {
-  readonly kind: "string" | "file";
+  readonly kind: typeof DataTransferItemKind.STRING | typeof DataTransferItemKind.FILE;
   readonly type: string;
   /** Calls back with the text, like the web. */
   getAsString(callback: (value: string) => void): void;
@@ -81,7 +91,7 @@ export class DataTransferItemList {
 
   private toArray() {
     const strings = this.owner.entries().map(([type, value]) => ({
-      kind: "string",
+      kind: DataTransferItemKind.STRING,
       type,
       getAsString(callback) {
         callback(value);
@@ -91,7 +101,7 @@ export class DataTransferItemList {
       }
     } satisfies DataTransferItem));
     const files = this.owner.files.map(file => ({
-      kind: "file",
+      kind: DataTransferItemKind.FILE,
       type: file.type,
       getAsString() {
         // A file item has no text; the web gives the callback nothing.

@@ -87,7 +87,7 @@
 <!--
   A 3 px ring drawn by content and a clear middle, in a transparent, borderless
   window that lets clicks pass: the share border of a screen-sharing app
-  (test/click-through.test.ts asks Windows who a click on the ring and in the
+  (test/interaction/click-through.test.ts asks Windows who a click on the ring and in the
   hole would reach, and reads the screen for the ring and the desktop)
 -->
 <Window

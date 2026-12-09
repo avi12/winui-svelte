@@ -320,6 +320,12 @@ export interface UIElementProps {
    */
   toolTip?: ObjectInput | Snippet | undefined;
   /**
+   * Gets or sets the AutomationControlType for the specified UI element.
+   *
+   * @see https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.automation.automationproperties.getautomationcontroltype
+   */
+  automationControlType?: EnumInput<typeof AutomationControlType> | undefined;
+  /**
    * Gets or sets the value of the AutomationProperties.AcceleratorKey attached property for the specified DependencyObject. The accelerator key, as a string.
    *
    * @see https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.automation.automationproperties.getacceleratorkey
@@ -475,12 +481,6 @@ export interface UIElementProps {
    * @see https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.automation.automationproperties.getisdialog
    */
   automationIsDialog?: boolean | undefined;
-  /**
-   * Gets or sets the AutomationControlType for the specified UI element.
-   *
-   * @see https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.automation.automationproperties.getautomationcontroltype
-   */
-  automationControlType?: EnumInput<typeof AutomationControlType> | undefined;
   /**
    * Gets or sets the access key (mnemonic) for this element.
    *
@@ -1266,6 +1266,9 @@ export function linkUIElement(
     props,
     owner: "AutomationProperties",
     setters: {
+      automationControlType({ AutomationProperties, AutomationControlType }, value) {
+        AutomationProperties.setAutomationControlType(control, enumValue({ table: AutomationControlType, input: value }));
+      },
       automationAcceleratorKey({ AutomationProperties }, value) {
         AutomationProperties.setAcceleratorKey(control, value);
       },
@@ -1349,9 +1352,6 @@ export function linkUIElement(
       },
       automationIsDialog({ AutomationProperties }, value) {
         AutomationProperties.setIsDialog(control, value);
-      },
-      automationControlType({ AutomationProperties, AutomationControlType }, value) {
-        AutomationProperties.setAutomationControlType(control, enumValue({ table: AutomationControlType, input: value }));
       }
     }
   });

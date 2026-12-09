@@ -43,6 +43,10 @@
     {
       "version": "5.58.0",
       "integrity": "sha512-rOMKTD9WP2C6ahWDmntey4p+JqUxtup1w9G3KdVuTbNGHi5u97iMw0CIc8a+F5rZtiH7x98kVniDlBRRR5e98w=="
+    },
+    {
+      "version": "5.58.1",
+      "integrity": "sha512-t15Odvd9HvV6Hbutah2rTeXQKgD+r2mUItlKPI+douy2pb/5U+XcFkHD++YY8mKdvAwqiyECewlMyHmVQ/84QA=="
     }
   ]
 }

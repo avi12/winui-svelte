@@ -1,7 +1,7 @@
-import { currentProgramCommand } from "./command.ts";
-import type { ProgramCommand } from "./command.ts";
+import { currentProgramCommand } from "./arguments/command.ts";
+import type { ProgramCommand } from "./arguments/command.ts";
 import { createWindowsRegistry } from "./native.ts";
-import type { RegistryBackend } from "./registry.ts";
+import type { RegistryBackend } from "./protocols/registry.ts";
 
 /** What the registrations of this folder take besides their own arguments. */
 export interface RegistrationOptions {

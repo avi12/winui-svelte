@@ -1,4 +1,4 @@
-import type { AuditHost } from "./audit-tree.ts";
+import type { AuditHost } from "./testing/audit-tree.ts";
 import { rgbaOfBrush } from "./contrast.ts";
 import {
   AutomationControlType,
@@ -13,7 +13,7 @@ import {
   VisualTreeHelper
 } from "#src/components/generated/bindings.js";
 import type { DependencyObject } from "#src/components/generated/bindings.js";
-import type { NativeValue } from "#src/native-value.js";
+import type { NativeValue } from "#src/winrt/native-value.js";
 import { projectAs, releaseProjected } from "#winui/lifetime";
 import type { AutomationPeer } from "#winui/microsoft/ui/xaml/automation/peers/AutomationPeer";
 import {

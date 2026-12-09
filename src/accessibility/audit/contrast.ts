@@ -1,6 +1,6 @@
-import { parseColor } from "#src/css/parse/colors.js";
-import type { NativeValue } from "#src/native-value.js";
-import { isRecord, read } from "#src/renderer/host/reflect.js";
+import { parseColor } from "#src/css/parse/color/colors.js";
+import type { NativeValue } from "#src/winrt/native-value.js";
+import { isRecord, read } from "#src/renderer/host/values/reflect.js";
 
 const HEX_RADIX = 16;
 const MAX_CHANNEL = 255;

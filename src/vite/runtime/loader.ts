@@ -2,7 +2,7 @@ import type { CompileOptions } from "#src/vite/compile/compile.js";
 import { compileSvelte, isSvelteFile } from "#src/vite/compile/compile.js";
 import { isPatchedRuntime, patchSvelteRuntime } from "./runtime-patch.ts";
 import { resolveSvelte } from "./svelte-resolve.ts";
-import { isBun } from "#src/runtime-engine.js";
+import { isBun } from "#src/runtime/runtime-engine.js";
 import { readFileSync } from "node:fs";
 import type { RegisterHooksOptions } from "node:module";
 import { fileURLToPath } from "node:url";

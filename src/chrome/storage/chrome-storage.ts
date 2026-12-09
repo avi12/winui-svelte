@@ -8,10 +8,10 @@ import {
 } from "./storage-types.ts";
 import type { StorageChanges, StorageQuota } from "./storage-types.ts";
 import { ChromeEvent } from "#src/downloads/chrome-event.js";
-import { appDataFolder, AppDataLocation } from "#src/web-apis/app-data-folder.js";
-import type { AppDataEnvironment } from "#src/web-apis/app-data-folder.js";
-import { atomicFile } from "#src/web-apis/atomic-file.js";
-import type { StorageFile } from "#src/web-apis/atomic-file.js";
+import { appDataFolder, AppDataLocation } from "#src/web-apis/files/app-data-folder.js";
+import type { AppDataEnvironment } from "#src/web-apis/files/app-data-folder.js";
+import { atomicFile } from "#src/web-apis/files/atomic-file.js";
+import type { StorageFile } from "#src/web-apis/files/atomic-file.js";
 import path from "node:path";
 
 const LOCAL_FILE_NAME = "chrome-storage-local.json";

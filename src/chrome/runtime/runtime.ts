@@ -1,15 +1,16 @@
+import { PackageArchitecture } from "#src/runtime/architecture.js";
 import { appUrl, resolveIdentity } from "./identity.ts";
 import type { AppIdentity, IdentitySources } from "./identity.ts";
 import { detectInstalled, fileVersionStore } from "./installed.ts";
 import type { InstalledDetails, VersionStore } from "./installed.ts";
-import { RuntimeLink } from "./link.ts";
-import { MessageEvent } from "./message-event.ts";
-import { connectNativeHost, sendNativeHostMessage } from "./native-host.ts";
-import type { NativeHostSetup } from "./native-host.ts";
-import { Port } from "./port.ts";
+import { RuntimeLink } from "./messaging/link.ts";
+import { MessageEvent } from "./messaging/message-event.ts";
+import { connectNativeHost, sendNativeHostMessage } from "./messaging/native-host.ts";
+import type { NativeHostSetup } from "./messaging/native-host.ts";
+import { Port } from "./messaging/port.ts";
 import { RuntimeUpdates } from "./updates.ts";
 import type { RuntimeUpdateSource } from "./updates.ts";
-import { relaunch } from "#src/app/relaunch.js";
+import { relaunch } from "#src/app/restart/relaunch.js";
 import { onStartup } from "#src/app/schedule/events.js";
 import { ChromeEvent } from "#src/downloads/chrome-event.js";
 import type { Json } from "#src/messaging/json.js";
@@ -18,8 +19,8 @@ import type { StoreBackend } from "#src/store/types.js";
 
 const MANIFEST_VERSION = 3;
 const ARCHITECTURES = new Map([
-  ["x64", "x86-64"],
-  ["arm64", "arm64"],
+  [PackageArchitecture.X64, "x86-64"],
+  [PackageArchitecture.ARM64, PackageArchitecture.ARM64],
   ["ia32", "x86-32"]
 ]);
 

@@ -2,7 +2,7 @@ import type { EntryApi } from "./attachment-data.ts";
 import typescript from "typescript";
 
 // Every prop, option and object key an app writes a picture in: the members
-// of the sources typed with `PictureSource` (`src/picture-source.ts`), found
+// of the sources typed with `PictureSource` (`src/winrt/picture-source.ts`), found
 // through the checker so that a new picture-taking member reaches both editors
 // with no edit to them. Each is listed with the forms it takes and the
 // components whose props include it.

@@ -1,6 +1,6 @@
 import { TASK_FOLDER } from "./backend.ts";
 import type { TaskBackend } from "./backend.ts";
-import { currentUserSid } from "#src/app/instance-pipe.js";
+import { currentUserSid } from "#src/app/instance/instance-pipe.js";
 import { execFileSync } from "node:child_process";
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";

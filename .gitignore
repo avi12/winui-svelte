@@ -19,3 +19,5 @@ ide/webstorm/.kotlin/
 ide/webstorm/build/
 barcode-native/target/
 barcode-native/*.node
+direct3d-native/target/
+direct3d-native/*.node

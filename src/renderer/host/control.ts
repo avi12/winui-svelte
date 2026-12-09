@@ -1,5 +1,5 @@
-import { isRecord, read } from "./reflect.ts";
-import type { NativeValue } from "#src/native-value.js";
+import { isRecord, read } from "./values/reflect.ts";
+import type { NativeValue } from "#src/winrt/native-value.js";
 
 // The element's native control, handed to code. Svelte runs an attachment in
 // an effect of its own, so effects created inside the handler end with the

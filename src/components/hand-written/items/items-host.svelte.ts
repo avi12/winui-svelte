@@ -1,6 +1,6 @@
-import { GroupHeaders } from "./group-headers.ts";
-import type { GroupingProps } from "./grouping.ts";
-import type { ItemNameProps, ItemRowsProps } from "./item-rows.svelte.ts";
+import { GroupHeaders } from "./grouping/group-headers.ts";
+import type { GroupingProps } from "./grouping/grouping.ts";
+import type { ItemNameProps, ItemRowsProps } from "./rows/item-rows.svelte.ts";
 import {
   ItemRows,
   keyBox,
@@ -8,10 +8,10 @@ import {
   nameContainer,
   SLOT_ELEMENT,
   templateOf
-} from "./item-rows.svelte.ts";
-import type { SelectedVector, SelectionBound, SelectionView } from "./key-selection.ts";
-import { KeySelection, SelectionKind } from "./key-selection.ts";
-import { movedIndex, MoveDirection, sameOrder } from "./reorder.ts";
+} from "./rows/item-rows.svelte.ts";
+import type { SelectedVector, SelectionBound, SelectionView } from "./keys/key-selection.ts";
+import { KeySelection, SelectionKind } from "./keys/key-selection.ts";
+import { movedIndex, MoveDirection, sameOrder } from "./grouping/reorder.ts";
 import type { ContainerContentChangingEventArgs, ListViewBase } from "#src/components/generated/bindings.js";
 import {
   ContentControl,
@@ -27,7 +27,7 @@ import {
   VisualTreeHelper,
   XamlReader
 } from "#src/components/generated/bindings.js";
-import type { BoxedValue } from "#src/native-value.js";
+import type { BoxedValue } from "#src/winrt/native-value.js";
 import { untrack } from "svelte";
 
 // What ListView and GridView add to the control: a list of the app's items,

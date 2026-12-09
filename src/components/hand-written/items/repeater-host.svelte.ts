@@ -1,5 +1,5 @@
-import type { ItemRowsProps } from "./item-rows.svelte.ts";
-import { ItemRows, SLOT_ELEMENT, templateOf } from "./item-rows.svelte.ts";
+import type { ItemRowsProps } from "./rows/item-rows.svelte.ts";
+import { ItemRows, SLOT_ELEMENT, templateOf } from "./rows/item-rows.svelte.ts";
 import type { UIElement } from "#src/components/generated/bindings.js";
 import {
   ContentControl,
@@ -85,19 +85,24 @@ class RepeaterHost<Item> {
   private readonly unsubscribe: (() => void)[] = [];
   private repeater: ItemsRepeater | null = null;
 
-  constructor({ props, kind }: {
+  constructor({ props, kind, onSynced }: {
     props: ItemRowsProps<Item>;
     kind: RepeaterElement;
+    onSynced: (() => void) | undefined;
   }) {
     this.rows = new ItemRows({
       props,
-      onSynced: () => this.showRealized()
+      onSynced: () => {
+        this.showRealized();
+        onSynced?.();
+      }
     });
     this.kind = kind;
   }
 
-  get keys() {
-    return this.rows.keys;
+  /** The items' keys and rows. */
+  get items() {
+    return this.rows;
   }
 
   listen(repeater: ItemsRepeater) {
@@ -169,17 +174,20 @@ class RepeaterHost<Item> {
  * attachment. A control that keeps its repeater in its template (ItemsView,
  * BreadcrumbBar) has it once the template is applied.
  */
-export function attachRepeaterItems<Item>({ owner, props, kind }: {
+export function attachRepeaterItems<Item>({ owner, props, kind, onSynced }: {
   owner: FrameworkElement & ItemsHolder;
   props: ItemRowsProps<Item>;
   kind: RepeaterElement;
+  /** The control's items were brought to the app's. */
+  onSynced?: () => void;
 }) {
   const host = new RepeaterHost({
     props,
-    kind
+    kind,
+    onSynced
   });
   owner.itemTemplate = templateFor(kind);
-  owner.itemsSource = host.keys;
+  owner.itemsSource = host.items.keys;
   const releases: (() => void)[] = [];
   function listenWhenFound() {
     const repeater = owner instanceof ItemsRepeater ? owner : repeaterIn(owner);
@@ -197,6 +205,7 @@ export function attachRepeaterItems<Item>({ owner, props, kind }: {
   }
 
   return {
+    rows: host.items,
     dispose() {
       for (const release of releases) {
         release();

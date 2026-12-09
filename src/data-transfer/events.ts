@@ -1,9 +1,9 @@
-import type { DragEventHandler } from "./drag-event.ts";
-import { addDragHandler, DragSourceEventType } from "./drag-source.ts";
-import { addDropHandler, DropEventType } from "./drop-target.ts";
-import type { NativeValue } from "#src/native-value.js";
-import type { EventAdapter } from "#src/renderer/host/event-adapters.js";
-import { eventAdapters } from "#src/renderer/host/event-adapters.js";
+import type { DragEventHandler } from "./drag/drag-event.ts";
+import { addDragHandler, DragSourceEventType } from "./drag/drag-source.ts";
+import { addDropHandler, DropEventType } from "./drag/drop-target.ts";
+import type { NativeValue } from "#src/winrt/native-value.js";
+import type { EventAdapter } from "#src/renderer/host/values/event-adapters.js";
+import { eventAdapters } from "#src/renderer/host/values/event-adapters.js";
 
 function isDragEventHandler(value: NativeValue): value is DragEventHandler {
   return typeof value === "function";

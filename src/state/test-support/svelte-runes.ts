@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
-import { isBun } from "#src/runtime-engine.js";
-import { stripTypes } from "#src/strip-types.js";
+import { isBun } from "#src/runtime/runtime-engine.js";
+import { stripTypes } from "#src/runtime/strip-types.js";
 import { fileURLToPath } from "node:url";
 import { compileModule } from "svelte/compiler";
 

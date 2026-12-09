@@ -1,3 +1,4 @@
+import { GradientSpecKind } from "./shared.ts";
 import { z } from "zod";
 
 // A gradient whose stops are in px, kept until the element's size is known: the
@@ -18,7 +19,7 @@ const POINT = z.object({
 
 const SIZED_SPEC = z.discriminatedUnion("kind", [
   z.object({
-    kind: z.literal("linear"),
+    kind: z.literal(GradientSpecKind.LINEAR),
     // Where the gradient line points; a corner's angle depends on the element's shape.
     direction: z.discriminatedUnion("type", [
       z.object({
@@ -36,7 +37,7 @@ const SIZED_SPEC = z.discriminatedUnion("kind", [
     isRepeating: z.boolean()
   }),
   z.object({
-    kind: z.literal("radial"),
+    kind: z.literal(GradientSpecKind.RADIAL),
     center: POINT,
     isCircle: z.boolean(),
     size: z.string(),

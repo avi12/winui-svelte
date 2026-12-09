@@ -1,7 +1,7 @@
 // A process of its own for exit.test.ts: arms (or not), then ends the way the scenario says.
 import { EXIT_SCENARIOS, LARGE_OUTPUT_BYTES } from "./exit-scenarios.ts";
-import { assertDotnetExitArmed } from "#src/dotnet/exit.js";
-import { armDotnetExit } from "#src/dotnet/main.js";
+import { assertDotnetExitArmed } from "#src/dotnet/host/exit.js";
+import { armDotnetExit } from "#src/dotnet/loading/main.js";
 import { writeSync } from "node:fs";
 import { createRequire } from "node:module";
 import { isMainThread, parentPort, Worker } from "node:worker_threads";

@@ -1,3 +1,4 @@
+import { SystemErrorCode } from "#src/runtime/system-error-code.js";
 import { readFileSync } from "node:fs";
 import { canonicalTag } from "./locale.ts";
 import { z } from "zod";
@@ -90,7 +91,7 @@ export function readTextIfPresent(file: string) {
   try {
     return readFileSync(file, "utf8");
   } catch (error) {
-    const isMissing = error instanceof Error && "code" in error && error.code === "ENOENT";
+    const isMissing = error instanceof Error && "code" in error && error.code === SystemErrorCode.NOT_FOUND;
     if (isMissing) {
       return undefined;
     }

@@ -1,27 +1,22 @@
-import { reportHostEntryEdits } from "./host-entry.ts";
+import { hostModules } from "./host-entry.ts";
 import assert from "node:assert/strict";
+import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
 import path from "node:path";
 import { test } from "node:test";
 
-test("an edit of the host's entry is reported as pending, another file is not", () => {
-  const entry = path.resolve("host.ts");
-  const added: string[] = [];
-  const listeners: ((file: string) => void)[] = [];
-  const lines: string[] = [];
-  reportHostEntryEdits({
-    entry,
-    watcher: {
-      add: file => added.push(file),
-      on: (_event, listener) => listeners.push(listener)
-    },
-    report: line => lines.push(line)
-  });
-  for (const listener of listeners) {
-    listener(path.resolve("App.svelte"));
-    listener(entry);
+test("the host's modules are its entry and what it reaches by relative imports", () => {
+  const folder = mkdtempSync(path.join(tmpdir(), "winui-host-"));
+  const entry = path.join(folder, "main.ts");
+  writeFileSync(entry, "import { a } from \"./a.ts\";\nimport \"node:path\";\n");
+  writeFileSync(path.join(folder, "a.ts"), "export const a = await import(\"./b.ts\");\n");
+  writeFileSync(path.join(folder, "b.ts"), "export const b = 1;\n");
+  try {
+    assert.deepEqual([...hostModules(entry)].map(file => path.basename(file)), ["main.ts", "a.ts", "b.ts"]);
+  } finally {
+    rmSync(folder, {
+      recursive: true,
+      force: true
+    });
   }
-
-  assert.deepEqual(added, [entry]);
-  assert.equal(lines.length, 1);
-  assert.match(lines.join(""), /host\.ts: pending/u);
 });

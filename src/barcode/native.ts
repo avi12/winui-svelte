@@ -1,6 +1,6 @@
 // The one boundary to the native barcode engine (barcode-native, rxing behind Node-API).
 import { Symbology } from "./barcode-types.ts";
-import { BYTES_PER_PIXEL, clippedBoxOf } from "#src/web-apis/shape-detection/text-geometry.js";
+import { BYTES_PER_PIXEL, clippedBoxOf } from "#src/web-apis/shape-detection/text/text-geometry.js";
 import native from "#barcode-native";
 import { z } from "zod";
 

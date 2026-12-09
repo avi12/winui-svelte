@@ -1,7 +1,7 @@
-import { alarmArgument } from "#src/app/activation/alarm-argument.js";
-import { commandLineOf, quoteArgument } from "#src/app/activation/command.js";
-import type { ProgramCommand } from "#src/app/activation/command.js";
-import { escapeXml } from "#src/xml.js";
+import { alarmArgument } from "#src/app/activation/arguments/alarm-argument.js";
+import { commandLineOf, quoteArgument } from "#src/app/activation/arguments/command.js";
+import type { ProgramCommand } from "#src/app/activation/arguments/command.js";
+import { escapeXml } from "#src/runtime/xml.js";
 
 const SECONDS_PER_MINUTE = 60;
 const SECONDS_PER_HOUR = 3600;

@@ -1,22 +1,16 @@
-import { classNameOf, registerControls, setClassHandler } from "./host.ts";
+import { classNameOf, registerControls } from "./host.ts";
 import { textTransforms } from "#src/css/index.js";
-import type { NativeValue } from "#src/native-value.js";
 import type { PlacedControl } from "#src/renderer/host/control.js";
 import {
-  FakeBag,
-  FakeBorder,
-  FakeButton,
-  fakeControls,
-  FakeFlyout,
-  FakeMenuItem,
-  FakePanel,
-  FakeService,
-  FakeTextBlock,
-  FakeToggle,
-  FakeTransition,
-  FakeTransitionCollection
-} from "#src/renderer/testing/fake-controls.js";
-import { registerSvelte } from "#src/vite/runtime/loader.js";
+  flyoutOf,
+  mountFixture,
+  placed,
+  RenamedByMinifier,
+  type TextProps,
+  textsOf,
+  WRAPPED_SENTENCE
+} from "#src/renderer/host/host/test-support/fixtures.js";
+import { FakeBag, FakeButton, FakeFlyout, FakeMenuItem, FakePanel, FakeService, FakeTextBlock, FakeToggle, FakeTransition, FakeTransitionCollection } from "#src/renderer/testing/fake-controls.js";
 import { TextWrapping } from "#src/winui.js";
 import assert from "node:assert/strict";
 import { test } from "node:test";
@@ -25,63 +19,15 @@ import { test } from "node:test";
 // component, the real renderer, the control attachment, unmounting and what a
 // removed subtree lets go of.
 
-registerControls(fakeControls);
-setClassHandler((control, value) => {
-  Object.assign(control, { className: value });
-});
-registerSvelte();
+
+
+
 const { mountControl } = await import("./mount.svelte.ts");
-const { default: Fixture } = await import("#src/renderer/testing/Host.fixture.svelte");
-const { default: CollectionsFixture } = await import("#src/renderer/testing/Collections.fixture.svelte");
-const { default: PropertyFixture } = await import("#src/renderer/testing/Property.fixture.svelte");
-const { default: ReorderableFixture } = await import("#src/renderer/testing/Reorderable.fixture.svelte");
-const { default: TextFixture } = await import("#src/renderer/testing/Text.fixture.svelte");
-const { default: WrappingFixture } = await import("#src/renderer/testing/Wrapping.fixture.svelte");
-const placed = await import("#src/renderer/testing/Placed.fixture.svelte");
-
-interface TextProps extends Record<string, NativeValue> {
-  version: string;
-  status: string;
-  count: number;
-}
-
-interface Props extends Record<string, NativeValue> {
-  isOn: boolean;
-  label: string;
-  isShown: boolean;
-  log: (line: string) => void;
-  hosted: object;
-}
-
-function mountFixture(overrides: Partial<Props> = {}) {
-  const lines: string[] = [];
-  const hosted = new FakeBorder();
-  const mounted = mountControl<Props>({
-    component: Fixture,
-    props: {
-      isOn: false,
-      label: "On",
-      isShown: false,
-      log: line => lines.push(line),
-      hosted,
-      ...overrides
-    }
-  });
-  // Typed as the WinUI control it stands in for.
-  const root: object = mounted.root;
-  assert.ok(root instanceof FakePanel);
-  const [toggle, staticToggle] = root.children.items;
-  assert.ok(toggle instanceof FakeToggle);
-  assert.ok(staticToggle instanceof FakeToggle);
-  return {
-    mounted,
-    root,
-    toggle,
-    staticToggle,
-    lines,
-    hosted
-  };
-}
+const { default: WrappingFixture } = await import("#src/renderer/testing/rendering/Wrapping.fixture.svelte");
+const { default: TextFixture } = await import("#src/renderer/testing/rendering/Text.fixture.svelte");
+const { default: PropertyFixture } = await import("#src/renderer/testing/rendering/Property.fixture.svelte");
+const { default: ReorderableFixture } = await import("#src/renderer/testing/rendering/Reorderable.fixture.svelte");
+const { default: CollectionsFixture } = await import("#src/renderer/testing/rendering/Collections.fixture.svelte");
 
 test("class goes to the app's class handler", () => {
   const { root } = mountFixture();
@@ -139,14 +85,6 @@ test("a hosted control can be placed again after its subtree is removed", () => 
   assert.ok(panel instanceof FakePanel);
   assert.equal(panel.children.items.includes(hosted), true);
 });
-
-function textsOf(panel: FakePanel) {
-  return panel.children.items.map(item => (item instanceof FakeTextBlock ? item.text : null));
-}
-
-// The fixture's last block, as a browser shows it: its line breaks and
-// indentation collapse to single spaces, its no-break space stays.
-const WRAPPED_SENTENCE = "A sentence long enough to wrap over lines, indented.";
 
 test("a text block wraps at the edge of its box, as on the web, unless it chose otherwise", () => {
   registerControls(Object.fromEntries([["TextBlock", FakeTextBlock]]));
@@ -210,11 +148,6 @@ test("a text-transform shows the text changed and keeps the source text", () => 
   assert.equal(first.text, "My app 0.4.0 is ready");
   mounted.unmount();
 });
-
-// Read afresh each time: an earlier assertion narrows the property's type.
-function flyoutOf(button: FakeButton) {
-  return button.flyout;
-}
 
 test("a <property> element fills its parent's property and gives it back when it goes", () => {
   const mounted = mountControl<{
@@ -442,8 +375,6 @@ test("a <property> element naming a collection class that was not registered say
     /no-such-collection/u
   );
 });
-
-class RenamedByMinifier {}
 
 test("a control is known by the tag it was registered under, not by its class's own name", () => {
   registerControls({ "list-view": RenamedByMinifier });

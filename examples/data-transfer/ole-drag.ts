@@ -6,8 +6,8 @@ import {
   DRAG_OVER_SLOT,
   DROP_SLOT,
   dropTargetInterface
-} from "#src/data-transfer/ole-drop-target.js";
-import { bindDll, POINTER_BYTES, withMemory } from "#src/win32-calls.js";
+} from "#src/data-transfer/ole/ole-drop-target.js";
+import { bindDll, POINTER_BYTES, withMemory } from "#src/win32/win32-calls.js";
 import nodePath from "node:path";
 
 // A drag from another app, delivered to a window without a mouse: the window's

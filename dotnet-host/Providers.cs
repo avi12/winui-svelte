@@ -23,6 +23,21 @@ internal static class MetadataRegistry
         Pending.AddRange(found);
     }
 
+    /// <summary>Counts replacements, so that what was cached by name is looked up again.</summary>
+    internal static int Revision { get; private set; }
+
+    // A rebuilt library's types have the old names, so its providers answer first.
+    internal static void Replace(Assembly library)
+    {
+        var count = Providers.Count;
+        Add([library]);
+        _ = Providers;
+        var added = providers!.GetRange(count, providers.Count - count);
+        providers.RemoveRange(count, added.Count);
+        providers.InsertRange(0, added);
+        Revision++;
+    }
+
     // Created on first use, which is on the XAML thread; "describe" loads libraries and never gets here.
     internal static IReadOnlyList<IXamlMetadataProvider> Providers
     {
@@ -49,8 +64,18 @@ internal sealed partial class MergedMetadataProvider : IXamlMetadataProvider
 
     public IXamlType GetXamlType(Type type) => Find(byType, type, static (provider, key) => provider.GetXamlType(key));
 
-    public IXamlType GetXamlType(string fullName) =>
-        Find(byName, fullName, static (provider, key) => provider.GetXamlType(key));
+    private int revision;
+
+    public IXamlType GetXamlType(string fullName)
+    {
+        if (revision != MetadataRegistry.Revision)
+        {
+            revision = MetadataRegistry.Revision;
+            byName.Clear();
+        }
+
+        return Find(byName, fullName, static (provider, key) => provider.GetXamlType(key));
+    }
 
     public XmlnsDefinition[] GetXmlnsDefinitions() =>
         MetadataRegistry.Providers.SelectMany(provider => provider.GetXmlnsDefinitions() ?? []).ToArray();

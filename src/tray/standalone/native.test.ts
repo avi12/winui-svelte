@@ -1,6 +1,6 @@
 import { createMenuBuilder, menuTextOf } from "./native.ts";
 import { DynWin32, DynWin32Unsafe } from "@microsoft/dynwinrt/win32/unsafe";
-import { resolveMenu } from "#src/tray/menu/resolve.js";
+import { resolveMenu } from "#src/tray/menu/resolve/resolve.js";
 import { MenuItemKind } from "#src/tray/menu/types.js";
 import type { MenuItem } from "#src/tray/menu/types.js";
 import {
@@ -9,7 +9,7 @@ import {
   pointerOf,
   WIDE_CHAR_BYTES,
   withMemory
-} from "#src/win32-calls.js";
+} from "#src/win32/win32-calls.js";
 import assert from "node:assert/strict";
 import { test } from "node:test";
 

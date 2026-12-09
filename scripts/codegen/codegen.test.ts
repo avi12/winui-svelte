@@ -1,5 +1,5 @@
-import { emitBindings, emitLevel } from "./emit.ts";
-import { buildModel } from "./model.ts";
+import { emitBindings, emitLevel } from "./emit/emit.ts";
+import { buildModel } from "./metadata/model.ts";
 import assert from "node:assert/strict";
 import { existsSync } from "node:fs";
 import path from "node:path";
@@ -45,6 +45,16 @@ test("a TextBox's selection is bindable through its SelectionChanged event", { s
   const keys = textBox?.bindables.map(bindable => bindable.key) ?? [];
   assert.ok(keys.includes("selectionStart") && keys.includes("selectionLength"));
   assert.deepEqual(textBox?.bindables.find(bindable => bindable.key === "selectionStart")?.events, ["SelectionChanged"]);
+});
+
+test("only Hyperlink takes the access key events TextElement leaves unimplemented", { skip: !HAS_METADATA }, () => {
+  const model = buildModel(LOCK_PATH);
+  function eventsOf(name: string) {
+    return model.classes.find(level => level.type.name === name)?.events.map(event => event.key) ?? [];
+  }
+
+  assert.ok(eventsOf("Hyperlink").includes("onaccesskeyinvoked"));
+  assert.ok(!eventsOf("TextElement").includes("onaccesskeyinvoked"));
 });
 
 test("generating twice gives the same text", { skip: !HAS_METADATA }, () => {

@@ -10,10 +10,10 @@ import {
   loadMachineCode,
   procedureAddress
 } from "#src/native-code/executable.js";
-import { bindDll, POINTER_BYTES, wideMemory } from "#src/win32-calls.js";
-import { createIconFileCalls } from "#src/win32-icons.js";
-import { addMessageHook } from "#src/window/message-hooks.js";
-import { CLSID_TASKBAR_LIST, HR_INIT_SLOT, IID_TASKBAR_LIST_3 } from "#src/window/taskbar-native.js";
+import { bindDll, I32, I64, POINTER, POINTER_BYTES, U32, wideMemory } from "#src/win32/win32-calls.js";
+import { createIconFileCalls } from "#src/win32/win32-icons.js";
+import { addMessageHook } from "#src/window/host/message-hooks.js";
+import { CLSID_TASKBAR_LIST, HR_INIT_SLOT, IID_TASKBAR_LIST_3 } from "#src/window/taskbar/taskbar-native.js";
 
 // A thumbnail button's click is a WM_COMMAND the shell sends to the window, which no message hook sees. A
 // comctl32 subclass of a few bytes of machine code posts it back to the window's own queue, where the
@@ -96,15 +96,15 @@ export function createThumbnailToolbarNative() {
   const user32 = bindDll({
     dll: "user32.dll",
     functions: {
-      register: ["RegisterWindowMessageW", ["pointer"], "u32"],
-      post: ["PostMessageW", ["pointer", "u32", "i64", "i64"], "i32"]
+      register: ["RegisterWindowMessageW", [POINTER], U32],
+      post: ["PostMessageW", [POINTER, U32, I64, I64], I32]
     }
   });
   const comctl32 = bindDll({
     dll: COMCTL32,
     functions: {
-      subclass: ["SetWindowSubclass", ["pointer", "pointer", "i64", "i64"], "i32"],
-      unsubclass: ["RemoveWindowSubclass", ["pointer", "pointer", "i64"], "i32"]
+      subclass: ["SetWindowSubclass", [POINTER, POINTER, I64, I64], I32],
+      unsubclass: ["RemoveWindowSubclass", [POINTER, POINTER, I64], I32]
     }
   });
   const icons = createIconFileCalls();

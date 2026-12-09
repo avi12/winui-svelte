@@ -1,11 +1,11 @@
 export type { InstalledDetails, VersionStore } from "./installed.ts";
 export { InstallReason } from "./installed.ts";
-export type { MessageListener, SendResponse } from "./message-event.ts";
-export type { NativeHostManifest, SpawnHost } from "./native-host.ts";
-export { NATIVE_HOST_REGISTRY_KEY } from "./native-host.ts";
-export { encodeNativeMessage, MAX_HOST_MESSAGE_BYTES, NativeMessageDecoder, NativeMessageError } from "./native-message.ts";
-export type { MessageSender, PortEnd } from "./port.ts";
-export { Port } from "./port.ts";
+export type { MessageListener, SendResponse } from "./messaging/message-event.ts";
+export type { NativeHostManifest, SpawnHost } from "./messaging/native-host.ts";
+export { NATIVE_HOST_REGISTRY_KEY } from "./messaging/native-host.ts";
+export { encodeNativeMessage, MAX_HOST_MESSAGE_BYTES, NativeMessageDecoder, NativeMessageError } from "./messaging/native-message.ts";
+export type { MessageSender, PortEnd } from "./messaging/port.ts";
+export { Port } from "./messaging/port.ts";
 export type { PlatformInfo, RuntimeManifest, RuntimeOptions } from "./runtime.ts";
 export { Runtime } from "./runtime.ts";
 export type { AppInstallerUpdateSource, FeedUpdateSource, RuntimeUpdateSource, UpdateCheckResult } from "./updates.ts";

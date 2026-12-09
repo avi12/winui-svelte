@@ -1,7 +1,7 @@
 import type { AiBackend, AiModel } from "./backend.ts";
 import { AiReason, Availability } from "./status.ts";
 import { windowsAiBackend } from "./windows-backend.ts";
-import { DomErrorName, domException } from "#src/web-apis/dom-exception.js";
+import { DomErrorName, domException } from "#src/web-apis/events/dom-exception.js";
 
 /** The Windows extra every built-in AI call takes: what to run on. */
 export interface AiOptions {

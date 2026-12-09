@@ -41,6 +41,30 @@ internal static class Libraries
         ByPath.Add(path, library);
     }
 
+    // A rebuilt library goes in a load context of its own: .NET keeps one assembly per name in each.
+    // Not collectible, which CsWinRT's type caches would defeat; the old assembly stays for its instances.
+    internal static bool Replace(string builtPath)
+    {
+        var path = Normalize(builtPath);
+        var replaced = ByPath.Keys
+            .Where(key => string.Equals(Path.GetFileName(key), Path.GetFileName(path), StringComparison.OrdinalIgnoreCase))
+            .ToList();
+        if (replaced.Count == 0)
+        {
+            return false;
+        }
+
+        var library = new ReplacementContext(Context).LoadFromAssemblyPath(path);
+        MetadataRegistry.Replace(library);
+        Types.Prefer(library);
+        foreach (var key in replaced)
+        {
+            ByPath[key] = library;
+        }
+
+        return true;
+    }
+
     internal static Assembly Get(string assemblyPath) =>
         ByPath.TryGetValue(Normalize(assemblyPath), out var library)
             ? library
@@ -76,5 +100,11 @@ internal static class Libraries
     {
         var path = Folders.Select(folder => Path.Combine(folder, name.Name + ".dll")).FirstOrDefault(File.Exists);
         return path is null ? null : context.LoadFromAssemblyPath(path);
+    }
+
+    // Everything the rebuilt library references is the copy already loaded.
+    private sealed class ReplacementContext(AssemblyLoadContext shared) : AssemblyLoadContext
+    {
+        protected override Assembly Load(AssemblyName name) => shared.LoadFromAssemblyName(name);
     }
 }

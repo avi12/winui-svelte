@@ -1,8 +1,8 @@
 import { StorageUnitType } from "./system-types.ts";
 import type { CpuEntry, DriveEntry } from "./system-types.ts";
-import type { DisplaySource } from "#src/devices/display.js";
-import { windowsScreenBackend } from "#src/web-apis/screen.js";
-import { bindDll } from "#src/win32-calls.js";
+import type { DisplaySource } from "#src/devices/display/display.js";
+import { windowsScreenBackend } from "#src/web-apis/window/screen.js";
+import { bindDll, POINTER, U32 } from "#src/win32/win32-calls.js";
 import { statfs } from "node:fs/promises";
 import { arch, cpus, freemem, totalmem } from "node:os";
 
@@ -43,7 +43,7 @@ function driveTypeOf(root: string) {
   const { getDriveType } = bindDll({
     dll: "kernel32.dll",
     functions: {
-      getDriveType: ["GetDriveTypeW", ["pointer"], "u32"]
+      getDriveType: ["GetDriveTypeW", [POINTER], U32]
     }
   });
   return DRIVE_TYPES.get(getDriveType(root)) ?? StorageUnitType.unknown;

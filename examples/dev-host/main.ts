@@ -2,7 +2,7 @@ import { startDev } from "winui-svelte/dev";
 
 // A Tauri (or any stdio) sidecar in development: the framework that starts
 // this process owns the state and speaks JSON lines on its pipes, and a saved
-// file updates the open window (test/dev.test.ts checks it).
+// file updates the open window (test/app/dev.test.ts checks it).
 //
 //   bun main.ts
 

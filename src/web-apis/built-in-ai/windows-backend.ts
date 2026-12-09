@@ -1,8 +1,7 @@
 import { RewriterTone } from "./backend.ts";
 import type { AiBackend, AiModel } from "./backend.ts";
-import { AiReason } from "./status.ts";
-import { DomErrorName, domException } from "#src/web-apis/dom-exception.js";
-import { AIFeatureReadyState } from "#winui/microsoft/windows/ai/AIFeatureReadyState";
+import { isAccessDenied, reasonOfFeature } from "#src/winrt/ai-readiness.js";
+import { DomErrorName, domException } from "#src/web-apis/events/dom-exception.js";
 import { LanguageModel } from "#winui/microsoft/windows/ai/text/LanguageModel";
 import { LanguageModelOptions } from "#winui/microsoft/windows/ai/text/LanguageModelOptions";
 import { LanguageModelResponseStatus } from "#winui/microsoft/windows/ai/text/LanguageModelResponseStatus";
@@ -11,29 +10,11 @@ import { TextRewriter } from "#winui/microsoft/windows/ai/text/TextRewriter";
 import { TextRewriteTone } from "#winui/microsoft/windows/ai/text/TextRewriteTone";
 import { TextSummarizer } from "#winui/microsoft/windows/ai/text/TextSummarizer";
 
-// E_ACCESSDENIED, as it appears in the error text of a refused WinRT call:
-// what a Limited Access Feature answers without its unlock token.
-const ACCESS_DENIED = /0x80070005|-2147024891|access is denied/iu;
-
-const reasonByState = new Map<number, AiReason>([
-  [AIFeatureReadyState.Ready, AiReason.READY],
-  [AIFeatureReadyState.NotReady, AiReason.MODEL_NOT_INSTALLED],
-  [AIFeatureReadyState.NotSupportedOnCurrentSystem, AiReason.UNSUPPORTED_HARDWARE],
-  [AIFeatureReadyState.NotCompatibleWithSystemHardware, AiReason.UNSUPPORTED_HARDWARE],
-  [AIFeatureReadyState.DisabledByUser, AiReason.DISABLED_BY_USER],
-  [AIFeatureReadyState.CapabilityMissing, AiReason.CAPABILITY_MISSING],
-  [AIFeatureReadyState.OSUpdateNeeded, AiReason.OS_UPDATE_NEEDED]
-]);
-
 const tones = {
   [RewriterTone.AS_IS]: TextRewriteTone.Default,
   [RewriterTone.MORE_FORMAL]: TextRewriteTone.Formal,
   [RewriterTone.MORE_CASUAL]: TextRewriteTone.Casual
 } as const satisfies Record<RewriterTone, number>;
-
-function isAccessDenied(error: unknown) {
-  return ACCESS_DENIED.test(String(error));
-}
 
 function textOf({ status, text, extendedError }: LanguageModelResponseResult) {
   const isComplete = status === LanguageModelResponseStatus.Complete;
@@ -78,13 +59,7 @@ function modelOf(model: LanguageModel) {
  */
 export function windowsAiBackend() {
   return {
-    reason() {
-      try {
-        return reasonByState.get(LanguageModel.getReadyState()) ?? AiReason.NOT_PROVIDED;
-      } catch (error) {
-        return isAccessDenied(error) ? AiReason.ACCESS_DENIED : AiReason.NOT_PROVIDED;
-      }
-    },
+    reason: () => reasonOfFeature(() => LanguageModel.getReadyState()),
     async createModel() {
       try {
         return modelOf(await LanguageModel.createAsync());

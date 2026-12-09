@@ -7,14 +7,14 @@ import {
   fillGeometry,
   fillRectangle,
   setTransform
-} from "./draw.ts";
+} from "./canvas/draw.ts";
 import {
   IDENTITY,
   multiply,
   rotation,
   scaling,
   translation
-} from "./matrix.ts";
+} from "./geometry/matrix.ts";
 import {
   bitmapFromColors,
   createRenderTarget,
@@ -23,9 +23,9 @@ import {
   polylineGeometry,
   readPixels,
   sharedDevice
-} from "./resources.ts";
+} from "./canvas/resources.ts";
 import { roInitialize } from "@microsoft/dynwinrt";
-import { initWindowsAppSdk } from "#src/window/bootstrap.js";
+import { initWindowsAppSdk } from "#src/window/bootstrap/bootstrap.js";
 import assert from "node:assert/strict";
 import { existsSync } from "node:fs";
 import path from "node:path";

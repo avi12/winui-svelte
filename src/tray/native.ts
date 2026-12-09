@@ -1,265 +1,109 @@
-import { CALLBACK_MESSAGE, createMessageMailbox } from "./message-mailbox.ts";
-import type { MailboxMessage } from "./message-mailbox.ts";
+import { CALLBACK_MESSAGE, createMessageMailbox } from "./events/message-mailbox.ts";
+import type { MailboxMessage } from "./events/message-mailbox.ts";
 import { canRunMachineCode } from "#src/native-code/executable.js";
-import { createPointerShare } from "./pointer-share.ts";
+import { createPointerShare } from "./events/pointer-share.ts";
 import { DynComRawMemory } from "@microsoft/dynwinrt/com/unsafe/raw";
-import {
-  bind,
-  bindDll,
-  DWORD_BYTES,
-  pointerOf,
-  WIDE_CHAR_BYTES,
-  wideMemory,
-  withMemory
-} from "#src/win32-calls.js";
-import { allowForeground, bringWindowToFront } from "#src/win32-foreground.js";
-import { createIconFileCalls } from "#src/win32-icons.js";
-import type { PointerButton } from "#src/win32-key-state.js";
-import { decodeKeyState, PointerButtonKey } from "#src/win32-key-state.js";
+import { bindDll, DWORD_BYTES, I32, I64, POINTER, U32, WIDE_CHAR_BYTES, wideMemory, withMemory } from "#src/win32/win32-calls.js";
+import { allowForeground, bringWindowToFront } from "#src/win32/win32-foreground.js";
+import { createIconFileCalls } from "#src/win32/win32-icons.js";
+import { decodeKeyState, PointerButtonKey } from "#src/win32/win32-key-state.js";
+import { NotifyOperation } from "#src/tray/native-types.js";
+import type { BalloonWriter, NotifyData, TrayIdentity, TrayMessage, TrayNative } from "#src/tray/native-types.js";
+import { OFFSET_SIZE, packPoint, POINT_BYTES } from "#src/tray/events/native.js";
 
-/** The Shell_NotifyIcon operations. */
-export const NotifyOperation = {
-  add: 0,
-  modify: 1,
-  remove: 2,
-  setVersion: 4
-} as const;
-/** One of `NotifyOperation`'s values. */
-export type NotifyOperation = typeof NotifyOperation[keyof typeof NotifyOperation];
-
-/** The icon in a balloon's title. */
-export const BalloonIcon = {
-  none: 0,
-  info: 1,
-  warning: 2,
-  error: 3
-} as const;
-/** One of `BalloonIcon`'s values. */
-export type BalloonIcon = typeof BalloonIcon[keyof typeof BalloonIcon];
-
-/** How the shell tells one tray icon from another: the owner window and an id, or a GUID. */
-export interface TrayIdentity {
-  readonly owner: bigint;
-  readonly id: number;
-  readonly guid: string | null;
-}
-
-/** A balloon the shell shows over the tray icon. */
-export interface Balloon {
-  readonly title: string;
-  readonly body: string;
-  readonly icon: BalloonIcon;
-  readonly isSilent: boolean;
-}
-
-/** Writes the balloon fields of a NOTIFYICONDATAW; the `balloons` extra supplies it. */
-export type BalloonWriter = (options: {
-  memory: DynComRawMemory;
-  balloon: Balloon;
-}) => void;
-
-/** What one Shell_NotifyIcon call carries. */
-export interface NotifyData {
-  readonly identity: TrayIdentity;
-  readonly icon: bigint;
-  readonly tooltip: string;
-  readonly balloon: Balloon | null;
-}
-
-/** The shell's notification codes in the low word of a version 4 callback message. */
-export const TrayNotification = {
-  select: 0x400,
-  keySelect: 0x401,
-  contextMenu: 0x7b,
-  balloonShow: 0x402,
-  balloonTimeout: 0x404,
-  balloonUserClick: 0x405,
-  popupOpen: 0x406,
-  popupClose: 0x407,
-  mouseMove: 0x200,
-  leftDown: 0x201,
-  leftUp: 0x202,
-  rightDown: 0x204,
-  rightUp: 0x205,
-  middleDown: 0x207,
-  middleUp: 0x208
-} as const;
-
-/** One callback message the shell posted for the icon: its code and the anchor in screen pixels. */
-export interface TrayMessage {
-  readonly notification: number;
-  readonly x: number;
-  readonly y: number;
-}
-
-/** A rectangle in screen pixels. */
-export interface ScreenRect {
-  readonly left: number;
-  readonly top: number;
-  readonly right: number;
-  readonly bottom: number;
-}
-
-/** One mouse button as read by polling. */
-export interface ButtonSample {
-  /** Held down now. */
-  readonly isDown: boolean;
-
-  /** Pressed since the last read, even if already released (a click shorter than the poll). */
-  readonly wasPressed: boolean;
-}
-
-/** The pointer and its buttons at one moment. */
-export interface PointerSample extends Readonly<Record<PointerButton, ButtonSample>> {
-  readonly x: number;
-  readonly y: number;
-
-  /** The pointer is over the taskbar or the overflow flyout, where tray icons live. */
-  readonly isOnTray: boolean;
-}
-
-/**
- * Every Win32 call the tray makes, behind one interface so the rest of the
- * tray is pure logic that a test drives with a fake. It only reads the
- * pointer and the buttons; nothing here sends input.
- */
-export interface TrayNative {
-  /** A hidden top-level window that owns the icon. */
-  createOwnerWindow(): bigint;
-  destroyWindow(hwnd: bigint): void;
-
-  /** Loads an .ico file at `size` pixels square; 0n when it cannot. */
-  loadIcon(options: {
-    path: string;
-    size: number;
-  }): bigint;
-  destroyIcon(icon: bigint): void;
-
-  /** Pixels of a tray icon at the system scale. */
-  iconSize(): number;
-  notify(options: {
-    operation: NotifyOperation;
-    data: NotifyData;
-  }): boolean;
-
-  /** Where the shell draws the icon; null when it has none (not added, hidden, or the shell restarted). */
-  iconRect(identity: TrayIdentity): ScreenRect | null;
-  readPointer(): PointerSample;
-
-  /** Takes the callback messages the shell posted to `owner` since the last call. */
-  readMessages(owner: bigint): TrayMessage[];
-
-  /**
-   * True when `readMessages` hears the shell's own messages for the icon. The shell sends the context-menu
-   * message when a menu may open, after it has handled the click, so that is when a menu is shown;
-   * without it the menu opens from the polled right click.
-   */
-  readonly isReceivingMessages?: boolean;
-
-  /** Leaves the pointer reading that icons of one process share; `readPointer` is not called after. */
-  stopReadingPointer?(): void;
-
-  /**
-   * Makes `hwnd` the foreground window. A process that was not just given the
-   * foreground (a tray click it polled for rather than received) is refused by
-   * a plain SetForegroundWindow, so this joins the foreground thread's input
-   * state for the call. It sends no input.
-   *
-   * @returns True when `hwnd` ended in front. A popup menu needs it: a menu
-   * whose owner is not in front is not dismissed by a click elsewhere.
-   */
-  focusWindow(hwnd: bigint): boolean;
-
-  /**
-   * Lets any process take the foreground until the next input event, so the
-   * process a click starts or signals (the window of the app) is not refused
-   * by Windows' foreground lock. Only a process that itself may take the
-   * foreground can grant it: the one that received a menu pick.
-   */
-  allowForeground(): void;
-}
+export { BalloonIcon, NotifyOperation, TrayNotification } from "#src/tray/native-types.js";
+export type { Balloon, BalloonWriter, ButtonSample, NotifyData, PointerSample, ScreenRect, TrayIdentity, TrayMessage, TrayNative, TrayWorkArea } from "#src/tray/native-types.js";
+export { createCursorReader, createWorkAreaReader } from "#src/tray/events/native.js";
 
 const NOTIFY_ICON_DATA_SIZE = 976;
+
 const ICON_IDENTIFIER_SIZE = 40;
+
 const RECT_SIZE = 16;
+
 const TOOLTIP_CHARS = 128;
+
 const ICON_IDENTIFIER_ALIGNMENT = 8;
-const OFFSET_SIZE = 0;
+
 const OFFSET_OWNER = 8;
+
 const OFFSET_ID = 16;
+
 export const OFFSET_FLAGS = 20;
+
 const OFFSET_IDENTIFIER_GUID = 20;
+
 const OFFSET_CALLBACK = 24;
+
 const OFFSET_ICON = 32;
+
 const OFFSET_TOOLTIP = 40;
+
 const OFFSET_VERSION = 816;
+
 const OFFSET_GUID = 952;
+
 const GUID_FIRST_FIELD_END = 4;
+
 const GUID_SECOND_FIELD_END = 6;
+
 const GUID_THIRD_FIELD_END = 8;
+
 const GUID_LITTLE_ENDIAN_FIELDS = [
   [0, GUID_FIRST_FIELD_END],
   [GUID_FIRST_FIELD_END, GUID_SECOND_FIELD_END],
   [GUID_SECOND_FIELD_END, GUID_THIRD_FIELD_END]
 ] as const;
-const POINT_BYTES = 8;
+
 const RECT_RIGHT_OFFSET = 8;
+
 const RECT_BOTTOM_OFFSET = 12;
+
 const FLAG_MESSAGE = 0x1;
+
 const FLAG_ICON = 0x2;
+
 const FLAG_TIP = 0x4;
+
 const FLAG_GUID = 0x20;
+
 const FLAG_SHOW_TIP = 0x80;
+
 const NOTIFY_VERSION_4 = 4;
+
 const PEEK_REMOVE = 1;
+
 const MESSAGE_SIZE = 48;
+
 const MESSAGE_ALIGNMENT = 8;
+
 const MESSAGE_OFFSET_WPARAM = 16;
+
 const MESSAGE_OFFSET_LPARAM = 24;
+
 const LOW_WORD_MASK = 0xFFFFn;
+
 const SIGNED_WORD_LIMIT = 0x8000;
+
 const WORD_RANGE = 0x10000;
+
 const WORD_BITS = 16n;
+
 const WS_POPUP = 0x80000000;
+
 const GA_ROOT = 2;
+
 const CLASS_NAME_CHARS = 128;
-const POINT_SHIFT = 32n;
-const POINT_MASK = 0xFFFFFFFFn;
-const MONITOR_INFO_SIZE = 40;
-const MONITOR_WORK_OFFSET = 20;
-const MONITOR_WORK_RIGHT = 8;
-const MONITOR_WORK_BOTTOM = 12;
-const MONITOR_DEFAULT_TO_NEAREST = 2;
+
 // One share per process: GetAsyncKeyState's "pressed since the last call" flag is process-wide.
 const pointerShare = createPointerShare();
+
 const TRAY_WINDOW_CLASSES: ReadonlySet<string> = new Set([
   "Shell_TrayWnd",
   "Shell_SecondaryTrayWnd",
   "NotifyIconOverflowWindow",
   "TopLevelWindowForOverflowXamlIsland"
 ]);
-
-/**
- * Starts reading the cursor position, read only: the reader gives screen
- * pixels. The data transfer's `drag` event is made from it, because WinUI has
- * no such event.
- */
-export function createCursorReader() {
-  const getCursorPosition = bind({
-    dll: "user32.dll",
-    entryPoint: "GetCursorPos",
-    parameters: ["pointer"],
-    returnType: "i32"
-  });
-  const point = DynComRawMemory.allocate(POINT_BYTES, DWORD_BYTES);
-  return () => {
-    getCursorPosition.invoke([pointerOf(point)]);
-    return {
-      x: point.readI32(0),
-      y: point.readI32(DWORD_BYTES)
-    };
-  };
-}
 
 /** Writes a fixed-size UTF-16 field, cut to leave room for the terminator. */
 export function writeWide({ memory, offset, text, chars }: {
@@ -323,56 +167,6 @@ function writeNotifyData({ memory, operation, data, writeBalloon }: {
   }
 }
 
-function packPoint({ x, y }: {
-  x: number;
-  y: number;
-}) {
-  return (BigInt(y) << POINT_SHIFT) | (BigInt(x) & POINT_MASK);
-}
-
-/** What the tray menu needs to place its window: the work area of a monitor. */
-export interface TrayWorkArea {
-  /** The work area (the display less the taskbar) of the monitor nearest the point. */
-  workAreaAt(point: {
-    x: number;
-    y: number;
-  }): ScreenRect;
-}
-
-/**
- * The Win32 call behind `workAreaAt`, bound when this is called; apart from
- * `createTrayNative`, so a tray with no window to place does not bundle it.
- */
-export function createWorkAreaReader() {
-  const { monitorFromPoint, monitorInfo } = bindDll({
-    dll: "user32.dll",
-    functions: {
-      monitorFromPoint: ["MonitorFromPoint", ["i64", "u32"], "pointer"],
-      monitorInfo: ["GetMonitorInfoW", ["pointer", "pointer"], "i32"]
-    }
-  });
-  const reader: TrayWorkArea = {
-    workAreaAt(point) {
-      const monitor = monitorFromPoint(packPoint(point), MONITOR_DEFAULT_TO_NEAREST);
-      return withMemory({
-        size: MONITOR_INFO_SIZE,
-        alignment: DWORD_BYTES,
-        use(info) {
-          info.writeU32(OFFSET_SIZE, MONITOR_INFO_SIZE);
-          monitorInfo(monitor, info);
-          return {
-            left: info.readI32(MONITOR_WORK_OFFSET),
-            top: info.readI32(MONITOR_WORK_OFFSET + DWORD_BYTES),
-            right: info.readI32(MONITOR_WORK_OFFSET + MONITOR_WORK_RIGHT),
-            bottom: info.readI32(MONITOR_WORK_OFFSET + MONITOR_WORK_BOTTOM)
-          };
-        }
-      });
-    }
-  };
-  return reader;
-}
-
 /**
  * The real Win32 calls for the tray. They are bound when this is called, never
  * when the module loads.
@@ -383,23 +177,23 @@ export function createTrayNative({ writeBalloon }: { writeBalloon?: BalloonWrite
     functions: {
       createWindow: [
         "CreateWindowExW",
-        ["u32", "pointer", "pointer", "u32", "i32", "i32", "i32", "i32", "pointer", "pointer", "pointer", "pointer"],
-        "pointer"
+        [U32, POINTER, POINTER, U32, I32, I32, I32, I32, POINTER, POINTER, POINTER, POINTER],
+        POINTER
       ],
-      destroyWindow: ["DestroyWindow", ["pointer"], "i32"],
-      cursorPosition: ["GetCursorPos", ["pointer"], "i32"],
-      keyState: ["GetAsyncKeyState", ["i32"], "i32"],
-      windowFromPoint: ["WindowFromPoint", ["i64"], "pointer"],
-      ancestor: ["GetAncestor", ["pointer", "u32"], "pointer"],
-      className: ["GetClassNameW", ["pointer", "pointer", "i32"], "i32"],
-      peekMessage: ["PeekMessageW", ["pointer", "pointer", "u32", "u32", "u32"], "i32"]
+      destroyWindow: ["DestroyWindow", [POINTER], I32],
+      cursorPosition: ["GetCursorPos", [POINTER], I32],
+      keyState: ["GetAsyncKeyState", [I32], I32],
+      windowFromPoint: ["WindowFromPoint", [I64], POINTER],
+      ancestor: ["GetAncestor", [POINTER, U32], POINTER],
+      className: ["GetClassNameW", [POINTER, POINTER, I32], I32],
+      peekMessage: ["PeekMessageW", [POINTER, POINTER, U32, U32, U32], I32]
     }
   });
   const shell32 = bindDll({
     dll: "shell32.dll",
     functions: {
-      notify: ["Shell_NotifyIconW", ["u32", "pointer"], "i32"],
-      iconRect: ["Shell_NotifyIconGetRect", ["pointer", "pointer"], "i32"]
+      notify: ["Shell_NotifyIconW", [U32, POINTER], I32],
+      iconRect: ["Shell_NotifyIconGetRect", [POINTER, POINTER], I32]
     }
   });
   const icons = createIconFileCalls();

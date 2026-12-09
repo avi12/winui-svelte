@@ -6,7 +6,7 @@ import { test } from "node:test";
 // events and the Settings fallback. Providers and the file are fakes.
 
 const { ChromePermissions } = await import("./chrome-permissions.ts");
-const { PermissionName, PermissionStateName, registerPermission } = await import("#src/web-apis/permissions.js");
+const { PermissionName, PermissionStateName, registerPermission } = await import("#src/web-apis/system/permissions.js");
 
 type State = (typeof PermissionStateName)[keyof typeof PermissionStateName];
 

@@ -24,10 +24,10 @@ export type {
   ResolvedSeparator,
   ResolvedSubmenu
 } from "./types.ts";
-export { describeMenu } from "./describe.ts";
-export { defaultProfile } from "./default-profile.ts";
-export { parseProfile, profileSchema } from "./profile.ts";
-export { loadProfile, saveProfile } from "./profile-file.ts";
-export { resolveMenu } from "./resolve.ts";
-export { MenuModelError } from "./values.ts";
+export { describeMenu } from "./resolve/describe.ts";
+export { defaultProfile } from "./profile/default-profile.ts";
+export { parseProfile, profileSchema } from "./profile/profile.ts";
+export { loadProfile, saveProfile } from "./profile/profile-file.ts";
+export { resolveMenu } from "./resolve/resolve.ts";
+export { MenuModelError } from "./resolve/values.ts";
 export { defineMenu } from "./define.ts";

@@ -1,6 +1,6 @@
 import type { ChromeWindowSurface } from "./window-surface.ts";
 import type { WindowState as WindowStateName } from "./window-types.ts";
-import type { WindowBounds } from "#src/window/anchor.js";
+import type { WindowBounds } from "#src/window/placement/anchor.js";
 import assert from "node:assert/strict";
 import { test } from "node:test";
 

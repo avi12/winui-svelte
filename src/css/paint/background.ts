@@ -1,6 +1,6 @@
 import type { Painting } from "./watch-size.ts";
 import { watchSize } from "./watch-size.ts";
-import { isFrameworkElement } from "#src/win2d/element-guard.js";
+import { isFrameworkElement } from "#src/win2d/element/element-guard.js";
 import { projectAs } from "#winui/lifetime";
 import { Border } from "#winui/microsoft/ui/xaml/controls/Border";
 import { ContentPresenter } from "#winui/microsoft/ui/xaml/controls/ContentPresenter";

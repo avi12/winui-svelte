@@ -1,6 +1,6 @@
-import type { NativeValue } from "#src/native-value.js";
+import type { NativeValue } from "#src/winrt/native-value.js";
 import { sharedRectangle } from "#src/capture/region.js";
-import { isRecord, read } from "#src/renderer/host/reflect.js";
+import { isRecord, read } from "#src/renderer/host/values/reflect.js";
 
 /** A rectangle in device-independent pixels. */
 export interface ObservedBox {

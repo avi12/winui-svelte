@@ -98,7 +98,7 @@ export class RuntimeUpdates {
     const options = this.storeBackend && {
       backend: this.storeBackend
     };
-    const { getPackageInfo } = await import("#src/store/identity.js");
+    const { getPackageInfo } = await import("#src/store/packages/identity.js");
     const info = getPackageInfo(options);
     const isUnpackaged = info === null;
     if (isUnpackaged) {
@@ -109,7 +109,7 @@ export class RuntimeUpdates {
       return this.checkAppInstaller(options);
     }
 
-    const { checkForUpdates } = await import("#src/store/updates.js");
+    const { checkForUpdates } = await import("#src/store/packages/updates.js");
     const reply = await checkForUpdates(options);
     if (reply.hasPackage) {
       return this.installFromStore(reply.value);
@@ -127,7 +127,7 @@ export class RuntimeUpdates {
       } satisfies UpdateCheckResult;
     }
 
-    const { checkPackageUpdate } = await import("#src/store/package-update.js");
+    const { checkPackageUpdate } = await import("#src/store/packages/package-update.js");
     const reply = await checkPackageUpdate(options);
     const isUpdateReady = reply.hasPackage
       && (reply.value === PackageUpdateState.available || reply.value === PackageUpdateState.required);
@@ -137,7 +137,7 @@ export class RuntimeUpdates {
       } satisfies UpdateCheckResult;
     }
 
-    const openUri = this.openUri ?? (await import("#src/data-transfer/launcher.js")).launchUri;
+    const openUri = this.openUri ?? (await import("#src/data-transfer/services/launcher.js")).launchUri;
     await openUri(`${APP_INSTALLER_SCHEME}${encodeURIComponent(appInstallerUrl)}`);
     this.onUpdateAvailable.dispatch({});
     return {

@@ -1,17 +1,17 @@
-import { lowerContainers } from "./containers.ts";
-import { UnresolvableSelector } from "./match.ts";
-import { applyMoves } from "./reorder.ts";
-import type { Move } from "./reorder.ts";
-import { positionOf } from "./resolve-selector.ts";
-import type { Context } from "./resolve-selector.ts";
+import { lowerContainers } from "./containers/containers.ts";
+import { UnresolvableSelector } from "./selectors/match.ts";
+import { applyMoves } from "./containers/reorder.ts";
+import type { Move } from "./containers/reorder.ts";
+import { positionOf } from "./selectors/resolve-selector.ts";
+import type { Context } from "./selectors/resolve-selector.ts";
 import { styleEdits } from "./style-edits.ts";
 import type { Edit } from "./style-edits.ts";
-import { templateElements } from "./template-elements.ts";
-import type { TemplateElement } from "./template-elements.ts";
-import { CssSyntaxError, parseCss } from "#src/css/parse/parser.js";
-import type { Diagnostic } from "#src/css/translate/types.js";
+import { templateElements } from "./selectors/template-elements.ts";
+import type { TemplateElement } from "./selectors/template-elements.ts";
+import { CssSyntaxError, parseCss } from "#src/css/parse/syntax/parser.js";
+import { type Diagnostic, SEVERITY_ERROR } from "#src/css/translate/types.js";
 import type { AST } from "svelte/compiler";
-import { templateAst } from "#src/css/parse/template-ast.js";
+import { templateAst } from "#src/css/parse/syntax/template-ast.js";
 
 // A class goes into the element's class attribute, or becomes one.
 function classEdit({ element, names }: {
@@ -224,7 +224,7 @@ export function resolveRelationalSelectors({ source, file }: {
     return {
       source,
       diagnostics: [{
-        severity: "error" as const,
+        severity: SEVERITY_ERROR,
         message: error.message,
         file,
         at: positionOf({

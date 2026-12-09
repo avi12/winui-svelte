@@ -1,6 +1,6 @@
 import { DeviceInformationKind, DeviceWatcherStatus } from "#src/devices/bindings.js";
-import type { DeviceInformationLike, DeviceUpdateLike, PropertyBag } from "#src/devices/device-snapshot.js";
-import type { DeviceWatcherSource } from "#src/devices/device-watcher-source.js";
+import type { DeviceInformationLike, DeviceUpdateLike, PropertyBag } from "#src/devices/discovery/device-snapshot.js";
+import type { DeviceWatcherSource } from "#src/devices/discovery/device-watcher-source.js";
 
 /** The property the fake devices carry. */
 export const SIGNAL_NAME = "System.Devices.Aep.SignalStrength";

@@ -2,7 +2,7 @@
   import type { ExampleCommand, ExampleHost } from "#examples/harness/contract.ts";
   import type { Json } from "#src/messaging/json.js";
   import { clipSizeOf, ExtendedStyle, hasExtendedStyles, isExcludedFromCapture } from "#src/window/native.js";
-  import type { WindowProps } from "#src/window/window-host.svelte.js";
+  import type { WindowProps } from "#src/window/host/window-host.svelte.js";
   import { DisplayArea, Grid, projectAs } from "#src/winui.js";
   import { elementSize, flush } from "winui-svelte";
   import { TextBlock, Window } from "winui-svelte/components";
