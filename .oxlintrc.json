@@ -340,6 +340,7 @@
         "src/automation/client.ts",
         "src/automation/uia/elements.ts",
         "src/state/channel.svelte.ts",
+        "src/native-callback/index.ts",
         "src/renderer/testing/**"
       ],
       "rules": {
@@ -514,7 +515,7 @@
       }
     },
     {
-      "files": ["barcode-native/index.cjs"],
+      "files": ["barcode-native/index.cjs", "callback-native/index.cjs", "direct3d-native/index.cjs"],
       "rules": {
         "typescript/no-require-imports": "off"
       }
@@ -576,6 +577,10 @@
     "src/components/fluent-glyph.ts",
     "ide/vscode/dist/",
     "barcode-native/index.d.cts",
-    "barcode-native/target/**"
+    "barcode-native/target/**",
+    "callback-native/index.d.cts",
+    "callback-native/target/**",
+    "direct3d-native/index.d.cts",
+    "direct3d-native/target/**"
   ]
 }

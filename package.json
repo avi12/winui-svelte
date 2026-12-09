@@ -521,6 +521,14 @@
       "types": "./dist/app/native-messaging/index.d.ts",
       "default": "./dist/app/native-messaging/index.js"
     },
+    "./native-callback": {
+      "types": "./dist/native-callback/index.d.ts",
+      "default": "./dist/native-callback/index.js"
+    },
+    "./direct3d": {
+      "types": "./dist/direct3d/index.d.ts",
+      "default": "./dist/direct3d/index.js"
+    },
     "./win32": {
       "types": "./dist/win32/index.d.ts",
       "default": "./dist/win32/index.js"
@@ -779,6 +787,8 @@
   },
   "imports": {
     "#barcode-native": "./barcode-native/index.cjs",
+    "#callback-native": "./callback-native/index.cjs",
+    "#direct3d-native": "./direct3d-native/index.cjs",
     "#src/*.js": "./src/*.ts",
     "#src/*.svelte": "./src/*.svelte",
     "#src/*.json": "./src/*.json",
@@ -805,6 +815,16 @@
     "shell-server/Microsoft.Windows.Widgets.winmd",
     "dotnet-host/*.cs",
     "dotnet-host/WinuiSvelte.Host.props",
+    "callback-native/index.cjs",
+    "callback-native/index.d.cts",
+    "callback-native/THIRD-PARTY-NOTICES.txt",
+    "callback-native/winui-svelte-callback.win32-x64-msvc.node",
+    "callback-native/winui-svelte-callback.win32-arm64-msvc.node",
+    "direct3d-native/index.cjs",
+    "direct3d-native/index.d.cts",
+    "direct3d-native/winui-svelte-direct3d.win32-x64-msvc.node",
+    "direct3d-native/winui-svelte-direct3d.win32-arm64-msvc.node",
+    "direct3d-native/THIRD-PARTY-NOTICES.txt",
     "barcode-native/index.cjs",
     "barcode-native/index.d.cts",
     "barcode-native/winui-svelte-barcode.win32-x64-msvc.node",
@@ -828,10 +848,16 @@
     "gen:barcode-notices": "node --disable-warning=ExperimentalWarning scripts/barcode/notices.ts",
     "gen:barcode-notices:check": "node --disable-warning=ExperimentalWarning scripts/barcode/notices.ts --check",
     "build:barcode:all": "pnpm build:barcode --target x86_64-pc-windows-msvc && pnpm build:barcode --target aarch64-pc-windows-msvc",
+    "build:callback:all": "pnpm build:callback --target x86_64-pc-windows-msvc && pnpm build:callback --target aarch64-pc-windows-msvc",
+    "build:direct3d:all": "pnpm build:direct3d --target x86_64-pc-windows-msvc && pnpm build:direct3d --target aarch64-pc-windows-msvc",
     "check:barcode": "cd barcode-native && cargo fmt --check && cargo clippy --all-targets --locked -- -D warnings",
+    "check:callback": "cd callback-native && cargo fmt --check && cargo clippy --all-targets --locked -- -D warnings",
+    "check:direct3d": "cd direct3d-native && cargo fmt --check && cargo clippy --all-targets --locked -- -D warnings",
     "build:shell-server": "node --disable-warning=ExperimentalWarning scripts/shell-server/build.ts",
     "check:shell-server": "cd shell-server && cargo fmt --check && cargo clippy --all-targets --locked -- -D warnings && cargo test --locked",
     "build:barcode": "napi build --release --platform --manifest-path barcode-native/Cargo.toml --config-path barcode-native/napi.json --output-dir barcode-native --no-js --no-dts-header --dts index.d.cts",
+    "build:callback": "napi build --release --platform --manifest-path callback-native/Cargo.toml --config-path callback-native/napi.json --output-dir callback-native --no-js --no-dts-header --dts index.d.cts",
+    "build:direct3d": "napi build --release --platform --manifest-path direct3d-native/Cargo.toml --config-path direct3d-native/napi.json --output-dir direct3d-native --no-js --no-dts-header --dts index.d.cts",
     "bindings:after-winapp": "node --disable-warning=ExperimentalWarning scripts/bindings/after-winapp.ts",
     "build": "node --disable-warning=ExperimentalWarning scripts/pack/build.ts",
     "dev": "node --disable-warning=ExperimentalWarning scripts/pack/dev.ts",

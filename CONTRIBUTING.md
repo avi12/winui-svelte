@@ -658,3 +658,16 @@ the Rust toolchain
 - The types in the addon are the contract: a format is added to the Rust
   `Symbology` enum and to the TypeScript `Symbology` object, and a test compares
   them
+
+## Native callback and Direct3D addons
+
+`winui-svelte/native-callback` and `winui-svelte/direct3d` run on the Rust addons
+`callback-native` and `direct3d-native`, which follow the barcode addon's steps
+
+- `pnpm build:callback` and `pnpm build:direct3d` build for this machine; run them
+  before `pnpm test` on a fresh checkout, and commit the `index.d.cts` they write
+- `pnpm build:callback:all` and `pnpm build:direct3d:all` build both
+  architectures, as CI and the publish workflow do
+- `pnpm check:callback` and `pnpm check:direct3d` are part of `pnpm lint`; run
+  `cargo deny check` in the crate after changing a dependency
+- `pnpm gen:barcode-notices` rewrites the notices of all three addons

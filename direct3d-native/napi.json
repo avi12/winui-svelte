@@ -1,0 +1,5 @@
+{
+  "binaryName": "winui-svelte-direct3d",
+  "constEnum": false,
+  "targets": ["x86_64-pc-windows-msvc", "aarch64-pc-windows-msvc"]
+}

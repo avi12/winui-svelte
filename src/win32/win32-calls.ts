@@ -58,7 +58,7 @@ export function bind({ dll, entryPoint, parameters, returnType, shouldCaptureLas
 }
 
 /** The types a parameter of a bound function can have. */
-type ValueType = typeof POINTER | typeof U32 | typeof I32 | typeof I64;
+export type ValueType = typeof POINTER | typeof U32 | typeof I32 | typeof I64;
 
 /** What a call passes for each type; a `pointer` takes memory, an address, null or a string (wide). */
 interface Arguments {

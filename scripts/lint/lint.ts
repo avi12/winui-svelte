@@ -121,6 +121,16 @@ const ALL_STEPS: Step[] = [
     gigabytes: 2
   },
   {
+    name: "check:callback",
+    needs: [],
+    gigabytes: 2
+  },
+  {
+    name: "check:direct3d",
+    needs: [],
+    gigabytes: 2
+  },
+  {
     name: "check:shell-server",
     needs: [],
     gigabytes: 2
