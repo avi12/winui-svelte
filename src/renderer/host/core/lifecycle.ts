@@ -6,7 +6,7 @@ import { applyProperty, disposeStyling } from "./attributes.ts";
 import { applyAttribute } from "./apply-attribute.ts";
 import type { WinuiElement, WinuiNative } from "./host-types.ts";
 import { controls, HOST_ATTRIBUTE, HOST_TAG, INERT_TAG_PREFIX, isControl, isControlClass, PROPERTY_TAG } from "./registry.ts";
-import { syncParent } from "./sync.ts";
+import { sync, syncParent } from "./sync.ts";
 import type { TreeNode } from "#src/renderer/tree/tree.js";
 import { NodeType } from "#src/renderer/tree/tree.js";
 import { isBackgroundRun } from "#src/window/events/background-mode.js";
@@ -120,6 +120,8 @@ export function placeHost({ element, control }: {
     }
   }
 
+  // The node's own children, added before the control was there.
+  sync(element);
   syncParent(element);
 }
 

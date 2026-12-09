@@ -5,7 +5,9 @@
     then holds WinuiSvelte.Host.dll beside the libraries.
   -->
   <PropertyGroup>
-    <TargetFramework>net10.0-windows10.0.19041.0</TargetFramework>
+    <!-- Built against the newest Windows SDK, which some libraries require (CommunityToolkit 8.3); runs from 19041. -->
+    <TargetFramework>net10.0-windows10.0.26100.0</TargetFramework>
+    <TargetPlatformMinVersion>10.0.19041.0</TargetPlatformMinVersion>
     <AssemblyName>WinuiSvelte.Host</AssemblyName>
     <RootNamespace>WinuiSvelte.Dotnet</RootNamespace>
     <!-- An executable, so that the build merges the resources and "describe" can run. -->
