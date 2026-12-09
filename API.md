@@ -20,6 +20,9 @@ monorepo needs no build step (the repository is a pnpm workspace, see
 | `winui-svelte/view-transitions` | `src/web-apis/animation/view-transitions.ts` | `installViewTransitions()`: `document.startViewTransition` and `ViewTransition` over WinUI's connected animations (the CSS side is `winui-svelte/css/view-transition`, which a sheet or style attribute that sets `view-transition-name` imports) |
 | `winui-svelte/dialogs` | `src/web-apis/dialogs/dialogs.ts` | `installDialogs()`, `showDialog()`, `useDialogWindow()`, `DialogResult`, `DialogButton`: `alert`, `confirm` and `prompt` over `ContentDialog`, as promises (opt-in; see Dialogs) |
 | `winui-svelte/element-animation` | `src/renderer/host/animation/element-animation.ts` | `enableElementAnimation()`: what Svelte's `transition:`, `in:`, `out:`, `animate:` and `svelte/motion` ask of an element, on WinUI controls (the Vite plugin calls it from a component that uses them; otherwise not bundled) |
+| `winui-svelte/native-callback` | `src/native-callback` | `createNativeCallback`: see Native callbacks below |
+| `winui-svelte/direct3d` | `src/direct3d` | `createDirect3DContext`: see Direct3D below |
+| `winui-svelte/island` | `src/island` | `createXamlIsland`: see XAML Islands below |
 | `winui-svelte/attached-owners` | `src/components/xaml/attached-owners.ts` | `preloadAttachedOwners(names)`: loads the modules attached properties (`canvasLeft`, `gridRow`) are written through (the Vite plugin calls it from a component whose markup or script names one, so the property is set with the control; a prop named nowhere, built from a computed key, needs `await preloadAttachedOwners(["Canvas"])` first, or its control throws) |
 | `winui-svelte/settings` | `src/settings/index.ts` | `SettingsCard`, `SettingsExpander`: Fluent settings cards after the Community Toolkit's (opt-in) |
 | `winui-svelte/implicit-layout-animation` | `src/renderer/host/layout/implicit-layout-animation.ts` | `implicitLayoutAnimation({ duration, easing })`, `LayoutEasing`: children slide to their new places when the layout moves them (opt-in) |
@@ -62,6 +65,8 @@ monorepo needs no build step (the repository is a pnpm workspace, see
 | `winui-svelte/dotnet/main` | `src/dotnet/loading/main.ts` | `armDotnetExit` |
 | `winui-svelte/dotnet/host-control` | `src/dotnet/control/host-control.ts` | `HostControl`, what generated components import |
 | `winui-svelte/dotnet/generate` | `src/dotnet/generate/index.ts` | `generateDotnetComponents` |
+| `winui-svelte/dotnet/layout` | `src/dotnet/layout/index.ts` | `LayoutPanel`, `virtualLayout` (see Custom layouts) |
+| `winui-svelte/accessibility/peer` | `src/accessibility/peer/index.ts` | `AutomationPeer`, `AutomationRole` (see Automation peers) |
 | `winui-svelte/chrome/runtime` | `src/chrome/runtime/index.ts` | `Runtime` (`chrome.runtime`), `Port`, `InstallReason`, the native messaging codec (opt-in; see Chrome runtime) |
 | `winui-svelte/chrome/notifications` | `src/chrome/notifications/index.ts` | `ChromeNotifications` (`chrome.notifications`), `NotificationTemplateType`, `NotificationPermissionLevel` (opt-in; see Chrome notifications) |
 
@@ -639,8 +644,8 @@ interface DevOptions {
   isNative?: (file: string) => boolean;
 }
 
-// Opens the component in a window and keeps it live: a saved .svelte or .ts
-// file updates the open window without a restart. Resolves to the exit code
+// Opens the component in a window and keeps it live: a saved file
+// updates the open window without a restart (see Hot swap). Resolves to the exit code
 // once the window has closed and the server stopped.
 function startDev(options: DevOptions): Promise<number>;
 ```
@@ -744,6 +749,9 @@ function buildApp(options: {
   isMinified?: boolean;                    // default false; off for apps that draw with Win2D
   config?: InlineConfig;                   // Vite settings merged over these (an alias, a plugin)
 }): Promise<string[]>;                     // the files written, relative to outDirectory
+// A bundle that imports winui-svelte/native-callback, winui-svelte/direct3d or
+// the barcode reader gets that native addon in outDirectory, with a package.json
+// naming it; an app that imports none gets neither
 
 // Opt-in packaging of buildApp's output, run through winapp
 // (@microsoft/winappcli, an optional peer dependency; see "MSIX and sparse
@@ -990,10 +998,29 @@ restart while you work
     `import.meta.hot.data`
 - A swap whose new code throws while evaluating is rolled back: the old code
   keeps running, and the line printed is `file:line:column: message`
-- The file that calls `startDev` is Node's own entry, outside the dev server:
-  it opened the window, so nothing can run it again; a saved edit of it is
-  reported as pending until you start the process yourself (the same goes,
-  unreported, for modules only that file imports)
+- The file that calls `startDev` and the files it imports by a relative path
+  run again in the same process when one is saved; the second `startDev` call
+  changes the open window instead of opening one (`component`, `props`,
+  `window` chrome and size, `root`, `configFile`)
+  The window and its state stay; `host`, `inspector` and `window.isBackground`
+  keep their first values; the host's own top-level state and side effects are
+  made again, so undo a side effect before repeating it
+- A changed `vite.config`, `.env` file or `package.json` (and lockfile)
+  restarts the Vite server inside the same process, and only the modules it
+  would now answer differently swap
+- A file Node loads itself (generated bindings, a linked package, a module
+  `isNative` names, a dependency) is loaded again when it changes, and its
+  importers swap
+  A native module of the app (`.node` outside `node_modules`) is loaded from a
+  copy, so a rebuild can overwrite it; the new binary is picked up with its
+  loader, while objects made by the old one keep it, and DLLs beside it are not
+  copied
+- A saved image file is read again by every image source made from its URI
+- The tray entrypoint is rebuilt and loaded again in its own process
+- An MSIX manifest is read only by the build, so it changes nothing that runs
+- A saved `.cs` file under `root` builds its project (`winui-svelte/dotnet`),
+  and the controls of that library are made again in the same process (see .NET
+  libraries)
 - A change no module accepts (Vite's full reload) evaluates the changed file
   again in place; its importers read the new exports, and a file that cannot
   swap is named with the reason
@@ -1202,6 +1229,7 @@ interface AppWindow<Props> {
   readonly window: Window;
   readonly handle: WindowHandle;              // what chromeWindowSurface and the rest of the window API take
   readonly mounted: Mounted<Props> | null;    // null for a control
+  readonly chrome: WindowProps;               // assign title, backdrop and the rest to change the open window
   close(): void;
   onClosed(listener: () => void): void;
 }
@@ -1780,7 +1808,16 @@ await runWindow(options);
 - A control with an element `Content` (such as `SettingsCard`) takes Svelte children:
   they are drawn in a `Grid` that becomes its `Content`; a control without one
   has properties and events only
-- Changing C# needs a restart; a loaded assembly cannot be swapped
+- Under the dev server, saving a `.cs` file under `root` builds the nearest
+  `.csproj` and loads the result beside the old assembly; every `HostControl` of
+  that library makes its control again, with the same props, events and children
+  Svelte state stays; state held only inside the C# control (and its statics)
+  starts over, and the old assemblies stay in memory until the process ends
+  A library's XAML resources, the host's own sources and components generated
+  from a changed public surface are not swapped; a build that fails is reported
+  and the window keeps its code
+- The host builds against Windows SDK 26100, which CommunityToolkit 8.3 needs,
+  and runs from Windows 19041
 - Shipping the runtime: `bundleDotnetRuntime({ outputFolder })`
   (`winui-svelte/dotnet/generate`, at build time) copies the newest installed
   .NET 10 (`host/fxr` and `shared/Microsoft.NETCore.App`, about 80 MB) into the
@@ -1800,6 +1837,45 @@ await runWindow(options);
   of its own
 - The app lists `XamlControlsResources` and `ResourceManager` in
   `winapp.jsBindings`
+
+## Custom layouts (`winui-svelte/dotnet/layout`)
+
+Panels and virtualizing layouts whose geometry is TypeScript, with no C# in the
+app; they need `loadDotnet` (see .NET libraries), whose host ships the classes
+
+```svelte
+<LayoutPanel layout={radial}>{@render dots()}</LayoutPanel>
+<ScrollViewer>
+  <ItemsRepeater {items} {item} {@attach virtualLayout(rows)} />
+</ScrollViewer>
+```
+
+- `PanelLayout` is `{ measure({ available, children }), arrange({ final, children }) }`;
+  `measure` returns the panel's size, and each `LayoutChild` has `element`,
+  `measure(size)`, `desiredSize()` and `arrange(rect)`
+- `VirtualLayout` is a function from `{ count, available, visible }` to
+  `{ extent, items: [{ index, x, y, width, height }] }`; only the items it returns
+  are made, the rest are recycled
+- A new `layout` value lays out again, and an edit hot swaps; a function that
+  throws is reported to `onUiError`
+- Replace the object to lay out again; a change inside the same object is not seen
+
+## Automation peers (`winui-svelte/accessibility/peer`)
+
+`<AutomationPeer>` makes what a widget draws (a canvas, shapes) one control to
+screen readers; it needs `loadDotnet`
+
+```svelte
+<AutomationPeer name="Volume" role={AutomationRole.SLIDER} value={String(volume)}
+  onvaluechange={next => volume = Number(next)} oninvoke={mute}>
+  <canvas-control></canvas-control>
+</AutomationPeer>
+```
+
+- `name`, `role` (`AutomationRole`), `value`, `automationId`
+- `oninvoke` adds the Invoke pattern, and Enter and Space call it
+- `value` adds the Value pattern, read only without `onvaluechange`
+- It takes keyboard focus; screen readers do not look inside it
 
 ## Value props (`winui-svelte/components`)
 
@@ -3915,7 +3991,8 @@ if (isBack && tracker.lastRealApp !== null) {
   a message to a hidden window of the app on each change
   (`RegisterShellHookWindow` and `SHELLHOOK`), the message pump reads it, and
   `GetForegroundWindow` is read once; an idle foreground costs nothing
-  dynwinrt delivers no native callbacks, so `SetWinEventHook` cannot be used
+  It predates `winui-svelte/native-callback`, so it does not use
+  `SetWinEventHook`
   If Windows refuses the registration, use `tracking: "polling"`
 - `tracking: "polling"`: one `GetForegroundWindow` per `intervalMilliseconds`
   (100 by default, 16 at least); latency is one tick
@@ -4028,6 +4105,7 @@ How clicks are heard: dynwinrt (0.1.0-preview.24) binds Win32 functions to call,
 but offers no way to turn a JavaScript function into a native function pointer
 (a window procedure, a hook, `SetWindowSubclass`), and a COM thunk needs its
 own object as `this`
+(`winui-svelte/native-callback` now does this; the tray does not use it yet)
 The shell sends the icon's callback message (`NIF_MESSAGE`) to the owner
 window, and only a window procedure sees a sent message
 So on x64 the owner window gets a procedure of a few bytes of machine code
@@ -8676,6 +8754,77 @@ The working example is `examples/win2d` (`test/graphics/win2d.test.ts` runs it i
 window and checks the redraw; `src/win2d/win2d.test.ts` draws on a render
 target and checks the pixels)
 
+## Native callbacks (`winui-svelte/native-callback`)
+
+A JavaScript function as a native function pointer, for window procedures,
+hooks, `EnumWindows` and every Win32 API that calls back (opt-in)
+
+```ts
+import { createNativeCallback, POINTER } from "winui-svelte/native-callback";
+import { bindDll, I32 } from "winui-svelte/win32";
+
+const user32 = bindDll({
+  dll: "user32.dll",
+  functions: { enumWindows: ["EnumWindows", [POINTER, POINTER], I32] }
+});
+using callback = createNativeCallback({
+  parameters: [POINTER, POINTER],
+  handle: hwnd => {
+    console.log(hwnd);
+    return true;
+  }
+});
+user32.enumWindows(callback.address, null);
+```
+
+- `parameters` are `POINTER`, `U32`, `I32` or `I64`, at most eight, as the C
+  declaration has them; floating point parameters and structures passed by value
+  are not supported
+- `handle` gets `bigint` for `POINTER` and `I64`, `number` for the rest; what it
+  returns (a number, a bigint, a boolean or nothing for 0) goes back to Windows
+- `fallback` is returned when `handle` throws (the error goes to `onUiError`)
+- Called on the thread that made it, it runs at once; that covers window
+  procedures, subclasses, low level hooks, WinEvent hooks and enumerations,
+  which Windows delivers through that thread's message loop
+- Called on another thread (a thread pool, `CreateThread`), it is queued to the
+  JavaScript thread and the caller gets `fallback` at once; the queue does not
+  keep the process alive, and a pointer argument may be stale by then
+- A hook injected into other processes needs a DLL, so it cannot be made
+- `release()` (or `using`) frees the pointer; unregister it from Windows first,
+  256 can be alive at once
+- `replace(handle)` puts another function behind the same pointer, so a hot
+  update re-registers nothing
+
+## XAML Islands (`winui-svelte/island`)
+
+WinUI content inside a window something else made: a Tauri, Electron or Win32
+window, in this process or another (opt-in)
+
+```ts
+import { createXamlIsland } from "winui-svelte/island";
+import { exitApplication, runWindow } from "winui-svelte/window";
+
+await runWindow({
+  onStart() {
+    createXamlIsland({ hwnd, component: Panel, props: {} });
+  }
+});
+```
+
+- `hwnd` is a `bigint` (Tauri: `window.hwnd()`; Electron:
+  `getNativeWindowHandle().readBigUInt64LE()`)
+- Without `bounds` (physical pixels of the client area) the content fills the
+  window and follows its size
+- Returns `mounted`, `source` (the `DesktopWindowXamlSource`: focus, backdrop),
+  `moveAndResize` and `close`
+- The window stays its owner's; the island closes by itself when it is destroyed
+- The application keeps running with no window of its own, so call
+  `exitApplication` or `exitWhenHostEnds` when the host is done
+- A component edit hot swaps in place
+- The host must pump its messages, and cannot be more privileged than the app
+- Moving the focus out of the island with Tab is the host's to arrange, through
+  `source.onTakeFocusRequested`
+
 ## UI Automation client (`winui-svelte/automation`)
 
 Read the exact text and headings of another window, instead of OCR; the
@@ -9172,3 +9321,47 @@ Tab and arrow focus navigation and text input (the Text Services Framework)
 work as under `Application.Start`
 Work that takes the UI thread, such as starting a child process (about
 100 ms), shows as a gap in the animation
+
+## Direct3D (`winui-svelte/direct3d`)
+
+Raw Direct3D 11 in a `SwapChainPanel`, shaped like a small WebGPU; opt-in, with
+a native addon of its own for x64 and arm64
+
+```svelte
+<script lang="ts">
+  import { solidShader } from "./solid-shader.ts";
+  import { SwapChainPanel } from "winui-svelte/components";
+  import { createDirect3DContext, type Direct3DContext } from "winui-svelte/direct3d";
+
+  let context: Direct3DContext | undefined;
+</script>
+
+<SwapChainPanel
+  onsizechanged={() => context?.configure()}
+  {@attach panel => {
+    context = createDirect3DContext({ panel });
+    const pipeline = context.createRenderPipeline({ code: solidShader() });
+    context.render({ clearValue: [0, 0, 0, 1], draws: [{ pipeline, vertexCount: 3 }] });
+    return () => context?.destroy();
+  }}
+/>
+```
+
+- `createDirect3DContext({ panel, width, height, scale, forceFallbackAdapter })`:
+  sizes are in DIPs and default to the panel's; without a `panel` it draws off
+  screen; the software adapter (WARP) is used when there is no hardware one
+- `context.configure({ width, height, scale })` resizes; call it from
+  `onsizechanged` and `oncompositionscalechanged`
+- `context.createRenderPipeline({ code, vertex, fragment, topology, blend })`:
+  `code` is HLSL with the entry points `vs_main` and `ps_main` unless named;
+  `vertex.attributes` is a list of `VertexFormat`, read as `ATTRIB0`, `ATTRIB1`
+  and so on; `topology` is a `PrimitiveTopology`; a compile error is thrown with
+  the compiler's message
+- `context.render({ clearValue, draws })` draws and presents one frame; each draw
+  is `{ pipeline, vertexCount, instanceCount, vertices, uniforms }`, and
+  `uniforms` is the `cbuffer` at `register(b0)`; call it from
+  `requestAnimationFrame` to animate
+- `context.readPixels()` returns `{ width, height, data }` in RGBA, as
+  `ImageData` holds them
+- `context.destroy()` releases the device; returned from `{@attach}`, an edit to
+  the component or its shader module starts a new context, with no reload

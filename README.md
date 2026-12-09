@@ -980,6 +980,9 @@ conditions on `exports`), which your Vite compiles (`winuiSvelte()`)
 | `winui-svelte/forms` | `Form`, `FormField` and the attachments that join a control to a form by name, with HTML's constraint validation and zod (opt-in; [`API.md`](https://github.com/avi12/winui-svelte/blob/main/API.md#forms-winui-svelteforms)) |
 | `winui-svelte/store` | `getAppLicense`, `watchLicense`, `checkForUpdates`, `watchPackages`, `getStartupTask`: the Store licence, updates, package events and startup task, answering `hasPackage: false` outside a package (opt-in; [`API.md`](https://github.com/avi12/winui-svelte/blob/main/API.md#store-and-package-winui-sveltestore)) |
 | `winui-svelte/accessibility`, `/accessibility/audit` | `announce` and `liveRegion` say a change to a screen reader (`aria-live`, `role="alert"`) over UI Automation notifications; `auditAccessibility` checks a window for unnamed buttons, unlabeled inputs, duplicate access keys and low contrast (opt-in; [`API.md`](https://github.com/avi12/winui-svelte/blob/main/API.md#accessibility-winui-svelteaccessibility)); `auditComponent` in `/accessibility/audit/headless` runs the layout-free rules with no window) |
+| `winui-svelte/direct3d` | `createDirect3DContext`: HLSL pipelines drawn into a `SwapChainPanel` (opt-in; [`API.md`](https://github.com/avi12/winui-svelte/blob/main/API.md#direct3d-winui-sveltedirect3d)) |
+| `winui-svelte/native-callback` | `createNativeCallback`: a JavaScript function as a window procedure, hook or enumeration callback (opt-in; [`API.md`](https://github.com/avi12/winui-svelte/blob/main/API.md#native-callbacks-winui-sveltenative-callback)) |
+| `winui-svelte/island` | `createXamlIsland`: a component inside an existing window, of this or another process (opt-in; [`API.md`](https://github.com/avi12/winui-svelte/blob/main/API.md#xaml-islands-winui-svelteisland)) |
 | `winui-svelte/automation` | `createUiaWorker` and `withUiaClient` read the exact text and headings of another window over UI Automation (a worker with a hard deadline, so a hung app cannot stall yours); [`API.md`](https://github.com/avi12/winui-svelte/blob/main/API.md#ui-automation-client-winui-svelteautomation) |
 | `winui-svelte/devices`, `/devices/enumeration`, `/devices/input`, `/devices/bluetooth`, `/devices/printers`, `/devices/power`, `/devices/network`, `/devices/audio`, `/devices/display`, `/devices/gamepad`, `/devices/sensors` | device enumeration, input devices, Bluetooth, printers, power, network, displays, audio, gamepads, sensors: Windows' own device APIs as runes (opt-in; [`API.md`](https://github.com/avi12/winui-svelte/blob/main/API.md#windows-devices-winui-sveltedevices)) |
 | `winui-svelte/implicit-layout-animation` | `implicitLayoutAnimation`, `LayoutEasing`: the children of a panel slide to their new places when the layout moves them |
@@ -1075,6 +1078,15 @@ Stated plainly, so nobody finds them by surprise:
   flyout from a one-pixel window made on the right click
   A Tauri or Electron
   host that already has a tray should keep using it
+- **Direct3D is a small subset.** `winui-svelte/direct3d` draws with HLSL
+  shader model 5 pipelines, vertex attributes of floats and one uniform buffer;
+  it has no textures, depth buffer, compute shaders or WGSL, and a lost device
+  needs a new context
+- **Native callbacks take integers and pointers.** `winui-svelte/native-callback`
+  has no floating point parameters; a call from another thread cannot wait for
+  JavaScript, so it gets the fallback result at once
+- **A XAML island is a child window.** `winui-svelte/island` cannot draw the
+  host's own content over it, and Tab out of it is the host's to arrange
 - **Base and thin acrylic are controller backdrops.** `acrylicBase` and
   `acrylicThin` put WinUI's `DesktopAcrylicController` behind the window, so
   `window.systemBackdrop` reads null for them (the controller holds the
