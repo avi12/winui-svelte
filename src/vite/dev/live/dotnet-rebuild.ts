@@ -7,10 +7,8 @@ import { promisify } from "node:util";
 // A saved .cs file builds its project; the window then puts the new assembly in
 // place of the loaded one. A loaded assembly is locked and loaded once, so each
 // build is copied to a folder of its own.
-const SOURCE = /\.cs$/u;
 const PROJECT = /\.csproj$/u;
 const GENERATED_FOLDERS = new Set(["bin", "obj"]);
-const SETTLE_MILLISECONDS = 300;
 
 function projectOf({ file, root }: {
   readonly file: string;
@@ -65,37 +63,39 @@ function describeFailure(error: unknown) {
   return String(error);
 }
 
-/** Builds the C# project of a changed file under `root`, one build of a project at a time. */
+/** Builds the C# projects of the changed files under `root` (one burst, one build each), one build of a project at a time. */
 export function dotnetRebuilder({ root, report, rebuilt }: {
   readonly root: string;
   readonly report: (line: string) => void;
   readonly rebuilt: (assemblyPath: string) => void;
 }) {
-  const timers = new Map<string, NodeJS.Timeout>();
   const builds = new Map<string, Promise<void>>();
 
   async function run(project: string) {
     try {
       rebuilt(await build(project));
     } catch (error) {
-      report(`[vite] ${project} did not build; the window goes on with the code it had\n${describeFailure(error)}`);
+      report(
+        `[vite] ${project} did not build; the window goes on with the code it had
+${describeFailure(error)}`
+      );
     }
   }
 
-  return (file: string) => {
-    const project = SOURCE.test(file) ? projectOf({
-      file,
-      root: path.resolve(root)
-    }) : undefined;
-    if (project === undefined) {
-      return;
+  return (files: readonly string[]) => {
+    const projects = new Set<string>();
+    for (const file of files) {
+      const project = projectOf({
+        file,
+        root: path.resolve(root)
+      });
+      if (project !== undefined) {
+        projects.add(project);
+      }
     }
 
-    clearTimeout(timers.get(project));
-    timers.set(
-      project, setTimeout(() => {
+    for (const project of projects) {
       builds.set(project, (builds.get(project) ?? Promise.resolve()).then(() => run(project)));
-    }, SETTLE_MILLISECONDS)
-    );
+    }
   };
 }
