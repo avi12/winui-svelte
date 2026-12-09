@@ -73,7 +73,7 @@ export const lateClasses = [
   {
     winmd: COMPONENT_WINMD,
     namespace: "Microsoft.UI.Xaml.Hosting",
-    classes: ["ElementCompositionPreview"]
+    classes: ["ElementCompositionPreview", "DesktopWindowXamlSource"]
   },
   {
     winmd: COMPONENT_WINMD,

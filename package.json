@@ -529,6 +529,11 @@
       "types": "./dist/direct3d/index.d.ts",
       "default": "./dist/direct3d/index.js"
     },
+    "./island": {
+      "types": "./dist/island/index.d.ts",
+      "svelte": "./dist/island/index.js",
+      "default": "./dist/island/index.js"
+    },
     "./win32": {
       "types": "./dist/win32/index.d.ts",
       "default": "./dist/win32/index.js"

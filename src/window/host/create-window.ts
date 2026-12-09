@@ -1,9 +1,9 @@
 import type { WindowHandle } from "./window-handle.ts";
 import type { WindowProps, WindowSize } from "./window-host.svelte.ts";
+import { holderOf } from "./component-holder.ts";
 import { attachStandaloneWindow } from "./window-host.svelte.ts";
 import type { Mounted } from "#src/renderer/host/mount.svelte.js";
 import { mountControl } from "#src/renderer/host/mount.svelte.js";
-import { Grid } from "#src/winui.js";
 import type { FrameworkElement, Window } from "#src/winui.js";
 import type { Component } from "svelte";
 
@@ -92,17 +92,8 @@ function contentOf<Props extends object>(options: WindowOptions<Props>) {
     component: options.component,
     props: options.props
   });
-  // The component's root sits in a grid of the window's, which puts a new root
-  // (a hot update's) in the old one's place: a window's own content is not a
-  // place a swap can find the old root's parent in.
-  const holder = new Grid();
-  holder.children.append(mounted.root);
-  mounted.onRootChange(root => {
-    holder.children.clear();
-    holder.children.append(root);
-  });
   return {
-    content: holder,
+    content: holderOf(mounted),
     mounted
   };
 }

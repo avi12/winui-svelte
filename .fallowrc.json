@@ -180,6 +180,7 @@
     "src/barcode/test-support/*.ts",
     "src/dotnet/test-support/*.ts",
     "src/dotnet/control/HostControl.d.svelte.ts",
+    "examples/island/main.ts",
     "test/mount/mount-all.svelte.ts",
     "test/mount/mount-all.ts",
     "test/mount/mount-all.worker.ts",
