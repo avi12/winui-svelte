@@ -29,7 +29,8 @@ const HOST_METHODS: Record<keyof DotnetHost, true> = {
   Subscribe: true,
   Unsubscribe: true,
   SetPanelLayout: true,
-  SetRepeaterLayout: true
+  SetRepeaterLayout: true,
+  ReplaceLibrary: true
 };
 
 function hasMember({ value, name }: {
@@ -67,7 +68,7 @@ export const processEnvironment: DotnetEnvironment = {
   versions: process.versions,
   variables: process.env,
   assertArmed: assertDotnetExitArmed,
-  importModule: specifier => import(specifier)
+  importModule: specifier => import(/* @vite-ignore */ specifier)
 };
 
 function isMissingPackage(error: unknown) {

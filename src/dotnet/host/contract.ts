@@ -54,6 +54,12 @@ export interface DotnetHost {
   /** `void SetRepeaterLayout(string repeater, Func<string, string> measure)`: see `ScriptVirtualizingLayout`. */
   SetRepeaterLayout(repeater: string, measure: (request: string) => string): void;
 
+  /**
+   * `bool ReplaceLibrary(string builtPath)`: puts a rebuilt assembly in place of the loaded
+   * library of the same file name; false when none is loaded.
+   */
+  ReplaceLibrary(builtPath: string): boolean;
+
   /** `void Unsubscribe(int token)`: ends a subscription; an unknown token does nothing. */
   Unsubscribe(token: number): void;
 }

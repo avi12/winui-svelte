@@ -63,6 +63,9 @@ export interface AppWindow<Props extends object> {
   /** The mounted component; null when the content was a control. */
   readonly mounted: Mounted<Props> | null;
 
+  /** The window's chrome as it is now: assign `title`, `backdrop` and the rest to change the open window. */
+  readonly chrome: WindowProps;
+
   /** Closes the window. */
   close(): void;
 
@@ -104,7 +107,7 @@ function contentOf<Props extends object>(options: WindowOptions<Props>) {
  */
 export function createWindow<Props extends object>(options: WindowOptions<Props>) {
   const { content, mounted } = contentOf(options);
-  const { handle } = attachStandaloneWindow({
+  const { handle, props: chrome } = attachStandaloneWindow({
     content,
     props: {
       title: options.title,
@@ -136,6 +139,7 @@ export function createWindow<Props extends object>(options: WindowOptions<Props>
     window,
     handle,
     mounted,
+    chrome,
     close() {
       handle.close();
     },

@@ -1,5 +1,5 @@
 import type { ControlTemplateInput, DataTemplateInput, FontFamilyInput, GeometryInput, ImageSourceInput, ItemsPanelTemplateInput, MediaPlaybackSourceInput, ResourcesInput, ScopedStyleInput, StyleInput, UriInput } from "./input-types.ts";
-import { BitmapImage, FontFamily, Path, PathGeometry, projectAs, Style, SvgImageSource, Uri, XamlReader } from "#src/components/generated/bindings.js";
+import { BitmapCreateOptions, BitmapImage, FontFamily, Path, PathGeometry, projectAs, Style, SvgImageSource, Uri, XamlReader } from "#src/components/generated/bindings.js";
 import { fontFamilySource } from "#src/fonts/font-spelling.js";
 import { mediaSeam } from "#src/components/elements/media-seam.js";
 import { isResourceRecord, isSvgBytes, isSvgUri, pathMarkup } from "#src/components/values/values.js";
@@ -7,6 +7,8 @@ import { write } from "#src/renderer/host/values/reflect.js";
 import { xamlSeam } from "#src/components/xaml/xaml-seam.js";
 import { styleOfClasses } from "#src/css/index.js";
 import { styleTarget } from "#src/components/elements/style-targets.js";
+import { IMAGE_MADE_HOOK } from "#src/vite/dev/live/events.js";
+import type { MadeImage } from "#src/vite/dev/live/events.js";
 import { classNameOf } from "#src/renderer/host/host.js";
 
 /** A URI prop as a `Uri`. */
@@ -19,6 +21,29 @@ export function uriOf(input: UriInput) {
 export function fontFamilyOf(input: FontFamilyInput) {
   const isText = typeof input === "string";
   return isText ? new FontFamily(fontFamilySource(input)) : input;
+}
+
+// Under the dev server (which sets the global) a saved image file is read again.
+function followed<Image extends BitmapImage | SvgImageSource>({ image, uri }: {
+  image: Image;
+  uri: string;
+}) {
+  image.uriSource = new Uri(uri);
+  const hooks: typeof globalThis & { [IMAGE_MADE_HOOK]?: (made: MadeImage) => void } = globalThis;
+  hooks[IMAGE_MADE_HOOK]?.({
+      uri,
+      reload() {
+        const isBitmap = image instanceof BitmapImage;
+        if (isBitmap) {
+          image.createOptions = BitmapCreateOptions.IgnoreImageCache;
+        }
+
+        write(image, "uriSource", null);
+        image.uriSource = new Uri(uri);
+      }
+    });
+
+  return image;
 }
 
 /**
@@ -44,13 +69,17 @@ export function imageSourceOf(input: ImageSourceInput) {
   const isSvg = isSvgUri(input);
   if (isSvg) {
     const svg = new SvgImageSource();
-    svg.uriSource = new Uri(input);
-    return svg;
+    return followed({
+      image: svg,
+      uri: input
+    });
   }
 
   const image = new BitmapImage();
-  image.uriSource = new Uri(input);
-  return image;
+  return followed({
+    image,
+    uri: input
+  });
 }
 
 /** A media prop as an `IMediaPlaybackSource`; a string is a URI, opened as a `MediaSource`. */

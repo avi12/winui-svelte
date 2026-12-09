@@ -1,5 +1,5 @@
-import type { DevWindowChrome, DevWindowData } from "./dev-window.ts";
-import { reportHostEntryEdits } from "./host-entry.ts";
+import type { DevWindowChrome, DevWindowData, DevWindowUpdate } from "./dev-window.ts";
+import { swapHostEntry } from "./host-entry.ts";
 import type { Json } from "#src/messaging/json.js";
 import type { Transport } from "#src/state/host.js";
 import { createStdioTransport, reserveStdout } from "#src/state/host.js";
@@ -89,10 +89,98 @@ async function openInspector(root: string) {
   };
 }
 
+interface Session {
+  update(options: DevOptions): Promise<void>;
+  readonly code: Promise<number>;
+}
+
+let session: Session | null = null;
+
+async function openSession(options: DevOptions) {
+  const { component, props = {}, window = {}, host, inspector: isInspected = false, ...serverOptions } = options;
+  const link = host === undefined ? null : linkTo(host);
+  initWindowsAppSdk();
+  const modules = new MessageChannel();
+  const control = new MessageChannel();
+  let current = options;
+  // Read through the latest options, so a swapped host's test applies.
+  function serve({ root, configFile }: DevOptions) {
+    return startModuleServer({
+      root,
+      ...configFile === undefined ? {} : { configFile },
+      isNative: file => current.isNative?.(file) === true,
+      port: modules.port1
+    });
+  }
+
+  let server = await serve(options);
+  const inspection = isInspected ? await openInspector(serverOptions.root) : null;
+  const data: DevWindowData = {
+    modules: modules.port2,
+    control: control.port2,
+    link: link?.port2 ?? null,
+    inspector: inspection?.window ?? null,
+    component,
+    props,
+    window
+  };
+  const worker = new Worker(WORKER_SOURCE, {
+    eval: true,
+    workerData: {
+      moduleUrl: pathToFileURL(WINDOW_MODULE).href,
+      data
+    },
+    transferList: [modules.port2, control.port2, link?.port2, inspection?.window].filter(port => port !== undefined)
+  });
+  worker.on("error", error => {
+    process.stderr.write(`${error.stack ?? String(error)}\n`);
+    process.exitCode = 1;
+  });
+  const stopSwapping = swapHostEntry({
+    entry: process.argv[1],
+    report: line => process.stderr.write(line)
+  });
+
+  async function update(next: DevOptions) {
+    const isServerChanged = next.root !== current.root || next.configFile !== current.configFile;
+    current = next;
+
+    if (isServerChanged) {
+      await server.close();
+      server = await serve(next);
+    }
+
+    control.port1.postMessage({
+      component: next.component,
+      props: next.props ?? {},
+      window: next.window ?? {},
+      isServerChanged
+    } satisfies DevWindowUpdate);
+  }
+
+  async function closed() {
+    const code = await new Promise<number>(resolve => {
+      worker.on("exit", resolve);
+    });
+    stopSwapping();
+    inspection?.server.close();
+    await server.close();
+    modules.port1.close();
+    control.port1.close();
+    return Number(process.exitCode ?? code);
+  }
+
+  return {
+    update,
+    code: closed()
+  } satisfies Session;
+}
+
 /**
  * Opens the app in a window and keeps it live: a saved `.svelte` or `.ts`
- * file updates the open window without a restart. The file that calls this is
- * the exception: an edit of it is reported as pending. It starts the Windows App
+ * file updates the open window without a restart. So does an edit of the file
+ * that calls this: it runs again in the same process, and its call changes the
+ * open window instead of opening one. It starts the Windows App
  * SDK, a Vite dev server for the app's modules and the window's thread, so the
  * host is one call:
  *
@@ -108,45 +196,12 @@ async function openInspector(root: string) {
  *
  * @returns The exit code, once the window has closed and the dev server has stopped.
  */
-export async function startDev({ component, props = {}, window = {}, host, inspector: isInspected = false, ...serverOptions }: DevOptions) {
-  const link = host === undefined ? null : linkTo(host);
-  initWindowsAppSdk();
-  const modules = new MessageChannel();
-  const server = await startModuleServer({
-    ...serverOptions,
-    port: modules.port1
-  });
-  reportHostEntryEdits({
-    entry: process.argv[1],
-    watcher: server.watcher,
-    report: line => process.stderr.write(line)
-  });
-  const inspection = isInspected ? await openInspector(serverOptions.root) : null;
-  const data: DevWindowData = {
-    modules: modules.port2,
-    link: link?.port2 ?? null,
-    inspector: inspection?.window ?? null,
-    component,
-    props,
-    window
-  };
-  const worker = new Worker(WORKER_SOURCE, {
-    eval: true,
-    workerData: {
-      moduleUrl: pathToFileURL(WINDOW_MODULE).href,
-      data
-    },
-    transferList: [modules.port2, link?.port2, inspection?.window].filter(port => port !== undefined)
-  });
-  worker.on("error", error => {
-    process.stderr.write(`${error.stack ?? String(error)}\n`);
-    process.exitCode = 1;
-  });
-  const code = await new Promise<number>(resolve => {
-    worker.on("exit", resolve);
-  });
-  inspection?.server.close();
-  await server.close();
-  modules.port1.close();
-  return process.exitCode ?? code;
+export async function startDev(options: DevOptions) {
+  if (session !== null) {
+    await session.update(options);
+    return session.code;
+  }
+
+  session = await openSession(options);
+  return session.code;
 }

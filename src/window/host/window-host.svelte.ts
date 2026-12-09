@@ -294,9 +294,16 @@ export function attachWindow(options: AttachOptions) {
  * window's effects live in a root of their own, which ends with the window.
  */
 export function attachStandaloneWindow(options: AttachOptions) {
+  // State, so assigning one changes the open window, as a component's props do.
+  const props = $state({ ...options.props });
   const attached: ReturnType<typeof attachWindow>[] = [];
   const stop = $effect.root(() => {
-    attached.push(attachWindow(options));
+    attached.push(
+      attachWindow({
+      ...options,
+      props
+    })
+    );
   });
   const [opened] = attached;
   const isOpen = opened !== undefined;
@@ -306,5 +313,8 @@ export function attachStandaloneWindow(options: AttachOptions) {
   }
 
   opened.handle.window.onClosed(stop);
-  return opened;
+  return {
+    ...opened,
+    props
+  };
 }

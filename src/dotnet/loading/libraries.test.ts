@@ -35,6 +35,10 @@ function librariesOf(description: string) {
     return "42";
   }
 
+  function refuse() {
+    return false;
+  }
+
   const host: DotnetHost = {
     CreateMetadataProvider: providerAddress,
     LoadLibrary: loadAssembly,
@@ -45,7 +49,8 @@ function librariesOf(description: string) {
     Subscribe: one,
     Unsubscribe: unsubscribe,
     SetPanelLayout: ignore,
-    SetRepeaterLayout: ignore
+    SetRepeaterLayout: ignore,
+    ReplaceLibrary: refuse
   };
   const libraries = createDotnetLibraries({
     host,

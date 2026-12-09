@@ -1,3 +1,4 @@
+import { forgetCommonJs } from "#src/vite/dev/live/node.js";
 import path from "node:path";
 import type { ModuleRunnerContext } from "vite/module-runner";
 import {
@@ -57,6 +58,11 @@ const CONTEXT_KEYS = [
  * exports object could not be re-pointed when the module swaps.
  */
 export class SwappableEvaluator extends ESModulesEvaluator {
+  override runExternalModule(filepath: string) {
+    forgetCommonJs(filepath);
+    return super.runExternalModule(filepath);
+  }
+
   override async runInlinedModule(context: ModuleRunnerContext, code: string) {
     const body = new AsyncFunction(...CONTEXT_KEYS, `"use strict";\n${code}`);
     await body(...CONTEXT_KEYS.map(key => context[key]));

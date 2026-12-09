@@ -3,6 +3,7 @@ import type { DotnetHost } from "#src/dotnet/host/contract.js";
 import { DotnetContractMismatch, DotnetError } from "#src/dotnet/loading/errors.js";
 import { subscribeDotnetEvent } from "#src/dotnet/host/events.js";
 import type { DotnetEventArguments } from "#src/dotnet/host/events.js";
+import { DOTNET_REBUILT_HOOK } from "#src/vite/dev/live/events.js";
 import type { FrameworkElement } from "#winui/microsoft/ui/xaml/FrameworkElement";
 
 /** How controls cross between the host's addresses and this thread's projections. */
@@ -67,7 +68,27 @@ export function createDotnetLibraries<TElement>({ host, pointers }: {
     };
   }
 
+  const replacementListeners = new Set<() => void>();
+
   return {
+    /** Puts a rebuilt assembly in place of the loaded library of the same file name. */
+    replaceLibrary(builtPath: string) {
+      const isReplaced = host.ReplaceLibrary(builtPath);
+      if (isReplaced) {
+        for (const listener of replacementListeners) {
+          listener();
+        }
+      }
+
+      return isReplaced;
+    },
+    /** Calls `listener` after a library was replaced; returns what stops that. */
+    onReplaced(listener: () => void) {
+      replacementListeners.add(listener);
+      return () => {
+        replacementListeners.delete(listener);
+      };
+    },
     /** Loads a control library by absolute path; repeating it does nothing. */
     useLibrary(assemblyPath: string) {
       host.LoadLibrary(assemblyPath);
@@ -107,6 +128,8 @@ const published: { libraries?: DotnetLibraries<FrameworkElement> } = {};
 /** Makes the thread's libraries the ones generated components use. */
 export function publishDotnetLibraries(libraries: DotnetLibraries<FrameworkElement>) {
   published.libraries = libraries;
+  // Under the dev server, a rebuilt C# project arrives here.
+  Object.assign(globalThis, { [DOTNET_REBUILT_HOOK]: libraries.replaceLibrary });
 }
 
 /** The thread's libraries; throws before `loadDotnet`. */

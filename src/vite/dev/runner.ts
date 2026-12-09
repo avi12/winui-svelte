@@ -7,6 +7,9 @@ import type { MessagePort } from "node:worker_threads";
 import type { HotPayload } from "vite";
 import type { HMRLogger, ModuleRunnerTransport } from "vite/module-runner";
 import { createNodeImportMeta } from "vite/module-runner";
+import { LiveEvent } from "./live/events.ts";
+import { installLiveNode } from "./live/node.ts";
+import { staleModules } from "./live/revalidate.ts";
 import { guardFailedSwaps } from "./failed-swap-guard.ts";
 
 /**
@@ -25,6 +28,8 @@ import { guardFailedSwaps } from "./failed-swap-guard.ts";
  */
 export interface WindowModuleRunner {
   readonly runner: SwappingModuleRunner;
+  /** Fetches every loaded module again and swaps those that differ. */
+  revalidate(): Promise<void>;
 }
 
 /** What `winui:swapped` carries: the files that evaluated again, as absolute paths. */
@@ -148,8 +153,66 @@ export function createWindowModuleRunner(port: MessagePort) {
     notifySwapped();
   }
 
+  const live = installLiveNode();
+
+  // A module that accepts itself takes the update as any other, so a component
+  // keeps its HMR; the rest evaluate again in place.
+  async function revalidate() {
+    const stale = await staleModules(runner);
+    const accepting = stale.filter(url => runner.hmrClient?.hotModulesMap.has(url) === true);
+    if (accepting.length > 0) {
+      // No file changed in the server's eyes, so it asks for no new evaluation by itself.
+      for (const url of accepting) {
+        const node = runner.evaluatedModules.getModuleByUrl(url);
+        if (node !== undefined) {
+          runner.evaluatedModules.invalidateModule(node);
+        }
+      }
+
+      handleSafely({
+        type: "update",
+        updates: accepting.map(url => ({
+          type: "js-update",
+          path: url,
+          acceptedPath: url,
+          timestamp: Date.now()
+        }))
+      });
+    }
+
+    for (const url of stale.filter(item => !accepting.includes(item))) {
+      const file = runner.evaluatedModules.getModuleByUrl(url)?.file;
+      await reloadInPlace(file);
+    }
+  }
+
   function deliver(message: HotPayload | Json) {
     if (!isHotPayload(message)) {
+      return;
+    }
+
+    const isRevalidation = message.type === "custom" && message.event === LiveEvent.REVALIDATE;
+    if (isRevalidation) {
+      reloads = reloads.then(revalidate).catch((error: unknown) => reportFailure(errorOf(error)));
+      return;
+    }
+
+    const isAsset = message.type === "custom" && message.event === LiveEvent.ASSET;
+    if (isAsset) {
+      const count = live.reloadAsset(String(message.data));
+      log(`${String(message.data)} changed: ${count} image(s) read it again`);
+      return;
+    }
+
+    const isRebuilt = message.type === "custom" && message.event === LiveEvent.DOTNET;
+    if (isRebuilt) {
+      try {
+        const isReplaced = live.replaceLibrary(String(message.data));
+        log(`${String(message.data)} was rebuilt: ${isReplaced ? "its controls are made again" : "no loaded library has that name, so nothing changes until the app is restarted"}`);
+      } catch (error) {
+        reportFailure(errorOf(error));
+      }
+
       return;
     }
 
@@ -228,5 +291,8 @@ export function createWindowModuleRunner(port: MessagePort) {
     ]);
   }
 
-  return { runner } satisfies WindowModuleRunner;
+  return {
+    runner,
+    revalidate
+  } satisfies WindowModuleRunner;
 }

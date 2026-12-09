@@ -182,6 +182,8 @@
     "src/dotnet/control/HostControl.d.svelte.ts",
     "src/accessibility/peer/AutomationPeer.d.svelte.ts",
     "src/dotnet/layout/LayoutPanel.d.svelte.ts",
+    // Imported by a computed path, through the dev server's module runner.
+    "src/dev/live-window.ts",
     // Child processes and their app, started by the test beside them.
     "test/interaction/custom/*.ts",
     "examples/island/main.ts",
@@ -221,6 +223,7 @@
     "src/dev/dev-window.ts",
     "examples/keys/main.ts",
     "examples/hotkeys/main.ts",
+    "examples/direct3d/main.ts",
     "examples/win2d/main.ts",
     "examples/win2d-packaged/main.ts",
     "examples/data-transfer/main.ts",
@@ -228,7 +231,6 @@
     "examples/scroll-timeline/main.ts",
     "examples/view-transitions/main.ts",
     "examples/web-dialogs/main.ts",
-    "examples/direct3d/main.ts",
     "examples/typography/main.ts",
     "examples/shadows/main.ts",
     "examples/visual-states/main.ts",
@@ -239,6 +241,7 @@
     "examples/hello/App.svelte",
     "src/components/index.ts",
     "examples/harness/launch.ts",
+    "examples/harness/vite.config.ts",
     "examples/harness/worker.ts",
     "examples/harness/run-example.ts",
     "examples/lists/main.ts",
@@ -391,7 +394,8 @@
     "onEnumerationCompleted",
     "onStopped",
     // The hot swap's evaluator overrides the one Vite's module runner calls.
-    "runInlinedModule"
+    "runInlinedModule",
+    "runExternalModule"
   ],
   "ignoreExports": [
     {
@@ -404,7 +408,7 @@
       "exports": ["*"]
     },
     {
-      "file": "src/dotnet/control/HostControl.d.svelte.ts",
+      "file": "src/{dotnet/control/HostControl,dotnet/layout/LayoutPanel,accessibility/peer/AutomationPeer}.d.svelte.ts",
       "exports": ["*"]
     },
     {
