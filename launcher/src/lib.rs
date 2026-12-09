@@ -8,9 +8,8 @@ mod apply;
 mod launch;
 mod layout;
 mod lifecycle;
-mod lock;
-mod process;
-mod retry;
+pub mod protocol;
+mod system;
 #[cfg(test)]
 mod test_support;
 mod version;
@@ -25,12 +24,12 @@ pub use layout::{
 pub use lifecycle::{
     dispatch, run_hook, LaunchFlags, LifecycleEvent, FIRST_RUN_ENV, RESTARTED_ENV,
 };
-pub use lock::{InstallLock, LockError, LOCK_FILE};
-pub use process::{ensure_exited, is_alive, terminate, ExitOutcome, ExitPolicy};
-pub use retry::{is_locked, remove_dir_all_with_retry, rename_with_retry, retry, Backoff};
+pub use system::lock::{InstallLock, LockError, LOCK_FILE};
+pub use system::process::{ensure_exited, is_alive, terminate, ExitOutcome, ExitPolicy};
+pub use system::retry::{is_locked, remove_dir_all_with_retry, rename_with_retry, retry, Backoff};
 pub use version::{Version, VersionError};
 
 /// Set on every child the launcher starts: the install root
-pub const INSTALL_ROOT_ENV: &str = "WINUI_SVELTE_INSTALL_ROOT";
+pub const INSTALL_ROOT_ENV: &str = protocol::ENV_INSTALL_ROOT;
 /// Set on every child the launcher starts: the `app-x.y.z` folder it runs from
-pub const APP_DIRECTORY_ENV: &str = "WINUI_SVELTE_APP_DIR";
+pub const APP_DIRECTORY_ENV: &str = protocol::ENV_APP_DIRECTORY;

@@ -1,12 +1,7 @@
+import { LIVE_EVENT } from "./protocol.generated.ts";
+
 /** What the dev server and the window thread say to each other beyond Vite's own protocol. */
-export const LiveEvent = {
-  /** Every loaded module is fetched again, and what differs is swapped. */
-  REVALIDATE: "winui:revalidate",
-  /** A file the window may show (an image) changed on disk. */
-  ASSET: "winui:asset",
-  /** A C# project was rebuilt; carries the new assembly's path. */
-  DOTNET: "winui:dotnet"
-} as const;
+export const LiveEvent = LIVE_EVENT;
 
 /** The query a changed external module's URL carries, so Node loads it again. */
 export const EXTERNAL_VERSION_QUERY = "winui";

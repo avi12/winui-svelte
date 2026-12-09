@@ -267,6 +267,17 @@ Everything the generator decides by hand is a table in
   test beside the generator when the output's shape changes
   (`scripts/codegen/emit/emit-hosted.test.ts`)
 
+## The wire contract
+
+The names the dev server, the window and the launcher agree on (live events,
+launcher switches, environment names) live in `protocol/contract.json`
+Run `pnpm gen:protocol` after editing it; it rewrites the TypeScript, Rust and
+C# constants (`src/vite/dev/live/protocol.generated.ts`,
+`launcher/src/protocol.rs`, `dotnet-host/Protocol.cs`), never edit those
+`pnpm gen:protocol:check` fails on drift, and the fixtures in `test/golden`
+are read by a TypeScript, a Rust and a .NET test, so a changed message shape
+fails all three until the contract changes
+
 ## Coverage of WinUI's classes
 
 `scripts/codegen/metadata/coverage.test.ts` reads every class of WinUI's metadata and

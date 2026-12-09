@@ -54,15 +54,17 @@ internal static class Libraries
             return false;
         }
 
-        var library = new ReplacementContext(Context).LoadFromAssemblyPath(path);
-        MetadataRegistry.Replace(library);
-        Types.Prefer(library);
-        foreach (var key in replaced)
-        {
-            ByPath[key] = library;
-        }
-
-        return true;
+        return TwoPhaseApply.Run(
+            () => new ReplacementContext(Context).LoadFromAssemblyPath(path),
+            library =>
+            {
+                MetadataRegistry.Replace(library);
+                Types.Prefer(library);
+                foreach (var key in replaced)
+                {
+                    ByPath[key] = library;
+                }
+            });
     }
 
     internal static Assembly Get(string assemblyPath) =>

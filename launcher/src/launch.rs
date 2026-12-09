@@ -1,8 +1,8 @@
 use crate::application::Application;
 use crate::layout::{app_folder, install_root_of, newest_runnable, STAGING_SUFFIX};
 use crate::lifecycle::LaunchFlags;
-use crate::process::ExitPolicy;
-use crate::retry::{remove_dir_all_with_retry, rename_with_retry, Backoff};
+use crate::system::process::ExitPolicy;
+use crate::system::retry::{remove_dir_all_with_retry, rename_with_retry, Backoff};
 use crate::version::Version;
 use crate::{APP_DIRECTORY_ENV, INSTALL_ROOT_ENV};
 use std::io;

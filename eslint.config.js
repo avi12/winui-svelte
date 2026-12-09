@@ -5,6 +5,7 @@ export default [
     ignores: [
       ".winapp/",
       "src/components/generated/",
+      "src/vite/dev/live/protocol.generated.ts",
       "src/components/fluent-glyph.ts",
       "ide/webstorm/",
       "ide/vscode/dist/"

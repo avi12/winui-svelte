@@ -1,0 +1,21 @@
+{
+  "liveEvents": {
+    "REVALIDATE": "winui:revalidate",
+    "ASSET": "winui:asset",
+    "DOTNET": "winui:dotnet",
+    "SWAP_RESULT": "winui:swap-result"
+  },
+  "launcherSwitches": {
+    "APPLY": "--apply",
+    "INSTALL": "--install",
+    "UPDATED": "--updated",
+    "OBSOLETE": "--obsolete",
+    "UNINSTALL": "--uninstall"
+  },
+  "environment": {
+    "INSTALL_ROOT": "WINUI_SVELTE_INSTALL_ROOT",
+    "APP_DIRECTORY": "WINUI_SVELTE_APP_DIR",
+    "FIRST_RUN": "WINUI_SVELTE_FIRST_RUN",
+    "RESTARTED": "WINUI_SVELTE_RESTARTED"
+  }
+}

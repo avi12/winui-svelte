@@ -902,6 +902,8 @@
     "gen:css-data:check": "node --disable-warning=ExperimentalWarning scripts/css/export-vscode-css-data.ts --check",
     "gen:ide-data": "node --disable-warning=ExperimentalWarning scripts/ide/generate-ide-data.ts",
     "gen:ide-data:check": "node --disable-warning=ExperimentalWarning scripts/ide/generate-ide-data.ts --check",
+    "gen:protocol": "node --disable-warning=ExperimentalWarning scripts/protocol/generate.ts",
+    "gen:protocol:check": "node --disable-warning=ExperimentalWarning scripts/protocol/generate.ts --check",
     "gen:components:check": "node --disable-warning=ExperimentalWarning scripts/codegen/generate.ts --check",
     "lint": "node --disable-warning=ExperimentalWarning scripts/lint/lint.ts",
     "lint:full": "node --disable-warning=ExperimentalWarning scripts/lint/lint.ts --full",

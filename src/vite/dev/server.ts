@@ -3,6 +3,10 @@ import { WINDOW_ENVIRONMENT, winuiSvelte } from "#src/vite/plugins/plugin.js";
 import { LiveEvent } from "./live/events.ts";
 import { externalVersions, liveFilesPlugin } from "./live/server.ts";
 import { LOG_EVENT } from "./runner.ts";
+import { createReloadTracker } from "./swap/state/reload-tracker.ts";
+import { parseSwapResult, SWAP_RESULT_EVENT } from "./swap/state/swap-result.ts";
+import type { SwapEvent } from "./swap/state/swap-state.ts";
+import { SwapEventKind } from "./swap/state/swap-state.ts";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
 import type { MessagePort } from "node:worker_threads";
@@ -146,9 +150,12 @@ function reloadCause() {
   };
 }
 
-function portChannel({ port, named, onListen }: {
+const APPLYING_PAYLOADS = new Set<string>(["update", "full-reload"]);
+
+function portChannel({ port, named, onListen, dispatch }: {
   port: MessagePort;
   onListen: () => void;
+  dispatch: (event: SwapEvent) => void;
   named: (payload: HotPayload) => HotPayload;
 }) {
   const listeners = new Map<string, Set<Listener>>();
@@ -169,7 +176,14 @@ function portChannel({ port, named, onListen }: {
   const channel: HotChannel = {
     // Only this process can reach the port.
     skipFsCheck: true,
-    send: payload => port.postMessage(named(payload)),
+    send(payload) {
+      const isApplying = APPLYING_PAYLOADS.has(payload.type) || payload.type === "custom" && payload.event === LiveEvent.REVALIDATE;
+      if (isApplying) {
+        dispatch({ kind: SwapEventKind.STARTED });
+      }
+
+      port.postMessage(named(payload));
+    },
     on(event: string, listener: Listener) {
       const forEvent = listeners.get(event) ?? new Set();
       forEvent.add(listener);
@@ -202,7 +216,8 @@ class WindowEnvironment extends DevEnvironment {
 
   private readonly versioned: (url: string) => string;
 
-  constructor({ name, config, channel, isNative, versioned }: {
+  constructor({ name, config, channel, isNative, versioned, dispatch }: {
+    dispatch: (event: SwapEvent) => void;
     versioned: (url: string) => string;
     name: string;
     config: ResolvedConfig;
@@ -217,6 +232,15 @@ class WindowEnvironment extends DevEnvironment {
     this.versioned = versioned;
     this.hot.on(LOG_EVENT, (line: string) => {
       process.stderr.write(`[vite] ${line}\n`);
+    });
+    this.hot.on(SWAP_RESULT_EVENT, (data: string) => {
+      const result = parseSwapResult(data);
+      if (result !== undefined) {
+        dispatch({
+          kind: SwapEventKind.FINISHED,
+          result
+        });
+      }
     });
   }
 
@@ -246,7 +270,10 @@ class WindowEnvironment extends DevEnvironment {
   }
 }
 
-/** Starts the dev server for a window's modules; the window thread's module runner loads from it. */
+/**
+ * Starts the dev server for a window's modules; the window thread's module runner loads from it.
+ * The handle carries `reloadState` (phase, `lastError`, pending restart reasons) and `awaitSwap()` for tests and editors.
+ */
 export async function startModuleServer(options: ModuleServerOptions) {
   function isNative(file: string) {
     return isBundledBinding(file) || isPackageBindingsSite(file) || options.isNative?.(file) === true;
@@ -271,6 +298,7 @@ export async function startModuleServer(options: ModuleServerOptions) {
     hasListened = true;
   }
 
+  const tracker = createReloadTracker();
   const externals = externalVersions(revalidate);
   const server = await createServer({
     configFile: options.configFile ?? false,
@@ -288,7 +316,7 @@ export async function startModuleServer(options: ModuleServerOptions) {
         }))
       }
     },
-    plugins: [cause.plugin, liveFilesPlugin(), ...hasConfigFile ? [] : winuiSvelte()],
+    plugins: [cause.plugin, liveFilesPlugin(tracker.dispatch), ...hasConfigFile ? [] : winuiSvelte()],
     environments: {
       [WINDOW_ENVIRONMENT]: {
         dev: {
@@ -298,15 +326,21 @@ export async function startModuleServer(options: ModuleServerOptions) {
             channel: portChannel({
               port: options.port,
               named: cause.named,
-              onListen
+              onListen,
+              dispatch: tracker.dispatch
             }),
             isNative,
-            versioned: externals.versioned
+            versioned: externals.versioned,
+            dispatch: tracker.dispatch
           })
         }
       }
     }
   });
   options.port.once("close", externals.close);
-  return server;
+  // Read only: `reloadState` follows the swaps, and `awaitSwap()` resolves once none is in flight.
+  return Object.assign(server, {
+    reloadState: tracker.reloadState,
+    awaitSwap: tracker.awaitSwap
+  });
 }

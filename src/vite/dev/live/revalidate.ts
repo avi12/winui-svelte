@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import type { ModuleRunner } from "vite/module-runner";
 import { z } from "zod";
 
@@ -20,8 +21,9 @@ const fetchedSchema = z.object({
   externalize: z.string().optional()
 });
 
-function comparable(code: string) {
-  return code.replaceAll(timestamps, "").replaceAll(sourceMap, "");
+/** A digest of a module's code without its timestamps and source map, so two copies compare without both being kept. */
+function digestOf(code: string) {
+  return createHash("sha1").update(code.replaceAll(timestamps, "").replaceAll(sourceMap, "")).digest("base64");
 }
 
 /** The urls of the modules to swap: each changed one, and the importers of a changed external. */
@@ -56,7 +58,7 @@ export async function staleModules(runner: ModuleRunner) {
       return;
     }
 
-    const isCodeChanged = comparable(meta.code ?? "") !== comparable(now.data.code ?? "");
+    const isCodeChanged = digestOf(meta.code ?? "") !== digestOf(now.data.code ?? "");
     if (isCodeChanged) {
       stale.add(node.url);
     }

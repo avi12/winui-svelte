@@ -112,6 +112,10 @@ const ALL_STEPS: Step[] = [
     needs: [BUILD]
   },
   {
+    name: "gen:protocol:check",
+    needs: []
+  },
+  {
     name: "gen:barcode-notices:check",
     needs: []
   },

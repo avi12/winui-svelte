@@ -69,4 +69,8 @@ let_underscore_future = "deny"
 disallowed_methods = "deny"
 disallowed_types = "deny"
 disallowed_macros = "deny"
+
 # avi12-lint:end
+
+[dev-dependencies]
+serde_json = "=1.0.157"

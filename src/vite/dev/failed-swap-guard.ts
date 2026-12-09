@@ -1,16 +1,23 @@
 import type { ModuleRunner } from "vite/module-runner";
+import type { SwapResult } from "./swap/state/swap-result.ts";
+import { SwapResultKind } from "./swap/state/swap-result.ts";
 
 type HmrClient = NonNullable<ModuleRunner["hmrClient"]>;
 
 /**
  * Keeps a swap whose import throws from wedging the window: the code on screen
  * stays, the real error is the one reported, and later edits still swap.
+ * Each swap ends in a `SwapResult` given to `onResult`, never in a throw.
  */
-export function guardFailedSwaps(hmrClient: HmrClient) {
+export function guardFailedSwaps({ hmrClient, onResult }: {
+  readonly hmrClient: HmrClient;
+  readonly onResult: (result: SwapResult) => void;
+}) {
   // When a swap's import throws, Vite swallows it and still runs Svelte's accept callback with an
   // undefined module, which throws "reading 'default'" and hides the real error. Note the failure
   // and skip the callback: the code on screen stays, and the real error is the one reported.
   let isImportFailed = false;
+  let failure: unknown;
   // Both are private in Vite's types, but are the seams the update goes through
   type Update = Parameters<typeof hmrClient.notifyListeners>[1];
   const importUpdatedModule: (update: Update) => Promise<unknown> = hmrClient["importUpdatedModule"].bind(hmrClient);
@@ -21,6 +28,7 @@ export function guardFailedSwaps(hmrClient: HmrClient) {
         return await importUpdatedModule(update);
       } catch (error) {
         isImportFailed = true;
+        failure = error;
         throw error;
       }
     },
@@ -50,11 +58,25 @@ export function guardFailedSwaps(hmrClient: HmrClient) {
         }
       }
 
+      if (isFailed) {
+        onResult({
+          kind: SwapResultKind.FAILED,
+          reason: failure instanceof Error ? failure.message : String(failure)
+        });
+      }
+
       if (apply === undefined) {
         return apply;
       }
 
-      return () => isFailed ? undefined : apply();
+      return () => {
+        if (isFailed) {
+          return undefined;
+        }
+
+        onResult({ kind: SwapResultKind.APPLIED });
+        return apply();
+      };
     }
   });
 }

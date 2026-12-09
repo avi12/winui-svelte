@@ -2,8 +2,9 @@ use crate::application::Application;
 use crate::launch::Launcher;
 use crate::layout::{app_folder, mark_bad, runnable_versions};
 use crate::lifecycle::{run_hook, LaunchFlags, LifecycleEvent};
-use crate::lock::InstallLock;
-use crate::process::{ensure_exited, ExitOutcome};
+use crate::protocol;
+use crate::system::lock::InstallLock;
+use crate::system::process::{ensure_exited, ExitOutcome};
 use crate::version::Version;
 use std::io;
 use std::process::Child;
@@ -15,24 +16,24 @@ const POLL_INTERVAL: Duration = Duration::from_millis(50);
 /// The switch a running app gives its root launcher to be replaced, followed by
 /// its own pid and the arguments the new version starts with; the TypeScript
 /// `Updater.restart` sends it
-pub const APPLY_SWITCH: &str = "--apply";
+pub const APPLY_SWITCH: &str = protocol::LAUNCHER_SWITCH_APPLY;
 
 /// What an update hands the launcher once the new version is unpacked
 #[derive(Debug, Clone, Default)]
-pub struct ApplyRequest {
+pub struct ApplyRequest<'a> {
     /// The running app to replace; the launcher waits for it, asks it to end,
     /// then kills it
     pub parent_pid: Option<u32>,
     /// Passed through to the version that starts
-    pub arguments: Vec<String>,
+    pub arguments: &'a [String],
     /// Run the `Updated` and `Obsolete` hooks around the swap
     pub should_run_hooks: bool,
 }
 
-impl ApplyRequest {
+impl<'a> ApplyRequest<'a> {
     /// Reads `--apply <pid> [arguments...]` from a command line; None for
     /// anything else. The `Updated` and `Obsolete` hooks run around the swap
-    pub fn parse(arguments: &[String]) -> Option<Self> {
+    pub fn parse(arguments: &'a [String]) -> Option<Self> {
         let [switch, pid, rest @ ..] = arguments else {
             return None;
         };
@@ -41,7 +42,7 @@ impl ApplyRequest {
         }
         Some(Self {
             parent_pid: pid.parse().ok(),
-            arguments: rest.to_vec(),
+            arguments: rest,
             should_run_hooks: true,
         })
     }
@@ -89,7 +90,7 @@ impl<A: Application> Launcher<A> {
     /// install lock: waits for `parent_pid` to end, starts the newest version
     /// and, when that fails within `startup_timeout`, marks its folder bad and
     /// starts the version before it. Both starts carry the restarted flag
-    pub fn apply(&self, request: &ApplyRequest) -> io::Result<ApplyOutcome> {
+    pub fn apply(&self, request: &ApplyRequest<'_>) -> io::Result<ApplyOutcome> {
         let _lock = InstallLock::acquire(&self.root).map_err(io::Error::other)?;
         let exit = request
             .parent_pid
@@ -109,7 +110,7 @@ impl<A: Application> Launcher<A> {
             is_first_run: false,
             is_restarted: true,
         };
-        let mut child = self.spawn(newest, &request.arguments, flags)?;
+        let mut child = self.spawn(newest, request.arguments, flags)?;
         let is_started = has_started(&mut child, self.startup_timeout).unwrap_or(false);
         if is_started {
             return Ok(ApplyOutcome::Started {
@@ -124,7 +125,7 @@ impl<A: Application> Launcher<A> {
                 "version {newest} failed to start and there is no earlier one"
             )));
         };
-        let child = self.spawn(restored, &request.arguments, flags)?;
+        let child = self.spawn(restored, request.arguments, flags)?;
         Ok(ApplyOutcome::RolledBack {
             failed: newest,
             restored,
@@ -162,10 +163,14 @@ mod tests {
 
     // cmd.exe stands in for the app: it exits 1 where fail.flag sits in its
     // folder (the working directory) and 0 otherwise
-    fn exit_by_flag() -> ApplyRequest {
-        let arguments = ["/c", "if", "exist", "fail.flag", "exit", "1"];
+    fn exit_by_flag() -> ApplyRequest<'static> {
+        static ARGUMENTS: std::sync::LazyLock<Vec<String>> = std::sync::LazyLock::new(|| {
+            ["/c", "if", "exist", "fail.flag", "exit", "1"]
+                .map(ToString::to_string)
+                .to_vec()
+        });
         ApplyRequest {
-            arguments: arguments.iter().map(ToString::to_string).collect(),
+            arguments: &ARGUMENTS,
             ..ApplyRequest::default()
         }
     }
@@ -184,6 +189,16 @@ mod tests {
         assert_eq!(request.arguments, ["--tray"]);
         assert!(request.should_run_hooks);
         assert!(ApplyRequest::parse(&["--tray".to_string()]).is_none());
+    }
+
+    #[test]
+    fn parse_borrows_its_input_instead_of_copying() {
+        let arguments = ["--apply", "42", "--tray"].map(ToString::to_string);
+        let request = ApplyRequest::parse(&arguments).unwrap();
+        assert!(std::ptr::eq(
+            request.arguments.as_ptr(),
+            arguments[2..].as_ptr()
+        ));
     }
 
     #[test]
@@ -240,11 +255,9 @@ mod tests {
         version_folder(temp.path(), "1.0.0", "app.exe");
         let mut launcher = Launcher::new(Plain, temp.path().to_path_buf());
         launcher.startup_timeout = Duration::from_millis(300);
+        let arguments = ["/c", "ping", "-n", "4", "127.0.0.1"].map(ToString::to_string);
         let request = ApplyRequest {
-            arguments: ["/c", "ping", "-n", "4", "127.0.0.1"]
-                .iter()
-                .map(ToString::to_string)
-                .collect(),
+            arguments: &arguments,
             ..ApplyRequest::default()
         };
         let ApplyOutcome::Started { mut child, .. } = launcher.apply(&request).unwrap() else {

@@ -139,3 +139,25 @@ test("a full reload Vite sends for a changed tsconfig names that file", async ()
     });
   }
 });
+
+test("the handle exposes the reload state and awaitSwap, which resolves when nothing is in flight", async () => {
+  const root = mkdtempSync(path.join(tmpdir(), "winui-server-"));
+  const channel = new MessageChannel();
+  const server = await startModuleServer({
+    root,
+    port: channel.port1
+  });
+  try {
+    await server.awaitSwap();
+    assert.equal(server.reloadState.phase, "idle");
+    assert.equal(server.reloadState.lastError, undefined);
+    assert.equal(server.reloadState.pendingRestarts.size, 0);
+  } finally {
+    await server.close();
+    channel.port2.close();
+    rmSync(root, {
+      recursive: true,
+      force: true
+    });
+  }
+});

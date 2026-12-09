@@ -9,8 +9,10 @@ import type { HMRLogger, ModuleRunnerTransport } from "vite/module-runner";
 import { createNodeImportMeta } from "vite/module-runner";
 import { LiveEvent } from "./live/events.ts";
 import { installLiveNode } from "./live/node.ts";
-import { staleModules } from "./live/revalidate.ts";
 import { guardFailedSwaps } from "./failed-swap-guard.ts";
+import type { SwapResult } from "./swap/state/swap-result.ts";
+import { SWAP_RESULT_EVENT, SwapResultKind } from "./swap/state/swap-result.ts";
+import { lazy } from "./swap/timing/lazy.ts";
 
 /**
  * The window thread's side of `server.ts`: a module runner that loads the
@@ -82,6 +84,15 @@ export function createWindowModuleRunner(port: MessagePort) {
   // "failed to reload" lines for it are left out.
   const reported = new WeakSet<Error>();
 
+  // The dev server folds each result into its reload state (`reloadState`).
+  function reportResult(result: SwapResult) {
+    port.postMessage({
+      type: "custom",
+      event: SWAP_RESULT_EVENT,
+      data: JSON.stringify(result)
+    });
+  }
+
   // An error is described by where it is (a compile error's file and line),
   // not dumped with everything it carries.
   function log(...messages: (string | Error)[]) {
@@ -98,6 +109,10 @@ export function createWindowModuleRunner(port: MessagePort) {
   // here would end it, since it surfaces in a callback WinUI made.
   function reportFailure(error: Error) {
     log("the hot update failed:", error);
+    reportResult({
+      kind: SwapResultKind.FAILED,
+      reason: error.message
+    });
   }
 
   function handleSafely(payload: HotPayload) {
@@ -138,26 +153,38 @@ export function createWindowModuleRunner(port: MessagePort) {
     }
 
     log(`${triggeredBy} changed: no module accepts it, so it is evaluated again in place instead of a full reload`);
+    let failure: Error | undefined;
     for (const node of nodes) {
       runner.evaluatedModules.invalidateModule(node);
       try {
         await runner.import(node.url);
       } catch (error) {
+        failure = errorOf(error);
         const isReported = error instanceof Error && reported.has(error);
         if (!isReported) {
-          log(`${triggeredBy} could not be swapped in place:`, errorOf(error));
+          log(`${triggeredBy} could not be swapped in place:`, failure);
         }
       }
     }
+
+    reportResult(
+      failure === undefined ? { kind: SwapResultKind.RESET } : {
+      kind: SwapResultKind.FAILED,
+      reason: failure.message
+    }
+    );
 
     notifySwapped();
   }
 
   const live = installLiveNode();
+  // The comparison code loads on the first revalidation, which a plain edit never needs.
+  const loadRevalidation = lazy(() => import("./live/revalidate.ts"));
 
   // A module that accepts itself takes the update as any other, so a component
   // keeps its HMR; the rest evaluate again in place.
   async function revalidate() {
+    const { staleModules } = await loadRevalidation();
     const stale = await staleModules(runner);
     const accepting = stale.filter(url => runner.hmrClient?.hotModulesMap.has(url) === true);
     if (accepting.length > 0) {
@@ -201,6 +228,7 @@ export function createWindowModuleRunner(port: MessagePort) {
     if (isAsset) {
       const count = live.reloadAsset(String(message.data));
       log(`${String(message.data)} changed: ${count} image(s) read it again`);
+      reportResult({ kind: SwapResultKind.APPLIED });
       return;
     }
 
@@ -209,6 +237,7 @@ export function createWindowModuleRunner(port: MessagePort) {
       try {
         const isReplaced = live.replaceLibrary(String(message.data));
         log(`${String(message.data)} was rebuilt: ${isReplaced ? "its controls are made again" : "no loaded library has that name, so nothing changes until the app is restarted"}`);
+        reportResult({ kind: SwapResultKind.APPLIED });
       } catch (error) {
         reportFailure(errorOf(error));
       }
@@ -284,7 +313,10 @@ export function createWindowModuleRunner(port: MessagePort) {
         }
       }
     });
-    guardFailedSwaps(hmrClient);
+    guardFailedSwaps({
+      hmrClient,
+      onResult: reportResult
+    });
     hmrClient.customListenersMap.set(AFTER_UPDATE_EVENT, [
       ...hmrClient.customListenersMap.get(AFTER_UPDATE_EVENT) ?? [],
       notifySwapped
