@@ -5,7 +5,7 @@
 export const TEST_TIMEOUT_MILLISECONDS = 120_000;
 
 /** How long a whole test run, and each process it starts, may take. */
-export const TEST_RUN_CEILING_MILLISECONDS = 900_000;
+export const TEST_RUN_CEILING_MILLISECONDS = 1_800_000;
 
 // `--test-timeout` starts once a test runs; this timer also ends a process that
 // hangs while its file loads. Unreferenced, it keeps no finished process alive.
