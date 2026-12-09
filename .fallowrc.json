@@ -180,6 +180,10 @@
     "src/barcode/test-support/*.ts",
     "src/dotnet/test-support/*.ts",
     "src/dotnet/control/HostControl.d.svelte.ts",
+    "src/accessibility/peer/AutomationPeer.d.svelte.ts",
+    "src/dotnet/layout/LayoutPanel.d.svelte.ts",
+    // Child processes and their app, started by the test beside them.
+    "test/interaction/custom/*.ts",
     "examples/island/main.ts",
     "test/mount/mount-all.svelte.ts",
     "test/mount/mount-all.ts",

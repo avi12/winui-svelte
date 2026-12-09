@@ -32,7 +32,7 @@
     <WinuiSvelteWindowsAppSdkVersion Condition="'$(WinuiSvelteWindowsAppSdkVersion)' == ''">2.7.0</WinuiSvelteWindowsAppSdkVersion>
   </PropertyGroup>
   <ItemGroup>
-    <Compile Include="$(MSBuildThisFileDirectory)*.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)*.cs;$(MSBuildThisFileDirectory)controls\*.cs" />
     <PackageReference Include="Microsoft.WindowsAppSDK" Version="$(WinuiSvelteWindowsAppSdkVersion)" />
   </ItemGroup>
 </Project>

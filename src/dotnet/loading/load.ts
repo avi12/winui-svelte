@@ -27,7 +27,9 @@ const HOST_METHODS: Record<keyof DotnetHost, true> = {
   SetProperty: true,
   SetElement: true,
   Subscribe: true,
-  Unsubscribe: true
+  Unsubscribe: true,
+  SetPanelLayout: true,
+  SetRepeaterLayout: true
 };
 
 function hasMember({ value, name }: {

@@ -4,6 +4,9 @@ import { createDotnetLibraries } from "#src/dotnet/loading/libraries.js";
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
+// Layouts are covered by test/interaction/custom-controls.test.ts.
+function ignore() {}
+
 function librariesOf(description: string) {
   const calls: string[][] = [];
   function record(...values: string[]) {
@@ -40,7 +43,9 @@ function librariesOf(description: string) {
     SetProperty: record,
     SetElement: record,
     Subscribe: one,
-    Unsubscribe: unsubscribe
+    Unsubscribe: unsubscribe,
+    SetPanelLayout: ignore,
+    SetRepeaterLayout: ignore
   };
   const libraries = createDotnetLibraries({
     host,

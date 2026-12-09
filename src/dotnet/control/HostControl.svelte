@@ -12,7 +12,10 @@
   // A generated component's type and library are constants.
   const control = untrack(() => {
     const libraries = loadedDotnetLibraries();
-    libraries.useLibrary(props.library);
+    if (props.library !== undefined) {
+      libraries.useLibrary(props.library);
+    }
+
     return libraries.create(props.type);
   });
   const binding = bindDotnetControl(control);

@@ -9,8 +9,8 @@ export type DotnetElement = FrameworkElement;
 export interface HostControlProps {
   /** The full .NET type name. */
   readonly type: string;
-  /** The absolute path of the library's assembly. */
-  readonly library: string;
+  /** The absolute path of the library's assembly; omitted for a type of the host itself. */
+  readonly library?: string;
   readonly properties: Readonly<Record<string, DotnetPropertyValue<DotnetElement>>>;
   readonly events: DotnetEventHandlers;
   /** Svelte content the control shows as its `Content`, in a `Grid` made for it. */

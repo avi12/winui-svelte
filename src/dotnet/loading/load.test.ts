@@ -17,7 +17,9 @@ const METHODS = [
   "SetProperty",
   "SetElement",
   "Subscribe",
-  "Unsubscribe"
+  "Unsubscribe",
+  "SetPanelLayout",
+  "SetRepeaterLayout"
 ];
 const Host = Object.fromEntries(METHODS.map(name => [name, () => name]));
 

@@ -45,6 +45,15 @@ export interface DotnetHost {
    */
   Subscribe(control: string, eventName: string, handler: (argumentsJson: string) => void): number;
 
+  /**
+   * `void SetPanelLayout(string panel, Func<string, string> measure, Func<string, string> arrange)`:
+   * both take and return "width,height".
+   */
+  SetPanelLayout(panel: string, measure: (size: string) => string, arrange: (size: string) => string): void;
+
+  /** `void SetRepeaterLayout(string repeater, Func<string, string> measure)`: see `ScriptVirtualizingLayout`. */
+  SetRepeaterLayout(repeater: string, measure: (request: string) => string): void;
+
   /** `void Unsubscribe(int token)`: ends a subscription; an unknown token does nothing. */
   Unsubscribe(token: number): void;
 }

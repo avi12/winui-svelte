@@ -15,7 +15,7 @@ namespace WinuiSvelte.Dotnet;
 /// A pointer is the decimal text of an ABI address: returned ones carry a reference the caller owns,
 /// passed ones are borrowed.
 /// </summary>
-public static class Host
+public static partial class Host
 {
     private sealed record Target(PropertyInfo Property, Type Type, PropertyKind? Kind, DependencyProperty? Dependency);
 

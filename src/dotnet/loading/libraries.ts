@@ -77,6 +77,21 @@ export function createDotnetLibraries<TElement>({ host, pointers }: {
       host.LoadLibrary(assemblyPath);
       return parseDescription(host.Describe(assemblyPath));
     },
+    /** Gives a `ScriptPanel` its measure and arrange. */
+    setPanelLayout({ element, measure, arrange }: {
+      readonly element: TElement;
+      readonly measure: (size: string) => string;
+      readonly arrange: (size: string) => string;
+    }) {
+      pointers.lend(element, address => host.SetPanelLayout(address, measure, arrange));
+    },
+    /** Lays an `ItemsRepeater` out by `measure`. */
+    setRepeaterLayout({ element, measure }: {
+      readonly element: TElement;
+      readonly measure: (request: string) => string;
+    }) {
+      pointers.lend(element, address => host.SetRepeaterLayout(address, measure));
+    },
     /** A new control of the full .NET type name. */
     create(typeName: string) {
       return controlOf(pointers.adopt(host.Create(typeName)));
