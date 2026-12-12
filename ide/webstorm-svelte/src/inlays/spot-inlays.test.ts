@@ -148,35 +148,9 @@ test("a wrapper component whose glyph prop is a string gets no icon", async () =
   assert.deepEqual(await offsetsOf({ text: usage("Label") }), []);
 });
 
-test("a color in a style directive gets a swatch before the color", async () => {
-  const markup = '<Border style:color="yellow" />';
-  assert.deepEqual(await offsetsOf({ text: markup }), [markup.indexOf("yellow")]);
-});
-
-test("a color prop gets a swatch of that color", async () => {
-  const markup = '<Border background="#0af" />';
-  const [inlay] = await spotInlays({
-    text: markup,
-    path: DEPENDENT,
-    foreground: FOREGROUND
-  });
-  assert.equal(inlay?.offset, markup.indexOf("#0af"));
-  assert.equal(inlay !== undefined && "svg" in inlay.image && inlay.image.svg.includes('fill="#00aaff"'), true);
-});
-
-test("each color of a style attribute gets one", async () => {
-  const markup = '<Border style="color: red; width: 4px; background-color: blue" />';
-  assert.deepEqual(await offsetsOf({ text: markup }), [markup.indexOf("red"), markup.indexOf("blue")]);
-});
-
-test("nothing is drawn for a color without the dependency", async () => {
-  assert.deepEqual(
-    await offsetsOf({
-      text: '<Border style:color="yellow" />',
-      path: UNRELATED
-    }),
-    []
-  );
+test("a literal color gets no inline swatch: its preview is the gutter square", async () => {
+  const markup = '<Border background="#0af" style:color="yellow" style="color: red; background-color: blue" />';
+  assert.deepEqual(await offsetsOf({ text: markup }), []);
 });
 
 test("a font family gets its sample, in a markup prop, a style rule, a CSS file and a typed script value", async () => {

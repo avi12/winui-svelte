@@ -1,5 +1,5 @@
 import { resourceChainText } from "#src/hover/resource-chain.ts";
-import { colorResourcesIn, resourceSwatchSvg } from "#src/inlays/resource-inlays.ts";
+import { colorResourcesIn, resourceSwatchSvg } from "#src/gutter/resource-swatch.ts";
 import { firstPerLine } from "#src/gutter/gutter-lines.ts";
 
 /**

@@ -17,13 +17,14 @@ import { hover as pictureHover } from "#entrypoints/pictures.hover.ts";
 import { inlays as pictureInlays } from "#entrypoints/pictures.inlays.ts";
 import { completion as resourceCompletion } from "#entrypoints/resources.completion.ts";
 import { hover as resourceHover } from "#entrypoints/resources.hover.ts";
-import { inlays as resourceInlays } from "#entrypoints/resources.inlays.ts";
 import { completion as spotCompletion } from "#entrypoints/spots.completion.ts";
 import { hover as spotHover } from "#entrypoints/spots.hover.ts";
 import { inlays as spotInlays } from "#entrypoints/spots.inlays.ts";
 import { completion as valueCompletion } from "#entrypoints/values.completion.ts";
 import { hover as valueHover } from "#entrypoints/values.hover.ts";
 import { inlays as valueInlays } from "#entrypoints/values.inlays.ts";
+import { resourceMarkers } from "#src/gutter/resource-markers.ts";
+import { settings } from "#src/settings/settings-store.ts";
 import { pngBytes } from "#src/testing/png.ts";
 import { createProjects, documentOf, withCaret, writeProjectFile } from "#src/testing/projects.ts";
 
@@ -341,18 +342,28 @@ test("a cursor keyword in a style block of a Svelte file gets its cursor picture
   assert.equal(inlay?.image !== undefined && "svg" in inlay.image && inlay.image.svg.startsWith("<svg "), true);
 });
 
-test("a WinUI color resource in a style block gets a swatch of its light and dark values", async () => {
+test("a WinUI color resource in a style block gets its light and dark swatch in the gutter only, never inline", async () => {
   const markup = "<style>\n  .badge {\n    color: var(--text-fill-color-primary);\n    gap: var(--app-own-gap);\n  }\n</style>\n";
-  const inlays = await runProvider({
-    answers: THEME_ANSWERS,
-    kind: "inlays",
-    provider: resourceInlays,
-    document: document(markup)
+  const inlays = await Promise.all(
+    [cssInlays, spotInlays, valueInlays].map(provider =>
+      runProvider({
+        answers: THEME_ANSWERS,
+        kind: "inlays",
+        provider,
+        document: document(markup)
+      })
+    )
+  );
+  assert.deepEqual(inlays.flat(), []);
+  // runProvider has no markers kind yet, so the gutter is asked directly, with the default settings
+  const markers = resourceMarkers({
+    text: markup,
+    isEnabled: settings.get().isResourceHintsEnabled
   });
-  assert.equal(inlays.length, 1);
-  const [inlay] = inlays;
-  assert.equal(inlay?.offset, markup.indexOf("var(--text-fill-color-primary)"));
-  const svg = inlay?.image !== undefined && "svg" in inlay.image ? inlay.image.svg : "";
+  assert.equal(markers.length, 1);
+  const [marker] = markers;
+  assert.equal(marker?.offset, markup.indexOf("var(--text-fill-color-primary)"));
+  const svg = marker?.icon.svg ?? "";
   assert.equal(svg.includes('fill="#000000" fill-opacity="0.89"'), true);
   assert.equal(svg.includes('fill="#ffffff"'), true);
 });

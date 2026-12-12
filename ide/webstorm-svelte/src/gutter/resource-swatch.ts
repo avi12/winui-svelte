@@ -1,6 +1,5 @@
 import { resourceOfProperty } from "winui-svelte-ide/resources/resource-table.ts";
 
-import { resourceChainText } from "#src/hover/resource-chain.ts";
 
 const VAR_CALL = /var\(\s*(--[\w-]+)/gu;
 const SIZE = 16;
@@ -58,22 +57,4 @@ export function colorResourcesIn(text: string) {
         ]
       : [];
   });
-}
-
-/**
- * A swatch before every `var(--name)` that names a WinUI color resource, in a style block, a stylesheet or a prop: its
- * light value beside its dark one, from the resource table the library generates; an app's own property gets none.
- */
-export function resourceInlays({ text, isEnabled }: { text: string; isEnabled: boolean }) {
-  if (!isEnabled) {
-    return [];
-  }
-
-  return colorResourcesIn(text).map(({ offset, resource }) => ({
-    offset,
-    image: {
-      svg: resourceSwatchSvg(resource)
-    },
-    tooltip: resourceChainText(resource)
-  }));
 }

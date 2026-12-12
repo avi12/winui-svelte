@@ -1,10 +1,9 @@
-import { cssColorOf } from "winui-svelte-ide/css/css-color.ts";
 import { codePointOf } from "winui-svelte-ide/completions/glyph-table.ts";
 import { SpotKind } from "winui-svelte-ide/previews/spots.ts";
 import type { Spot } from "winui-svelte-ide/previews/spots.ts";
 
 import { projectSpots } from "#src/spots/project-spots.ts";
-import { fontImage, glyphImage, swatchSvg } from "#src/inlays/spot-svg.ts";
+import { fontImage, glyphImage } from "#src/inlays/spot-svg.ts";
 
 const FONT_SAMPLE_WIDTH = 22;
 const FONT_SAMPLE_HEIGHT = 16;
@@ -43,22 +42,10 @@ function inlayOf({ spot, foreground }: { spot: Spot; foreground: string }) {
     ];
   }
 
-  const isColor = spot.kind === SpotKind.COLOR;
-  const css = isColor ? cssColorOf(spot.text) : undefined;
-  return css === undefined
-    ? []
-    : [
-        {
-          offset: spot.start,
-          image: {
-            svg: swatchSvg(css)
-          },
-          tooltip: css
-        }
-      ];
+  return [];
 }
 
-/** The icon before every Fluent glyph name, the swatch before every color and the sample before every font family a file of the library writes. */
+/** The icon before every Fluent glyph name and the sample before every font family a file of the library writes. */
 export async function spotInlays({ text, path, foreground }: { text: string; path: string; foreground: string }) {
   const spots = await projectSpots({
     text,

@@ -3,7 +3,7 @@ import { winuiResources } from "winui-svelte-ide/resources/resource-table.ts";
 import { resourceMarkdown } from "winui-svelte-ide/previews/preview.ts";
 
 import { resourceChainMarkdown } from "#src/hover/resource-chain.ts";
-import { resourceSwatchSvg } from "#src/inlays/resource-inlays.ts";
+import { resourceSwatchSvg } from "#src/gutter/resource-swatch.ts";
 import { markdownToHtml } from "#src/language/markdown-html.ts";
 
 /**

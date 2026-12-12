@@ -3,7 +3,6 @@ import { test } from "node:test";
 
 import { resourceCompletion } from "#src/completion/resource-completion.ts";
 import { resourceHover } from "#src/hover/resource-hover.ts";
-import { resourceInlays } from "#src/inlays/resource-inlays.ts";
 
 const TEXT = ".a { color: var(--) }";
 const rows = resourceCompletion({
@@ -56,13 +55,3 @@ test("the hover over a brush shows the chain under the swatches", () => {
   assert.match(found?.html ?? "", /AccentFillColorDefaultBrush/u);
 });
 
-test("the inline swatch before an alias is its brush's color, light and dark", () => {
-  const text = ".a { color: var(--accent-button-background) }";
-  const [inlay] = resourceInlays({
-    text,
-    isEnabled: true
-  });
-  const svg = inlay !== undefined && "svg" in inlay.image ? inlay.image.svg : "";
-  assert.match(svg, /fill="#005a9e"/u);
-  assert.match(svg, /fill="#76b9ed"/u);
-});
