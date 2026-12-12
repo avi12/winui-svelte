@@ -223,6 +223,12 @@
   },
   "overrides": [
     {
+      "files": ["src/components/values/font-family-name.ts"],
+      "rules": {
+        "naming/convention": "off"
+      }
+    },
+    {
       "files": ["ide/vscode/entrypoints/*.ts"],
       "rules": {
         "no-restricted-exports": "off"
@@ -460,7 +466,13 @@
         "ide/shared/src/picture-sources/picture-data.ts",
         "ide/shared/src/pictures/picture-previews.test.ts",
         "ide/shared/src/picture-sources/picture-spec.ts",
-        "ide/shared/src/resources/resource-table.ts"
+        "ide/shared/src/previews/spots.ts",
+        "ide/shared/src/symbol-docs/css-docs.ts",
+        "ide/shared/src/symbol-docs/script-docs.ts",
+        "ide/shared/src/symbol-docs/web-types-docs.ts",
+        "ide/shared/src/resources/resource-table.ts",
+        "ide/webstorm-svelte/src/completion/member-completion.ts",
+        "ide/webstorm-svelte/src/documentation/winui-docs.ts"
       ],
       "rules": {
         "house/no-parent-imports": "off"
