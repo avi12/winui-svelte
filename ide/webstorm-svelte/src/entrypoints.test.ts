@@ -20,6 +20,9 @@ import { hover as resourceHover } from "#entrypoints/resources.hover.ts";
 import { completion as spotCompletion } from "#entrypoints/spots.completion.ts";
 import { hover as spotHover } from "#entrypoints/spots.hover.ts";
 import { inlays as spotInlays } from "#entrypoints/spots.inlays.ts";
+import { completion as valueCompletion } from "#entrypoints/values.completion.ts";
+import { hover as valueHover } from "#entrypoints/values.hover.ts";
+import { inlays as valueInlays } from "#entrypoints/values.inlays.ts";
 import { pngBytes } from "#src/testing/png.ts";
 import { createProjects, documentOf, withCaret, writeProjectFile } from "#src/testing/projects.ts";
 
@@ -292,4 +295,33 @@ test("surround offers the components the installed library exports, only in a pr
   );
   assert.deepEqual(inUnrelated, []);
   assert.deepEqual(componentsSurround.languages, ["SvelteHTML"]);
+});
+
+test("a prop whose type looks like something gets its picture in an inlay, a popup and the completion rows", async () => {
+  const markup = '<Border horizontalAlignment="Left" />';
+  const inlays = await runProvider({
+    answers: THEME_ANSWERS,
+    kind: "inlays",
+    provider: valueInlays,
+    document: document(markup)
+  });
+  assert.equal(inlays.length, 1);
+  const popup = await runProvider({
+    answers: THEME_ANSWERS,
+    kind: "hover",
+    provider: valueHover,
+    document: {
+      ...document(markup),
+      offset: markup.indexOf("Left") + 1
+    }
+  });
+  assert.equal(popup?.html.includes(`<img src="data:image/png;base64,${GLYPH_PNG}"`), true);
+  const rows = await runProvider({
+    answers: THEME_ANSWERS,
+    kind: "completion",
+    provider: valueCompletion,
+    document: caretDocument('<Border horizontalAlignment="|" />')
+  });
+  assert.deepEqual(rows.items.map(item => item.label), ["Left", "Center", "Right", "Stretch"]);
+  assert.equal(rows.items.every(item => item.enrich === true && (item.image !== undefined || item.imageId !== undefined)), true);
 });

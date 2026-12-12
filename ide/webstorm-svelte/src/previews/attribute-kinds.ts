@@ -1,4 +1,4 @@
-import { ValueKind, valueKindOf } from "winui-svelte-ide/previews/value-kinds/value-kind-table.ts";
+import { valueKindOf } from "winui-svelte-ide/previews/value-kinds/value-kind-table.ts";
 import { z } from "zod";
 
 import webTypes from "../../../../web-types.json" with { type: "json" };
@@ -7,12 +7,15 @@ const ELEMENTS_PREFIX = "/html/elements/";
 const elementSchema = z.object({
   name: z.string(),
   extends: z.string().optional(),
-  attributes: z.array(
-                z.object({
-     name: z.string(),
-     value: z.object({ type: z.unknown().optional() }).optional() 
-  })
-              ).optional()
+  attributes: z
+    .array(
+      z.object({
+        name: z.string(),
+        value: z.object({ type: z.unknown().optional() }).optional(),
+        values: z.array(z.object({ name: z.string() })).optional()
+      })
+    )
+    .optional()
 });
 const schema = z.object({ contributions: z.object({ html: z.object({ elements: z.array(elementSchema) }) }) });
 
@@ -30,12 +33,7 @@ function pascalOf(tag: string) {
     .join("");
 }
 
-/**
- * What the value of a prop looks like (a thickness, a corner radius, an alignment, a picture and so on), from the type
- * the library gives the prop in `web-types.json`, through the elements it inherits from; `NONE` when the prop is not
- * one of the library's or has nothing to draw.
- */
-export function attributeKindOf({ tag, attribute }: { tag: string; attribute: string }) {
+function attributeOf({ tag, attribute }: { tag: string; attribute: string }) {
   const known = elementsByName();
   let current = known.get(tag.includes("-") ? pascalOf(tag) : tag);
   const seen = new Set<string>();
@@ -43,11 +41,33 @@ export function attributeKindOf({ tag, attribute }: { tag: string; attribute: st
     seen.add(current.name);
     const found = current.attributes?.find(candidate => candidate.name === attribute);
     if (found !== undefined) {
-      return valueKindOf(found.value?.type);
+      return found;
     }
 
     current = current.extends?.startsWith(ELEMENTS_PREFIX) === true ? known.get(current.extends.slice(ELEMENTS_PREFIX.length)) : undefined;
   }
 
-  return ValueKind.NONE;
+  return undefined;
+}
+
+/**
+ * What the value of a prop looks like (a thickness, a corner radius, an alignment, a picture and so on), from the type
+ * the library gives the prop in `web-types.json`, through the elements it inherits from; `NONE` when the prop is not
+ * one of the library's or has nothing to draw.
+ */
+export function attributeKindOf({ tag, attribute }: { tag: string; attribute: string }) {
+  return valueKindOf(
+           attributeOf({
+     tag,
+     attribute 
+  })?.value?.type
+         );
+}
+
+/** The words a prop of an enum type takes (`Left`, `Center`), in the library's order; none for any other prop. */
+export function attributeWordsOf({ tag, attribute }: { tag: string; attribute: string }) {
+  return attributeOf({
+     tag,
+     attribute 
+  })?.values?.map(({ name }) => name) ?? [];
 }
