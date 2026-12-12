@@ -17,7 +17,13 @@ const resourceSchema = z.strictObject({
   kind: z.string(),
   light: z.string().optional(),
   dark: z.string().optional(),
-  ...swatchDetailsSchema.partial().shape
+  ...swatchDetailsSchema.partial().shape,
+  docs: z.array(
+          z.object({
+    label: z.string(),
+    url: z.string()
+  })
+        )
 });
 
 const enumMemberSchema = z.strictObject({

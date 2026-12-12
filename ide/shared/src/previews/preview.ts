@@ -88,6 +88,15 @@ function themeSwatch({ label, css, x }: {
     + `font-size="${LABEL_SIZE}" fill="${SWATCH_OUTLINE}" text-anchor="middle">${label}</text>`;
 }
 
+// The Learn pages of a resource as a line of links under its preview
+function withDocLinks({ markdown, docs }: { markdown: string; docs: readonly {
+   label: string;
+   url: string 
+}[] | undefined }) {
+  const links = (docs ?? []).map(({ label, url }) => `[${label}](${url})`).join(" · ");
+  return links === "" ? markdown : `${markdown}\n\nDocs: ${links}`;
+}
+
 /**
  * Markdown that previews a WinUI resource: its name and kind and, for a color, a swatch of it in the light theme and
  * in the dark one, each with its value.
@@ -97,12 +106,19 @@ export function resourceMarkdown(resource: {
   kind: string;
   light?: string | undefined;
   dark?: string | undefined;
+  docs?: readonly {
+     label: string;
+     url: string 
+  }[] | undefined;
 }) {
   const heading = `**${resource.name}** ${resource.kind}`;
   const { light, dark } = resource;
   const hasSwatch = light !== undefined || dark !== undefined;
   if (!hasSwatch) {
-    return heading;
+    return withDocLinks({
+       markdown: heading,
+       docs: resource.docs 
+    });
   }
 
   const width = 2 * SWATCH_WIDTH + SWATCH_GAP;
@@ -120,8 +136,10 @@ export function resourceMarkdown(resource: {
     })
     + "</svg>";
   const values = [`light \`${light ?? "follows the system"}\``, `dark \`${dark ?? "follows the system"}\``];
-  return `${imageOf({
+  return withLinks(
+           `${imageOf({
     svg,
     alt: resource.name
-  })}\n\n${heading}\n\n${values.join(" · ")}`;
+  })}\n\n${heading}\n\n${values.join(" · ")}`
+         );
 }

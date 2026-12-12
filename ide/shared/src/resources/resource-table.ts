@@ -10,7 +10,13 @@ const resourceSchema = z.object({
   chain: z.array(z.string()).optional(),
   isAccent: z.literal(true).optional(),
   isAcrylic: z.literal(true).optional(),
-  stops: z.tuple([z.array(z.string()), z.array(z.string())]).optional()
+  stops: z.tuple([z.array(z.string()), z.array(z.string())]).optional(),
+  docs: z.array(
+          z.object({
+    label: z.string(),
+    url: z.string()
+  })
+        ).optional()
 });
 const tableSchema = z.object({ resources: z.array(resourceSchema) });
 const table = tableSchema.parse(raw);

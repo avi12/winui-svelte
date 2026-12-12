@@ -55,3 +55,16 @@ test("the hover over a brush shows the chain under the swatches", () => {
   assert.match(found?.html ?? "", /AccentFillColorDefaultBrush/u);
 });
 
+
+test("a row's popup and the hover end with links to the Learn pages of the resource, as anchors", () => {
+  const documentation = rowOf("--accent-button-background")?.documentation ?? "";
+  assert.match(documentation, /<a [^>]*href="https:\/\/learn\.microsoft\.com\/[^"]*button"/u);
+  assert.match(documentation, /href="https:\/\/learn\.microsoft\.com\/[^"]*xaml-theme-resources"/u);
+  const text = ".a { color: var(--accent-button-background) }";
+  const found = resourceHover({
+    text,
+    offset: text.indexOf("accent-button"),
+    isEnabled: true
+  });
+  assert.match(found?.html ?? "", /<a [^>]*href="https:\/\/learn\.microsoft\.com\//u);
+});

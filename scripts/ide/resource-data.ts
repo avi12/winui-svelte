@@ -1,4 +1,5 @@
 import { customPropertyOf, ResourceKind } from "#src/css/runtime/sheets/resources.js";
+import { resourceDocs } from "./resource-docs.ts";
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { z } from "zod";
@@ -41,8 +42,16 @@ function namesOfKinds() {
 /** The resources a `var(--name)` can name, in name order, with the swatch of those that are colors. */
 export function resourceData() {
   const swatches = swatchesSchema.parse(JSON.parse(readFileSync(SWATCHES_FILE, "utf8")));
+  const docsOf = resourceDocs();
   return namesOfKinds().map(({ name, kind }) => {
     const [light, dark, details] = swatches[name] ?? [null, null];
+    const docs = docsOf({
+      name,
+      kind,
+      chain: details?.chain ?? [name],
+      isAcrylic: details?.isAcrylic === true,
+      hasStops: details?.stops !== undefined
+    });
     return {
       name,
       property: customPropertyOf(name),
@@ -53,7 +62,8 @@ export function resourceData() {
       ...dark !== null && {
         dark
       },
-      ...details
+      ...details,
+      docs
     };
   });
 }
