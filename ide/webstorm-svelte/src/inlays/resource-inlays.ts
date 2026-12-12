@@ -1,5 +1,7 @@
 import { resourceOfProperty } from "winui-svelte-ide/resources/resource-table.ts";
 
+import { resourceChainText } from "#src/hover/resource-chain.ts";
+
 const VAR_CALL = /var\(\s*(--[\w-]+)/gu;
 const SIZE = 16;
 const INSET = 2;
@@ -42,6 +44,22 @@ export function resourceSwatchSvg({ light, dark }: { light?: string | undefined;
   );
 }
 
+/** Every `var(--name)` of a text that names a WinUI color, brush or alias with a value to show, and where it starts. */
+export function colorResourcesIn(text: string) {
+  return [...text.matchAll(VAR_CALL)].flatMap(call => {
+    const resource = resourceOfProperty(call[1] ?? "");
+    const hasColor = resource !== undefined && (resource.light !== undefined || resource.dark !== undefined);
+    return hasColor
+      ? [
+          {
+            offset: call.index,
+            resource
+          }
+        ]
+      : [];
+  });
+}
+
 /**
  * A swatch before every `var(--name)` that names a WinUI color resource, in a style block, a stylesheet or a prop: its
  * light value beside its dark one, from the resource table the library generates; an app's own property gets none.
@@ -51,22 +69,11 @@ export function resourceInlays({ text, isEnabled }: { text: string; isEnabled: b
     return [];
   }
 
-  return [...text.matchAll(VAR_CALL)].flatMap(call => {
-    const property = call[1] ?? "";
-    const resource = resourceOfProperty(property);
-    const hasColor = resource !== undefined && (resource.light !== undefined || resource.dark !== undefined);
-    if (!hasColor) {
-      return [];
-    }
-
-    return [
-      {
-        offset: call.index,
-        image: {
-          svg: resourceSwatchSvg(resource)
-        },
-        tooltip: `${resource.name}: light ${resource.light ?? "none"}, dark ${resource.dark ?? "none"}`
-      }
-    ];
-  });
+  return colorResourcesIn(text).map(({ offset, resource }) => ({
+    offset,
+    image: {
+      svg: resourceSwatchSvg(resource)
+    },
+    tooltip: resourceChainText(resource)
+  }));
 }
