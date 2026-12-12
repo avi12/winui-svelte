@@ -13,7 +13,7 @@
   } from "winui-svelte/components";
   import type { HostChannel } from "winui-svelte/state";
   import { TrayIcon } from "winui-svelte/tray";
-  import { Backdrop, exitApplication, systemSettings } from "winui-svelte/window";
+  import { exitApplication, systemSettings } from "winui-svelte/window";
 
   const GUID = "0b8d1f0e-3b8a-4e0b-9a43-5c8b0f6d2a71";
   const SWATCHES = ["a", "b", "c"];
@@ -50,7 +50,7 @@
 </script>
 
 <Window
-  backdrop={Backdrop.mica}
+  backdrop="mica"
   height={WINDOW_HEIGHT}
   onclosed={() => exitApplication()}
   title="Relay example"

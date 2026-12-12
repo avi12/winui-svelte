@@ -16,8 +16,7 @@
     TextBlock,
     UniformGridLayout
   } from "winui-svelte/components";
-  import { SplitViewDisplayMode } from "winui-svelte/enums";
-
+  
   const TILES = Array.from({ length: 12 }, (_unused, i) => ({
     id: String(i),
     label: `Tile ${i + 1}`
@@ -65,7 +64,7 @@
   </RelativePanel>
   <SplitView
     class="layout-split"
-    displayMode={SplitViewDisplayMode.Inline}
+    displayMode="Inline"
     openPaneLength={PANE_LENGTH}
     bind:isPaneOpen
   >

@@ -12,8 +12,7 @@
     TeachingTip,
     TextBlock
   } from "winui-svelte/components";
-  import { InfoBarSeverity } from "winui-svelte/enums";
-
+  
   let isFirstOpen = $state(false);
   let isSecondOpen = $state(false);
   let isFlyoutOpen = $state(false);
@@ -67,7 +66,7 @@
     </Button>
     <Button onclick={() => (isTipOpen = true)}>Teaching tip</Button>
     <TeachingTip subtitle="A tip points at what it explains." title="Tip" bind:isOpen={isTipOpen} />
-    <InfoBar message="Saved to disk" severity={InfoBarSeverity.Success} title="Done" bind:isOpen={isInfoOpen} />
+    <InfoBar message="Saved to disk" severity="Success" title="Done" bind:isOpen={isInfoOpen} />
   </StackPanel>
 </PageFrame>
 

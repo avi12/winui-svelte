@@ -12,7 +12,7 @@
     Window
   } from "winui-svelte/components";
   import type { WindowHandle } from "winui-svelte/components";
-  import { FocusNavigationDirection, VirtualKey, VirtualKeyModifiers } from "winui-svelte/enums";
+  import { FocusNavigationDirection } from "winui-svelte/enums";
   import { activeElement, moveFocus, trapFocus } from "winui-svelte/input";
   import { exitApplication } from "winui-svelte/window";
 
@@ -136,8 +136,8 @@
       Save
       {#snippet keyboardAccelerators()}
         <KeyboardAccelerator
-          key={VirtualKey.S}
-          modifiers={VirtualKeyModifiers.Control}
+          key="S"
+          modifiers="Control"
           oninvoked={() => saves++}
         />
       {/snippet}

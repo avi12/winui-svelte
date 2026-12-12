@@ -17,7 +17,7 @@
     TextBox,
     Window
   } from "winui-svelte/components";
-  import { ContentDialogResult, InfoBarSeverity } from "winui-svelte/enums";
+  import { ContentDialogResult } from "winui-svelte/enums";
   import { createHostChannel, hostState } from "winui-svelte/state";
 
   const WINDOW_HEIGHT = 560;
@@ -100,7 +100,7 @@
       <Button class="add-button" onclick={add}>Add</Button>
     </Grid>
     {#if problem !== ""}
-      <InfoBar isClosable={false} isOpen message={problem} severity={InfoBarSeverity.Warning} />
+      <InfoBar isClosable={false} isOpen message={problem} severity="Warning" />
     {/if}
     <ListView class="todo-list" items={todos} key={byKey} bind:selectedKey>
       {#snippet item(todo)}

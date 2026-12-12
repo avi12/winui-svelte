@@ -20,7 +20,6 @@
     Navigator,
     Window
   } from "winui-svelte/components";
-  import { NavigationViewBackButtonVisible } from "winui-svelte/enums";
   import { exitApplication } from "winui-svelte/window";
 
   const WINDOW_HEIGHT = 480;
@@ -183,7 +182,7 @@
     {@attach control((native: NavigationViewControl) => {
       view = native;
     })}
-    isBackButtonVisible={NavigationViewBackButtonVisible.Visible}
+    isBackButtonVisible="Visible"
     isBackEnabled={navigator?.canGoBack ?? false}
     isSettingsVisible={false}
     onbackrequested={() => navigator?.goBack()}

@@ -11,8 +11,7 @@
     TextBlock,
     TextBox
   } from "winui-svelte/components";
-  import { VirtualKey, VirtualKeyModifiers } from "winui-svelte/enums";
-
+  
   const field = elementRef<Focusable>();
   let saves = $state(0);
   let pointer = $state("move over the box");
@@ -38,7 +37,7 @@
     <Button {@attach keyControl("input")} onclick={() => saves++}>
       Save ({saves})
       {#snippet keyboardAccelerators()}
-        <KeyboardAccelerator key={VirtualKey.S} modifiers={VirtualKeyModifiers.Control} oninvoked={() => saves++} />
+        <KeyboardAccelerator key="S" modifiers="Control" oninvoked={() => saves++} />
       {/snippet}
     </Button>
     <TextBlock>Press Ctrl+S, or click the button</TextBlock>

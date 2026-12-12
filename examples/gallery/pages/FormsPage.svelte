@@ -19,7 +19,6 @@
     TimePicker,
     ToggleSwitch
   } from "winui-svelte/components";
-  import { NumberBoxSpinButtonPlacementMode } from "winui-svelte/enums";
   import { z } from "zod";
 
   const MINIMUM_NAME = 2;
@@ -80,7 +79,7 @@
     <NumberBox
       header="Age"
       minimum={0}
-      spinButtonPlacementMode={NumberBoxSpinButtonPlacementMode.Inline}
+      spinButtonPlacementMode="Inline"
       bind:value={age}
     />
     <CheckBox bind:isChecked={isAccepted}>I accept the terms</CheckBox>

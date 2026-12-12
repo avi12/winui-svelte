@@ -14,8 +14,7 @@
     TextBlock,
     Window
   } from "winui-svelte/components";
-  import { NavigationViewBackButtonVisible } from "winui-svelte/enums";
-
+  
   const WINDOW_HEIGHT = 520;
   const WINDOW_WIDTH = 760;
   const PAGES = [
@@ -70,7 +69,7 @@
     <TextBlock class="title">Settings</TextBlock>
   {/snippet}
   <NavigationView
-    isBackButtonVisible={NavigationViewBackButtonVisible.Collapsed}
+    isBackButtonVisible="Collapsed"
     isSettingsVisible={false}
     onselectionchanged={(_sender, args) => open(String(unboxed(args.selectedItemContainer.tag)))}
   >

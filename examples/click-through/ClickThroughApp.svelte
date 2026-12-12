@@ -3,7 +3,7 @@
   import { flush } from "winui-svelte";
   import { Border, Window } from "winui-svelte/components";
   import type { WindowHandle } from "winui-svelte/components";
-  import { Backdrop, exitApplication } from "winui-svelte/window";
+  import { exitApplication } from "winui-svelte/window";
 
   const RING_THICKNESS = 3;
   const RING_COLOR = "#ffff0000";
@@ -92,7 +92,7 @@
 -->
 <Window
   activate={false}
-  backdrop={Backdrop.transparent}
+  backdrop="transparent"
   height={WINDOW_HEIGHT}
   isActivatable={false}
   isAlwaysOnTop

@@ -3,7 +3,7 @@
   import { Border, Window } from "winui-svelte/components";
   import type { WindowBounds, WindowHandle } from "winui-svelte/components";
   import { enableInputEvents } from "winui-svelte/input";
-  import { Backdrop, exitApplication } from "winui-svelte/window";
+  import { exitApplication } from "winui-svelte/window";
 
   const WINDOW_WIDTH = 400;
   const WINDOW_HEIGHT = 300;
@@ -62,7 +62,7 @@
 </script>
 
 <Window
-  backdrop={Backdrop.transparent}
+  backdrop="transparent"
   isAlwaysOnTop
   isBorderless
   isToolWindow
