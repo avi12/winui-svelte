@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { z } from "zod";
+import { swatchDetailsSchema } from "./resource-data.ts";
 
 // The one checked-in data set both editors read (ide/webstorm loads it as a
 // resource, ide/vscode imports it) and web-types.json is derived from;
@@ -15,7 +16,8 @@ const resourceSchema = z.strictObject({
   property: z.string(),
   kind: z.string(),
   light: z.string().optional(),
-  dark: z.string().optional()
+  dark: z.string().optional(),
+  ...swatchDetailsSchema.partial().shape
 });
 
 const enumMemberSchema = z.strictObject({

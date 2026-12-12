@@ -6,7 +6,11 @@ const resourceSchema = z.object({
   property: z.string(),
   kind: z.string(),
   light: z.string().optional(),
-  dark: z.string().optional()
+  dark: z.string().optional(),
+  chain: z.array(z.string()).optional(),
+  isAccent: z.literal(true).optional(),
+  isAcrylic: z.literal(true).optional(),
+  stops: z.tuple([z.array(z.string()), z.array(z.string())]).optional()
 });
 const tableSchema = z.object({ resources: z.array(resourceSchema) });
 const table = tableSchema.parse(raw);

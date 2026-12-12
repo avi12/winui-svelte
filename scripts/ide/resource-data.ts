@@ -12,7 +12,20 @@ const RESOURCES_FILE = path.join(PACKAGE_ROOT, "src", "css", "winui-resources.g.
 const SWATCHES_FILE = path.join(PACKAGE_ROOT, "scripts", "css", "winui-swatches.g.json");
 const NOT_A_VALUE = new Set<string>([ResourceKind.STYLE]);
 
-const swatchesSchema = z.record(z.string(), z.tuple([z.string().nullable(), z.string().nullable()]));
+/** How a swatch was found: the chain of resources, and whether it is the accent, an acrylic or a gradient. */
+export const swatchDetailsSchema = z.object({
+  chain: z.array(z.string()),
+  isAccent: z.literal(true).optional(),
+  isAcrylic: z.literal(true).optional(),
+  stops: z.tuple([z.array(z.string()), z.array(z.string())]).optional()
+});
+const swatchesSchema = z.record(
+  z.string(),
+  z.union([
+    z.tuple([z.string().nullable(), z.string().nullable()]),
+    z.tuple([z.string().nullable(), z.string().nullable(), swatchDetailsSchema])
+  ])
+);
 
 function namesOfKinds() {
   const catalogue: Record<string, unknown> = JSON.parse(readFileSync(RESOURCES_FILE, "utf8"));
@@ -29,7 +42,7 @@ function namesOfKinds() {
 export function resourceData() {
   const swatches = swatchesSchema.parse(JSON.parse(readFileSync(SWATCHES_FILE, "utf8")));
   return namesOfKinds().map(({ name, kind }) => {
-    const [light, dark] = swatches[name] ?? [null, null];
+    const [light, dark, details] = swatches[name] ?? [null, null];
     return {
       name,
       property: customPropertyOf(name),
@@ -39,7 +52,8 @@ export function resourceData() {
       },
       ...dark !== null && {
         dark
-      }
+      },
+      ...details
     };
   });
 }

@@ -1,12 +1,17 @@
 // The color a WinUI theme resource shows in the light and in the dark theme,
 // read from generic.xaml's `Light` and `Default` (dark) dictionaries, for the
-// editors' swatch beside `var(--card-background-fill-color-default)`. A color
-// that follows the system (the accent colors) has no fixed value and gets none.
+// editors' swatch beside `var(--card-background-fill-color-default)`.
+// A color that follows the system accent is shown with Windows' default accent
+// palette and marked so; a brush with an Opacity folds it into the alpha; an
+// acrylic brush shows its fallback color; a gradient brush keeps its stops.
 
 const THEME_DICTIONARY = /^ {8}<ResourceDictionary x:Key="(\w+)">/u;
 const COLOR_ELEMENT = /<Color\s+x:Key="([^"]+)">([^<]+)<\/Color>/u;
-// A brush with an Opacity is no plain color, so it gets no swatch.
-const BRUSH_ELEMENT = /<(?:media:)?SolidColorBrush\s+x:Key="([^"]+)"\s+Color="([^"]+)"(?![^>]*Opacity=)/u;
+const BRUSH_ELEMENT = /<(?:media:)?SolidColorBrush\s+x:Key="([^"]+)"\s+Color="([^"]+)"(?:[^>]*Opacity="(?<opacity>[\d.]+)")?/u;
+const ACRYLIC_ELEMENT = /<AcrylicBrush\s+x:Key="([^"]+)"[^>]*?FallbackColor="([^"]+)"/u;
+const GRADIENT_START = /<LinearGradientBrush\s+x:Key="([^"]+)"/u;
+const GRADIENT_STOP = /<GradientStop\b[^>]*?Color="([^"]+)"/u;
+const GRADIENT_END = /<\/LinearGradientBrush>/u;
 const ALIAS_ELEMENT = /<StaticResource\s+x:Key="([^"]+)"\s+ResourceKey="([^"]+)"/u;
 const REFERENCE = /^\{(?:Static|Theme)Resource\s+([^}]+)\}$/u;
 const HEX_COLOR = /^#([\da-f]{6}|[\da-f]{8})$/iu;
@@ -14,7 +19,19 @@ const TRANSPARENT = "transparent";
 const OPAQUE_ALPHA = "ff";
 const ALPHA_DIGITS = 2;
 const ALPHA_COLOR_DIGITS = 8;
+const HEX_RADIX = 16;
 const MAX_REFERENCE_DEPTH = 8;
+
+// Windows' default accent (blue) palette: what an app shows until the user picks another accent
+const DEFAULT_ACCENT = new Map([
+  ["SystemAccentColor", "#0078d4"],
+  ["SystemAccentColorLight1", "#429ce3"],
+  ["SystemAccentColorLight2", "#76b9ed"],
+  ["SystemAccentColorLight3", "#99ebff"],
+  ["SystemAccentColorDark1", "#005a9e"],
+  ["SystemAccentColorDark2", "#004275"],
+  ["SystemAccentColorDark3", "#002642"]
+]);
 
 const SwatchTheme = {
   LIGHT: "light",
@@ -27,6 +44,25 @@ const themeOfDictionary = new Map<string, SwatchTheme>([
   ["Light", SwatchTheme.LIGHT],
   ["Default", SwatchTheme.DARK]
 ]);
+
+interface Definition {
+  value: string;
+  opacity?: number;
+  isAcrylic?: boolean;
+  stops?: string[];
+}
+
+/** What a resource's swatch stands for beyond its two colors, when there is more to say. */
+interface SwatchDetails {
+  /** The resources followed from this one to the color, this one first (`AccentButtonBackground`, `AccentFillColorDefaultBrush`, `SystemAccentColor`). */
+  chain: string[];
+  /** The color follows the user's accent; the swatch shows Windows' default. */
+  isAccent?: true;
+  /** An acrylic brush, shown with its fallback color. */
+  isAcrylic?: true;
+  /** A gradient brush's stops, light then dark. */
+  stops?: [string[], string[]];
+}
 
 // XAML writes #AARRGGBB; CSS writes #RRGGBBAA, and an opaque color needs no alpha.
 function cssColorOf(xamlColor: string) {
@@ -51,90 +87,332 @@ function cssColorOf(xamlColor: string) {
   return alpha === OPAQUE_ALPHA ? `#${color}` : `#${color}${alpha}`;
 }
 
-function resolved({ definitions, name, depth }: {
-  definitions: ReadonlyMap<string, string>;
+function withOpacity({ css, opacity }: { css: string; opacity: number | undefined }) {
+  const isPlain = opacity === undefined || css === TRANSPARENT;
+  if (isPlain) {
+    return css;
+  }
+
+  const color = css.slice(1, 1 + ALPHA_COLOR_DIGITS - ALPHA_DIGITS);
+  const alphaHex = css.length > 1 + ALPHA_COLOR_DIGITS - ALPHA_DIGITS ? css.slice(-ALPHA_DIGITS) : OPAQUE_ALPHA;
+  const alpha = Math.round(Number.parseInt(alphaHex, HEX_RADIX) * opacity);
+  const written = alpha.toString(HEX_RADIX).padStart(ALPHA_DIGITS, "0");
+  return written === OPAQUE_ALPHA ? `#${color}` : `#${color}${written}`;
+}
+
+interface Walk {
+  chain: string[];
+  css?: string;
+  stops?: string[];
+  opacity: number;
+  isAccent: boolean;
+  isAcrylic: boolean;
+}
+
+// One resource of a walk: where it ends (a color, a gradient or nothing), or the resource it points at next
+function stepOf({ definitions, name, found }: {
+  definitions: ReadonlyMap<string, Definition>;
   name: string;
-  depth: number;
+  found: Walk;
 }) {
-  const written = definitions.get(name);
-  const isUndefined = written === undefined || depth > MAX_REFERENCE_DEPTH;
-  if (isUndefined) {
+  const accent = DEFAULT_ACCENT.get(name);
+  if (accent !== undefined) {
+    return {
+       end: {
+       ...found,
+       css: accent,
+       isAccent: true 
+    } 
+    };
+  }
+
+  const definition = definitions.get(name);
+  if (definition === undefined) {
+    return { end: undefined };
+  }
+
+  const here = {
+    ...found,
+    opacity: found.opacity * (definition.opacity ?? 1),
+    isAcrylic: found.isAcrylic || definition.isAcrylic === true
+  };
+  if (definition.stops !== undefined) {
+    return {
+       end: {
+       ...here,
+       stops: definition.stops 
+    } 
+    };
+  }
+
+  const next = REFERENCE.exec(definition.value)?.[1];
+  if (next !== undefined) {
+    return {
+       next,
+       found: here 
+    };
+  }
+
+  const css = cssColorOf(definition.value);
+  const end = css === undefined
+    ? undefined
+    : {
+      ...here,
+      css
+    };
+  return {
+    end
+  };
+}
+
+// Follows references from a resource to the color (or the gradient) it ends at, as a loop so a cycle simply stops
+function walk({ definitions, name }: {
+  definitions: ReadonlyMap<string, Definition>;
+  name: string;
+}) {
+  let found: Walk = {
+    chain: [],
+    opacity: 1,
+    isAccent: false,
+    isAcrylic: false
+  };
+  let current = name;
+  for (let depth = 0; depth <= MAX_REFERENCE_DEPTH; depth += 1) {
+    if (found.chain.includes(current)) {
+      return undefined;
+    }
+
+    const step = stepOf({
+      definitions,
+      name: current,
+      found: {
+         ...found,
+         chain: [...found.chain, current] 
+      }
+    });
+    if ("end" in step) {
+      return step.end;
+    }
+
+    found = step.found;
+    current = step.next;
+  }
+
+  return undefined;
+}
+
+// A gradient stop is a color or a reference to one; a stop that names another gradient has no single color
+function stopColor({ definitions, written }: {
+  definitions: ReadonlyMap<string, Definition>;
+  written: string;
+}) {
+  const target = REFERENCE.exec(written)?.[1];
+  if (target === undefined) {
+    return cssColorOf(written);
+  }
+
+  const found = walk({
+    definitions,
+    name: target
+  });
+  return found?.css === undefined
+    ? undefined
+    : withOpacity({
+      css: found.css,
+      opacity: found.opacity
+    });
+}
+
+function resolved({ definitions, name }: {
+  definitions: ReadonlyMap<string, Definition>;
+  name: string;
+}) {
+  const found = walk({
+    definitions,
+    name
+  });
+  if (found === undefined) {
     return undefined;
   }
 
-  const target = REFERENCE.exec(written)?.[1];
-  const isReference = target !== undefined;
-  if (isReference) {
-    return resolved({
-      definitions,
-      name: target,
-      depth: depth + 1
-    });
+  const stops = found.stops?.flatMap(written => stopColor({
+    definitions,
+    written
+  }) ?? []);
+  const css = stops === undefined
+    ? found.css
+    : stops[0];
+  if (css === undefined) {
+    return undefined;
   }
 
-  return cssColorOf(written);
+  const isPlain = stops === undefined && found.opacity === 1;
+  return {
+    css: isPlain || stops !== undefined ? css : withOpacity({
+      css,
+      opacity: found.opacity
+    }),
+    chain: found.chain,
+    isAccent: found.isAccent,
+    isAcrylic: found.isAcrylic,
+    ...stops !== undefined && {
+      stops
+    }
+  };
+}
+
+function definitionOf(line: string) {
+  const color = COLOR_ELEMENT.exec(line);
+  if (color?.[1] !== undefined && color[2] !== undefined) {
+    return {
+      key: color[1],
+      definition: {
+        value: color[2].trim()
+      } satisfies Definition
+    };
+  }
+
+  const brush = BRUSH_ELEMENT.exec(line);
+  if (brush?.[1] !== undefined && brush[2] !== undefined) {
+    const opacity = brush.groups?.["opacity"];
+    return {
+      key: brush[1],
+      definition: {
+        value: brush[2].trim(),
+        ...opacity !== undefined && {
+          opacity: Number(opacity)
+        }
+      } satisfies Definition
+    };
+  }
+
+  const acrylic = ACRYLIC_ELEMENT.exec(line);
+  if (acrylic?.[1] !== undefined && acrylic[2] !== undefined) {
+    return {
+      key: acrylic[1],
+      definition: {
+        value: acrylic[2].trim(),
+        isAcrylic: true
+      } satisfies Definition
+    };
+  }
+
+  const alias = ALIAS_ELEMENT.exec(line);
+  if (alias?.[1] !== undefined && alias[2] !== undefined) {
+    return {
+      key: alias[1],
+      definition: {
+        value: `{StaticResource ${alias[2]}}`
+      } satisfies Definition
+    };
+  }
+
+  return undefined;
+}
+
+// A gradient spans lines: its start opens it in the current dictionary, each stop joins it, its end closes it
+function gradientAt({ line, current, gradient }: {
+  line: string;
+  current: Map<string, Definition> | undefined;
+  gradient: Definition | undefined;
+}) {
+  const key = GRADIENT_START.exec(line)?.[1];
+  const isStart = current !== undefined && key !== undefined;
+  const open = isStart ? {
+     value: "",
+     stops: [] 
+  } : gradient;
+  if (isStart) {
+    current?.set(key, open ?? { value: "" });
+  }
+
+  const stop = GRADIENT_STOP.exec(line)?.[1];
+  if (stop !== undefined) {
+    open?.stops?.push(stop);
+  }
+
+  return GRADIENT_END.test(line) ? undefined : open;
 }
 
 function definitionsByTheme(xaml: string) {
-  const byTheme = new Map<SwatchTheme, Map<string, string>>([
+  const byTheme = new Map<SwatchTheme, Map<string, Definition>>([
     [SwatchTheme.LIGHT, new Map()],
     [SwatchTheme.DARK, new Map()]
   ]);
-  let current: Map<string, string> | undefined;
+  let current: Map<string, Definition> | undefined;
+  let gradient: Definition | undefined;
   for (const line of xaml.split("\n")) {
     const dictionary = THEME_DICTIONARY.exec(line)?.[1];
-    const isDictionaryStart = dictionary !== undefined;
-    if (isDictionaryStart) {
+    if (dictionary !== undefined) {
       const theme = themeOfDictionary.get(dictionary);
       current = theme === undefined ? undefined : byTheme.get(theme);
     }
 
-    const definitions = current;
-    const written = COLOR_ELEMENT.exec(line) ?? BRUSH_ELEMENT.exec(line);
-    const alias = ALIAS_ELEMENT.exec(line);
-    const [, aliasKey, aliasTarget] = alias ?? [];
-    const [, key, value] = written ?? [];
-    const isAlias = definitions !== undefined && aliasKey !== undefined && aliasTarget !== undefined;
-    if (isAlias) {
-      definitions.set(aliasKey, `{StaticResource ${aliasTarget}}`);
-    }
-
-    const isDefinition = definitions !== undefined && key !== undefined && value !== undefined;
-    if (isDefinition) {
-      definitions.set(key, value.trim());
+    gradient = gradientAt({
+       line,
+       current,
+       gradient 
+    });
+    const found = current === undefined ? undefined : definitionOf(line);
+    if (found !== undefined) {
+      current?.set(found.key, found.definition);
     }
   }
 
   return byTheme;
 }
 
+function detailsOf({ light, dark }: { light: ReturnType<typeof resolved>; dark: ReturnType<typeof resolved> }) {
+  const both = [light, dark].filter(found => found !== undefined);
+  const [main] = [dark ?? light].filter(found => found !== undefined);
+  const isAccent = both.some(found => found.isAccent);
+  const isAcrylic = both.some(found => found.isAcrylic);
+  const [lightStops, darkStops] = [light?.stops ?? dark?.stops, dark?.stops ?? light?.stops];
+  const hasMore = (main?.chain.length ?? 0) > 1 || isAccent || isAcrylic || lightStops !== undefined;
+  if (main === undefined || !hasMore) {
+    return undefined;
+  }
+
+  const details: SwatchDetails = { chain: main.chain };
+  Object.assign(
+    details,
+    isAccent ? { isAccent: true } : {},
+    isAcrylic ? { isAcrylic: true } : {},
+    lightStops === undefined ? {} : { stops: [lightStops, darkStops ?? lightStops] }
+  );
+  return details;
+}
+
 /**
  * The CSS color of every color, brush and alias of generic.xaml in the light and the dark theme, as
- * `[light, dark]` by resource key; a theme where the color follows the system is `null`, and a resource
- * with neither is left out.
+ * `[light, dark]` by resource key, with the details of how it was found as a third member when there is more than
+ * the color; a theme where the color has no value is `null`, and a resource with neither is left out.
  */
 export function themeSwatches(xaml: string) {
   const byTheme = definitionsByTheme(xaml);
-  const light = byTheme.get(SwatchTheme.LIGHT) ?? new Map<string, string>();
-  const dark = byTheme.get(SwatchTheme.DARK) ?? new Map<string, string>();
-  const swatches = new Map<string, [string | null, string | null]>();
-  for (const name of new Set([...light.keys(), ...dark.keys()])) {
-    const pair: [string | null, string | null] = [
-      resolved({
-        definitions: light,
-        name,
-        depth: 0
-      }) ?? null,
-      resolved({
-        definitions: dark,
-        name,
-        depth: 0
-      }) ?? null
-    ];
-    const isShown = pair[0] !== null || pair[1] !== null;
-    if (isShown) {
-      swatches.set(name, pair);
+  const lightDefinitions = byTheme.get(SwatchTheme.LIGHT) ?? new Map<string, Definition>();
+  const darkDefinitions = byTheme.get(SwatchTheme.DARK) ?? new Map<string, Definition>();
+  const swatches = new Map<string, [string | null, string | null] | [string | null, string | null, SwatchDetails]>();
+  for (const name of new Set([...lightDefinitions.keys(), ...darkDefinitions.keys(), ...DEFAULT_ACCENT.keys()])) {
+    const light = resolved({
+      definitions: lightDefinitions,
+      name
+    });
+    const dark = resolved({
+      definitions: darkDefinitions,
+      name
+    });
+    const isShown = light !== undefined || dark !== undefined;
+    if (!isShown) {
+      continue;
     }
+
+    const pair: [string | null, string | null] = [light?.css ?? null, dark?.css ?? null];
+    const details = detailsOf({
+      light,
+      dark
+    });
+    swatches.set(name, details === undefined ? pair : [...pair, details]);
   }
 
   return swatches;
