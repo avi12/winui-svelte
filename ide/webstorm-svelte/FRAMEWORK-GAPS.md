@@ -93,3 +93,45 @@ Kotlin feature, then its TS entrypoint, then the state
 ## What still needs `intellij-svelte`
 
 - A published release in place of the `link:` dependency; none exists yet (`npm view intellij-svelte` is a 404)
+
+## Live check for Avi (about ten minutes)
+
+Open a project that depends on `winui-svelte`, with the plugin running (`dev.winui.svelte.next`), create `Check.svelte` with the text below and go down the list
+Each line says what to see; note the line that fails and which kind it is
+
+```svelte
+<script lang="ts">
+  import { Border, FontIcon, StackPanel, TextBlock } from "winui-svelte/components";
+</script>
+
+<StackPanel orientation="Horizontal" margin="8,4">
+  <FontIcon glyph="GripperBarHorizontal" />
+  <Border background="#0af" cornerRadius="4" padding="12" horizontalAlignment="Right" verticalAlignment="Stretch" />
+  <TextBlock fontFamily="Segoe UI" fontWeight="Bold" fontStyle="Italic" textAlignment="Center" />
+</StackPanel>
+
+<style>
+  .a {
+    background-image: linear-gradient(red, blue);
+    font-family: "Cascadia Code";
+  }
+</style>
+```
+
+| Where | Expect |
+|---|---|
+| `glyph="GripperBarHorizontal"` | the icon as an inlay before the name; hover shows a larger icon with its name and code point |
+| inside the quotes of `glyph=""`, then Ctrl+Space | about 1,700 rows, each with its icon; note the delay |
+| `FluentGlyph.` in a script | the same rows, no second row beside the IDE's own |
+| `background="#0af"` | a swatch of that color |
+| `fontFamily="Segoe UI"` and `font-family: "Cascadia Code"` | the sample "Aa" in that face; the font completion lists installed fonts in their own face |
+| `margin="8,4"` and `padding="12"` | a box with the inner box inset by the thickness |
+| `cornerRadius="4"` | a rounded corner |
+| `horizontalAlignment="Right"`, `verticalAlignment="Stretch"`, `orientation="Horizontal"`, `textAlignment="Center"` | a picture of each; hover enlarges it; Ctrl+Space inside the quotes lists the words, each with its picture |
+| `fontWeight="Bold"`, `fontStyle="Italic"` | "Aa" bold and slanted (if plain, the SVG renderer ignores them: needs the framework's text image) |
+| `linear-gradient(red, blue)` | a bar beside the gradient; hover shows what it becomes in WinUI |
+| a `TrayMenuItem` with `icon="./icon.png"` | the picture beside the path; hover shows name, pixel size and file size |
+| a prop with a CSS counterpart, such as `width="100"`, then Alt+Enter | the intention to move it into the style block |
+| Settings, Editor, winui-svelte | the page opens; search for "glyph" finds it; changing a box enables Apply and does nothing until it is pressed |
+
+Anything in the list that shows nothing is the thing to tell me, with its line
