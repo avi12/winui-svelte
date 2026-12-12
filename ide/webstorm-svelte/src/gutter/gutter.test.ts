@@ -51,6 +51,7 @@ test("a line that uses a WinUI brush gets its light and dark swatch in the gutte
   assert.equal(marker?.offset, text.indexOf("var("));
   assert.match(marker !== undefined && "svg" in marker.icon ? marker.icon.svg : "", /fill="#76b9ed"/u);
   assert.match(marker?.tooltip ?? "", /AccentButtonBackground → AccentFillColorDefaultBrush/u);
+  assert.match(marker?.popup ?? "", /<a [^>]*href="https:\/\/learn\.microsoft\.com\/[^"]*xaml-theme-resources"/u);
 });
 
 test("several resources on a line show the first and say how many more", () => {

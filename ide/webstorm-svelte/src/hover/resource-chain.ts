@@ -1,4 +1,7 @@
+import { resourceMarkdown } from "winui-svelte-ide/previews/preview.ts";
 import type { winuiResources } from "winui-svelte-ide/resources/resource-table.ts";
+
+import { markdownToHtml } from "#src/language/markdown-html.ts";
 
 type Resource = ReturnType<typeof winuiResources>[number];
 
@@ -38,4 +41,9 @@ export function resourceChainText(resource: Resource) {
     ...chain,
     ...notesOf(resource)
   ].join("\n");
+}
+
+/** The whole documentation of a resource as HTML, the same in its hover, its completion row and its gutter popup. */
+export function resourceDocumentationHtml(resource: Resource) {
+  return markdownToHtml([resourceMarkdown(resource), resourceChainMarkdown(resource)].filter(part => part !== "").join("\n\n"));
 }

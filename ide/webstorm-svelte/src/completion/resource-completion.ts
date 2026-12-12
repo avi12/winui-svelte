@@ -1,10 +1,8 @@
 import { referenceAt } from "winui-svelte-ide/resources/resource-reference.ts";
 import { winuiResources } from "winui-svelte-ide/resources/resource-table.ts";
-import { resourceMarkdown } from "winui-svelte-ide/previews/preview.ts";
 
-import { resourceChainMarkdown } from "#src/hover/resource-chain.ts";
+import { resourceDocumentationHtml } from "#src/hover/resource-chain.ts";
 import { resourceSwatchSvg } from "#src/gutter/resource-swatch.ts";
-import { markdownToHtml } from "#src/language/markdown-html.ts";
 
 /**
  * The WinUI resources a `var(--` names, each with its kind and its light and dark values in the popup, a color, brush
@@ -35,7 +33,7 @@ export function resourceCompletion({
     return {
       label: resource.property,
       detail: resource.kind,
-      documentation: markdownToHtml([resourceMarkdown(resource), resourceChainMarkdown(resource)].filter(part => part !== "").join("\n\n")),
+      documentation: resourceDocumentationHtml(resource),
       ...(hasSwatch
         ? {
             image: {
