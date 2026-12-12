@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { test } from "node:test";
 import typescript from "typescript";
@@ -10,7 +10,8 @@ import typescript from "typescript";
 
 const PACKAGE_ROOT = path.join(import.meta.dirname, "..", "..", "..");
 const DOCUMENTED_AS_FAMILY = new Set(["./components", "./enums"]);
-const DOCS = ["API.md", "src/css/API.md", "src/state/README.md", "README.md"].map(file => readFileSync(path.join(PACKAGE_ROOT, file), "utf8")).join("\n");
+const GUIDE = readdirSync(path.join(PACKAGE_ROOT, "docs", "guide")).map(file => path.join("docs", "guide", file));
+const DOCS = ["API.md", "src/css/API.md", "src/state/README.md", "README.md", ...GUIDE].map(file => readFileSync(path.join(PACKAGE_ROOT, file), "utf8")).join("\n");
 
 function exportedNames(entry: string) {
   const program = typescript.createProgram([entry], {

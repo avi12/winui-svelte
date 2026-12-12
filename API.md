@@ -1599,7 +1599,7 @@ How a value is written:
   editor offers exactly the members; a flag enum also
   takes a list of names (`modifiers={["Control", "Shift"]}`)
 - Padding, margin, spacing, font size, colours and sizes are CSS, in the
-  `<style>` of the component (see [Styling with CSS](https://github.com/avi12/winui-svelte/blob/main/README.md#styling-with-css)); the props of those names
+  `<style>` of the component (see [Styling with CSS](https://github.com/avi12/winui-svelte/blob/main/docs/guide/styling.md#styling-with-css)); the props of those names
   exist as WinUI has them, and a prop beats a rule
 - A thickness takes `8`, `[8, 4]`, `[left, top, right, bottom]` or a CSS-order
   string; a corner radius a number or an array; a grid length `"Auto"`, `"*"`,
@@ -1741,7 +1741,7 @@ the renderer's functions
 The Rust
 core starts the window as a child process
 (a sidecar: your `main.ts`, or the bundle `buildApp` writes, run by a Node
-that ships with the app; see [Production build](https://github.com/avi12/winui-svelte/blob/main/README.md#production-build)) with its
+that ships with the app; see [Production build](https://github.com/avi12/winui-svelte/blob/main/docs/guide/getting-started.md#production-build)) with its
 stdin and stdout piped, writes request lines
 (`{"id":1,"type":"snapshot","data":{"name":"view","value":{...}},"timestamp":...}`)
 and later `patch` ones, and reads `action` requests back, answering each with a
@@ -1782,7 +1782,7 @@ thread to per-monitor v2
 The awareness of Electron's main thread is never changed
 
 **Node.** The simplest host is your own script: it starts the Windows App SDK
-and the window as the [Quick start](https://github.com/avi12/winui-svelte/blob/main/README.md#quick-start)'s `main.ts` does, and keeps its state in plain objects
+and the window as the [Quick start](https://github.com/avi12/winui-svelte/blob/main/docs/guide/getting-started.md#quick-start)'s `main.ts` does, and keeps its state in plain objects
 `examples/counter` is a host in Node that owns `{ count, history }`, sends it
 with `diff()`, and answers the window's actions over a `MessagePort`
 (`examples/counter/run.ps1` clicks its buttons through UI Automation)

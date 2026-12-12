@@ -3,7 +3,7 @@ import { filesIn } from "#scripts/files-in.ts";
 import { jsonSchema } from "#src/messaging/json.js";
 import type { Json } from "#src/messaging/json.js";
 import assert from "node:assert/strict";
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { test } from "node:test";
 import { z } from "zod";
@@ -151,7 +151,8 @@ test("every source map points at TypeScript the package ships", { skip: !IS_BUIL
 
 test("the README and API.md between them name every exports subpath", () => {
   const manifest = manifestSchema.parse(JSON.parse(readFileSync(path.join(PACKAGE_ROOT, "package.json"), "utf8")));
-  const readme = ["README.md", "API.md"].map(file => readFileSync(path.join(PACKAGE_ROOT, file), "utf8")).join("\n");
+  const guide = readdirSync(path.join(PACKAGE_ROOT, "docs", "guide")).map(file => path.join("docs", "guide", file));
+  const readme = ["README.md", "API.md", ...guide].map(file => readFileSync(path.join(PACKAGE_ROOT, file), "utf8")).join("\n");
   const subpaths = Object.keys(manifest.exports).filter(key => key !== "." && key !== "./package.json");
   const unlisted = subpaths.filter(key => {
     const name = key.slice(2);

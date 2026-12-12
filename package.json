@@ -850,6 +850,7 @@
     "!src/renderer/testing/tree-probe.ts",
     "web-types.json",
     "README.md",
+    "docs/guide",
     "API.md",
     "LICENSE",
     "NOTICE"

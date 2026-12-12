@@ -22,7 +22,7 @@ does not depend on it
   a `FluentGlyph.X` or `SystemFont.X` member, `{expression}`, a ternary or a
   `const` the file binds; and in the `<script>` of a component or in a `.ts` or
   `.js` file, on a declaration, an object property or a call argument of that
-  type. A plain `string` is never guessed at. A font family gets an "Aa" sample
+  type; a plain `string` is never guessed at; a font family gets an "Aa" sample
   before it, in markup, `style`, `<style>` rules and `.css` files
 - **Resources**: a `var(--card-background-fill-color-default)` completes from the
   resources WinUI defines, each color with a swatch, and the documentation popup
