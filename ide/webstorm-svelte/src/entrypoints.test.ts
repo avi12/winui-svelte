@@ -17,6 +17,7 @@ import { hover as pictureHover } from "#entrypoints/pictures.hover.ts";
 import { inlays as pictureInlays } from "#entrypoints/pictures.inlays.ts";
 import { completion as resourceCompletion } from "#entrypoints/resources.completion.ts";
 import { hover as resourceHover } from "#entrypoints/resources.hover.ts";
+import { inlays as resourceInlays } from "#entrypoints/resources.inlays.ts";
 import { completion as spotCompletion } from "#entrypoints/spots.completion.ts";
 import { hover as spotHover } from "#entrypoints/spots.hover.ts";
 import { inlays as spotInlays } from "#entrypoints/spots.inlays.ts";
@@ -338,4 +339,20 @@ test("a cursor keyword in a style block of a Svelte file gets its cursor picture
   assert.equal(inlays.length, 1);
   assert.equal(inlay?.offset, markup.indexOf("move"));
   assert.equal(inlay?.image !== undefined && "svg" in inlay.image && inlay.image.svg.startsWith("<svg "), true);
+});
+
+test("a WinUI color resource in a style block gets a swatch of its light and dark values", async () => {
+  const markup = "<style>\n  .badge {\n    color: var(--text-fill-color-primary);\n    gap: var(--app-own-gap);\n  }\n</style>\n";
+  const inlays = await runProvider({
+    answers: THEME_ANSWERS,
+    kind: "inlays",
+    provider: resourceInlays,
+    document: document(markup)
+  });
+  assert.equal(inlays.length, 1);
+  const [inlay] = inlays;
+  assert.equal(inlay?.offset, markup.indexOf("var(--text-fill-color-primary)"));
+  const svg = inlay?.image !== undefined && "svg" in inlay.image ? inlay.image.svg : "";
+  assert.equal(svg.includes('fill="#000000" fill-opacity="0.89"'), true);
+  assert.equal(svg.includes('fill="#ffffff"'), true);
 });
