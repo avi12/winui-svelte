@@ -1,0 +1,4 @@
+{
+  "extends": "../../tsconfig.json",
+  "include": ["entrypoints/**/*.ts", "entrypoints/**/*.svelte", "src/**/*.ts", "src/**/*.svelte", "intellij-svelte.config.ts"]
+}

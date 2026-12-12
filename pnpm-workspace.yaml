@@ -2,6 +2,7 @@ packages:
   - .
   - ide/shared
   - ide/vscode
+  - ide/webstorm-svelte
 allowBuilds:
   # Its postinstall only prints a greeting.
   "@microsoft/winappcli": false

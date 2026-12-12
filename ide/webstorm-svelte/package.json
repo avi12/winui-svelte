@@ -1,0 +1,22 @@
+{
+  "name": "winui-svelte-webstorm",
+  "version": "0.0.1",
+  "private": true,
+  "description": "The winui-svelte WebStorm plugin, written in Svelte and TypeScript on intellij-svelte",
+  "license": "Apache-2.0",
+  "type": "module",
+  "imports": {
+    "#src/*.ts": "./src/*.ts",
+    "#src/*.svelte": "./src/*.svelte",
+    "#entrypoints/*.ts": "./entrypoints/*.ts"
+  },
+  "scripts": {
+    "dev": "intellij-svelte dev",
+    "package": "intellij-svelte build"
+  },
+  "dependencies": {
+    "intellij-svelte": "link:../../../intellij-svelte",
+    "winui-svelte-ide": "workspace:*",
+    "zod": "^4.6.7"
+  }
+}

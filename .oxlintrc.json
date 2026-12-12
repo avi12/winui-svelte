@@ -474,6 +474,7 @@
         "ide/shared/src/symbol-docs/learn-links.test.ts",
         "ide/shared/src/symbol-docs/web-types-docs.ts",
         "ide/shared/src/resources/resource-table.ts",
+        "ide/webstorm-svelte/entrypoints/css-custom-values.completion.ts",
         "ide/webstorm-svelte/src/completion/member-completion.ts",
         "ide/webstorm-svelte/src/documentation/winui-docs.ts"
       ],
