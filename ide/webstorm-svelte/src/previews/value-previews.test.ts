@@ -144,3 +144,35 @@ test("a file of a project that uses the library gets a picture before each value
   }), []
   );
 });
+
+test("every kind the table names has a drawing, or is on the list of those that have none", () => {
+  const samples = new Map([
+    [ValueKind.TEXT_ALIGNMENT, "Center"],
+    [ValueKind.STRETCH, "UniformToFill"],
+    [ValueKind.PEN_CAP, "Triangle"],
+    [ValueKind.PEN_JOIN, "Bevel"],
+    [ValueKind.FONT_WEIGHT, "SemiBold"],
+    [ValueKind.FONT_STYLE, "Italic"]
+  ]);
+  for (const [kind, value] of samples) {
+    assert.match(
+      valueSvg({
+       kind,
+       value,
+       color: COLOR 
+    }) ?? "", /^<svg /u, kind
+    );
+    assert.equal(
+      valueSvg({
+       kind,
+       value: "{x}",
+       color: COLOR 
+    }), undefined, `${kind} on an expression`
+    );
+  }
+
+  const drawn = new Set<string>([...samples.keys(), ValueKind.THICKNESS, ValueKind.CORNER_RADIUS, ValueKind.HORIZONTAL_ALIGNMENT, ValueKind.VERTICAL_ALIGNMENT, ValueKind.ORIENTATION]);
+  const handledElsewhere = new Set<string>([ValueKind.NONE, ValueKind.COLOR, ValueKind.BRUSH, ValueKind.IMAGE, ValueKind.FONT_FAMILY, ValueKind.GLYPH]);
+  const missing = Object.values(ValueKind).filter(kind => !drawn.has(kind) && !handledElsewhere.has(kind));
+  assert.deepEqual(missing, []);
+});

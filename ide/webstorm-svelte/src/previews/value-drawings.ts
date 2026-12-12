@@ -1,5 +1,7 @@
 import { ValueKind } from "winui-svelte-ide/previews/value-kinds/value-kind-table.ts";
 
+import { fontStyleSvg, fontWeightSvg, frameOf, penCapSvg, penJoinSvg, stretchSvg, svgOf, textAlignmentSvg } from "#src/previews/value-svg.ts";
+
 const SIZE = 16;
 const FRAME = 1;
 const FRAME_SIDE = SIZE - 2 * FRAME;
@@ -8,16 +10,6 @@ const INSET_STEP = 4;
 const MAX_RADIUS = 7;
 const BAR = 4;
 const GAP = 1;
-const FAINT = "0.45";
-const NAMESPACE = "http://www.w3.org/2000/svg";
-
-function svgOf(inner: string) {
-  return `<svg xmlns="${NAMESPACE}" width="${SIZE}" height="${SIZE}">${inner}</svg>`;
-}
-
-function frame(color: string) {
-  return `<rect x="${FRAME}" y="${FRAME}" width="${FRAME_SIDE}" height="${FRAME_SIDE}" fill="none" stroke="${color}" stroke-opacity="${FAINT}"/>`;
-}
 
 function numbersOf(value: string) {
   const parts = value.split(/[\s,]+/u).filter(part => part !== "");
@@ -46,7 +38,7 @@ function thicknessSvg({ value, color }: { value: string; color: string }) {
   const [left = 0, top = 0, right = 0, bottom = 0] = sides.map(side => FRAME + 1 + Math.min(MAX_INSET, side / INSET_STEP));
   const width = SIZE - left - right;
   const height = SIZE - top - bottom;
-  return svgOf(`${frame(color)}<rect x="${left}" y="${top}" width="${width}" height="${height}" fill="${color}"/>`);
+  return svgOf(`${frameOf(color)}<rect x="${left}" y="${top}" width="${width}" height="${height}" fill="${color}"/>`);
 }
 
 function cornerRadiusSvg({ value, color }: { value: string; color: string }) {
@@ -99,7 +91,7 @@ function alignmentSvg({ value, color, isHorizontal }: { value: string; color: st
   const bar = isHorizontal
     ? `<rect x="${from}" y="${FRAME + GAP}" width="${length}" height="${FRAME_SIDE - 2 * GAP}" fill="${color}"/>`
     : `<rect x="${FRAME + GAP}" y="${from}" width="${FRAME_SIDE - 2 * GAP}" height="${length}" fill="${color}"/>`;
-  return svgOf(`${frame(color)}${bar}`);
+  return svgOf(`${frameOf(color)}${bar}`);
 }
 
 function orientationSvg({ value, color }: { value: string; color: string }) {
@@ -149,6 +141,36 @@ export function valueSvg({ kind, value, color }: { kind: ValueKind; value: strin
       });
     case ValueKind.ORIENTATION:
       return orientationSvg({
+         value,
+         color 
+      });
+    case ValueKind.TEXT_ALIGNMENT:
+      return textAlignmentSvg({
+         value,
+         color 
+      });
+    case ValueKind.STRETCH:
+      return stretchSvg({
+         value,
+         color 
+      });
+    case ValueKind.PEN_CAP:
+      return penCapSvg({
+         value,
+         color 
+      });
+    case ValueKind.PEN_JOIN:
+      return penJoinSvg({
+         value,
+         color 
+      });
+    case ValueKind.FONT_WEIGHT:
+      return fontWeightSvg({
+         value,
+         color 
+      });
+    case ValueKind.FONT_STYLE:
+      return fontStyleSvg({
          value,
          color 
       });
