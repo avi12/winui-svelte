@@ -3,6 +3,7 @@ import { winuiPreprocess, WinuiStyleError } from "./preprocess.ts";
 import { rule, ruleName } from "./stylelint.ts";
 import { validateComponent } from "./validate.ts";
 import { vscodeCssData } from "./vscode-data.ts";
+import { withWinuiReferences } from "#scripts/css/with-winui-references.ts";
 import { loadWinuiCatalogue } from "#src/css/translate/engine/catalogue.js";
 import { DISCRETE_MEMBERS, discreteWordsOf } from "#src/css/translate/animation/discrete-properties.js";
 import { handledMembers } from "#src/css/translate/engine/handled-members.js";
@@ -85,7 +86,7 @@ test("the -winui-* list is the properties the table handles, and the editor data
   assert.deepEqual(handled.sort(), [...documented].sort());
 
   const file = JSON.parse(readFileSync(new URL("vscode-css-data.json", import.meta.url), "utf8"));
-  assert.deepEqual(file, vscodeCssData());
+  assert.deepEqual(file, withWinuiReferences(vscodeCssData()));
 });
 
 test("a keyword property completes with the keywords the translator accepts, and the container alignments are described", () => {

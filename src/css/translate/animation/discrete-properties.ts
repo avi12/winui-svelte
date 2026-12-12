@@ -173,10 +173,13 @@ export function discreteTable() {
   const display = {
     member: DISPLAY,
     property: VISIBILITY_PROPERTY,
-    choices: discreteWordsOf(DISPLAY).map(word => [word, discreteValueOf({
-       member: DISPLAY,
-       word 
-    })] satisfies [string, string])
+    choices: discreteWordsOf(DISPLAY).flatMap(word => {
+      const value = discreteValueOf({
+        member: DISPLAY,
+        word
+      });
+      return value === undefined ? [] : [[word, value] satisfies [string, string]];
+    })
   };
   const overflows = ["overflow", "overflow-x", "overflow-y"].map(member => ({
      member,
