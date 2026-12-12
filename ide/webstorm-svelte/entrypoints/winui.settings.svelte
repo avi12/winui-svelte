@@ -4,25 +4,38 @@
   export const settingsPage = defineSettingsPage({
     title: "winui-svelte",
     parent: SettingsParent.EDITOR,
-    isProjectLevel: true
+    isProjectLevel: true,
+    searchableKeywords: ["winui", "WinUI 3", "glyph", "icons", "fonts", "previews", "convert to CSS", "pictures"],
+    hasApplyButton: true
   });
 </script>
 
 <script lang="ts">
   import { refreshProviders } from "intellij-svelte/ide";
   import { CheckBox, ComboBox, Label, Panel } from "intellij-svelte/components";
+  import { useApplyButton } from "intellij-svelte/settings";
 
   import { DESTINATION_CHOICES } from "#src/settings/destination-labels.ts";
   import { settings } from "#src/settings/settings-store.ts";
   import MediaEnvironment from "#src/settings/ui/MediaEnvironment.svelte";
   import PreviewToggles from "#src/settings/ui/PreviewToggles.svelte";
 
+  // The page holds its changes until Apply or OK
+  const draft = $state({ ...$settings });
+  const { setModified } = useApplyButton({
+    onApply: () => settings.set({ ...draft })
+  });
+
+  $effect(() => {
+    setModified(JSON.stringify(draft) !== JSON.stringify($settings));
+  });
+
   $effect(() => {
     void $settings;
     void refreshProviders();
   });
 
-  const destinationIndex = $derived(DESTINATION_CHOICES.findIndex(({ value }) => value === $settings.destination));
+  const destinationIndex = $derived(DESTINATION_CHOICES.findIndex(({ value }) => value === draft.destination));
 </script>
 
 <Panel class="page">
@@ -31,27 +44,27 @@
     <Label>Where converted CSS goes:</Label>
     <ComboBox
       items={DESTINATION_CHOICES.map(({ label }) => label)}
-      onchange={({ selectedIndex }) => settings.set({ destination: DESTINATION_CHOICES[selectedIndex]?.value ?? $settings.destination })}
+      onchange={({ selectedIndex }) => draft.destination = DESTINATION_CHOICES[selectedIndex]?.value ?? draft.destination}
       selectedIndex={destinationIndex}
     />
   </Panel>
   <CheckBox
-    isSelected={$settings.isResourceHintsEnabled}
-    onchange={({ isSelected }) => settings.set({ isResourceHintsEnabled: isSelected })}
+    isSelected={draft.isResourceHintsEnabled}
+    onchange={({ isSelected }) => draft.isResourceHintsEnabled = isSelected}
   >
     Complete and preview WinUI resources written as var(--name)
   </CheckBox>
   <Label isBold>CSS and layout previews</Label>
-  <PreviewToggles />
+  <PreviewToggles {draft} />
   <Label isBold>Remote pictures</Label>
   <CheckBox
-    isSelected={$settings.isRemotePicturesEnabled}
-    onchange={({ isSelected }) => settings.set({ isRemotePicturesEnabled: isSelected })}
+    isSelected={draft.isRemotePicturesEnabled}
+    onchange={({ isSelected }) => draft.isRemotePicturesEnabled = isSelected}
   >
     Preview remote pictures (fetched in the background, with a timeout, a size cap and a disk cache; trusted projects only)
   </CheckBox>
   <Label isBold>Environment the media query answer assumes</Label>
-  <MediaEnvironment />
+  <MediaEnvironment {draft} />
 </Panel>
 
 <style>

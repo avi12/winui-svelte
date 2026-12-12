@@ -3,9 +3,10 @@
 
   import { THEME_CHOICES } from "#src/settings/destination-labels.ts";
   import { MediaDefault } from "#src/settings/settings-schema.ts";
-  import { settings } from "#src/settings/settings-store.ts";
+  import type { WinuiSettings } from "#src/settings/settings-schema.ts";
 
-  const themeIndex = $derived(THEME_CHOICES.indexOf($settings.mediaTheme));
+  const { draft }: { draft: WinuiSettings } = $props();
+  const themeIndex = $derived(THEME_CHOICES.indexOf(draft.mediaTheme));
 </script>
 
 <Panel class="column">
@@ -13,13 +14,13 @@
     <Label>Theme:</Label>
     <ComboBox
       items={THEME_CHOICES}
-      onchange={({ selectedIndex }) => settings.set({ mediaTheme: THEME_CHOICES[selectedIndex] ?? $settings.mediaTheme })}
+      onchange={({ selectedIndex }) => draft.mediaTheme = THEME_CHOICES[selectedIndex] ?? draft.mediaTheme}
       selectedIndex={themeIndex}
     />
   </Panel>
   <CheckBox
-    isSelected={$settings.isMediaReducedMotion}
-    onchange={({ isSelected }) => settings.set({ isMediaReducedMotion: isSelected })}
+    isSelected={draft.isMediaReducedMotion}
+    onchange={({ isSelected }) => draft.isMediaReducedMotion = isSelected}
   >
     Reduced motion
   </CheckBox>
@@ -28,15 +29,15 @@
     <NumberField
       max={MediaDefault.MAX_PIXELS}
       min={1}
-      oninput={({ value }) => settings.set({ mediaWidth: value })}
-      value={$settings.mediaWidth}
+      oninput={({ value }) => draft.mediaWidth = value}
+      value={draft.mediaWidth}
     />
     <Label>height:</Label>
     <NumberField
       max={MediaDefault.MAX_PIXELS}
       min={1}
-      oninput={({ value }) => settings.set({ mediaHeight: value })}
-      value={$settings.mediaHeight}
+      oninput={({ value }) => draft.mediaHeight = value}
+      value={draft.mediaHeight}
     />
   </Panel>
 </Panel>
