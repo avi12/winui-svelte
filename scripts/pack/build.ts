@@ -11,6 +11,7 @@ import {
   SOURCE_FOLDER,
   writeIfChanged
 } from "#scripts/pack/dist-files.ts";
+import { missingPrebuilts, warningOf } from "#scripts/pack/prebuilt-binaries.ts";
 import { TSRS } from "#scripts/tsrs.ts";
 import { WINAPP_BINARIES, WINAPP_BINDINGS } from "#scripts/winapp-paths.ts";
 import { spawnSync } from "node:child_process";
@@ -272,6 +273,13 @@ function inputsStamp() {
   }
 
   return hash.digest("hex");
+}
+
+for (const missing of missingPrebuilts(PACKAGE_ROOT)) {
+  process.stderr.write(
+    `${warningOf(missing)}
+`
+  );
 }
 
 const STAMP = inputsStamp();
