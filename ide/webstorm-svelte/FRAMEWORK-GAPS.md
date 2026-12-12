@@ -63,3 +63,29 @@ Cost: the repository's root type check
   to the CSS class
 - A references provider with `isCssUsage` counts a component class name as a use of its CSS rule
 - Member completion: `enrich` decorates the IDE's own `FluentGlyph.` and `SystemFont.` rows (no second row); needs the host with protocol 36
+
+## Parity with the Kotlin plugin (`ide/webstorm`)
+
+Kotlin feature, then its TS entrypoint, then the state
+"Live" means seen in a running WebStorm; only hover and quick doc have been (`dev.winui.svelte.next`)
+
+| Kotlin | TS entrypoints | Live | Known gap |
+|---|---|---|---|
+| color: swatch inlay, popup | `spots.*`, `css-value-pictures.*` | no | none |
+| component: class references, rename, usages | `component-classes.references`, `component-classes.completion`, `components.surround` | no | needs host protocol 36 (see above) |
+| convert: whole file, selection, Alt+Enter | `convert-file.action`, `convert-selection.action`, `css-counterpart.diagnostics` | no | none |
+| font: family completion in its own face | `css-values.completion`, `css-custom-values.completion` | no | a font sample as an icon needs a glyph or text image (gap 2) |
+| glyph: completion, popup, inlay | `symbols.hover`, member completion | hover only | gap 1 (about 700 KB per ask), gap 2 |
+| picture: inlay, popup, missing warning | `pictures.*`, `cursor-files.*`, `css-value-pictures.*`, `missing-picture.diagnostics` | no | gap 2 (WebP and BMP wrapped in SVG) |
+| preview: gradient, easing, contrast, `@media`, box model | `css-previews.hover`, `css-previews.inlays`, `css-value-functions.completion` | hover only | text drawn into a line needs a text image (gap 2) |
+| resource: completion with swatch, light and dark value | `resources.completion`, `resources.hover` | no | none |
+| settings page | `winui.settings.svelte` | no | `searchableKeywords`, Apply button (gap 4) |
+
+## What needs `intellij-svelte` (to queue)
+
+- `sortText` on a completion item, and one icon-font glyph sent as a code point (gap 1)
+- `{ glyph }`, `{ dataUri }` and `{ text, fontFamily }` images (gap 2)
+- Framework globals that merge with another declaration of the same member (gap 3)
+- `searchableKeywords` and an Apply-button flag on a settings page (gap 4)
+- `filePatterns` that exclude `*.d.ts` and `*.svelte.ts` (gap 4)
+- A published release in place of the `link:` dependency; none exists yet (`npm view intellij-svelte` is a 404)
