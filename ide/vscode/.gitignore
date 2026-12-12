@@ -1,3 +1,4 @@
 dist/
 *.vsix
 out/
+assets/vscode-css-data.json

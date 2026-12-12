@@ -19,6 +19,7 @@ import {
   timelineSvg,
   tracksSvg
 } from "./css-preview-svg.ts";
+import { cursorInlineSvg, cursorMarkdown } from "./css-preview-cursor-svg.ts";
 import { cssDeclarationsOf, mediaQueriesOf } from "winui-svelte-ide/css/css-scan.ts";
 import type { CssDeclaration } from "winui-svelte-ide/css/css-scan.ts";
 import { isShadowProperty, materialOf, nearestStep, shadowDepthOf } from "winui-svelte-ide/css/css-shadow.ts";
@@ -32,7 +33,10 @@ export const PreviewFeature = {
   BOX: "box",
   DECLARATION: "declaration",
   MEDIA: "media",
-  SHADOW: "shadow"
+  SHADOW: "shadow",
+  CURSOR: "cursor",
+  /** Drawn by the editor from `vscode-svelte/css-values`: gradients, shadows, transforms, filters, clip paths, easings and fonts in any stylesheet. */
+  VALUE: "value"
 } as const;
 export type PreviewFeature = (typeof PreviewFeature)[keyof typeof PreviewFeature];
 
@@ -58,6 +62,7 @@ export interface PreviewTables {
   materials: readonly Material[];
   unsupported: ReadonlyMap<string, string>;
   targets: ReadonlyMap<string, string[]>;
+  cursors: ReadonlyMap<string, string>;
   isHandled: (property: string) => boolean;
 }
 
@@ -175,6 +180,44 @@ function easingsFor({ declarations, tables }: {
         svg: curveBigSvg(samples),
         alt: "easing curve"
       })}\n\n**easing** progress against time${timeline}`
+    } satisfies CssPreview];
+  });
+}
+
+const CURSOR_PROPERTY = "cursor";
+const IMPORTANT = /\s*!important$/iu;
+
+function cursorsFor({ declarations, tables, foreground }: {
+  declarations: CssDeclaration[];
+  tables: PreviewTables;
+  foreground: string | undefined;
+}) {
+  return declarations.flatMap(declaration => {
+    const keyword = declaration.value.replace(IMPORTANT, "").trim().toLowerCase();
+    const shape = declaration.property === CURSOR_PROPERTY ? tables.cursors.get(keyword) : undefined;
+    const markdown = shape === undefined ? undefined : cursorMarkdown({
+      keyword,
+      shape,
+      foreground
+    });
+    const small = shape === undefined ? undefined : cursorInlineSvg({
+      shape,
+      foreground
+    });
+    const hasNoDrawing = markdown === undefined || small === undefined;
+    if (hasNoDrawing) {
+      return [];
+    }
+
+    return [{
+      feature: PreviewFeature.CURSOR,
+      start: declaration.valueStart,
+      end: declaration.valueEnd,
+      inline: {
+        offset: declaration.valueStart,
+        svg: small
+      },
+      markdown
     } satisfies CssPreview];
   });
 }
@@ -335,11 +378,12 @@ function shadowsFor({ declarations, tables }: {
  * curve and timeline, the box model and grid tracks, what a declaration becomes in WinUI, whether an `@media`
  * condition holds in the assumed environment, and the shadow depth or window material. `features` says which are on.
  */
-export function cssPreviewsOf({ text, features, environment, tables }: {
+export function cssPreviewsOf({ text, features, environment, tables, foreground }: {
   text: string;
   features: ReadonlySet<PreviewFeature>;
   environment: MediaEnvironment;
   tables: PreviewTables;
+  foreground?: string | undefined;
 }) {
   const declarations = cssDeclarationsOf({
     text,
@@ -367,6 +411,11 @@ export function cssPreviewsOf({ text, features, environment, tables }: {
     ...features.has(PreviewFeature.SHADOW) ? shadowsFor({
       declarations,
       tables
+    }) : [],
+    ...features.has(PreviewFeature.CURSOR) ? cursorsFor({
+      declarations,
+      tables,
+      foreground
     }) : []
   ];
   return all.toSorted((left, right) => left.start - right.start);

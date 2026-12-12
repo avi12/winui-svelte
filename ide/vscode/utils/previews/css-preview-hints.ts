@@ -1,8 +1,10 @@
+import { previewMarkdown } from "vscode-svelte/markdown";
 import { Theme } from "winui-svelte-ide/css/css-media.ts";
 import type { MediaEnvironment } from "winui-svelte-ide/css/css-media.ts";
 import { previewTables } from "winui-svelte-ide/previews/css-preview-tables.ts";
 import { cssPreviewsOf, PreviewFeature } from "winui-svelte-ide/previews/css-previews.ts";
 import type { CssPreview } from "winui-svelte-ide/previews/css-previews.ts";
+import { themeForeground } from "./attribute-previews.ts";
 import { documentCache } from "@/utils/document-cache.ts";
 import { imageUri } from "./image-uri.ts";
 import { Setting, SVELTE_LANGUAGE } from "@/utils/ids.ts";
@@ -13,7 +15,6 @@ import {
   Hover,
   InlayHint,
   languages,
-  MarkdownString,
   Range,
   window,
   workspace
@@ -51,7 +52,8 @@ async function previewsOf(document: TextDocument) {
     text: document.getText(),
     features: enabledFeatures(),
     environment: assumedEnvironment(),
-    tables
+    tables,
+    foreground: themeForeground()
   }) : [];
 }
 
@@ -68,7 +70,7 @@ function hover({ document, position, previews }: {
     return undefined;
   }
 
-  const markdown = new MarkdownString(here.map(preview => preview.markdown).join("\n\n---\n\n"));
+  const markdown = previewMarkdown(here.map(preview => preview.markdown).join("\n\n---\n\n"));
   return new Hover(markdown, new Range(document.positionAt(first.start), document.positionAt(first.end)));
 }
 
@@ -85,7 +87,7 @@ function hints({ document, previews }: {
 
     const inlay = new InlayHint(document.positionAt(hint.offset), hint.label);
     inlay.paddingLeft = true;
-    inlay.tooltip = new MarkdownString(preview.markdown);
+    inlay.tooltip = previewMarkdown(preview.markdown);
     return [inlay];
   });
 }
@@ -149,6 +151,7 @@ export function registerCssPreviews(context: ExtensionContext) {
     type,
     changed,
     window.onDidChangeVisibleTextEditors(refreshAll),
+    window.onDidChangeActiveColorTheme(refreshAll),
     workspace.onDidChangeTextDocument(change => refresh(change.document)),
     workspace.onDidChangeConfiguration(event => event.affectsConfiguration(Setting.SECTION) && refreshAll()),
     languages.registerHoverProvider(SVELTE, {

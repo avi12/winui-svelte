@@ -2,65 +2,30 @@ import { isColorAttribute, isColorProperty } from "winui-svelte-ide/completions/
 import { cssDeclarationsOf, DeclarationSource } from "winui-svelte-ide/css/css-scan.ts";
 import { isFontFamilyAttribute } from "winui-svelte-ide/completions/font-table.ts";
 import { isGlyphAttribute } from "winui-svelte-ide/completions/glyph-table.ts";
-import { scanAttributes, scanExpressionAttributes } from "winui-svelte-ide/editing/markup-scan.ts";
-import type { AttributeValue } from "winui-svelte-ide/editing/markup-scan.ts";
+import {
+  scanAttributes,
+  scanExpressionAttributes,
+  scanShorthandAttributes,
+  stringBindings
+} from "winui-svelte-ide/editing/markup-scan.ts";
+import type { AttributeValue } from "winui-svelte-ide/editing/markup-nodes.ts";
 import { isTypedProp } from "winui-svelte-ide/convert/typed-prop.ts";
+import { families, SpotKind, systemFontFamily, trimmedSpot } from "./spots/spot-types.ts";
+import type { Spot } from "./spots/spot-types.ts";
+import { isScriptFile, scriptSpotsOf } from "./spots/script-spots.ts";
 import { isWinuiFile } from "winui-svelte-ide/editing/winui-project.ts";
+import { enumMembersOf, identifiersOf } from "./expressions/expression-names.ts";
+import { literalsOf } from "./expressions/string-literals.ts";
+import { MemberEnum } from "winui-svelte-ide/completions/member-context.ts";
 
-export const SpotKind = {
-  GLYPH: "glyph",
-  COLOR: "color",
-  FONT: "font"
-} as const;
-export type SpotKind = (typeof SpotKind)[keyof typeof SpotKind];
-
-export interface Spot {
-  kind: SpotKind;
-  start: number;
-  end: number;
-  text: string;
-}
+export { SpotKind } from "./spots/spot-types.ts";
+export type { Spot } from "./spots/spot-types.ts";
 
 const STYLE = "style";
 const STYLE_DIRECTIVE = "style:";
 const FONT_FAMILY = "font-family";
-const STRING_LITERAL = /(["'\x60])([^"'\x60\\$]*)\1/gu;
 const GLYPH_INPUT = "GlyphInput";
 const FONT_FAMILY_INPUT = "FontFamilyInput";
-
-function trimmedSpot({ kind, text, start }: {
-  kind: SpotKind;
-  text: string;
-  start: number;
-}) {
-  const leading = text.length - text.trimStart().length;
-  const trimmed = text.trim();
-  return {
-    kind,
-    start: start + leading,
-    end: start + leading + trimmed.length,
-    text: trimmed
-  };
-}
-
-function families({ value, start }: {
-  value: string;
-  start: number;
-}) {
-  let cursor = start;
-  return value.split(",").map(part => {
-    const spot = trimmedSpot({
-      kind: SpotKind.FONT,
-      text: part,
-      start: cursor
-    });
-    cursor += part.length + 1;
-    return {
-      ...spot,
-      text: spot.text.replaceAll(/^["']|["']$/gu, "")
-    };
-  });
-}
 
 function propertySpots({ property, value, start }: {
   property: string;
@@ -204,6 +169,79 @@ async function spotsOfValue({ found, text, file }: {
   });
 }
 
+// `FluentGlyph.Save` and `FluentGlyph["Save"]`, as a spot on the name
+function memberSpots({ value, valueStart }: {
+  value: string;
+  valueStart: number;
+}) {
+  return enumMembersOf({
+    expression: value,
+    enumName: MemberEnum.FLUENT_GLYPH,
+    isIndexed: true
+  }).map(member => ({
+    kind: SpotKind.GLYPH,
+    start: valueStart + member.start,
+    end: valueStart + member.end,
+    text: member.name
+  }));
+}
+
+// `SystemFont.SegoeUI`, as a spot on the name, which stands for the family `"Segoe UI"`
+function fontMemberSpots({ value, valueStart }: {
+  value: string;
+  valueStart: number;
+}) {
+  return enumMembersOf({
+    expression: value,
+    enumName: MemberEnum.SYSTEM_FONT,
+    isIndexed: false
+  }).flatMap(member => {
+    const family = systemFontFamily(member.name);
+    return family === undefined ? [] : [{
+      kind: SpotKind.FONT,
+      start: valueStart + member.start,
+      end: valueStart + member.end,
+      text: family
+    }];
+  });
+}
+
+// The names of the library's own enums an expression writes: glyphs and system fonts
+function memberSpotsOf({ kind, value, valueStart }: {
+  kind: SpotKind;
+  value: string;
+  valueStart: number;
+}) {
+  const position = {
+    value,
+    valueStart
+  };
+  if (kind === SpotKind.GLYPH) {
+    return memberSpots(position);
+  }
+
+  return kind === SpotKind.FONT ? fontMemberSpots(position) : [];
+}
+
+// Each name of the expression the file binds to a string, as a spot of the prop's kind on the name
+function referenceSpots({ kind, value, valueStart, bindings }: {
+  kind: SpotKind;
+  value: string;
+  valueStart: number;
+  bindings: Map<string, string>;
+}) {
+  return identifiersOf(value).flatMap(reference => {
+    const bound = bindings.get(reference.name);
+    return bound === undefined ? [] : [{
+      kind,
+      start: valueStart + reference.start,
+      end: valueStart + reference.end,
+      text: bound,
+      isReference: true
+    } satisfies Spot];
+  });
+}
+
 async function spotsOfExpression({ found, text, file }: {
   found: AttributeValue;
   text: string;
@@ -222,9 +260,12 @@ async function spotsOfExpression({ found, text, file }: {
     text,
     file
   });
-  return [...value.matchAll(STRING_LITERAL)].flatMap(literal => {
-    const start = valueStart + literal.index + 1;
-    const content = literal[2] ?? "";
+  const strings = literalsOf({
+    expression: value,
+    base: valueStart
+  }).flatMap(literal => {
+    const { start } = literal;
+    const content = literal.text;
     if (isDirective) {
       return propertySpots({
         property: attribute.slice(STYLE_DIRECTIVE.length),
@@ -239,6 +280,24 @@ async function spotsOfExpression({ found, text, file }: {
       start
     });
   });
+  if (kind === undefined) {
+    return strings;
+  }
+
+  const members = memberSpotsOf({
+    kind,
+    value,
+    valueStart
+  });
+  const references = referenceSpots({
+    kind,
+    value,
+    valueStart,
+    bindings: stringBindings(text)
+  });
+  // A member's name may be a string too (`FluentGlyph["Save"]`): one spot each place
+  const byStart = new Map([...strings, ...references, ...members].map(spot => [spot.start, spot]));
+  return [...byStart.values()].sort((first, second) => first.start - second.start);
 }
 
 /**
@@ -254,6 +313,14 @@ export async function spotsOf({ text, file }: {
     return [];
   }
 
+  const inScripts = await scriptSpotsOf({
+    text,
+    file
+  });
+  if (isScriptFile(file)) {
+    return inScripts;
+  }
+
   const found = scanAttributes(text);
   const [perValue, perExpression] = await Promise.all([
     Promise.all(
@@ -264,14 +331,14 @@ export async function spotsOf({ text, file }: {
       }))
     ),
     Promise.all(
-      scanExpressionAttributes(text).map(value => spotsOfExpression({
+      [...scanExpressionAttributes(text), ...scanShorthandAttributes(text)].map(value => spotsOfExpression({
         found: value,
         text,
         file
       }))
     )
   ]);
-  return [...perValue.flat(), ...perExpression.flat()];
+  return [...perValue.flat(), ...perExpression.flat(), ...inScripts].toSorted((first, second) => first.start - second.start);
 }
 
 /**

@@ -1,79 +1,82 @@
-export const ValueKind = {
-  QUOTED: "quoted",
-  EXPRESSION: "expression",
-  BARE: "bare"
-} as const;
-export type ValueKind = (typeof ValueKind)[keyof typeof ValueKind];
+import { type AST, parse } from "svelte/compiler";
+import {
+  type AttributeNode,
+  type AttributeValue,
+  type TagNode,
+  ValueKind
+} from "winui-svelte-ide/editing/markup-nodes.ts";
+import { scanTagsByText } from "winui-svelte-ide/editing/markup-scan-text.ts";
+import { stringBindingsOf } from "winui-svelte-ide/editing/string-bindings.ts";
 
-export interface ValueNode {
-  kind: ValueKind;
+const ATTRIBUTE_NAME = /^[^\s=/>{]+/u;
+const ATTRIBUTE_TYPES = new Set([
+  "Attribute",
+  "BindDirective",
+  "ClassDirective",
+  "OnDirective",
+  "StyleDirective",
+  "UseDirective",
+  "TransitionDirective",
+  "AnimateDirective",
+  "LetDirective"
+]);
+
+interface Span {
+  type: string;
   start: number;
   end: number;
-  text: string;
 }
 
-export interface AttributeNode {
+interface Tag {
   name: string;
   start: number;
-  end: number;
-  value: ValueNode | undefined;
+  attributes: Span[];
 }
 
-export interface TagNode {
-  name: string;
-  start: number;
-  nameEnd: number;
-  attributes: AttributeNode[];
-}
+let lastText: string | undefined;
+let lastTags: TagNode[] = [];
 
-export interface AttributeValue {
-  tag: string;
-  attribute: string;
-  value: string;
-  valueStart: number;
-  valueEnd: number;
-}
-
-const QUOTES = new Set(["\"", "'"]);
-const RAW_TEXT_TAGS = new Set(["script", "style"]);
-const TAG_START = /<([A-Za-z][\w.:-]*)/y;
-const ATTRIBUTE_NAME = /[^\s=/>{]+/y;
-const BARE_VALUE = /[^\s>]*/y;
-const IMPORT = /import\s+(\w+)\s+from\s+["']([^"']+\.svelte)["']/g;
-
-function skipBraces({ text, start }: {
-  text: string;
-  start: number;
-}) {
-  let depth = 0;
-  let quote = "";
-  for (let i = start; i < text.length; i += 1) {
-    const char = text.charAt(i);
-    const isQuoted = quote !== "";
-    if (isQuoted) {
-      const isEscape = char === "\\";
-      i += isEscape ? 1 : 0;
-      quote = char === quote ? "" : quote;
-      continue;
-    }
-
-    const isQuote = QUOTES.has(char) || char === "`";
-    quote = isQuote ? char : "";
-    depth += char === "{" ? 1 : 0;
-    depth -= char === "}" ? 1 : 0;
-    const isClosed = !isQuote && depth === 0;
-    if (isClosed) {
-      return i + 1;
-    }
+// The fragments a template node holds, which are where more tags can be
+function fragmentsOf(node: AST.Fragment["nodes"][number]) {
+  if (node.type === "IfBlock") {
+    return [node.consequent, node.alternate];
   }
 
-  return text.length;
+  if (node.type === "EachBlock") {
+    return [node.body, node.fallback];
+  }
+
+  if (node.type === "AwaitBlock") {
+    return [node.pending, node.then, node.catch];
+  }
+
+  if (node.type === "SnippetBlock") {
+    return [node.body];
+  }
+
+  return "fragment" in node ? [node.fragment] : [];
 }
 
-function skipBlank({ text, start }: {
-  text: string;
-  start: number;
-}) {
+function collectTags({ fragment, tags }: { fragment: AST.Fragment | null | undefined; tags: Tag[] }) {
+  for (const node of fragment?.nodes ?? []) {
+    if ("attributes" in node && "name" in node) {
+      tags.push({
+        name: node.name,
+        start: node.start,
+        attributes: node.attributes
+      });
+    }
+
+    for (const child of fragmentsOf(node)) {
+      collectTags({
+        fragment: child,
+        tags
+      });
+    }
+  }
+}
+
+function skipBlank({ text, start }: { text: string; start: number }) {
   let cursor = start;
   while (cursor < text.length && /\s/u.test(text.charAt(cursor))) {
     cursor += 1;
@@ -82,206 +85,259 @@ function skipBlank({ text, start }: {
   return cursor;
 }
 
-function scanValue({ text, start }: {
-  text: string;
-  start: number;
-}) {
+// What the compiler gives is where an attribute starts and ends (an arrow with `>` in it, a quote, a brace); the name
+// and the value are cut from that range
+function attributeOf({ text, span }: { text: string; span: Span }) {
+  const range = text.slice(span.start, span.end);
+  const name = ATTRIBUTE_NAME.exec(range)?.[0];
+  if (name === undefined) {
+    return undefined;
+  }
+
+  const nameEnd = span.start + name.length;
+  const equals = skipBlank({
+    text,
+    start: nameEnd
+  });
+  const hasValue = text.charAt(equals) === "=" && equals < span.end;
+  if (!hasValue) {
+    return {
+      name,
+      start: span.start,
+      end: nameEnd,
+      value: undefined
+    } satisfies AttributeNode;
+  }
+
+  const start = skipBlank({
+    text,
+    start: equals + 1
+  });
   const first = text.charAt(start);
-  if (QUOTES.has(first)) {
-    const closing = text.indexOf(first, start + 1);
-    const end = closing === -1 ? text.length : closing + 1;
-    return {
-      kind: ValueKind.QUOTED,
-      start,
-      end,
-      text: text.slice(start, end)
-    };
-  }
-
-  const isExpression = first === "{";
-  if (isExpression) {
-    const end = skipBraces({
-      text,
-      start
-    });
-    return {
-      kind: ValueKind.EXPRESSION,
-      start,
-      end,
-      text: text.slice(start, end)
-    };
-  }
-
-  BARE_VALUE.lastIndex = start;
-  const end = start + (BARE_VALUE.exec(text)?.[0].length ?? 0);
+  const kinds = new Map([
+    ["{", ValueKind.EXPRESSION],
+    ['"', ValueKind.QUOTED],
+    ["'", ValueKind.QUOTED]
+  ]);
+  const kind = kinds.get(first) ?? ValueKind.BARE;
   return {
-    kind: ValueKind.BARE,
-    start,
-    end,
-    text: text.slice(start, end)
-  };
+    name,
+    start: span.start,
+    end: span.end,
+    value: {
+      kind,
+      start,
+      end: span.end,
+      text: text.slice(start, span.end)
+    }
+  } satisfies AttributeNode;
 }
 
-function scanTag({ text, tag }: {
-  text: string;
-  tag: TagNode;
-}) {
-  let cursor = skipBlank({
-    text,
-    start: tag.nameEnd
-  });
-  while (cursor < text.length) {
-    const char = text.charAt(cursor);
-    const isEnd = char === ">" || (char === "/" && text.charAt(cursor + 1) === ">");
-    if (isEnd) {
-      return cursor + 1;
-    }
-
-    const isBrace = char === "{";
-    if (isBrace) {
-      cursor = skipBlank({
-        text,
-        start: skipBraces({
-          text,
-          start: cursor
-        })
-      });
-      continue;
-    }
-
-    ATTRIBUTE_NAME.lastIndex = cursor;
-    const name = ATTRIBUTE_NAME.exec(text);
-    const hasNoName = name === null;
-    if (hasNoName) {
-      cursor += 1;
-      continue;
-    }
-
-    const attributeStart = cursor;
-    const nameEnd = cursor + name[0].length;
-    cursor = skipBlank({
+function tagNodeOf({ text, tag }: { text: string; tag: Tag }) {
+  const node: TagNode = {
+    name: tag.name,
+    start: tag.start,
+    nameEnd: tag.start + 1 + tag.name.length,
+    attributes: [],
+    shorthands: []
+  };
+  for (const span of tag.attributes.filter(attribute => ATTRIBUTE_TYPES.has(attribute.type))) {
+    const attribute = attributeOf({
       text,
-      start: nameEnd
+      span
     });
-    const hasValue = text.charAt(cursor) === "=";
-    if (!hasValue) {
-      tag.attributes.push({
-        name: name[0],
-        start: attributeStart,
-        end: nameEnd,
+    const isShorthand = text.charAt(span.start) === "{" && span.type === "Attribute";
+    if (isShorthand) {
+      const inner = text.slice(span.start + 1, span.end - 1);
+      const name = inner.trim();
+      const start = span.start + 1 + inner.length - inner.trimStart().length;
+      node.shorthands.push({
+        name,
+        start,
+        end: start + name.length,
         value: undefined
       });
-      continue;
+    } else if (attribute !== undefined) {
+      node.attributes.push(attribute);
     }
-
-    const value = scanValue({
-      text,
-      start: skipBlank({
-        text,
-        start: cursor + 1
-      })
-    });
-    tag.attributes.push({
-      name: name[0],
-      start: attributeStart,
-      end: value.end,
-      value
-    });
-    cursor = skipBlank({
-      text,
-      start: value.end
-    });
   }
 
-  return cursor;
+  return node;
+}
+
+function scanTagsByAst(text: string) {
+  const root = parse(text, {
+    modern: true,
+    loose: true
+  });
+  const tags: Tag[] = [];
+  collectTags({
+    fragment: root.fragment,
+    tags
+  });
+  for (const [name, block] of [
+    ["script", root.module],
+    ["script", root.instance],
+    ["style", root.css]
+  ] as const) {
+    if (block) {
+      tags.push({
+        name,
+        start: block.start,
+        attributes: block.attributes
+      });
+    }
+  }
+
+  return tags
+    .sort((left, right) => left.start - right.start)
+    .map(tag =>
+      tagNodeOf({
+        text,
+        tag
+      })
+    );
 }
 
 /**
- * Every tag of a Svelte file with its attributes and where each sits, skipping the contents of `script` and `style`.
+ * Every tag of a Svelte file with its attributes and where each sits, as the Svelte compiler parses it (the contents of
+ * `script` and `style` are not read as tags). A file the compiler cannot parse yet, as one with an open quote while it
+ * is typed, is read from its text instead.
+ * @example
+ * scanTags('<Icon glyph="Save" />')[0]?.name; // "Icon"
+ * scanTags("<b>{x}</b>").map(tag => tag.name); // ["b"]
+ * scanTags("plain text"); // []
  */
 export function scanTags(text: string) {
-  const tags: TagNode[] = [];
-  let cursor = text.indexOf("<");
-  while (cursor !== -1 && cursor < text.length) {
-    TAG_START.lastIndex = cursor;
-    const match = TAG_START.exec(text);
-    const isTag = match !== null && match[1] !== undefined;
-    if (!isTag) {
-      cursor = text.indexOf("<", cursor + 1);
-      continue;
-    }
-
-    const name = match[1] ?? "";
-    const tag: TagNode = {
-      name,
-      start: cursor,
-      nameEnd: cursor + match[0].length,
-      attributes: []
-    };
-    tags.push(tag);
-    const afterTag = scanTag({
-      text,
-      tag
-    });
-    const isRawText = RAW_TEXT_TAGS.has(name.toLowerCase());
-    const closing = isRawText ? text.indexOf(`</${name}`, afterTag) : afterTag;
-    cursor = text.indexOf("<", closing === -1 ? text.length : closing);
+  if (text === lastText) {
+    return lastTags;
   }
 
+  let tags: TagNode[];
+  try {
+    tags = scanTagsByAst(text);
+  } catch {
+    tags = scanTagsByText(text);
+  }
+
+  lastText = text;
+  lastTags = tags;
   return tags;
+}
+
+function valueOf({
+  tag,
+  attribute,
+  value
+}: {
+  tag: string;
+  attribute: string;
+  value: {
+    start: number;
+    end: number;
+    text: string;
+  };
+}) {
+  return {
+    tag,
+    attribute,
+    value: value.text.slice(1, -1),
+    valueStart: value.start + 1,
+    valueEnd: value.end - 1
+  } satisfies AttributeValue;
 }
 
 /**
  * Every attribute with a quoted value in the tags of a Svelte file, with where the value sits.
+ * @example
+ * scanAttributes('<Icon glyph="Save" />')[0]?.value; // "Save"
+ * scanAttributes("<Icon glyph={x} />"); // []
+ * scanAttributes('<Icon glyph="" />')[0]?.value; // ""
  */
 export function scanAttributes(text: string) {
-  return scanTags(text).flatMap(tag => tag.attributes.flatMap(attribute => {
-    const { value } = attribute;
-    const isClosed = value?.kind === ValueKind.QUOTED && value.text.length >= 2;
-    const isQuoted = isClosed && value.text.endsWith(value.text.charAt(0));
-    return isQuoted ? [{
-      tag: tag.name,
-      attribute: attribute.name,
-      value: value.text.slice(1, -1),
-      valueStart: value.start + 1,
-      valueEnd: value.end - 1
-    } satisfies AttributeValue] : [];
-  }));
+  return scanTags(text).flatMap(tag =>
+    tag.attributes.flatMap(attribute => {
+      const { value } = attribute;
+      const isClosed = value?.kind === ValueKind.QUOTED && value.text.length >= 2;
+      const isQuoted = isClosed && value.text.endsWith(value.text.charAt(0));
+      return isQuoted
+        ? [
+            valueOf({
+              tag: tag.name,
+              attribute: attribute.name,
+              value
+            })
+          ]
+        : [];
+    })
+  );
 }
 
 /**
  * Every attribute whose value is an expression (`prop={...}`) in the tags of a Svelte file; the value is what sits
  * between the braces.
+ * @example
+ * scanExpressionAttributes("<Icon glyph={FluentGlyph.Save} />")[0]?.value; // "FluentGlyph.Save"
+ * scanExpressionAttributes('<Icon glyph="Save" />'); // []
+ * scanExpressionAttributes("<Icon {glyph} />"); // []
  */
 export function scanExpressionAttributes(text: string) {
-  return scanTags(text).flatMap(tag => tag.attributes.flatMap(attribute => {
-    const { value } = attribute;
-    const isClosed = value?.kind === ValueKind.EXPRESSION && value.text.endsWith("}");
-    return isClosed ? [{
-      tag: tag.name,
-      attribute: attribute.name,
-      value: value.text.slice(1, -1),
-      valueStart: value.start + 1,
-      valueEnd: value.end - 1
-    } satisfies AttributeValue] : [];
-  }));
+  return scanTags(text).flatMap(tag =>
+    tag.attributes.flatMap(attribute => {
+      const { value } = attribute;
+      const isClosed = value?.kind === ValueKind.EXPRESSION && value.text.endsWith("}");
+      return isClosed
+        ? [
+            valueOf({
+              tag: tag.name,
+              attribute: attribute.name,
+              value
+            })
+          ]
+        : [];
+    })
+  );
 }
 
 /**
- * Whether the source of a component declares the prop with the given input type (`GlyphInput`).
+ * Every `{name}` shorthand in the tags of a Svelte file, as an expression attribute whose value is the name.
+ * @example
+ * scanShorthandAttributes("<Icon {glyph} />")[0]?.attribute; // "glyph"
+ * scanShorthandAttributes("<Icon glyph={glyph} />"); // []
+ * scanShorthandAttributes("<Icon {...rest} />"); // []
  */
-export function declaresAsInputType({ source, prop, inputType }: {
-  source: string;
-  prop: string;
-  inputType: string;
-}) {
-  const escaped = prop.replaceAll(/[.*+?^${}()|[\]\\]/gu, "\\$&");
-  return new RegExp(`\\b${escaped}\\??\\s*:\\s*${inputType}\\b`, "u").test(source);
+export function scanShorthandAttributes(text: string) {
+  return scanTags(text).flatMap(tag =>
+    tag.shorthands.map(
+      shorthand =>
+        ({
+          tag: tag.name,
+          attribute: shorthand.name,
+          value: shorthand.name,
+          valueStart: shorthand.start,
+          valueEnd: shorthand.end
+        }) satisfies AttributeValue
+    )
+  );
 }
 
 /**
- * The `.svelte` files a Svelte file imports, by the name each is imported as.
+ * The names a Svelte file binds to a string known without running it: `const icon = "Save"`, `let icon =
+ * $state("Save")`, and a default of `$props()` (`let { icon = "Save" } = $props()`).
+ * @example
+ * stringBindings('<script>const icon = "Save";</script>').get("icon"); // "Save"
+ * stringBindings('<script>let { icon = "Save" } = $props();</script>').get("icon"); // "Save"
+ * stringBindings("<p />").size; // 0
  */
-export function importedComponents(text: string) {
-  return new Map([...text.matchAll(IMPORT)].map(([, name, path]) => [name ?? "", path ?? ""]));
+export function stringBindings(text: string) {
+  try {
+    return stringBindingsOf(
+      parse(text, {
+        modern: true,
+        loose: true
+      })
+    );
+  } catch {
+    return new Map<string, string>();
+  }
 }

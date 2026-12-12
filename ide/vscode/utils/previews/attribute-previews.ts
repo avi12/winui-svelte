@@ -1,19 +1,21 @@
+import { previewMarkdown } from "vscode-svelte/markdown";
 import { entriesOf } from "winui-svelte-ide/completions/completions.ts";
-import { cssColorOf } from "winui-svelte-ide/css/css-color.ts";
-import { codePointOf } from "winui-svelte-ide/completions/glyph-table.ts";
+import { memberEnumOf } from "winui-svelte-ide/completions/member-context.ts";
+import { useEditorTypeScript } from "@/utils/editor-typescript.ts";
+import { registerSvelteCompletionDedupe } from "@/utils/previews/svelte-completions.ts";
 import { SVELTE_LANGUAGE } from "@/utils/ids.ts";
 import { GLYPH_FONT_STYLE } from "winui-svelte-ide/previews/preview.ts";
 import { editorsOf, scopedRefresh } from "@/utils/scoped-refresh.ts";
+import { inlineDecorationsOf } from "winui-svelte-ide/previews/spots/spot-decorations.ts";
+import type { InlineDecoration } from "winui-svelte-ide/previews/spots/spot-decorations.ts";
 import { previewOfSpot } from "winui-svelte-ide/previews/spot-preview.ts";
 import { spotAt, SpotKind, spotsOf } from "winui-svelte-ide/previews/spots.ts";
-import type { Spot } from "winui-svelte-ide/previews/spots.ts";
 import {
   ColorThemeKind,
   CompletionItem,
   CompletionItemKind,
   Hover,
   languages,
-  MarkdownString,
   Range,
   window,
   workspace
@@ -28,7 +30,7 @@ const DARK_FOREGROUND = "#d4d4d4";
 const LIGHT_FOREGROUND = "#333333";
 const TRIGGER_CHARACTERS = ["\"", "'", ":", " ", ","];
 
-function themeForeground() {
+export function themeForeground() {
   const { kind } = window.activeColorTheme;
   const isLight = kind === ColorThemeKind.Light || kind === ColorThemeKind.HighContrastLight;
   return isLight ? LIGHT_FOREGROUND : DARK_FOREGROUND;
@@ -47,12 +49,12 @@ async function spotAtPosition({ document, position }: {
   });
 }
 
-function beforeDecoration({ document, spot, before }: {
+function beforeDecoration({ document, decoration, before }: {
   document: TextDocument;
-  spot: Spot;
+  decoration: InlineDecoration;
   before: object;
 }) {
-  const position = document.positionAt(spot.start);
+  const position = document.positionAt(decoration.offset);
   return {
     range: new Range(position, position),
     renderOptions: {
@@ -61,49 +63,37 @@ function beforeDecoration({ document, spot, before }: {
   };
 }
 
-function glyphDecoration({ document, spot }: {
+function glyphDecoration({ document, decoration }: {
   document: TextDocument;
-  spot: Spot;
+  decoration: InlineDecoration;
 }) {
-  const codePoint = codePointOf(spot.text);
-  const hasNoCodePoint = codePoint === undefined;
-  if (hasNoCodePoint) {
-    return [];
-  }
-
-  return [beforeDecoration({
+  return beforeDecoration({
     document,
-    spot,
+    decoration,
     before: {
-      contentText: String.fromCodePoint(codePoint),
+      contentText: decoration.character,
       textDecoration: GLYPH_FONT_STYLE,
       margin: ICON_GAP
     }
-  })];
+  });
 }
 
-function colorDecoration({ document, spot }: {
+function colorDecoration({ document, decoration }: {
   document: TextDocument;
-  spot: Spot;
+  decoration: InlineDecoration;
 }) {
-  const css = cssColorOf(spot.text);
-  const hasNoColor = css === undefined;
-  if (hasNoColor) {
-    return [];
-  }
-
-  return [beforeDecoration({
+  return beforeDecoration({
     document,
-    spot,
+    decoration,
     before: {
-      contentText: " ",
-      backgroundColor: css,
+      contentText: " ",
+      backgroundColor: decoration.color,
       border: SWATCH_OUTLINE,
       width: SWATCH_SIZE,
       height: SWATCH_SIZE,
       margin: ICON_GAP
     }
-  })];
+  });
 }
 
 function documentationOf(entry: {
@@ -115,7 +105,7 @@ function documentationOf(entry: {
     return entry.color;
   }
 
-  return entry.markdown === undefined ? undefined : new MarkdownString(entry.markdown);
+  return entry.markdown === undefined ? undefined : previewMarkdown(entry.markdown);
 }
 
 // Skips a document no editor shows: only a visible editor carries the icons and swatches
@@ -139,8 +129,10 @@ async function completionItems({ document, position }: {
     document,
     position
   });
-  const hasNoSpot = spot === undefined;
-  if (hasNoSpot) {
+  // A name (`{icon}`) is previewed by the value it stands for, never replaced by one
+  const linePrefix = document.lineAt(position.line).text.slice(0, position.character);
+  const hasNoValue = spot === undefined || spot.isReference === true || memberEnumOf(linePrefix) !== undefined;
+  if (hasNoValue) {
     return [];
   }
 
@@ -170,19 +162,22 @@ async function completionItems({ document, position }: {
  * hover preview and the completion with the preview beside each option.
  */
 export function registerAttributePreviews(context: ExtensionContext) {
+  useEditorTypeScript();
+  registerSvelteCompletionDedupe(context).catch(error => console.error("The Svelte completions could not be deduplicated", error));
   const glyphType = window.createTextEditorDecorationType({});
   const colorType = window.createTextEditorDecorationType({});
   const { refresh, refreshVisible } = scopedRefresh({
     context,
     compute: shownSpots,
     apply({ document, result: spots }) {
-      const glyphs = spots.filter(spot => spot.kind === SpotKind.GLYPH).flatMap(spot => glyphDecoration({
+      const decorations = inlineDecorationsOf(spots);
+      const glyphs = decorations.filter(each => each.kind === SpotKind.GLYPH).map(decoration => glyphDecoration({
         document,
-        spot
+        decoration
       }));
-      const colors = spots.filter(spot => spot.kind === SpotKind.COLOR).flatMap(spot => colorDecoration({
+      const colors = decorations.filter(each => each.kind === SpotKind.COLOR).map(decoration => colorDecoration({
         document,
-        spot
+        decoration
       }));
       for (const editor of editorsOf(document)) {
         editor.setDecorations(glyphType, glyphs);
@@ -207,7 +202,7 @@ export function registerAttributePreviews(context: ExtensionContext) {
           spot,
           foreground: themeForeground()
         });
-        return markdown === undefined ? undefined : new Hover(new MarkdownString(markdown));
+        return markdown === undefined ? undefined : new Hover(previewMarkdown(markdown));
       }
     }),
     languages.registerCompletionItemProvider(SVELTE, {

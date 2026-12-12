@@ -1,10 +1,15 @@
 import { inlinePictureSvg, pictureCaption, PLACEHOLDER_SVG } from "winui-svelte-ide/pictures/picture-image.ts";
+import { useEditorTypeScript } from "@/utils/editor-typescript.ts";
 import { PictureState } from "winui-svelte-ide/pictures/picture-load.ts";
 import { createRemotePictures } from "winui-svelte-ide/pictures/picture-remote.ts";
 import { backgroundOf, hoverGroup, resolvedPictures } from "winui-svelte-ide/pictures/picture-resolve.ts";
 import type { ResolvedPicture } from "winui-svelte-ide/pictures/picture-resolve.ts";
 import { pictureTables } from "winui-svelte-ide/picture-sources/picture-spec.ts";
 import { documentCache } from "@/utils/document-cache.ts";
+import { projectRootOf } from "winui-svelte-ide/editing/winui-project.ts";
+import { Variant } from "winui-svelte-ide/picture-sources/picture-spots.ts";
+import { loadPicture } from "winui-svelte-ide/pictures/picture-load.ts";
+import { registerPictureCompletions } from "./picture-completions.ts";
 import { imageUri } from "./image-uri.ts";
 import { Setting, SVELTE_LANGUAGE } from "@/utils/ids.ts";
 import { editorsOf, scopedRefresh } from "@/utils/scoped-refresh.ts";
@@ -41,6 +46,17 @@ function isRemoteEnabled() {
   return configuration().get<boolean>(`${Setting.PREVIEWS}.${REMOTE_PICTURES}`, true) && workspace.isTrusted;
 }
 
+// The width the picture has at the hover's height, so the popup is laid out before the image has loaded
+interface PictureSize {
+  width: number;
+  height: number;
+}
+
+function widthOf(size: PictureSize | undefined) {
+  const isKnown = size !== undefined && size.width > 0 && size.height > 0;
+  return isKnown ? ` width="${Math.round(size.width * pictureTables.limits.hoverSize / size.height)}"` : "";
+}
+
 function lineOf({ resolved, theme }: {
   resolved: ResolvedPicture;
   theme: string;
@@ -59,7 +75,7 @@ function lineOf({ resolved, theme }: {
     size: picture.size,
     byteSize: picture.byteSize
   });
-  return `<span style="${style}"><img src="${picture.dataUri}" height="${pictureTables.limits.hoverSize}"></span>\n\n${caption}${theme}`;
+  return `<span style="${style}"><img src="${picture.dataUri}"${widthOf(picture.size)} height="${pictureTables.limits.hoverSize}"></span>\n\n${caption}${theme}`;
 }
 
 // The hover of one picture; a light or dark taskbar picture shows with its partner of the same object.
@@ -131,6 +147,7 @@ function missingWarnings({ document, resolved }: {
  * on-disk cache.
  */
 export function registerPictureViews(context: ExtensionContext) {
+  useEditorTypeScript();
   const type = window.createTextEditorDecorationType({});
   const diagnostics = languages.createDiagnosticCollection("winui-svelte-pictures");
   const cacheFolder = path.join(context.globalStorageUri.fsPath, pictureTables.remote.cacheFolder);
@@ -163,6 +180,33 @@ export function registerPictureViews(context: ExtensionContext) {
           resolved: result
         })
       );
+    }
+  });
+
+  registerPictureCompletions({
+    context,
+    pictures: pictureCache.get,
+    async describe(document, value) {
+      const picture = await loadPicture({
+        value,
+        file: document.uri.fsPath,
+        root: await projectRootOf(document.uri.fsPath),
+        isRemoteEnabled: false,
+        remote
+      });
+      return lineOf({
+        resolved: {
+          picture,
+          spot: {
+             value,
+             start: 0,
+             end: 0,
+             variant: Variant.ANY,
+             group: 0
+          }
+        },
+        theme: ""
+      });
     }
   });
 

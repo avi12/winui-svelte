@@ -1,5 +1,9 @@
+import { FluentGlyph } from "../../../../src/components/fluent-glyph.ts";
+import { SystemFont } from "../../../../src/components/values/font-family-name.ts";
 import { namedColors } from "../../../../src/css/parse/color/named-colors.ts";
 import { installedFamilies } from "./font-families.ts";
+import { MemberEnum } from "./member-context.ts";
+import type { MemberEnumName } from "./member-context.ts";
 import { fluentCodePoints, labelOf } from "./glyph-table.ts";
 import { fontMarkdown, glyphMarkdown } from "winui-svelte-ide/previews/preview.ts";
 import { SpotKind } from "winui-svelte-ide/previews/spots.ts";
@@ -72,4 +76,35 @@ export async function entriesOf({ spot, foreground }: {
   }
 
   return fontEntries(foreground);
+}
+
+/**
+ * The preview of an enum member, as the string form of the same value shows it; none for a name the enum lacks.
+ */
+export function memberPreviewOf({ enumName, key, foreground }: {
+  enumName: MemberEnumName;
+  key: string;
+  foreground: string;
+}) {
+  if (enumName === MemberEnum.FLUENT_GLYPH) {
+    const codePoint = Object.entries(FluentGlyph).find(([name]) => name === key)?.[1];
+    return codePoint === undefined ? undefined : {
+      detail: labelOf(codePoint),
+      markdown: glyphMarkdown({
+        codePoint,
+        name: key,
+        color: foreground
+      })
+    };
+  }
+
+  const family = Object.entries(SystemFont).find(([name]) => name === key)?.[1];
+  const isFont = enumName === MemberEnum.SYSTEM_FONT && family !== undefined;
+  return isFont ? {
+    detail: family,
+    markdown: fontMarkdown({
+      family,
+      color: foreground
+    })
+  } : undefined;
 }

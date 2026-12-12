@@ -1,5 +1,6 @@
 import { mappingEntries } from "winui-svelte-ide/convert/conversion-table.ts";
 import {
+  cursorShapes,
   isHandledProperty,
   materials,
   namedEasings,
@@ -22,6 +23,7 @@ export function previewTables() {
     materials: materials(),
     unsupported: unsupportedReasons(),
     targets: winuiTargets(),
+    cursors: cursorShapes(),
     isHandled: isHandledProperty
   } satisfies PreviewTables;
 }

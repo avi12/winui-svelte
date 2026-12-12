@@ -467,6 +467,7 @@
         "ide/shared/src/pictures/picture-previews.test.ts",
         "ide/shared/src/picture-sources/picture-spec.ts",
         "ide/shared/src/previews/spots.ts",
+        "ide/shared/src/previews/spots/spot-types.ts",
         "ide/shared/src/symbol-docs/css-docs.ts",
         "ide/shared/src/symbol-docs/script-docs.ts",
         "ide/shared/src/symbol-docs/winui-values.ts",

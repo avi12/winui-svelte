@@ -34,8 +34,11 @@ export function scopedRefresh<Result>({ context, compute, apply }: {
       return;
     }
 
+    const { version } = document;
     const result = await compute(document);
-    const isDropped = !isRunning || result === undefined;
+    // A result holds offsets of the text it was computed from: after an edit it would land inside other words
+    const isStale = document.version !== version || document.isClosed;
+    const isDropped = !isRunning || result === undefined || isStale;
     if (isDropped) {
       return;
     }

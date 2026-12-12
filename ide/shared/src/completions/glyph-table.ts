@@ -29,10 +29,25 @@ export function isGlyphAttribute({ tag, attribute }: {
   });
 }
 
+const ENTITY = /^&#(?:x([\da-f]+)|(\d+));$/iu;
+const DECIMAL_RADIX = 10;
+
+// `&#xE80F;` and `&#59407;` as the character they write, as Svelte reads them in markup
+function decodedEntity(value: string) {
+  const match = ENTITY.exec(value);
+  if (match === null) {
+    return value;
+  }
+
+  const [, hex, decimal = ""] = match;
+  return String.fromCodePoint(hex === undefined ? Number.parseInt(decimal, DECIMAL_RADIX) : Number.parseInt(hex, HEX_RADIX));
+}
+
 /**
  * The code point a `glyph` value means: a Fluent name, or the single icon character itself.
  */
-export function codePointOf(value: string) {
+export function codePointOf(written: string) {
+  const value = decodedEntity(written);
   const named = codePoints.get(value);
   const hasName = named !== undefined;
   if (hasName) {

@@ -14,6 +14,16 @@ does not depend on it
   a swatch beside it
 - **Fonts**: the font-family completion lists the installed fonts, each in its
   own face
+- **Typed values, wherever they are written**: a glyph or a font family is
+  previewed in every place whose declared type fixes it to `GlyphInput` or
+  `FontFamilyInput` (or to the library's own names, `FluentGlyphName`): a prop of a
+  component or of a wrapper that forwards it (typed in its `$props()` annotation
+  or `$props<...>()`, through `ComponentProps`, `Omit` and the like), as a string,
+  a `FluentGlyph.X` or `SystemFont.X` member, `{expression}`, a ternary or a
+  `const` the file binds; and in the `<script>` of a component or in a `.ts` or
+  `.js` file, on a declaration, an object property or a call argument of that
+  type. A plain `string` is never guessed at. A font family gets an "Aa" sample
+  before it, in markup, `style`, `<style>` rules and `.css` files
 - **Resources**: a `var(--card-background-fill-color-default)` completes from the
   resources WinUI defines, each color with a swatch, and the documentation popup
   shows its light and its dark value
@@ -37,9 +47,14 @@ does not depend on it
 The component, prop, enum value and attachment documentation comes from the
 package's `web-types.json`, which WebStorm reads by itself
 
+Not drawn again, because WebStorm shows them itself: the color square in the
+gutter of a CSS color (in `<style>`, `style="..."` and `.css` files) and the
+image in the gutter of a `url()`. Audio, video and transforms have no preview
+yet
+
 ## CSS and layout previews
 
-Each preview is in the `<style>` block, in `style="..."`, in `style:`
+Each preview is in the `<style>` block, in `.css` and `.pcss` files, in `style="..."`, in `style:`
 directives and, where it fits, in the props; native units only, so a length is
 in pixels; the bars and curves sit in the line, the rest is in the
 documentation popup (Ctrl+Q, or the mouse hover)

@@ -5,6 +5,7 @@ import { declarationInfo } from "winui-svelte-ide/css/css-declaration-info.ts";
 import { easingOf, keySplineOf, timingsOf } from "winui-svelte-ide/css/css-easing.ts";
 import { brushGradientsOf, gradientsOf } from "winui-svelte-ide/css/css-gradient.ts";
 import {
+  cursorShapes,
   isHandledProperty,
   materials,
   namedEasings,
@@ -27,7 +28,8 @@ import { z } from "zod";
 // Kotlin core (ide/webstorm) is tested against the same file.
 
 const SAMPLE_INDEXES = [0, 5, 10, 15, 20];
-const FEATURES = new Set(Object.values(PreviewFeature));
+// VALUE is drawn by the editor from `vscode-svelte/css-values`, not by `cssPreviewsOf`
+const FEATURES = new Set(Object.values(PreviewFeature).filter(feature => feature !== PreviewFeature.VALUE));
 const spec = z.object({
   gradients: z.array(
     z.object({
@@ -321,7 +323,7 @@ test("every feature gives previews in text order, and none when it is off", () =
   const text = [
     "<style>",
     ".a { color: #767676; background: #fff; background-image: linear-gradient(red, blue); transition: opacity 1s ease; }",
-    ".b { padding: 4px 8px; grid-template-columns: 1fr 2fr; -winui-elevation: 16px; float: left; }",
+    ".b { padding: 4px 8px; grid-template-columns: 1fr 2fr; -winui-elevation: 16px; float: left; cursor: pointer; }",
     "@media (prefers-color-scheme: dark) { .c { color: red } }",
     "</style>",
     "<Window backdrop=\"mica\" />"
@@ -339,6 +341,7 @@ test("every feature gives previews in text order, and none when it is off", () =
     materials: materials(),
     unsupported: unsupportedReasons(),
     targets: winuiTargets(),
+    cursors: cursorShapes(),
     isHandled: isHandledProperty
   };
   const previews = cssPreviewsOf({
@@ -360,4 +363,41 @@ test("every feature gives previews in text order, and none when it is off", () =
       tables
     }).length, 0
   );
+});
+
+test("a cursor keyword is drawn in the foreground, in the hover and inline, and a lookalike is not", () => {
+  const tables = {
+    attributeProperties: new Map<string, string>(),
+    easings: namedEasings(),
+    shadowDepths: shadowDepths(),
+    materials: materials(),
+    unsupported: unsupportedReasons(),
+    targets: winuiTargets(),
+    cursors: cursorShapes(),
+    isHandled: isHandledProperty
+  };
+  const environment = {
+    theme: "dark",
+    isReducedMotion: false,
+    width: 1024,
+    height: 768
+  } as const;
+  function cursorsIn(source: string) {
+    return cssPreviewsOf({
+      text: source,
+      features: new Set([PreviewFeature.CURSOR]),
+      environment,
+      tables,
+      foreground: "#d4d4d4"
+    });
+  }
+
+  const text = "<style>.a { cursor: ew-resize !important } .b { cursor: zoom-in } .c { color: pointer }</style>"
+    + "<div style=\"cursor: Pointer\" style:cursor=\"text\"></div>";
+  const previews = cursorsIn(text);
+  assert.equal(previews.length, 3);
+  assert.equal(text.slice(previews[0]?.start, previews[0]?.end).trim(), "ew-resize");
+  assert.match(previews[0]?.markdown ?? "", /SizeWestEast/u);
+  assert.equal(previews.every(preview => preview.inline?.svg.includes("#d4d4d4")), true);
+  assert.equal(previews.every(preview => preview.feature === PreviewFeature.CURSOR), true);
 });

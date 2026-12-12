@@ -1,3 +1,4 @@
+import { previewMarkdown } from "vscode-svelte/markdown";
 import { Setting, SVELTE_LANGUAGE } from "@/utils/ids.ts";
 import { resourceMarkdown } from "winui-svelte-ide/previews/preview.ts";
 import { referenceAt } from "winui-svelte-ide/resources/resource-reference.ts";
@@ -7,7 +8,6 @@ import {
   CompletionItemKind,
   Hover,
   languages,
-  MarkdownString,
   Range,
   workspace
 } from "vscode";
@@ -49,7 +49,7 @@ function completionItems({ document, position }: {
     const isColor = resource.kind === COLOR_KIND;
     const item = new CompletionItem(resource.property, isColor ? CompletionItemKind.Color : CompletionItemKind.Value);
     item.detail = resource.kind;
-    item.documentation = new MarkdownString(resourceMarkdown(resource));
+    item.documentation = previewMarkdown(resourceMarkdown(resource));
     item.sortText = `1${resource.property}`;
     item.range = range;
     return item;
@@ -66,7 +66,7 @@ function hover({ document, position }: {
   }) : undefined;
   const resource = reference === undefined ? undefined : resourceOfProperty(reference.property);
   const isWinuiResource = resource !== undefined;
-  return isWinuiResource ? new Hover(new MarkdownString(resourceMarkdown(resource))) : undefined;
+  return isWinuiResource ? new Hover(previewMarkdown(resourceMarkdown(resource))) : undefined;
 }
 
 /**

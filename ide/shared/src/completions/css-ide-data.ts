@@ -31,10 +31,17 @@ const dataSchema = z.object({
       isTranslucent: z.boolean()
     })
   ),
-  translateKeys: z.array(z.string())
+  translateKeys: z.array(z.string()),
+  cursors: z.array(
+             z.object({
+    name: z.string(),
+    shape: z.string()
+  })
+           )
 });
 const data = dataSchema.parse(raw);
 const unsupported = new Map(data.unsupportedProperties.map(property => [property.name, property.reason]));
+const cursors = new Map(data.cursors.map(cursor => [cursor.name, cursor.shape]));
 const handled = new Set(data.translateKeys);
 const targets = new Map<string, string[]>();
 for (const [, mapping] of mappingEntries()) {
@@ -63,6 +70,13 @@ export function shadowDepths() {
  */
 export function materials() {
   return data.materials;
+}
+
+/**
+ * The `cursor` keywords with the WinUI cursor shape (`Hand`, `SizeWestEast`) each shows.
+ */
+export function cursorShapes() {
+  return cursors;
 }
 
 /**

@@ -3,3 +3,4 @@ entrypoints/**
 .gitignore
 out/**
 *.ts
+scripts/**

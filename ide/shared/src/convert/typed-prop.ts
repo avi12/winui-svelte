@@ -1,10 +1,8 @@
-import { declaresAsInputType, importedComponents } from "winui-svelte-ide/editing/markup-scan.ts";
-import { readFile } from "node:fs/promises";
-import path from "node:path";
+import { propHasLibraryType } from "winui-svelte-ide/editing/prop-types.ts";
 
 /**
- * Whether a prop takes the input type: WinUI's own component lists it (`isOwn`), or a component of the project
- * whose file declares the prop with that type, found by following the import of its tag.
+ * Whether a prop takes the input type: WinUI's own component lists it (`isOwn`), or TypeScript says the prop of the
+ * component the tag names is typed with the one winui-svelte exports.
  */
 export async function isTypedProp({ isOwn, inputType, tag, attribute, documentText, documentFile }: {
   isOwn: boolean;
@@ -14,20 +12,11 @@ export async function isTypedProp({ isOwn, inputType, tag, attribute, documentTe
   documentText: string;
   documentFile: string;
 }) {
-  if (isOwn) {
-    return true;
-  }
-
-  const imported = importedComponents(documentText).get(tag);
-  const isNotRelative = imported === undefined || !imported.startsWith(".");
-  if (isNotRelative) {
-    return false;
-  }
-
-  const source = await readFile(path.resolve(path.dirname(documentFile), imported), "utf8").catch(() => undefined);
-  return source !== undefined && declaresAsInputType({
-    source,
-    prop: attribute,
-    inputType
+  return isOwn || propHasLibraryType({
+    tag,
+    attribute,
+    inputType,
+    documentText,
+    documentFile
   });
 }

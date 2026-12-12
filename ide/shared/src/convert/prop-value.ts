@@ -1,5 +1,5 @@
-import { ValueKind } from "winui-svelte-ide/editing/markup-scan.ts";
-import type { AttributeNode } from "winui-svelte-ide/editing/markup-scan.ts";
+import { ValueKind } from "winui-svelte-ide/editing/markup-nodes.ts";
+import type { AttributeNode } from "winui-svelte-ide/editing/markup-nodes.ts";
 
 export const PropKind = {
   TEXT: "text",

@@ -9,29 +9,33 @@ import { z } from "zod";
 
 // What package.json contributes must name what the code registers and reads
 
-const manifest = z.object({
-  contributes: z.object({
-    commands: z.array(z.object({ command: z.string() })),
-    configuration: z.object({
-      properties: z.record(
-        z.string(), z.object({
-          enum: z.array(z.string()).optional(),
-          default: z.unknown().optional()
-        })
-      )
-    })
+const manifest = z
+  .object({
+    contributes: z.object({
+      commands: z.array(z.object({ command: z.string() })),
+      configuration: z.object({
+        properties: z.record(
+          z.string(),
+          z.object({
+            enum: z.array(z.string()).optional(),
+            default: z.unknown().optional(),
+          }),
+        ),
+      }),
+    }),
   })
-}).parse(JSON.parse(readFileSync(path.join(import.meta.dirname, "../package.json"), "utf8")));
+  .parse(JSON.parse(readFileSync(path.join(import.meta.dirname, "../package.json"), "utf8")));
 
 test("the commands the manifest contributes are the ones the code registers", () => {
   assert.deepEqual(
-    manifest.contributes.commands.map(entry => entry.command).toSorted(),
-    Object.values(Command).toSorted()
+    manifest.contributes.commands.map((entry) => entry.command).toSorted(),
+    Object.values(Command).toSorted(),
   );
 });
 
 test("the destination setting offers the destinations the code understands", () => {
-  const setting = manifest.contributes.configuration.properties[`${Setting.SECTION}.${Setting.DESTINATION}`];
+  const setting =
+    manifest.contributes.configuration.properties[`${Setting.SECTION}.${Setting.DESTINATION}`];
   assert.deepEqual(setting?.enum, Object.values(Destination));
 });
 
@@ -41,14 +45,19 @@ test("every setting the code reads is contributed, and the resource hints are on
     assert.equal(key in manifest.contributes.configuration.properties, true, key);
   }
 
-  const hints = manifest.contributes.configuration.properties[`${Setting.SECTION}.${Setting.RESOURCE_HINTS}`];
+  const hints =
+    manifest.contributes.configuration.properties[`${Setting.SECTION}.${Setting.RESOURCE_HINTS}`];
   assert.equal(hints?.default, true);
 });
 
 test("every preview has a setting that is on by default, and the media environment has its own", () => {
   const { properties } = manifest.contributes.configuration;
   for (const feature of Object.values(PreviewFeature)) {
-    assert.equal(properties[`${Setting.SECTION}.${Setting.PREVIEWS}.${feature}`]?.default, true, feature);
+    assert.equal(
+      properties[`${Setting.SECTION}.${Setting.PREVIEWS}.${feature}`]?.default,
+      true,
+      feature,
+    );
   }
 
   for (const setting of ["theme", "reducedMotion", "width", "height"]) {
@@ -60,4 +69,17 @@ test("the picture previews are on by default and the remote ones are off", () =>
   const { properties } = manifest.contributes.configuration;
   assert.equal(properties[`${Setting.SECTION}.${Setting.PREVIEWS}.picture`]?.default, true);
   assert.equal(properties[`${Setting.SECTION}.${Setting.PREVIEWS}.remotePictures`]?.default, true);
+});
+
+test("the library's CSS data ships as the css.customData, so a .css file needs no setting", () => {
+  const { css } = z
+    .object({ contributes: z.object({ css: z.object({ customData: z.array(z.string()) }) }) })
+    .parse(
+      JSON.parse(readFileSync(path.join(import.meta.dirname, "..", "package.json"), "utf8")),
+    ).contributes;
+  assert.deepEqual(css.customData, ["./assets/vscode-css-data.json"]);
+  assert.match(
+    readFileSync(path.join(import.meta.dirname, "..", "scripts", "copy-css-data.ts"), "utf8"),
+    /vscode-css-data\.json/u,
+  );
 });

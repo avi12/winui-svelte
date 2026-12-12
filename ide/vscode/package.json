@@ -41,7 +41,10 @@
     "Other"
   ],
   "activationEvents": [
-    "onLanguage:svelte"
+    "onLanguage:svelte",
+    "onLanguage:css",
+    "onLanguage:scss",
+    "onLanguage:less"
   ],
   "main": "./dist/extension.cjs",
   "contributes": {
@@ -53,6 +56,18 @@
       {
         "command": "winuiSvelte.convertSelection",
         "title": "Convert winui-svelte Attributes to CSS"
+      }
+    ],
+    "keybindings": [
+      {
+        "command": "winuiSvelte.convertFile",
+        "key": "ctrl+alt+shift+k",
+        "when": "editorTextFocus && resourceLangId == svelte"
+      },
+      {
+        "command": "winuiSvelte.convertSelection",
+        "key": "ctrl+alt+shift+x",
+        "when": "filesExplorerFocus && !inputFocus"
       }
     ],
     "menus": {
@@ -71,20 +86,7 @@
         }
       ]
     },
-    "keybindings": [
-      {
-        "command": "winuiSvelte.convertFile",
-        "key": "ctrl+alt+shift+k",
-        "when": "editorTextFocus && resourceLangId == svelte"
-      },
-      {
-        "command": "winuiSvelte.convertSelection",
-        "key": "ctrl+alt+shift+x",
-        "when": "filesExplorerFocus && !inputFocus"
-      }
-    ],
     "configuration": {
-      "title": "winui-svelte",
       "properties": {
         "winuiSvelte.destination": {
           "type": "string",
@@ -139,6 +141,16 @@
           "default": true,
           "description": "Show the shadow depth ladder in the hover of -winui-elevation and box-shadow, and the material of a backdrop"
         },
+        "winuiSvelte.previews.cursor": {
+          "type": "boolean",
+          "default": true,
+          "description": "Show a drawing of the cursor beside a cursor keyword (pointer, text, ew-resize) in CSS, a style attribute and a style: directive, and a larger one in the hover; the drawing is the cursor WinUI shows"
+        },
+        "winuiSvelte.previews.value": {
+          "type": "boolean",
+          "default": true,
+          "description": "Show in the hover of a gradient, box-shadow, text-shadow, transform, filter, clip-path, easing, font or font-family value a drawing of it, in .css, .scss, .less, a Svelte style block and a style attribute"
+        },
         "winuiSvelte.previews.picture": {
           "type": "boolean",
           "default": true,
@@ -175,15 +187,39 @@
           "minimum": 1,
           "description": "The window height in pixels the @media preview assumes"
         }
+      },
+      "title": "winui-svelte"
+    },
+    "css": {
+      "customData": [
+        "./assets/vscode-css-data.json"
+      ]
+    },
+    "configurationDefaults": {
+      "[svelte]": {
+        "editor.suggest.showWords": false
       }
     }
   },
   "scripts": {
-    "build": "vscode-svelte build",
-    "install:dev": "vscode-svelte install"
+    "build": "node scripts/copy-css-data.ts && node node_modules/vscode-svelte/src/cli.ts build",
+    "install:dev": "node scripts/copy-css-data.ts && node node_modules/vscode-svelte/src/cli.ts install"
   },
   "devDependencies": {
     "vscode-svelte": "link:../../../vscode-svelte",
     "winui-svelte-ide": "workspace:*"
+  },
+  "vscodeSvelte": {
+    "commands": [],
+    "commandIcons": [],
+    "keybindings": [],
+    "settings": [],
+    "views": [],
+    "viewsContainers": [],
+    "menus": [],
+    "typescriptServerPlugins": [],
+    "customEditors": [],
+    "notebooks": [],
+    "activationEvents": []
   }
 }
