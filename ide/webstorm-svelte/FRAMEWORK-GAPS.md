@@ -16,6 +16,8 @@ Checked against `intellij-svelte` `main` (84e9ba7 and the two commits on it)
 
 ## 1 Completion cost
 
+Closed: `sortText` in 1f3a1b92, a glyph sent as a code point in a32372a8; used in 28c11c57 (still to check in a real IDE)
+
 Cost: latency risk (needs a real-IDE check)
 
 - A glyph completion answers about 1,700 items, each with its own SVG icon (about 400 bytes): roughly 700 KB of JSON per
@@ -25,6 +27,8 @@ Cost: latency risk (needs a real-IDE check)
 - Workaround: none; the icon is the point of the provider
 
 ## 2 Pictures: glyph and raster as first-class images
+
+Closed: `{ glyph }`, `{ text, fontFamily }` and `{ dataUri }` images in a32372a8; used in 28c11c57 (still to check in a real IDE)
 
 Cost: DX and an unverified rendering path
 
@@ -38,6 +42,8 @@ Cost: DX and an unverified rendering path
 
 ## 3 The framework's web globals clash with a library's own
 
+Closed: e693fadd (the globals merge with another declaration)
+
 Cost: the repository's root type check
 
 - The root `tsconfig.json` includes this plugin, so the framework's ambient `getBattery`, `getScreenDetails`,
@@ -47,6 +53,9 @@ Cost: the repository's root type check
 - Workaround: none here; leaving this folder out of the root `include` would settle it
 
 ## 4 Smaller things
+
+Closed: `searchableKeywords` and `hasApplyButton` in 9e02e695, used in 5fb7484f; `filePatterns` with a leading bang in 46e8b935
+The entries below that are not in those commits are still open
 
 - `defineSettingsPage` takes no `searchableKeywords`, so the page is found only by its title
 - Settings page: a page cannot say it needs the Apply button (saves as you type, as designed)
@@ -74,18 +83,13 @@ Kotlin feature, then its TS entrypoint, then the state
 | color: swatch inlay, popup | `spots.*`, `css-value-pictures.*` | no | none |
 | component: class references, rename, usages | `component-classes.references`, `component-classes.completion`, `components.surround` | no | needs host protocol 36 (see above) |
 | convert: whole file, selection, Alt+Enter | `convert-file.action`, `convert-selection.action`, `css-counterpart.diagnostics` | no | none |
-| font: family completion in its own face | `css-values.completion`, `css-custom-values.completion` | no | a font sample as an icon needs a glyph or text image (gap 2) |
-| glyph: completion, popup, inlay | `symbols.hover`, member completion | hover only | gap 1 (about 700 KB per ask), gap 2 |
-| picture: inlay, popup, missing warning | `pictures.*`, `cursor-files.*`, `css-value-pictures.*`, `missing-picture.diagnostics` | no | gap 2 (WebP and BMP wrapped in SVG) |
-| preview: gradient, easing, contrast, `@media`, box model | `css-previews.hover`, `css-previews.inlays`, `css-value-functions.completion` | hover only | text drawn into a line needs a text image (gap 2) |
+| font: family completion in its own face | `css-values.completion`, `css-custom-values.completion` | no | none (text image, gap 2 closed) |
+| glyph: completion, popup, inlay | `symbols.hover`, member completion | hover only | closed gaps 1 and 2; the 700 KB per ask is not measured in an IDE |
+| picture: inlay, popup, missing warning | `pictures.*`, `cursor-files.*`, `css-value-pictures.*`, `missing-picture.diagnostics` | no | closed gap 2; WebP and BMP drawing not checked in an IDE |
+| preview: gradient, easing, contrast, `@media`, box model | `css-previews.hover`, `css-previews.inlays`, `css-value-functions.completion` | hover only | none (text image, gap 2 closed) |
 | resource: completion with swatch, light and dark value | `resources.completion`, `resources.hover` | no | none |
-| settings page | `winui.settings.svelte` | no | `searchableKeywords`, Apply button (gap 4) |
+| settings page | `winui.settings.svelte` | no | none (gap 4 closed) |
 
-## What needs `intellij-svelte` (to queue)
+## What still needs `intellij-svelte`
 
-- `sortText` on a completion item, and one icon-font glyph sent as a code point (gap 1)
-- `{ glyph }`, `{ dataUri }` and `{ text, fontFamily }` images (gap 2)
-- Framework globals that merge with another declaration of the same member (gap 3)
-- `searchableKeywords` and an Apply-button flag on a settings page (gap 4)
-- `filePatterns` that exclude `*.d.ts` and `*.svelte.ts` (gap 4)
 - A published release in place of the `link:` dependency; none exists yet (`npm view intellij-svelte` is a 404)
