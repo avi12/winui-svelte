@@ -28,6 +28,8 @@ bun add winui-svelte
 
 The WinUI bindings, the Windows App SDK bootstrapper and the Vite plugin come
 with it
+No Rust, .NET SDK or Visual Studio is needed to develop or build an app: the
+native parts ship prebuilt for Windows x64 and arm64
 The package installs with any of the three; an app runs on Bun 1.4.5 or newer
 (`bun main.ts`) or on Node 24 or newer (`node main.ts`), as the
 [Requirements](#requirements) say
