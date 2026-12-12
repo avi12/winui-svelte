@@ -45,8 +45,8 @@ function mdnLink({ text, path, offset }: { text: string; path?: string | undefin
   const markdown = [names, row === "" ? undefined : row].filter(part => part !== undefined).join("\n\n");
   return markdown === "" ? undefined : {
      markdown,
-     start: symbol.start,
-     end: symbol.end,
+     start: symbol?.start ?? offset,
+     end: symbol?.end ?? offset,
      isWinui: winui !== undefined 
   };
 }

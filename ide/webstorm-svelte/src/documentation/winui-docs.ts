@@ -141,29 +141,30 @@ function indexMarkup() {
   };
 }
 
+function markupTag({ name, elements }: { name: string; elements: ReturnType<typeof indexMarkup>["elements"] }) {
+  const element = elements.get(name);
+  return element === undefined
+    ? undefined
+    : {
+        kind: SymbolKind.MARKUP_TAG,
+        name,
+        description: element.description ?? `The ${name} component.`,
+        ...learnLink(element["doc-url"]),
+      };
+}
+
 function markup({ kind, name, parent, owner }: SymbolContext) {
   markupIndex ??= indexMarkup();
   const { elements, events } = markupIndex;
   if (kind === SymbolKind.MARKUP_TAG) {
-    const element = elements.get(name);
-    return element === undefined
-      ? undefined
-      : {
-          kind,
-          name,
-          description: element.description ?? `The ${name} component.`,
-          ...learnLink(element["doc-url"]),
-        };
+    return markupTag({
+       name,
+       elements 
+    });
   }
 
-  const isAttribute =
-    kind === SymbolKind.MARKUP_ATTRIBUTE || kind === SymbolKind.MARKUP_ATTRIBUTE_VALUE;
+  const isAttribute = kind === SymbolKind.MARKUP_ATTRIBUTE;
   if (!isAttribute) {
-    return undefined;
-  }
-
-  const isValue = kind === SymbolKind.MARKUP_ATTRIBUTE_VALUE;
-  if (isValue) {
     return undefined;
   }
 
@@ -218,7 +219,7 @@ function enumMember({ kind, name, parent }: SymbolContext) {
     return {
       kind,
       name,
-      parent,
+      parent: "FluentGlyph",
       title: `FluentGlyph.${name}`,
       description: `The Segoe Fluent Icons glyph ${name}, code point U+${point}.`,
       ...learnLink(GLYPH_URL)
@@ -233,7 +234,7 @@ function enumMember({ kind, name, parent }: SymbolContext) {
     return {
       kind,
       name,
-      parent,
+      parent: "SystemFont",
       title: `SystemFont.${name}`,
       description: `The font family "${family}", which ships with Windows.`
     };
