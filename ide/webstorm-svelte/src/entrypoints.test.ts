@@ -325,3 +325,17 @@ test("a prop whose type looks like something gets its picture in an inlay, a pop
   assert.deepEqual(rows.items.map(item => item.label), ["Left", "Center", "Right", "Stretch"]);
   assert.equal(rows.items.every(item => item.enrich === true && (item.image !== undefined || item.imageId !== undefined)), true);
 });
+
+test("a cursor keyword in a style block of a Svelte file gets its cursor picture with the default settings", async () => {
+  const markup = "<style>\n  .theme-row-grip {\n    cursor: move;\n  }\n</style>\n";
+  const inlays = await runProvider({
+    answers: THEME_ANSWERS,
+    kind: "inlays",
+    provider: cssInlays,
+    document: document(markup)
+  });
+  const [inlay] = inlays;
+  assert.equal(inlays.length, 1);
+  assert.equal(inlay?.offset, markup.indexOf("move"));
+  assert.equal(inlay?.image !== undefined && "svg" in inlay.image && inlay.image.svg.startsWith("<svg "), true);
+});
