@@ -15,6 +15,7 @@ import type { TypeReference } from "#scripts/codegen/tables.ts";
 import { webTypesSchema } from "./web-types-schema.ts";
 import type { IdeData } from "#scripts/ide/ide-data.ts";
 import { readIdeData } from "#scripts/ide/ide-data.ts";
+import { withWinuiReferences } from "#scripts/css/with-winui-references.ts";
 import { vscodeCssData } from "#src/css/validate/vscode-data.js";
 
 // The component and prop documentation as WebStorm reads it for a package
@@ -28,6 +29,8 @@ interface Element {
   name: string;
   description: string | undefined;
   "doc-url": string;
+  // Below the rows the Svelte plugin offers for the same component (it imports it); the IDE does not merge them.
+  priority: "lowest";
   attributes: Attribute[];
   extends?: string;
 }
@@ -224,9 +227,12 @@ function attributesOf({ level, sets }: {
 // CSS has (`font-family`): the editor's completion in a `<style>` and a
 // `.css` file, from the same data VS Code reads as `vscode-css-data.json`.
 function cssPropertiesOf() {
-  return vscodeCssData().properties.map(property => ({
+  return withWinuiReferences(vscodeCssData()).properties.map(property => ({
     name: property.name,
     description: property.description,
+    ...("references" in property && {
+      "doc-url": property.references[0]?.url
+    }),
     ...("values" in property && {
       values: property.values.map(value => value.name)
     })
@@ -254,6 +260,7 @@ function elementOf({ level, sets }: {
     name: level.type.name,
     description: level.documentation?.summary ?? undefined,
     "doc-url": docsUrlOf(level.type),
+    priority: "lowest",
     attributes: attributesOf({
       level,
       sets

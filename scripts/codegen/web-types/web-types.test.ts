@@ -1,3 +1,4 @@
+import { levels } from "#src/components/generated/metadata.js";
 import { webTypesSchema } from "./web-types-schema.ts";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -121,4 +122,13 @@ test("an attached property a class takes as a prop carries the owner's documenta
 test("a boolean prop is an expression, not an HTML boolean attribute that takes its own name", () => {
   const isEnabled = elements.find(element => element.name === "Control")?.attributes.find(attribute => attribute.name === "isEnabled");
   assert.equal(isEnabled?.value?.kind, "expression");
+});
+
+test("every event of every class is an attribute of its element", () => {
+  const missing = Object.entries(levels).flatMap(([name, level]) => {
+    const element = elements.find(candidate => candidate.name === name);
+    const attributeNames = new Set(element?.attributes.map(attribute => attribute.name));
+    return level.events.filter(event => element !== undefined && !attributeNames.has(event)).map(event => `${name}.${event}`);
+  });
+  assert.deepEqual(missing, []);
 });

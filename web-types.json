@@ -11,6 +11,7 @@
           "name": "AcrylicBrush",
           "description": "Paints an area with a semi-transparent material that uses multiple effects including blur and a noise texture.",
           "doc-url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.media.acrylicbrush",
+          "priority": "lowest",
           "attributes": [
             {
               "name": "alwaysUseFallback",
@@ -60,6 +61,7 @@
           "name": "AdaptiveTrigger",
           "description": "Represents a declarative rule that applies visual states based on window properties.",
           "doc-url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.adaptivetrigger",
+          "priority": "lowest",
           "attributes": [
             {
               "name": "minWindowHeight",
@@ -84,6 +86,7 @@
           "name": "AddDeleteThemeTransition",
           "description": "Provides the animated transition behavior for when controls add or delete children of a panel. For example, if you have a collection of photos displayed in a Grid, you can associate this animation to the Grid so that when photos are added or deleted, the photos will animate in and out of view.",
           "doc-url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.media.animation.adddeletethemetransition",
+          "priority": "lowest",
           "attributes": [],
           "extends": "/html/elements/Transition"
         },
@@ -91,6 +94,7 @@
           "name": "AnimatedIcon",
           "description": "Represents an icon that displays and controls a visual that can animate in response to user interaction and visual state changes.",
           "doc-url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.animatedicon",
+          "priority": "lowest",
           "attributes": [
             {
               "name": "fallbackIconSource",
@@ -118,6 +122,7 @@
           "name": "AnimatedIconSource",
           "description": "Represents a shareable object used to create an icon that displays and controls a visual that can animate in response to user interaction and visual state changes.",
           "doc-url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.animatediconsource",
+          "priority": "lowest",
           "attributes": [
             {
               "name": "fallbackIconSource",
@@ -145,6 +150,7 @@
           "name": "AnimatedVisualPlayer",
           "description": "An element that displays and controls an IAnimatedVisual.",
           "doc-url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.animatedvisualplayer",
+          "priority": "lowest",
           "attributes": [
             {
               "name": "animationOptimization",
@@ -241,6 +247,7 @@
           "name": "AnnotatedScrollBar",
           "description": "Represents a control that enables vertical scrolling of content with navigation to labeled positions at definable increments.",
           "doc-url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.annotatedscrollbar",
+          "priority": "lowest",
           "attributes": [
             {
               "name": "detailLabelTemplate",
@@ -282,6 +289,7 @@
           "name": "AppBar",
           "description": "Represents the container control that holds app UI components for commanding and experiences.",
           "doc-url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.appbar",
+          "priority": "lowest",
           "attributes": [
             {
               "name": "closedDisplayMode",
@@ -386,6 +394,7 @@
           "name": "AppBarButton",
           "description": "Represents a templated button control to be displayed in an AppBar.",
           "doc-url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.appbarbutton",
+          "priority": "lowest",
           "attributes": [
             {
               "name": "dynamicOverflowOrder",
@@ -457,6 +466,7 @@
           "name": "AppBarElementContainer",
           "description": "Represents a container that allows an element that doesn't implement ICommandBarElement to be displayed in a command bar.",
           "doc-url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.appbarelementcontainer",
+          "priority": "lowest",
           "attributes": [
             {
               "name": "dynamicOverflowOrder",
@@ -482,6 +492,7 @@
           "name": "AppBarSeparator",
           "description": "Represents a line that separates items in an AppBar or CommandBar.",
           "doc-url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.appbarseparator",
+          "priority": "lowest",
           "attributes": [
             {
               "name": "dynamicOverflowOrder",
@@ -507,6 +518,7 @@
           "name": "AppBarToggleButton",
           "description": "Represents a button control that can switch states and be displayed in an AppBar.",
           "doc-url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.appbartogglebutton",
+          "priority": "lowest",
           "attributes": [
             {
               "name": "dynamicOverflowOrder",
@@ -578,6 +590,7 @@
           "name": "ArcSegment",
           "description": "Represents an elliptical arc between two points.",
           "doc-url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.media.arcsegment",
+          "priority": "lowest",
           "attributes": [
             {
               "name": "isLargeArc",
@@ -644,6 +657,7 @@
           "name": "AutoSuggestBox",
           "description": "Represents a text control that makes suggestions to users as they enter text using a keyboard or pen (using ink and handwriting recognition). The app is notified when text has been changed by the user and is responsible for providing relevant suggestions for this control to display.",
           "doc-url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.autosuggestbox",
+          "priority": "lowest",
           "attributes": [
             {
               "name": "autoMaximizeSuggestionArea",
@@ -784,6 +798,7 @@
           "name": "BackEase",
           "description": "Represents an easing function that changes a value in the opposite direction of the main function during part of a duration, then reverses and finishes the function-over-time behavior in a conventional way.",
           "doc-url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.media.animation.backease",
+          "priority": "lowest",
           "attributes": [
             {
               "name": "amplitude",
@@ -800,6 +815,7 @@
           "name": "BezierSegment",
           "description": "Represents a cubic Bezier curve drawn between two points.",
           "doc-url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.media.beziersegment",
+          "priority": "lowest",
           "attributes": [
             {
               "name": "point1",
@@ -832,6 +848,7 @@
           "name": "BitmapCache",
           "description": "Represents the behavior of caching a visual element or tree of elements as bitmap surfaces.",
           "doc-url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.media.bitmapcache",
+          "priority": "lowest",
           "attributes": [],
           "extends": "/html/elements/CacheMode"
         },
@@ -839,6 +856,7 @@
           "name": "BitmapIcon",
           "description": "Represents an icon that uses a bitmap as its content.",
           "doc-url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.bitmapicon",
+          "priority": "lowest",
           "attributes": [
             {
               "name": "showAsMonochrome",
@@ -864,6 +882,7 @@
           "name": "BitmapIconSource",
           "description": "Represents an icon source that uses a bitmap as its content.",
           "doc-url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.bitmapiconsource",
+          "priority": "lowest",
           "attributes": [
             {
               "name": "showAsMonochrome",
@@ -889,6 +908,7 @@
           "name": "BitmapImage",
           "description": "Provides the practical object source type for the Image.Source and ImageBrush.ImageSource properties. You can define a BitmapImage by using a Uniform Resource Identifier (URI) that references an image source file, or by calling SetSourceAsync and supplying a stream.",
           "doc-url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.media.imaging.bitmapimage",
+          "priority": "lowest",
           "attributes": [
             {
               "name": "autoPlay",
@@ -995,6 +1015,7 @@
           "name": "BitmapSource",
           "description": "Provides a source object for properties that use a bitmap-format image source.",
           "doc-url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.media.imaging.bitmapsource",
+          "priority": "lowest",
           "attributes": [],
           "extends": "/html/elements/ImageSource"
         },
@@ -1002,6 +1023,7 @@
           "name": "Block",
           "description": "An abstract class that provides a base for all block-level content elements.",
           "doc-url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.documents.block",
+          "priority": "lowest",
           "attributes": [
             {
               "name": "horizontalTextAlignment",
@@ -1145,6 +1167,7 @@
           "name": "Bold",
           "description": "Provides an inline-level content element that causes content to render with a bold font weight.",
           "doc-url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.documents.bold",
+          "priority": "lowest",
           "attributes": [],
           "extends": "/html/elements/Span"
         },
@@ -1152,6 +1175,7 @@
           "name": "Border",
           "description": "Draws a border, background, or both, around another object.",
           "doc-url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.border",
+          "priority": "lowest",
           "attributes": [
             {
               "name": "background",
@@ -1235,6 +1259,7 @@
           "name": "BounceEase",
           "description": "Represents an easing function that creates an animated bouncing effect.",
           "doc-url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.media.animation.bounceease",
+          "priority": "lowest",
           "attributes": [
             {
               "name": "bounces",
@@ -1259,6 +1284,7 @@
           "name": "BreadcrumbBar",
           "description": "The BreadcrumbBar control provides the direct path of pages or folders to the current location.",
           "doc-url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.breadcrumbbar",
+          "priority": "lowest",
           "attributes": [
             {
               "name": "itemsSource",
@@ -1288,6 +1314,7 @@
           "name": "BreadcrumbBarItem",
           "description": "Represents an item in a BreadcrumbBar control.",
           "doc-url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.breadcrumbbaritem",
+          "priority": "lowest",
           "attributes": [],
           "extends": "/html/elements/ContentControl"
         },
@@ -1295,6 +1322,7 @@
           "name": "Brush",
           "description": "Defines objects used to paint graphical objects. Classes that derive from Brush describe how the area is painted.",
           "doc-url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.media.brush",
+          "priority": "lowest",
           "attributes": [
             {
               "name": "opacity",
@@ -1320,6 +1348,7 @@
           "name": "Button",
           "description": "Represents a templated button control that interprets a Click user interaction.",
           "doc-url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.button",
+          "priority": "lowest",
           "attributes": [
             {
               "name": "flyout",
@@ -1333,6 +1362,7 @@
           "name": "ButtonBase",
           "description": "Represents the base class for all button controls, such as Button, RepeatButton, and HyperlinkButton.",
           "doc-url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.primitives.buttonbase",
+          "priority": "lowest",
           "attributes": [
             {
               "name": "clickMode",
@@ -1388,12 +1418,14 @@
           "name": "CacheMode",
           "description": "Represents cached content modes for graphics acceleration features.",
           "doc-url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.media.cachemode",
+          "priority": "lowest",
           "attributes": []
         },
         {
           "name": "CalendarDatePicker",
           "description": "Represents a control that allows a user to pick a date from a calendar display.",
           "doc-url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.calendardatepicker",
+          "priority": "lowest",
           "attributes": [
             {
               "name": "calendarIdentifier",
@@ -1642,6 +1674,7 @@
           "name": "CalendarPanel",
           "description": "Represents a panel that contains a calendar.",
           "doc-url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.primitives.calendarpanel",
+          "priority": "lowest",
           "attributes": [],
           "extends": "/html/elements/Panel"
         },
@@ -1649,6 +1682,7 @@
           "name": "CalendarView",
           "description": "Represents a control that enables a user to select a date by using a visual calendar display.",
           "doc-url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.calendarview",
+          "priority": "lowest",
           "attributes": [
             {
               "name": "blackoutBackground",
@@ -2522,6 +2556,7 @@
           "name": "CalendarViewDayItem",
           "description": "Represents a day on a CalendarView.",
           "doc-url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.calendarviewdayitem",
+          "priority": "lowest",
           "attributes": [
             {
               "name": "isBlackout",
@@ -2539,6 +2574,7 @@
           "name": "Canvas",
           "description": "Defines an area within which you can explicitly position child objects, using coordinates that are relative to the Canvas area.",
           "doc-url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.canvas",
+          "priority": "lowest",
           "attributes": [],
           "extends": "/html/elements/Panel"
         },
@@ -2546,6 +2582,7 @@
           "name": "CarouselPanel",
           "description": "Represents a panel that arranges its items in a line and circles around to the first item when the last item is reached.",
           "doc-url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.primitives.carouselpanel",
+          "priority": "lowest",
           "attributes": [
             {
               "name": "canHorizontallyScroll",
@@ -2590,6 +2627,7 @@
           "name": "CheckBox",
           "description": "Represents a control that a user can select (check) or clear (uncheck). A CheckBox can also report its value as indeterminate.",
           "doc-url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.checkbox",
+          "priority": "lowest",
           "attributes": [],
           "extends": "/html/elements/ToggleButton"
         },
@@ -2597,6 +2635,7 @@
           "name": "CircleEase",
           "description": "Represents an easing function that creates an animation that accelerates and/or decelerates using a circular function.",
           "doc-url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.media.animation.circleease",
+          "priority": "lowest",
           "attributes": [],
           "extends": "/html/elements/EasingFunctionBase"
         },
@@ -2604,6 +2643,7 @@
           "name": "CollectionViewSource",
           "description": "Provides a data source that adds grouping and current-item support to collection classes.",
           "doc-url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.data.collectionviewsource",
+          "priority": "lowest",
           "attributes": [
             {
               "name": "isSourceGrouped",
@@ -2633,6 +2673,7 @@
           "name": "ColorAnimation",
           "description": "Animates the value of a Color property between two target values using linear interpolation over a specified Duration.",
           "doc-url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.media.animation.coloranimation",
+          "priority": "lowest",
           "attributes": [
             {
               "name": "by",
@@ -2679,6 +2720,7 @@
           "name": "ColorAnimationUsingKeyFrames",
           "description": "Animates the value of a Color property along a set of key frames.",
           "doc-url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.media.animation.coloranimationusingkeyframes",
+          "priority": "lowest",
           "attributes": [
             {
               "name": "enableDependentAnimation",
@@ -2696,6 +2738,7 @@
           "name": "ColorKeyFrame",
           "description": "Provides a base class for specific animation key-frame techniques that define an animation segment with a Color value that is provided for a ColorAnimationUsingKeyFrames animation.",
           "doc-url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.media.animation.colorkeyframe",
+          "priority": "lowest",
           "attributes": [
             {
               "name": "keyTime",
@@ -2719,6 +2762,7 @@
           "name": "ColorPicker",
           "description": "Represents a control that lets a user pick a color using a color spectrum, sliders, or text input.",
           "doc-url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.colorpicker",
+          "priority": "lowest",
           "attributes": [
             {
               "name": "color",
@@ -2968,6 +3012,7 @@
           "name": "ColorPickerSlider",
           "description": "Represents a slider in a ColorPicker control.",
           "doc-url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.primitives.colorpickerslider",
+          "priority": "lowest",
           "attributes": [
             {
               "name": "colorChannel",
@@ -3009,6 +3054,7 @@
           "name": "ColorSpectrum",
           "description": "Represents a control that lets a user choose a color from a visual spectrum.",
           "doc-url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.primitives.colorspectrum",
+          "priority": "lowest",
           "attributes": [
             {
               "name": "color",
@@ -3149,6 +3195,7 @@
           "name": "ColumnMajorUniformToLargestGridLayout",
           "description": "Represents a layout grid where each cell is sized uniformly based on the largest cell in the grid required to accommodate its content.",
           "doc-url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.primitives.columnmajoruniformtolargestgridlayout",
+          "priority": "lowest",
           "attributes": [
             {
               "name": "columnSpacing",
@@ -3181,6 +3228,7 @@
           "name": "ComboBox",
           "description": "Represents a selection control that combines a non-editable text box and a drop-down list box that allows users to select an item from a list.",
           "doc-url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.combobox",
+          "priority": "lowest",
           "attributes": [
             {
               "name": "description",
@@ -3349,6 +3397,7 @@
           "name": "ComboBoxItem",
           "description": "Represents the container for an item in a ComboBox control.",
           "doc-url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.comboboxitem",
+          "priority": "lowest",
           "attributes": [],
           "extends": "/html/elements/SelectorItem"
         },
@@ -3356,6 +3405,7 @@
           "name": "CommandBar",
           "description": "Represents a specialized app bar that provides layout for AppBarButton and related command elements.",
           "doc-url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.commandbar",
+          "priority": "lowest",
           "attributes": [
             {
               "name": "commandBarOverflowPresenterStyle",
@@ -3444,6 +3494,7 @@
           "name": "CommandBarFlyout",
           "description": "Represents a specialized flyout that provides layout for AppBarButton controls.",
           "doc-url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.commandbarflyout",
+          "priority": "lowest",
           "attributes": [
             {
               "name": "alwaysExpanded",
@@ -3461,6 +3512,7 @@
           "name": "CommandBarFlyoutCommandBar",
           "description": "Represents a specialized command bar used in a CommandBarFlyout.",
           "doc-url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.primitives.commandbarflyoutcommandbar",
+          "priority": "lowest",
           "attributes": [
             {
               "name": "systemBackdrop",
@@ -3474,6 +3526,7 @@
           "name": "CommandBarOverflowPresenter",
           "description": "Displays the overflow content of a CommandBar.",
           "doc-url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.commandbaroverflowpresenter",
+          "priority": "lowest",
           "attributes": [],
           "extends": "/html/elements/ItemsControl"
         },
@@ -3481,6 +3534,7 @@
           "name": "CommonNavigationTransitionInfo",
           "description": "Provides common parameters for navigation transition animations.",
           "doc-url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.media.animation.commonnavigationtransitioninfo",
+          "priority": "lowest",
           "attributes": [
             {
               "name": "isStaggeringEnabled",
@@ -3498,6 +3552,7 @@
           "name": "CompositeTransform",
           "description": "Applies multiple transform operations to an object.",
           "doc-url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.media.compositetransform",
+          "priority": "lowest",
           "attributes": [
             {
               "name": "centerX",
@@ -3578,6 +3633,7 @@
           "name": "CompositeTransform3D",
           "description": "Represents 3-D scale, rotation, and translate transforms to be applied to an element.",
           "doc-url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.media.media3d.compositetransform3d",
+          "priority": "lowest",
           "attributes": [
             {
               "name": "centerX",
@@ -3682,6 +3738,7 @@
           "name": "ContentControl",
           "description": "Represents a control with a single piece of content. Controls such as Button, CheckBox, and ScrollViewer directly or indirectly inherit from this class.",
           "doc-url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.contentcontrol",
+          "priority": "lowest",
           "attributes": [
             {
               "name": "content",
@@ -3711,6 +3768,7 @@
           "name": "ContentDialog",
           "description": "Represents a dialog box that can be customized to contain checkboxes, hyperlinks, buttons and any other XAML content.",
           "doc-url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.contentdialog",
+          "priority": "lowest",
           "attributes": [
             {
               "name": "closeButtonCommand",
@@ -3912,6 +3970,7 @@
           "name": "ContentPresenter",
           "description": "Displays the content of a ContentControl. Can also provide content presentation for non-controls. Provides a base class for specialized presenters such as ScrollContentPresenter.",
           "doc-url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.contentpresenter",
+          "priority": "lowest",
           "attributes": [
             {
               "name": "background",
@@ -4337,6 +4396,7 @@
           "name": "ContentThemeTransition",
           "description": "Provides the animated transition behavior for when the content of a control is changing. This might be applied in addition to AddDeleteThemeTransition.",
           "doc-url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.media.animation.contentthemetransition",
+          "priority": "lowest",
           "attributes": [
             {
               "name": "horizontalOffset",
@@ -4361,6 +4421,7 @@
           "name": "ContinuumNavigationTransitionInfo",
           "description": "Specifies the object that will fly between pages to provide context during a continuum transition.",
           "doc-url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.media.animation.continuumnavigationtransitioninfo",
+          "priority": "lowest",
           "attributes": [
             {
               "name": "exitElement",
@@ -4374,6 +4435,7 @@
           "name": "Control",
           "description": "Represents the base class for UI elements that use a ControlTemplate to define their appearance. Parent class for ContentControl, UserControl, ItemsControl and several practical controls.",
           "doc-url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.control",
+          "priority": "lowest",
           "attributes": [
             {
               "name": "background",
@@ -4786,6 +4848,7 @@
           "name": "CubicEase",
           "description": "Represents an easing function that creates an animation that accelerates and/or decelerates using the formula f (t) = t<sup>3</sup>.",
           "doc-url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.media.animation.cubicease",
+          "priority": "lowest",
           "attributes": [],
           "extends": "/html/elements/EasingFunctionBase"
         },
@@ -4793,6 +4856,7 @@
           "name": "DatePicker",
           "description": "Represents a control that allows a user to pick a date value.",
           "doc-url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.datepicker",
+          "priority": "lowest",
           "attributes": [
             {
               "name": "calendarIdentifier",
@@ -4972,6 +5036,7 @@
           "name": "DatePickerFlyout",
           "description": "Represents a control that allows a user to pick a date.",
           "doc-url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.datepickerflyout",
+          "priority": "lowest",
           "attributes": [
             {
               "name": "calendarIdentifier",
@@ -5068,6 +5133,7 @@
           "name": "DesktopAcrylicBackdrop",
           "description": "Represents a system backdrop that applies Acrylic material to a supported XAML surface, such as a Window.",
           "doc-url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.media.desktopacrylicbackdrop",
+          "priority": "lowest",
           "attributes": [],
           "extends": "/html/elements/SystemBackdrop"
         },
@@ -5075,6 +5141,7 @@
           "name": "DiscreteColorKeyFrame",
           "description": "Animates from the Color value of the previous key frame to its own Value using discrete values.",
           "doc-url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.media.animation.discretecolorkeyframe",
+          "priority": "lowest",
           "attributes": [],
           "extends": "/html/elements/ColorKeyFrame"
         },
@@ -5082,6 +5149,7 @@
           "name": "DiscreteDoubleKeyFrame",
           "description": "Animates from the Double value of the previous key frame to its own Value using discrete values.",
           "doc-url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.media.animation.discretedoublekeyframe",
+          "priority": "lowest",
           "attributes": [],
           "extends": "/html/elements/DoubleKeyFrame"
         },
@@ -5089,6 +5157,7 @@
           "name": "DiscreteObjectKeyFrame",
           "description": "Animates from the Object value of the previous key frame to its own Value using discrete values.",
           "doc-url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.media.animation.discreteobjectkeyframe",
+          "priority": "lowest",
           "attributes": [],
           "extends": "/html/elements/ObjectKeyFrame"
         },
@@ -5096,6 +5165,7 @@
           "name": "DiscretePointKeyFrame",
           "description": "Animates from the Point value of the previous key frame to its own Value using discrete frames.",
           "doc-url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.media.animation.discretepointkeyframe",
+          "priority": "lowest",
           "attributes": [],
           "extends": "/html/elements/PointKeyFrame"
         },
@@ -5103,6 +5173,7 @@
           "name": "DoubleAnimation",
           "description": "Animates the value of a Double property between two target values using linear interpolation over a specified Duration.",
           "doc-url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.media.animation.doubleanimation",
+          "priority": "lowest",
           "attributes": [
             {
               "name": "by",
@@ -5149,6 +5220,7 @@
           "name": "DoubleAnimationUsingKeyFrames",
           "description": "Animates the value of a Double property along a set of key frames.",
           "doc-url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.media.animation.doubleanimationusingkeyframes",
+          "priority": "lowest",
           "attributes": [
             {
               "name": "enableDependentAnimation",
@@ -5166,6 +5238,7 @@
           "name": "DoubleKeyFrame",
           "description": "An abstract class that defines an animation segment with its own target value and interpolation method for a DoubleAnimationUsingKeyFrames.",
           "doc-url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.media.animation.doublekeyframe",
+          "priority": "lowest",
           "attributes": [
             {
               "name": "keyTime",
@@ -5189,6 +5262,7 @@
           "name": "DragItemThemeAnimation",
           "description": "Represents the preconfigured animation that applies to item elements being dragged.",
           "doc-url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.media.animation.dragitemthemeanimation",
+          "priority": "lowest",
           "attributes": [
             {
               "name": "targetName",
@@ -5205,6 +5279,7 @@
           "name": "DragOverThemeAnimation",
           "description": "Represents the preconfigured animation that applies to the elements underneath an element being dragged.",
           "doc-url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.media.animation.dragoverthemeanimation",
+          "priority": "lowest",
           "attributes": [
             {
               "name": "direction",
@@ -5262,6 +5337,7 @@
           "name": "DrillInNavigationTransitionInfo",
           "description": "Specifies the animation to run when a user navigates forward in a logical hierarchy, like from a master list to a detail page.",
           "doc-url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.media.animation.drillinnavigationtransitioninfo",
+          "priority": "lowest",
           "attributes": [],
           "extends": "/html/elements/NavigationTransitionInfo"
         },
@@ -5269,6 +5345,7 @@
           "name": "DrillInThemeAnimation",
           "description": "Represents a preconfigured animation that runs when a user navigates forward in a logical hierarchy, like from a master page to a detail page.",
           "doc-url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.media.animation.drillinthemeanimation",
+          "priority": "lowest",
           "attributes": [
             {
               "name": "entranceTarget",
@@ -5303,6 +5380,7 @@
           "name": "DrillOutThemeAnimation",
           "description": "Represents a preconfigured animation that runs when a user navigates backward in a logical hierarchy, like from a detail page to a master page.",
           "doc-url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.media.animation.drilloutthemeanimation",
+          "priority": "lowest",
           "attributes": [
             {
               "name": "entranceTarget",
@@ -5337,6 +5415,7 @@
           "name": "DropDownButton",
           "description": "Represents a button that includes a chevron to indicate a menu can be opened.",
           "doc-url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.dropdownbutton",
+          "priority": "lowest",
           "attributes": [],
           "extends": "/html/elements/Button"
         },
@@ -5344,6 +5423,7 @@
           "name": "DropTargetItemThemeAnimation",
           "description": "Represents the preconfigured animation that applies to potential drop target elements.",
           "doc-url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.media.animation.droptargetitemthemeanimation",
+          "priority": "lowest",
           "attributes": [
             {
               "name": "targetName",
@@ -5360,6 +5440,7 @@
           "name": "EasingColorKeyFrame",
           "description": "Associates easing functions with a ColorAnimationUsingKeyFrames key-frame animation.",
           "doc-url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.media.animation.easingcolorkeyframe",
+          "priority": "lowest",
           "attributes": [
             {
               "name": "easingFunction",
@@ -5373,6 +5454,7 @@
           "name": "EasingDoubleKeyFrame",
           "description": "Associates an easing function with a DoubleAnimationUsingKeyFrames key-frame animation.",
           "doc-url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.media.animation.easingdoublekeyframe",
+          "priority": "lowest",
           "attributes": [
             {
               "name": "easingFunction",
@@ -5386,6 +5468,7 @@
           "name": "EasingFunctionBase",
           "description": "Provides the base class for all the easing functions.",
           "doc-url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.media.animation.easingfunctionbase",
+          "priority": "lowest",
           "attributes": [
             {
               "name": "easingMode",
@@ -5422,6 +5505,7 @@
           "name": "EasingPointKeyFrame",
           "description": "Associates an easing function with a PointAnimationUsingKeyFrames key-frame animation.",
           "doc-url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.media.animation.easingpointkeyframe",
+          "priority": "lowest",
           "attributes": [
             {
               "name": "easingFunction",
@@ -5435,6 +5519,7 @@
           "name": "EdgeUIThemeTransition",
           "description": "Provides the animated transition behavior for an edge UI transition.",
           "doc-url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.media.animation.edgeuithemetransition",
+          "priority": "lowest",
           "attributes": [
             {
               "name": "edge",
@@ -5476,6 +5561,7 @@
           "name": "ElasticEase",
           "description": "Represents an easing function that creates an animation that resembles a spring oscillating back and forth until it comes to rest.",
           "doc-url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.media.animation.elasticease",
+          "priority": "lowest",
           "attributes": [
             {
               "name": "oscillations",
@@ -5500,6 +5586,7 @@
           "name": "Ellipse",
           "description": "Draws an ellipse with a given Height and Width specified in device-independent pixel (DIP).",
           "doc-url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.shapes.ellipse",
+          "priority": "lowest",
           "attributes": [],
           "extends": "/html/elements/Shape"
         },
@@ -5507,6 +5594,7 @@
           "name": "EllipseGeometry",
           "description": "Represents the geometry of a circle or ellipse.",
           "doc-url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.media.ellipsegeometry",
+          "priority": "lowest",
           "attributes": [
             {
               "name": "center",
@@ -5539,6 +5627,7 @@
           "name": "EntranceNavigationTransitionInfo",
           "description": "Specifies the animation to run when content appears on a Page.",
           "doc-url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.media.animation.entrancenavigationtransitioninfo",
+          "priority": "lowest",
           "attributes": [],
           "extends": "/html/elements/NavigationTransitionInfo"
         },
@@ -5546,6 +5635,7 @@
           "name": "EntranceThemeTransition",
           "description": "Provides the animated transition behavior on controls when they first appear. You can use this on individual objects or on containers of objects. In the latter case, child elements will animate into view in sequence rather than all at the same time.",
           "doc-url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.media.animation.entrancethemetransition",
+          "priority": "lowest",
           "attributes": [
             {
               "name": "fromHorizontalOffset",
@@ -5579,6 +5669,7 @@
           "name": "Expander",
           "description": "::: moniker range=\"winui-3.0-preview\" > [!CAUTION] > This API is in development and considered experimental in the WinUI version selected. It might be altered or unavailable in other versions. ::: moniker-end Represents a control that displays a header and has a collapsible body that displays content.",
           "doc-url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.expander",
+          "priority": "lowest",
           "attributes": [
             {
               "name": "expandDirection",
@@ -5652,6 +5743,7 @@
           "name": "ExponentialEase",
           "description": "Represents an easing function that creates an animation that accelerates and/or decelerates using an exponential formula.",
           "doc-url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.media.animation.exponentialease",
+          "priority": "lowest",
           "attributes": [
             {
               "name": "exponent",
@@ -5668,6 +5760,7 @@
           "name": "FadeInThemeAnimation",
           "description": "Represents the preconfigured opacity animation that applies to controls when they are first shown.",
           "doc-url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.media.animation.fadeinthemeanimation",
+          "priority": "lowest",
           "attributes": [
             {
               "name": "targetName",
@@ -5684,6 +5777,7 @@
           "name": "FadeOutThemeAnimation",
           "description": "Represents the preconfigured opacity animation that applies to controls when they are removed from the UI or hidden.",
           "doc-url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.media.animation.fadeoutthemeanimation",
+          "priority": "lowest",
           "attributes": [
             {
               "name": "targetName",
@@ -5700,6 +5794,7 @@
           "name": "FlipView",
           "description": "Represents an items control that displays one item at a time, and enables \"flip\" behavior for traversing its collection of items.",
           "doc-url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.flipview",
+          "priority": "lowest",
           "attributes": [
             {
               "name": "useTouchAnimationsForAllNavigation",
@@ -5717,6 +5812,7 @@
           "name": "FlipViewItem",
           "description": "Represents the container for an item in a FlipView control.",
           "doc-url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.flipviewitem",
+          "priority": "lowest",
           "attributes": [],
           "extends": "/html/elements/SelectorItem"
         },
@@ -5724,6 +5820,7 @@
           "name": "Flyout",
           "description": "Represents a control that displays lightweight UI that is either information, or requires user interaction. Unlike a dialog, a Flyout can be light dismissed by clicking or tapping outside of it, pressing the device's back button, or pressing the 'Esc' key.",
           "doc-url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.flyout",
+          "priority": "lowest",
           "attributes": [
             {
               "name": "content",
@@ -5745,6 +5842,7 @@
           "name": "FlyoutBase",
           "description": "Represents the base class for flyout controls, such as Flyout and MenuFlyout.",
           "doc-url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.primitives.flyoutbase",
+          "priority": "lowest",
           "attributes": [
             {
               "name": "allowFocusOnInteraction",
@@ -5987,6 +6085,7 @@
           "name": "FlyoutPresenter",
           "description": "Displays the content of a Flyout.",
           "doc-url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.flyoutpresenter",
+          "priority": "lowest",
           "attributes": [
             {
               "name": "isDefaultShadowEnabled",
@@ -6004,6 +6103,7 @@
           "name": "FontIcon",
           "description": "Represents an icon that uses a glyph from the specified font.",
           "doc-url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.fonticon",
+          "priority": "lowest",
           "attributes": [
             {
               "name": "fontFamily",
@@ -6102,6 +6202,7 @@
           "name": "FontIconSource",
           "description": "Represents an icon source that uses a glyph from the specified font.",
           "doc-url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.fonticonsource",
+          "priority": "lowest",
           "attributes": [
             {
               "name": "fontFamily",
@@ -6200,6 +6301,7 @@
           "name": "Frame",
           "description": "Displays Page instances, supports navigation to new pages, and maintains a navigation history to support forward and backward navigation.",
           "doc-url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.frame",
+          "priority": "lowest",
           "attributes": [
             {
               "name": "cacheSize",
@@ -6250,6 +6352,7 @@
           "name": "FrameworkElement",
           "description": "Provides a base element class for Windows Runtime UI objects. FrameworkElement defines common API that support UI interaction and the automatic layout system. FrameworkElement also defines API related to data binding, defining and examining the object tree, and tracking object lifetime.",
           "doc-url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.frameworkelement",
+          "priority": "lowest",
           "attributes": [
             {
               "name": "allowFocusOnInteraction",
@@ -6600,6 +6703,7 @@
           "name": "Geometry",
           "description": "Provides a base class for objects that define geometric shapes. Geometry objects can be used for clipping regions and as geometry definitions for rendering two-dimensional graphical data as a Path.",
           "doc-url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.media.geometry",
+          "priority": "lowest",
           "attributes": [
             {
               "name": "transform",
@@ -6612,6 +6716,7 @@
           "name": "GeometryGroup",
           "description": "Represents a composite geometry, composed of other Geometry objects.",
           "doc-url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.media.geometrygroup",
+          "priority": "lowest",
           "attributes": [
             {
               "name": "fillRule",
@@ -6645,6 +6750,7 @@
           "name": "Glyphs",
           "description": "Provides a visual representation of letters, characters, or symbols, in a specific font and style.",
           "doc-url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.documents.glyphs",
+          "priority": "lowest",
           "attributes": [
             {
               "name": "colorFontPaletteIndex",
@@ -6759,6 +6865,7 @@
           "name": "GradientBrush",
           "description": "An abstract class that describes a gradient, composed of gradient stops.",
           "doc-url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.media.gradientbrush",
+          "priority": "lowest",
           "attributes": [
             {
               "name": "colorInterpolationMode",
@@ -6851,6 +6958,7 @@
           "name": "GradientStop",
           "description": "Describes the location and color of a transition point in a gradient.",
           "doc-url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.media.gradientstop",
+          "priority": "lowest",
           "attributes": [
             {
               "name": "color",
@@ -6874,6 +6982,7 @@
           "name": "Grid",
           "description": "Defines a flexible grid area that consists of columns and rows. Child elements of the Grid are measured and arranged according to their row/column assignments (set by using Grid.Row and Grid.Column attached properties) and other logic.",
           "doc-url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.grid",
+          "priority": "lowest",
           "attributes": [
             {
               "name": "backgroundSizing",
@@ -6955,6 +7064,7 @@
           "name": "GridView",
           "description": "Represents a control that displays data items in rows and columns.",
           "doc-url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.gridview",
+          "priority": "lowest",
           "attributes": [],
           "extends": "/html/elements/ListViewBase"
         },
@@ -6962,6 +7072,7 @@
           "name": "GridViewHeaderItem",
           "description": "Represents items in the header for grouped data inside a GridView.",
           "doc-url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.gridviewheaderitem",
+          "priority": "lowest",
           "attributes": [],
           "extends": "/html/elements/ListViewBaseHeaderItem"
         },
@@ -6969,6 +7080,7 @@
           "name": "GridViewItem",
           "description": "Represents the container for an item in a GridView control.",
           "doc-url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.gridviewitem",
+          "priority": "lowest",
           "attributes": [],
           "extends": "/html/elements/SelectorItem"
         },
@@ -6976,6 +7088,7 @@
           "name": "GridViewItemPresenter",
           "description": "Represents the visual elements of a GridViewItem. When developing for Windows 10, use ListViewItemPresenter instead of GridViewItemPresenter in your item container style, both for ListView and for GridView. If you edit a copy of the default item container styles then you will get the correct type.",
           "doc-url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.primitives.gridviewitempresenter",
+          "priority": "lowest",
           "attributes": [
             {
               "name": "checkBrush",
@@ -7211,6 +7324,7 @@
           "name": "GroupItem",
           "description": "Represents the root element for a subtree that is created for a group.",
           "doc-url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.groupitem",
+          "priority": "lowest",
           "attributes": [],
           "extends": "/html/elements/ContentControl"
         },
@@ -7218,6 +7332,7 @@
           "name": "GroupStyle",
           "description": "Describes how to display the grouped items in a collection, such as the collection from GroupItems.",
           "doc-url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.groupstyle",
+          "priority": "lowest",
           "attributes": [
             {
               "name": "containerStyleSelector",
@@ -7265,6 +7380,7 @@
           "name": "Hub",
           "description": "Represents a control that displays groups of content in a panning view.",
           "doc-url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.hub",
+          "priority": "lowest",
           "attributes": [
             {
               "name": "defaultSectionIndex",
@@ -7355,6 +7471,7 @@
           "name": "HubSection",
           "description": "Represents a single group of content in a Hub.",
           "doc-url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.hubsection",
+          "priority": "lowest",
           "attributes": [
             {
               "name": "contentTemplate",
@@ -7396,6 +7513,7 @@
           "name": "Hyperlink",
           "description": "Provides an inline-level content element that provides facilities for hosting hyperlinks.",
           "doc-url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.documents.hyperlink",
+          "priority": "lowest",
           "attributes": [
             {
               "name": "elementSoundMode",
@@ -7659,6 +7777,7 @@
           "name": "HyperlinkButton",
           "description": "Represents a button control that functions as a hyperlink.",
           "doc-url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.hyperlinkbutton",
+          "priority": "lowest",
           "attributes": [
             {
               "name": "navigateUri",
@@ -7675,6 +7794,7 @@
           "name": "IconElement",
           "description": "Represents the base class for an icon UI element.",
           "doc-url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.iconelement",
+          "priority": "lowest",
           "attributes": [
             {
               "name": "foreground",
@@ -7691,6 +7811,7 @@
           "name": "IconSource",
           "description": "Represents the base class for an icon source.",
           "doc-url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.iconsource",
+          "priority": "lowest",
           "attributes": [
             {
               "name": "foreground",
@@ -7706,6 +7827,7 @@
           "name": "IconSourceElement",
           "description": "Represents an icon that uses an IconSource as its content.",
           "doc-url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.iconsourceelement",
+          "priority": "lowest",
           "attributes": [
             {
               "name": "iconSource",
@@ -7719,6 +7841,7 @@
           "name": "Image",
           "description": "Represents a control that displays an image. The image source is specified by referring to an image file, using several supported formats. The image source can also be set with a stream. See Remarks for the list of supported image source formats.",
           "doc-url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.image",
+          "priority": "lowest",
           "attributes": [
             {
               "name": "nineGrid",
@@ -7786,6 +7909,7 @@
           "name": "ImageBrush",
           "description": "Paints an area with an image. The image source is typically obtained from file formats such as Joint Photographic Experts Group (JPEG).",
           "doc-url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.media.imagebrush",
+          "priority": "lowest",
           "attributes": [
             {
               "name": "imageSource",
@@ -7812,6 +7936,7 @@
           "name": "ImageIcon",
           "description": "Represents an icon that uses an Image as its content.",
           "doc-url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.imageicon",
+          "priority": "lowest",
           "attributes": [
             {
               "name": "source",
@@ -7828,6 +7953,7 @@
           "name": "ImageIconSource",
           "description": "Represents an icon source that uses an image type as its content. The image types currently supported are .bmp, .gif, .jpg, .png, .wdp, and .tiff.",
           "doc-url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.imageiconsource",
+          "priority": "lowest",
           "attributes": [
             {
               "name": "imageSource",
@@ -7844,12 +7970,14 @@
           "name": "ImageSource",
           "description": "Provides an object source type for the Image.Source and ImageBrush.ImageSource properties.",
           "doc-url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.media.imagesource",
+          "priority": "lowest",
           "attributes": []
         },
         {
           "name": "InfoBadge",
           "description": "Represents a control for indicating notifications, alerts, new content, or to attract focus to an area within an app.",
           "doc-url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.infobadge",
+          "priority": "lowest",
           "attributes": [
             {
               "name": "iconSource",
@@ -7871,6 +7999,7 @@
           "name": "InfoBar",
           "description": "An InfoBar is an inline notification for essential app-wide messages. The InfoBar will take up space in a layout and will not cover up other content or float on top of it. It supports rich content (including titles, messages, icons, and buttons) and can be configured to be user-dismissable or persistent.",
           "doc-url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.infobar",
+          "priority": "lowest",
           "attributes": [
             {
               "name": "actionButton",
@@ -8017,6 +8146,7 @@
           "name": "InfoBarPanel",
           "description": "Represents a panel that arranges its items horizontally if there is available space, otherwise vertically.",
           "doc-url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.primitives.infobarpanel",
+          "priority": "lowest",
           "attributes": [
             {
               "name": "horizontalOrientationPadding",
@@ -8041,6 +8171,7 @@
           "name": "Inline",
           "description": "Provides a base class for inline text elements, such as Span and Run.",
           "doc-url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.documents.inline",
+          "priority": "lowest",
           "attributes": [],
           "extends": "/html/elements/TextElement"
         },
@@ -8048,6 +8179,7 @@
           "name": "InlineUIContainer",
           "description": "Provides an inline content element that enables UIElement types to be embedded in the content of a RichTextBlock.",
           "doc-url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.documents.inlineuicontainer",
+          "priority": "lowest",
           "attributes": [
             {
               "name": "child",
@@ -8061,6 +8193,7 @@
           "name": "Italic",
           "description": "Provides an inline-level flow content element that causes content to render with an italic font style.",
           "doc-url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.documents.italic",
+          "priority": "lowest",
           "attributes": [],
           "extends": "/html/elements/Span"
         },
@@ -8068,6 +8201,7 @@
           "name": "ItemContainer",
           "description": "Represents the container for an individual item in an ItemsView collection control.",
           "doc-url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.itemcontainer",
+          "priority": "lowest",
           "attributes": [
             {
               "name": "child",
@@ -8090,6 +8224,7 @@
           "name": "ItemsControl",
           "description": "Represents a control that can be used to present a collection of items.",
           "doc-url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.itemscontrol",
+          "priority": "lowest",
           "attributes": [
             {
               "name": "displayMemberPath",
@@ -8153,6 +8288,7 @@
           "name": "ItemsPresenter",
           "description": "Specifies where items are placed in a control, usually an ItemsControl.",
           "doc-url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.itemspresenter",
+          "priority": "lowest",
           "attributes": [
             {
               "name": "footer",
@@ -8211,6 +8347,7 @@
           "name": "ItemsRepeater",
           "description": "Represents a data-driven collection control that incorporates a flexible layout system, custom views, and virtualization, with no default UI or interaction policies.",
           "doc-url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.itemsrepeater",
+          "priority": "lowest",
           "attributes": [
             {
               "name": "background",
@@ -8282,6 +8419,7 @@
           "name": "ItemsRepeaterScrollHost",
           "description": "A helper to coordinate interaction between the ItemsRepeater and ScrollViewer. Use the ItemsRepeaterScrollHost if your app will run on versions of Windows prior Windows 10 1809 (Build 17763). If your app will only run on versions of Windows 1809 or higher, there is no need to use this control.",
           "doc-url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.itemsrepeaterscrollhost",
+          "priority": "lowest",
           "attributes": [
             {
               "name": "horizontalAnchorRatio",
@@ -8311,6 +8449,7 @@
           "name": "ItemsStackPanel",
           "description": "Arranges child elements of an ItemsControl into a single line that can be oriented horizontally or vertically. Supports pixel-based UI virtualization and grouped layouts.",
           "doc-url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.itemsstackpanel",
+          "priority": "lowest",
           "attributes": [
             {
               "name": "areStickyGroupHeadersEnabled",
@@ -8423,6 +8562,7 @@
           "name": "ItemsView",
           "description": "Represents a control that displays data items. It can organize them using various layouts like vertical stacking or columns and rows.",
           "doc-url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.itemsview",
+          "priority": "lowest",
           "attributes": [
             {
               "name": "isItemInvokedEnabled",
@@ -8511,6 +8651,7 @@
           "name": "ItemsWrapGrid",
           "description": "Positions child elements sequentially from left to right or top to bottom in an ItemsControl that shows multiple items. When elements extend beyond the container edge, elements are positioned in the next row or column. Supports pixel-based UI virtualization and grouped layouts.",
           "doc-url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.itemswrapgrid",
+          "priority": "lowest",
           "attributes": [
             {
               "name": "areStickyGroupHeadersEnabled",
@@ -8618,6 +8759,7 @@
           "name": "KeyboardAccelerator",
           "description": "Represents a keyboard shortcut (or accelerator) that lets a user perform an action using the keyboard instead of navigating the app UI (directly or through access keys). Accelerators are typically assigned to buttons or menu items.",
           "doc-url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.input.keyboardaccelerator",
+          "priority": "lowest",
           "attributes": [
             {
               "name": "isEnabled",
@@ -9209,6 +9351,7 @@
           "name": "KeySpline",
           "description": "Represents a spline key frame to define animation progress.",
           "doc-url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.media.animation.keyspline",
+          "priority": "lowest",
           "attributes": [
             {
               "name": "controlPoint1",
@@ -9232,6 +9375,7 @@
           "name": "Layout",
           "description": "Represents the base class for an object that sizes and arranges child elements for a host.",
           "doc-url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.layout",
+          "priority": "lowest",
           "attributes": [
             {
               "name": "onarrangeinvalidated",
@@ -9249,6 +9393,7 @@
           "name": "Line",
           "description": "Draws a straight line between two points.",
           "doc-url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.shapes.line",
+          "priority": "lowest",
           "attributes": [
             {
               "name": "x1",
@@ -9289,6 +9434,7 @@
           "name": "LinearColorKeyFrame",
           "description": "Animates from the Color value of the previous key frame to its own Value using linear interpolation.",
           "doc-url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.media.animation.linearcolorkeyframe",
+          "priority": "lowest",
           "attributes": [],
           "extends": "/html/elements/ColorKeyFrame"
         },
@@ -9296,6 +9442,7 @@
           "name": "LinearDoubleKeyFrame",
           "description": "Animates from the Double value of the previous key frame to its own Value using linear interpolation.",
           "doc-url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.media.animation.lineardoublekeyframe",
+          "priority": "lowest",
           "attributes": [],
           "extends": "/html/elements/DoubleKeyFrame"
         },
@@ -9303,6 +9450,7 @@
           "name": "LinearGradientBrush",
           "description": "Paints an area with a linear gradient.",
           "doc-url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.media.lineargradientbrush",
+          "priority": "lowest",
           "attributes": [
             {
               "name": "endPoint",
@@ -9327,6 +9475,7 @@
           "name": "LinearPointKeyFrame",
           "description": "Animates from the Point value of the previous key frame to its own Value, using linear interpolation.",
           "doc-url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.media.animation.linearpointkeyframe",
+          "priority": "lowest",
           "attributes": [],
           "extends": "/html/elements/PointKeyFrame"
         },
@@ -9334,6 +9483,7 @@
           "name": "LineBreak",
           "description": "Represents an inline element that causes a new line to begin in content when rendered in a text container.",
           "doc-url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.documents.linebreak",
+          "priority": "lowest",
           "attributes": [],
           "extends": "/html/elements/Inline"
         },
@@ -9341,6 +9491,7 @@
           "name": "LinedFlowLayout",
           "description": "Represents a control that positions elements sequentially from left to right, then top to bottom, in a wrapping layout, using the same height for all elements.",
           "doc-url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.linedflowlayout",
+          "priority": "lowest",
           "attributes": [
             {
               "name": "itemsJustification",
@@ -9449,6 +9600,7 @@
           "name": "LineGeometry",
           "description": "Represents the geometry of a line.",
           "doc-url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.media.linegeometry",
+          "priority": "lowest",
           "attributes": [
             {
               "name": "endPoint",
@@ -9473,6 +9625,7 @@
           "name": "LineSegment",
           "description": "Represents a line drawn between two points, which can be part of a PathFigure within Path data.",
           "doc-url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.media.linesegment",
+          "priority": "lowest",
           "attributes": [
             {
               "name": "point",
@@ -9489,6 +9642,7 @@
           "name": "ListBox",
           "description": "Presents a list of items the user can select from.",
           "doc-url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.listbox",
+          "priority": "lowest",
           "attributes": [
             {
               "name": "selectionMode",
@@ -9535,6 +9689,7 @@
           "name": "ListBoxItem",
           "description": "Represents the container for an item in a ListBox control.",
           "doc-url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.listboxitem",
+          "priority": "lowest",
           "attributes": [],
           "extends": "/html/elements/SelectorItem"
         },
@@ -9542,6 +9697,7 @@
           "name": "ListPickerFlyout",
           "description": "Represents a control that allows a user to pick one or more items from a list. See Remarks.",
           "doc-url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.listpickerflyout",
+          "priority": "lowest",
           "attributes": [
             {
               "name": "displayMemberPath",
@@ -9636,6 +9792,7 @@
           "name": "ListView",
           "description": "Represents a control that displays data items in a vertical stack.",
           "doc-url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.listview",
+          "priority": "lowest",
           "attributes": [],
           "extends": "/html/elements/ListViewBase"
         },
@@ -9643,6 +9800,7 @@
           "name": "ListViewBase",
           "description": "Provides the infrastructure for the ListView and GridView classes.",
           "doc-url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.listviewbase",
+          "priority": "lowest",
           "attributes": [
             {
               "name": "canDragItems",
@@ -9898,6 +10056,7 @@
           "name": "ListViewBaseHeaderItem",
           "description": "Provides the infrastructure for the ListViewHeaderItem and GridViewHeaderItem classes.",
           "doc-url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.listviewbaseheaderitem",
+          "priority": "lowest",
           "attributes": [],
           "extends": "/html/elements/ContentControl"
         },
@@ -9905,6 +10064,7 @@
           "name": "ListViewHeaderItem",
           "description": "Represents items in the header for grouped data inside a ListView.",
           "doc-url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.listviewheaderitem",
+          "priority": "lowest",
           "attributes": [],
           "extends": "/html/elements/ListViewBaseHeaderItem"
         },
@@ -9912,6 +10072,7 @@
           "name": "ListViewItem",
           "description": "Represents the container for an item in a ListView control.",
           "doc-url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.listviewitem",
+          "priority": "lowest",
           "attributes": [],
           "extends": "/html/elements/SelectorItem"
         },
@@ -9919,6 +10080,7 @@
           "name": "ListViewItemPresenter",
           "description": "Represents the visual elements of a ListViewItem. When developing for Windows 10, use ListViewItemPresenter instead of GridViewItemPresenter in your item container style, both for ListView and for GridView. If you edit a copy of the default item container styles then you will get the correct type.",
           "doc-url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.primitives.listviewitempresenter",
+          "priority": "lowest",
           "attributes": [
             {
               "name": "checkBoxBorderBrush",
@@ -10486,6 +10648,7 @@
           "name": "MapControl",
           "description": "Represents a symbolic map of the Earth.",
           "doc-url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.mapcontrol",
+          "priority": "lowest",
           "attributes": [
             {
               "name": "center",
@@ -10539,12 +10702,14 @@
           "name": "MapElement",
           "description": "Represents an element displayed on a MapControl.",
           "doc-url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.mapelement",
+          "priority": "lowest",
           "attributes": []
         },
         {
           "name": "MapElementsLayer",
           "description": "Represents a collection of map elements to which you can bind data and manipulate independently of other map elements.",
           "doc-url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.mapelementslayer",
+          "priority": "lowest",
           "attributes": [
             {
               "name": "mapElements",
@@ -10563,6 +10728,7 @@
           "name": "MapIcon",
           "description": "Represents an icon that displays a pushpin on a MapControl.",
           "doc-url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.mapicon",
+          "priority": "lowest",
           "attributes": [
             {
               "name": "location",
@@ -10576,12 +10742,14 @@
           "name": "MapLayer",
           "description": "Represents a collection of map data to which you can bind data and manipulate independently of other types of map data.",
           "doc-url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.maplayer",
+          "priority": "lowest",
           "attributes": []
         },
         {
           "name": "Matrix3DProjection",
           "description": "Applies a Matrix3D projection to an object.",
           "doc-url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.media.matrix3dprojection",
+          "priority": "lowest",
           "attributes": [
             {
               "name": "projectionMatrix",
@@ -10595,6 +10763,7 @@
           "name": "MatrixTransform",
           "description": "Creates an arbitrary affine matrix transformation that is used to manipulate objects or coordinate systems in a two-dimensional plane.",
           "doc-url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.media.matrixtransform",
+          "priority": "lowest",
           "attributes": [
             {
               "name": "matrix",
@@ -10611,6 +10780,7 @@
           "name": "MediaPlayerElement",
           "description": "Represents an object that uses a MediaPlayer to render audio and video to the display.",
           "doc-url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.mediaplayerelement",
+          "priority": "lowest",
           "attributes": [
             {
               "name": "areTransportControlsEnabled",
@@ -10700,6 +10870,7 @@
           "name": "MediaPlayerPresenter",
           "description": "Represents an object that displays a MediaPlayer.",
           "doc-url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.mediaplayerpresenter",
+          "priority": "lowest",
           "attributes": [
             {
               "name": "isFullWindow",
@@ -10755,6 +10926,7 @@
           "name": "MediaTransportControls",
           "description": "Represents the playback controls for a media player element.",
           "doc-url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.mediatransportcontrols",
+          "priority": "lowest",
           "attributes": [
             {
               "name": "fastPlayFallbackBehaviour",
@@ -11012,6 +11184,7 @@
           "name": "MenuBar",
           "description": "Represents a specialized container that presents a set of menus in a horizontal row, typically at the top of an app window.",
           "doc-url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.menubar",
+          "priority": "lowest",
           "attributes": [],
           "extends": "/html/elements/Control"
         },
@@ -11019,6 +11192,7 @@
           "name": "MenuBarItem",
           "description": "Represents a top-level menu in a MenuBar control.",
           "doc-url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.menubaritem",
+          "priority": "lowest",
           "attributes": [
             {
               "name": "title",
@@ -11035,6 +11209,7 @@
           "name": "MenuBarItemFlyout",
           "description": "Represents the flyout of a MenuBarItem.",
           "doc-url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.menubaritemflyout",
+          "priority": "lowest",
           "attributes": [],
           "extends": "/html/elements/MenuFlyout"
         },
@@ -11042,6 +11217,7 @@
           "name": "MenuFlyout",
           "description": "Represents a flyout that displays a menu of commands.",
           "doc-url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.menuflyout",
+          "priority": "lowest",
           "attributes": [
             {
               "name": "menuFlyoutPresenterStyle",
@@ -11058,6 +11234,7 @@
           "name": "MenuFlyoutItem",
           "description": "Represents a command in a MenuFlyout control.",
           "doc-url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.menuflyoutitem",
+          "priority": "lowest",
           "attributes": [
             {
               "name": "command",
@@ -11105,6 +11282,7 @@
           "name": "MenuFlyoutItemBase",
           "description": "Represents the base class for items in a MenuFlyout control.",
           "doc-url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.menuflyoutitembase",
+          "priority": "lowest",
           "attributes": [],
           "extends": "/html/elements/Control"
         },
@@ -11112,6 +11290,7 @@
           "name": "MenuFlyoutPresenter",
           "description": "Displays the content of a MenuFlyout control.",
           "doc-url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.menuflyoutpresenter",
+          "priority": "lowest",
           "attributes": [
             {
               "name": "isDefaultShadowEnabled",
@@ -11134,6 +11313,7 @@
           "name": "MenuFlyoutSeparator",
           "description": "Represents a horizontal line that separates items in an MenuFlyout.",
           "doc-url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.menuflyoutseparator",
+          "priority": "lowest",
           "attributes": [],
           "extends": "/html/elements/MenuFlyoutItemBase"
         },
@@ -11141,6 +11321,7 @@
           "name": "MenuFlyoutSubItem",
           "description": "Represents a menu item that displays a sub-menu in a MenuFlyout control.",
           "doc-url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.menuflyoutsubitem",
+          "priority": "lowest",
           "attributes": [
             {
               "name": "icon",
@@ -11162,6 +11343,7 @@
           "name": "MicaBackdrop",
           "description": "Represents a system backdrop that applies Mica material to a supported XAML surface, such as a Window.",
           "doc-url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.media.micabackdrop",
+          "priority": "lowest",
           "attributes": [
             {
               "name": "kind",
@@ -11195,6 +11377,7 @@
           "name": "MonochromaticOverlayPresenter",
           "description": "Enables visually overriding the colors of items in a grid with a monochromatic scheme or hue.",
           "doc-url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.primitives.monochromaticoverlaypresenter",
+          "priority": "lowest",
           "attributes": [
             {
               "name": "replacementColor",
@@ -11216,6 +11399,7 @@
           "name": "NavigationThemeTransition",
           "description": "Provides page navigation animations.",
           "doc-url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.media.animation.navigationthemetransition",
+          "priority": "lowest",
           "attributes": [
             {
               "name": "defaultNavigationTransitionInfo",
@@ -11229,12 +11413,14 @@
           "name": "NavigationTransitionInfo",
           "description": "Provides parameter info for the Frame.Navigate method. Controls how the transition animation runs during the navigation action.",
           "doc-url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.media.animation.navigationtransitioninfo",
+          "priority": "lowest",
           "attributes": []
         },
         {
           "name": "NavigationView",
           "description": "Represents a container that enables navigation of app content. It has a header, a view for the main content, and a menu pane for navigation commands.",
           "doc-url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.navigationview",
+          "priority": "lowest",
           "attributes": [
             {
               "name": "alwaysShowHeader",
@@ -11640,6 +11826,7 @@
           "name": "NavigationViewItem",
           "description": "Represents the container for an item in a NavigationView control.",
           "doc-url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.navigationviewitem",
+          "priority": "lowest",
           "attributes": [
             {
               "name": "hasUnrealizedChildren",
@@ -11702,6 +11889,7 @@
           "name": "NavigationViewItemBase",
           "description": "Base class for NavigationView menu items.",
           "doc-url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.navigationviewitembase",
+          "priority": "lowest",
           "attributes": [
             {
               "name": "isSelected",
@@ -11719,6 +11907,7 @@
           "name": "NavigationViewItemHeader",
           "description": "Represents a header for a group of menu items in a NavigationView.",
           "doc-url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.navigationviewitemheader",
+          "priority": "lowest",
           "attributes": [],
           "extends": "/html/elements/NavigationViewItemBase"
         },
@@ -11726,6 +11915,7 @@
           "name": "NavigationViewItemPresenter",
           "description": "Represents the visual elements of a NavigationViewItem.",
           "doc-url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.primitives.navigationviewitempresenter",
+          "priority": "lowest",
           "attributes": [
             {
               "name": "icon",
@@ -11744,6 +11934,7 @@
           "name": "NavigationViewItemSeparator",
           "description": "Represents a line that separates menu items in a NavigationView.",
           "doc-url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.navigationviewitemseparator",
+          "priority": "lowest",
           "attributes": [],
           "extends": "/html/elements/NavigationViewItemBase"
         },
@@ -11751,6 +11942,7 @@
           "name": "NonVirtualizingLayout",
           "description": "Represents the base class for an object that sizes and arranges child elements for a host and and does not support virtualization.",
           "doc-url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.nonvirtualizinglayout",
+          "priority": "lowest",
           "attributes": [],
           "extends": "/html/elements/Layout"
         },
@@ -11758,6 +11950,7 @@
           "name": "NumberBox",
           "description": "Represents a control that can be used to display and edit numbers.",
           "doc-url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.numberbox",
+          "priority": "lowest",
           "attributes": [
             {
               "name": "acceptsExpression",
@@ -11976,6 +12169,7 @@
           "name": "ObjectAnimationUsingKeyFrames",
           "description": "Animates the value of an Object property along a set of KeyFrames over a specified Duration.",
           "doc-url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.media.animation.objectanimationusingkeyframes",
+          "priority": "lowest",
           "attributes": [
             {
               "name": "enableDependentAnimation",
@@ -11993,6 +12187,7 @@
           "name": "ObjectKeyFrame",
           "description": "Defines an animation segment with its own target value and interpolation method for an ObjectAnimationUsingKeyFrames.",
           "doc-url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.media.animation.objectkeyframe",
+          "priority": "lowest",
           "attributes": [
             {
               "name": "keyTime",
@@ -12016,6 +12211,7 @@
           "name": "OrientedVirtualizingPanel",
           "description": "Adds infrastructure (provides base class) for virtualizing layout containers that support spatial cues, such as VirtualizingStackPanel and WrapGrid.",
           "doc-url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.primitives.orientedvirtualizingpanel",
+          "priority": "lowest",
           "attributes": [
             {
               "name": "canHorizontallyScroll",
@@ -12060,6 +12256,7 @@
           "name": "Page",
           "description": "Represents content that a Frame control can navigate to.",
           "doc-url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.page",
+          "priority": "lowest",
           "attributes": [
             {
               "name": "bottomAppBar",
@@ -12104,6 +12301,7 @@
           "name": "Panel",
           "description": "Provides a base class for all Panel elements. Use Panel elements to position and arrange child objects in a UI page.",
           "doc-url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.panel",
+          "priority": "lowest",
           "attributes": [
             {
               "name": "background",
@@ -12125,6 +12323,7 @@
           "name": "PaneThemeTransition",
           "description": "Provides the animated transition behavior for a panel UI transition.",
           "doc-url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.media.animation.panethemetransition",
+          "priority": "lowest",
           "attributes": [
             {
               "name": "edge",
@@ -12166,6 +12365,7 @@
           "name": "Paragraph",
           "description": "Provides a block-level content element that is used to group content into a paragraph.",
           "doc-url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.documents.paragraph",
+          "priority": "lowest",
           "attributes": [
             {
               "name": "textIndent",
@@ -12182,6 +12382,7 @@
           "name": "ParallaxView",
           "description": "Represents a container that associates the scroll position of a foreground element, such as a list, with a background element, such as an image. A 3D effect is created from each element having a different scrolling rate.",
           "doc-url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.parallaxview",
+          "priority": "lowest",
           "attributes": [
             {
               "name": "child",
@@ -12332,6 +12533,7 @@
           "name": "PasswordBox",
           "description": "Represents a control for entering passwords.",
           "doc-url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.passwordbox",
+          "priority": "lowest",
           "attributes": [
             {
               "name": "description",
@@ -12510,6 +12712,7 @@
           "name": "Path",
           "description": "Draws a series of connected lines and curves. The line and curve dimensions are declared through the Data property, and can be specified either with Move and draw commands syntax, or with an object model.",
           "doc-url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.shapes.path",
+          "priority": "lowest",
           "attributes": [
             {
               "name": "data",
@@ -12526,6 +12729,7 @@
           "name": "PathFigure",
           "description": "Represents a subsection of a geometry, a single connected series of two-dimensional geometric segments.",
           "doc-url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.media.pathfigure",
+          "priority": "lowest",
           "attributes": [
             {
               "name": "isClosed",
@@ -12564,6 +12768,7 @@
           "name": "PathGeometry",
           "description": "Represents a complex vector-based shape that may be composed of arcs, curves, ellipses, lines, and rectangles.",
           "doc-url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.media.pathgeometry",
+          "priority": "lowest",
           "attributes": [
             {
               "name": "figures",
@@ -12602,6 +12807,7 @@
           "name": "PathIcon",
           "description": "Represents an icon that uses a vector path as its content.",
           "doc-url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.pathicon",
+          "priority": "lowest",
           "attributes": [
             {
               "name": "data",
@@ -12618,6 +12824,7 @@
           "name": "PathIconSource",
           "description": "Represents an icon source that uses a vector path as its content.",
           "doc-url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.pathiconsource",
+          "priority": "lowest",
           "attributes": [
             {
               "name": "data",
@@ -12634,12 +12841,14 @@
           "name": "PathSegment",
           "description": "Represents a segment of a PathFigure object. Derived classes of PathFigure describe different types of segments.",
           "doc-url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.media.pathsegment",
+          "priority": "lowest",
           "attributes": []
         },
         {
           "name": "PersonPicture",
           "description": "Represents a control that displays the avatar image for a person, if one is available; if not, it displays the person's initials or a generic glyph.",
           "doc-url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.personpicture",
+          "priority": "lowest",
           "attributes": [
             {
               "name": "badgeGlyph",
@@ -12727,6 +12936,7 @@
           "name": "PerspectiveTransform3D",
           "description": "Represents a 3-D perspective effect.",
           "doc-url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.media.media3d.perspectivetransform3d",
+          "priority": "lowest",
           "attributes": [
             {
               "name": "depth",
@@ -12759,6 +12969,7 @@
           "name": "PickerFlyout",
           "description": "Represents a custom picker control. (Not recommended for Universal Windows Platform (UWP) app. See Flyout.)",
           "doc-url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.pickerflyout",
+          "priority": "lowest",
           "attributes": [
             {
               "name": "confirmationButtonsVisible",
@@ -12786,6 +12997,7 @@
           "name": "PickerFlyoutBase",
           "description": "Represents a base class for picker controls.",
           "doc-url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.primitives.pickerflyoutbase",
+          "priority": "lowest",
           "attributes": [],
           "extends": "/html/elements/FlyoutBase"
         },
@@ -12793,6 +13005,7 @@
           "name": "PipsPager",
           "description": "Represents a control that enables navigation within linearly paginated content using a configurable collection of glyphs, each of which represents a single \"page\" within a limitless range.",
           "doc-url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.pipspager",
+          "priority": "lowest",
           "attributes": [
             {
               "name": "maxVisiblePips",
@@ -12968,6 +13181,7 @@
           "name": "Pivot",
           "description": "Represents a control that provides quick navigation of views within an app.",
           "doc-url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.pivot",
+          "priority": "lowest",
           "attributes": [
             {
               "name": "headerFocusVisualPlacement",
@@ -13116,6 +13330,7 @@
           "name": "PivotHeaderPanel",
           "description": "Displays the header text of the items in a Pivot control.",
           "doc-url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.primitives.pivotheaderpanel",
+          "priority": "lowest",
           "attributes": [],
           "extends": "/html/elements/Canvas"
         },
@@ -13123,6 +13338,7 @@
           "name": "PivotItem",
           "description": "Represents the container for an item in a Pivot control.",
           "doc-url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.pivotitem",
+          "priority": "lowest",
           "attributes": [
             {
               "name": "header",
@@ -13139,6 +13355,7 @@
           "name": "PivotPanel",
           "description": "Displays the items in a Pivot control.",
           "doc-url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.primitives.pivotpanel",
+          "priority": "lowest",
           "attributes": [
             {
               "name": "onhorizontalsnappointschanged",
@@ -13157,6 +13374,7 @@
           "name": "PlaneProjection",
           "description": "Represents a perspective transform (a 3-D-like effect) on an object.",
           "doc-url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.media.planeprojection",
+          "priority": "lowest",
           "attributes": [
             {
               "name": "centerOfRotationX",
@@ -13261,6 +13479,7 @@
           "name": "PointAnimation",
           "description": "Animates the value of a Point property between two target values using linear interpolation over a specified Duration.",
           "doc-url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.media.animation.pointanimation",
+          "priority": "lowest",
           "attributes": [
             {
               "name": "by",
@@ -13307,6 +13526,7 @@
           "name": "PointAnimationUsingKeyFrames",
           "description": "Animates the value of a Point property along a set of KeyFrames.",
           "doc-url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.media.animation.pointanimationusingkeyframes",
+          "priority": "lowest",
           "attributes": [
             {
               "name": "enableDependentAnimation",
@@ -13324,6 +13544,7 @@
           "name": "PointerDownThemeAnimation",
           "description": "Represents a preconfigured animation that runs when a pointer down is detected on an item or element.",
           "doc-url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.media.animation.pointerdownthemeanimation",
+          "priority": "lowest",
           "attributes": [
             {
               "name": "targetName",
@@ -13340,6 +13561,7 @@
           "name": "PointerUpThemeAnimation",
           "description": "Represents a preconfigured animation that runs after a pointer down is detected on an item or element and the tap action is released.",
           "doc-url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.media.animation.pointerupthemeanimation",
+          "priority": "lowest",
           "attributes": [
             {
               "name": "targetName",
@@ -13356,6 +13578,7 @@
           "name": "PointKeyFrame",
           "description": "Defines an animation segment with its own target value and interpolation method for a PointAnimationUsingKeyFrames.",
           "doc-url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.media.animation.pointkeyframe",
+          "priority": "lowest",
           "attributes": [
             {
               "name": "keyTime",
@@ -13379,6 +13602,7 @@
           "name": "PolyBezierSegment",
           "description": "Represents one or more cubic Bezier curves.",
           "doc-url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.media.polybeziersegment",
+          "priority": "lowest",
           "attributes": [
             {
               "name": "points",
@@ -13395,6 +13619,7 @@
           "name": "Polygon",
           "description": "Draws a polygon, which is a connected series of lines that form a closed shape.",
           "doc-url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.shapes.polygon",
+          "priority": "lowest",
           "attributes": [
             {
               "name": "fillRule",
@@ -13436,6 +13661,7 @@
           "name": "Polyline",
           "description": "Draws a series of connected straight lines.",
           "doc-url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.shapes.polyline",
+          "priority": "lowest",
           "attributes": [
             {
               "name": "fillRule",
@@ -13477,6 +13703,7 @@
           "name": "PolyLineSegment",
           "description": "Represents a set of line segments defined by a Point specifying the end point of a line segment.",
           "doc-url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.media.polylinesegment",
+          "priority": "lowest",
           "attributes": [
             {
               "name": "points",
@@ -13493,6 +13720,7 @@
           "name": "PolyQuadraticBezierSegment",
           "description": "Represents a set of quadratic Bezier segments.",
           "doc-url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.media.polyquadraticbeziersegment",
+          "priority": "lowest",
           "attributes": [
             {
               "name": "points",
@@ -13509,6 +13737,7 @@
           "name": "PopInThemeAnimation",
           "description": "Represents the preconfigured animation that applies to pop-in components of controls (for example, tooltip-like UI on an object) as they appear. This animation combines opacity and translation.",
           "doc-url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.media.animation.popinthemeanimation",
+          "priority": "lowest",
           "attributes": [
             {
               "name": "fromHorizontalOffset",
@@ -13541,6 +13770,7 @@
           "name": "PopOutThemeAnimation",
           "description": "Represents the preconfigured animation that applies to pop-in components of controls (for example, tooltip-like UI on an object) as they are closed/removed. This animation combines opacity and translation.",
           "doc-url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.media.animation.popoutthemeanimation",
+          "priority": "lowest",
           "attributes": [
             {
               "name": "targetName",
@@ -13557,6 +13787,7 @@
           "name": "Popup",
           "description": "Displays content on top of existing content, within the bounds of the application window.",
           "doc-url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.primitives.popup",
+          "priority": "lowest",
           "attributes": [
             {
               "name": "child",
@@ -13734,6 +13965,7 @@
           "name": "PopupThemeTransition",
           "description": "Provides the animated transition behavior that applies to pop-in components of controls (for example, tooltip-like UI on an object) as they appear.",
           "doc-url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.media.animation.popupthemetransition",
+          "priority": "lowest",
           "attributes": [
             {
               "name": "fromHorizontalOffset",
@@ -13758,6 +13990,7 @@
           "name": "PowerEase",
           "description": "Represents an easing function that creates an animation that accelerates and/or decelerates using the formula f (t) = t*<sup>p</sup> where p* is equal to the Power property.",
           "doc-url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.media.animation.powerease",
+          "priority": "lowest",
           "attributes": [
             {
               "name": "power",
@@ -13774,6 +14007,7 @@
           "name": "ProgressBar",
           "description": "Represents a control that indicates the progress of an operation.",
           "doc-url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.progressbar",
+          "priority": "lowest",
           "attributes": [
             {
               "name": "isIndeterminate",
@@ -13809,6 +14043,7 @@
           "name": "ProgressRing",
           "description": "Represents a control that indicates the progress of an operation. The typical visual appearance is a ring-shaped \"spinner\".",
           "doc-url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.progressring",
+          "priority": "lowest",
           "attributes": [
             {
               "name": "isActive",
@@ -13859,12 +14094,14 @@
           "name": "Projection",
           "description": "Provides a base class for projections, which describe how to transform an object in 3-D space using perspective transforms.",
           "doc-url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.media.projection",
+          "priority": "lowest",
           "attributes": []
         },
         {
           "name": "QuadraticBezierSegment",
           "description": "Creates a quadratic Bezier curve between two points in a PathFigure.",
           "doc-url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.media.quadraticbeziersegment",
+          "priority": "lowest",
           "attributes": [
             {
               "name": "point1",
@@ -13889,6 +14126,7 @@
           "name": "QuadraticEase",
           "description": "Represents an easing function that creates an animation that accelerates and/or decelerates using the formula f (t) = t<sup>2</sup>",
           "doc-url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.media.animation.quadraticease",
+          "priority": "lowest",
           "attributes": [],
           "extends": "/html/elements/EasingFunctionBase"
         },
@@ -13896,6 +14134,7 @@
           "name": "QuarticEase",
           "description": "Represents an easing function that creates an animation that accelerates and/or decelerates using the formula f (t) = t<sup>4</sup>.",
           "doc-url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.media.animation.quarticease",
+          "priority": "lowest",
           "attributes": [],
           "extends": "/html/elements/EasingFunctionBase"
         },
@@ -13903,6 +14142,7 @@
           "name": "QuinticEase",
           "description": "Represents an easing function that creates an animation that accelerates and/or decelerates using the formula f (t) = t<sup>5</sup>.",
           "doc-url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.media.animation.quinticease",
+          "priority": "lowest",
           "attributes": [],
           "extends": "/html/elements/EasingFunctionBase"
         },
@@ -13910,6 +14150,7 @@
           "name": "RadialGradientBrush",
           "description": "RadialGradientBrush paints an area with a radial gradient. A center point defines the origin of the gradient, and an ellipse defines the outer bounds of the gradient.",
           "doc-url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.media.radialgradientbrush",
+          "priority": "lowest",
           "attributes": [
             {
               "name": "center",
@@ -14041,6 +14282,7 @@
           "name": "RadioButton",
           "description": "Represents a button that allows a user to select a single option from a group of options.",
           "doc-url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.radiobutton",
+          "priority": "lowest",
           "attributes": [
             {
               "name": "groupName",
@@ -14057,6 +14299,7 @@
           "name": "RadioButtons",
           "description": "Represents a control that shows a group of related options from which one can be selected.",
           "doc-url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.radiobuttons",
+          "priority": "lowest",
           "attributes": [
             {
               "name": "header",
@@ -14126,6 +14369,7 @@
           "name": "RadioMenuFlyoutItem",
           "description": "Represents a menu item that is mutually exclusive with other radio menu items in its group.",
           "doc-url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.radiomenuflyoutitem",
+          "priority": "lowest",
           "attributes": [
             {
               "name": "groupName",
@@ -14151,6 +14395,7 @@
           "name": "RangeBase",
           "description": "Represents an element that has a value within a specific range, such as the ProgressBar, ScrollBar, and Slider controls.",
           "doc-url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.primitives.rangebase",
+          "priority": "lowest",
           "attributes": [
             {
               "name": "largeChange",
@@ -14204,6 +14449,7 @@
           "name": "RatingControl",
           "description": "Represents a control that lets a user enter a star rating.",
           "doc-url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.ratingcontrol",
+          "priority": "lowest",
           "attributes": [
             {
               "name": "caption",
@@ -14280,6 +14526,7 @@
           "name": "RatingItemFontInfo",
           "description": "Represents information about the visual states of font elements that represent a rating.",
           "doc-url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.ratingitemfontinfo",
+          "priority": "lowest",
           "attributes": [
             {
               "name": "disabledGlyph",
@@ -14336,6 +14583,7 @@
           "name": "RatingItemImageInfo",
           "description": "Represents information about the visual states of image elements that represent a rating.",
           "doc-url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.ratingitemimageinfo",
+          "priority": "lowest",
           "attributes": [
             {
               "name": "disabledImage",
@@ -14392,12 +14640,14 @@
           "name": "RatingItemInfo",
           "description": "Represents information about the visual states of the elements that represent a rating.",
           "doc-url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.ratingiteminfo",
+          "priority": "lowest",
           "attributes": []
         },
         {
           "name": "Rectangle",
           "description": "Draws a rectangle with a given Height and Width specified in device-independent pixel (DIP).",
           "doc-url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.shapes.rectangle",
+          "priority": "lowest",
           "attributes": [
             {
               "name": "radiusX",
@@ -14422,6 +14672,7 @@
           "name": "RectangleGeometry",
           "description": "Describes a two-dimensional rectangular geometry.",
           "doc-url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.media.rectanglegeometry",
+          "priority": "lowest",
           "attributes": [
             {
               "name": "rect",
@@ -14438,6 +14689,7 @@
           "name": "RefreshContainer",
           "description": "Represents a container control that provides a RefreshVisualizer and pull-to-refresh functionality for scrollable content.",
           "doc-url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.refreshcontainer",
+          "priority": "lowest",
           "attributes": [
             {
               "name": "pullDirection",
@@ -14489,6 +14741,7 @@
           "name": "RefreshVisualizer",
           "description": "Represents a control that provides animated state indicators for content refresh.",
           "doc-url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.refreshvisualizer",
+          "priority": "lowest",
           "attributes": [
             {
               "name": "content",
@@ -14541,6 +14794,7 @@
           "name": "RelativePanel",
           "description": "Defines an area within which you can position and align child objects in relation to each other or the parent panel.",
           "doc-url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.relativepanel",
+          "priority": "lowest",
           "attributes": [
             {
               "name": "backgroundSizing",
@@ -14606,6 +14860,7 @@
           "name": "RenderTargetBitmap",
           "description": "Represents an image source that can be populated with the combined contents of a XAML visual tree. See for some notable limitations on which XAML visuals can be captured in a RenderTargetBitmap.",
           "doc-url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.media.imaging.rendertargetbitmap",
+          "priority": "lowest",
           "attributes": [],
           "extends": "/html/elements/ImageSource"
         },
@@ -14613,6 +14868,7 @@
           "name": "ReorderThemeTransition",
           "description": "Provides the animated transition behavior for when list-view controls items change order. Typically this is due to a drag-drop operation. Different controls and themes potentially have varying characteristics for the animations involved.",
           "doc-url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.media.animation.reorderthemetransition",
+          "priority": "lowest",
           "attributes": [],
           "extends": "/html/elements/Transition"
         },
@@ -14620,6 +14876,7 @@
           "name": "RepeatButton",
           "description": "Represents a control that raises its Click event repeatedly when it is pressed and held.",
           "doc-url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.primitives.repeatbutton",
+          "priority": "lowest",
           "attributes": [
             {
               "name": "delay",
@@ -14644,6 +14901,7 @@
           "name": "RepositionThemeAnimation",
           "description": "Use to animate an object that is being repositioned.",
           "doc-url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.media.animation.repositionthemeanimation",
+          "priority": "lowest",
           "attributes": [
             {
               "name": "fromHorizontalOffset",
@@ -14676,6 +14934,7 @@
           "name": "RepositionThemeTransition",
           "description": "Reacts to layout moves when no context is set and a trigger of move is passed.",
           "doc-url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.media.animation.repositionthemetransition",
+          "priority": "lowest",
           "attributes": [
             {
               "name": "isStaggeringEnabled",
@@ -14693,6 +14952,7 @@
           "name": "RevealListViewItemPresenter",
           "description": "Represents a specialized ListViewItemPresenter that supports custom visual state management. > [!NOTE] > No longer required. Please use ListViewItemPresenter in Windows 10 April 2018 Update (version 1803) and newer.",
           "doc-url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.reveallistviewitempresenter",
+          "priority": "lowest",
           "attributes": [],
           "extends": "/html/elements/ListViewItemPresenter"
         },
@@ -14700,6 +14960,7 @@
           "name": "RichEditBox",
           "description": "Represents a rich text editing control that supports formatted text, hyperlinks, and other rich content.",
           "doc-url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.richeditbox",
+          "priority": "lowest",
           "attributes": [
             {
               "name": "acceptsReturn",
@@ -15149,6 +15410,7 @@
           "name": "RichTextBlock",
           "description": "Represents a rich text display container that supports formatted text, hyperlinks, inline images, and other rich content. RichTextBlock supports a built-in overflow model.",
           "doc-url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.richtextblock",
+          "priority": "lowest",
           "attributes": [
             {
               "name": "characterSpacing",
@@ -15659,6 +15921,7 @@
           "name": "RichTextBlockOverflow",
           "description": "Represents a rich text display overflow container. This element cannot have direct content. The only purpose of RichTextBlockOverflow is to display text content that does not fit in the bounds of a RichTextBlock or another RichTextBlockOverflow element.",
           "doc-url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.richtextblockoverflow",
+          "priority": "lowest",
           "attributes": [
             {
               "name": "maxLines",
@@ -15693,6 +15956,7 @@
           "name": "RotateTransform",
           "description": "Rotates an object around a specified point in a two-dimensional x-y coordinate system.",
           "doc-url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.media.rotatetransform",
+          "priority": "lowest",
           "attributes": [
             {
               "name": "angle",
@@ -15725,6 +15989,7 @@
           "name": "Run",
           "description": "Represents a discrete section of formatted or unformatted text.",
           "doc-url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.documents.run",
+          "priority": "lowest",
           "attributes": [
             {
               "name": "flowDirection",
@@ -15766,6 +16031,7 @@
           "name": "ScaleTransform",
           "description": "Scales an object in the two-dimensional x-y coordinate system.",
           "doc-url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.media.scaletransform",
+          "priority": "lowest",
           "attributes": [
             {
               "name": "centerX",
@@ -15806,6 +16072,7 @@
           "name": "ScrollBar",
           "description": "Represents a control that provides a scroll bar that has a sliding Thumb whose position corresponds to a value.",
           "doc-url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.primitives.scrollbar",
+          "priority": "lowest",
           "attributes": [
             {
               "name": "indicatorMode",
@@ -15881,6 +16148,7 @@
           "name": "ScrollContentPresenter",
           "description": "Displays the content of a ScrollViewer control.",
           "doc-url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.scrollcontentpresenter",
+          "priority": "lowest",
           "attributes": [
             {
               "name": "canContentRenderOutsideBounds",
@@ -15933,6 +16201,7 @@
           "name": "ScrollPresenter",
           "description": "Represents a primitive container that provides scroll, pan, and zoom support for its content.",
           "doc-url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.primitives.scrollpresenter",
+          "priority": "lowest",
           "attributes": [
             {
               "name": "background",
@@ -16339,6 +16608,7 @@
           "name": "ScrollView",
           "description": "Represents a container that provides scroll, pan, and zoom support for its content.",
           "doc-url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.scrollview",
+          "priority": "lowest",
           "attributes": [
             {
               "name": "content",
@@ -16779,6 +17049,7 @@
           "name": "ScrollViewer",
           "description": "Represents a scrollable area that can contain other visible elements.",
           "doc-url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.scrollviewer",
+          "priority": "lowest",
           "attributes": [
             {
               "name": "bringIntoViewOnFocusChange",
@@ -17276,6 +17547,7 @@
           "name": "Selector",
           "description": "Represents a control that enables a user to select an item from a collection of items.",
           "doc-url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.primitives.selector",
+          "priority": "lowest",
           "attributes": [
             {
               "name": "isSynchronizedWithCurrentItem",
@@ -17329,6 +17601,7 @@
           "name": "SelectorBar",
           "description": "Represents a control that consists of a small group of options from which one is selected.",
           "doc-url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.selectorbar",
+          "priority": "lowest",
           "attributes": [
             {
               "name": "selectedItem",
@@ -17347,6 +17620,7 @@
           "name": "SelectorBarItem",
           "description": "Represents one item of content in a SelectorBar control.",
           "doc-url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.selectorbaritem",
+          "priority": "lowest",
           "attributes": [
             {
               "name": "icon",
@@ -17368,6 +17642,7 @@
           "name": "SelectorItem",
           "description": "Provides a base class for item types in a selection control.",
           "doc-url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.primitives.selectoritem",
+          "priority": "lowest",
           "attributes": [
             {
               "name": "isSelected",
@@ -17385,6 +17660,7 @@
           "name": "SemanticZoom",
           "description": "Represents a scrollable control that incorporates two views that have a semantic relationship. For example, the ZoomedOutView might be an index of titles, and the ZoomedInView might include details and summaries for each of the title entries. Views can be changed using zoom or other interactions.",
           "doc-url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.semanticzoom",
+          "priority": "lowest",
           "attributes": [
             {
               "name": "canChangeViews",
@@ -17440,6 +17716,7 @@
           "name": "Setter",
           "description": "Applies a value to a property in a Style or a VisualState.",
           "doc-url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.setter",
+          "priority": "lowest",
           "attributes": [
             {
               "name": "value",
@@ -17456,18 +17733,21 @@
           "name": "SetterBase",
           "description": "Represents the base class for value setters.",
           "doc-url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.setterbase",
+          "priority": "lowest",
           "attributes": []
         },
         {
           "name": "Shadow",
           "description": "The base class for shadow effects that can be applied to a XAML element.",
           "doc-url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.media.shadow",
+          "priority": "lowest",
           "attributes": []
         },
         {
           "name": "Shape",
           "description": "Provides a base class for shape elements, such as Ellipse, Polygon, and Rectangle.",
           "doc-url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.shapes.shape",
+          "priority": "lowest",
           "attributes": [
             {
               "name": "fill",
@@ -17685,6 +17965,7 @@
           "name": "SineEase",
           "description": "Represents an easing function that creates an animation that accelerates and/or decelerates using a sine formula.",
           "doc-url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.media.animation.sineease",
+          "priority": "lowest",
           "attributes": [],
           "extends": "/html/elements/EasingFunctionBase"
         },
@@ -17692,6 +17973,7 @@
           "name": "SkewTransform",
           "description": "Represents a two-dimensional skew.",
           "doc-url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.media.skewtransform",
+          "priority": "lowest",
           "attributes": [
             {
               "name": "angleX",
@@ -17732,6 +18014,7 @@
           "name": "SlideNavigationTransitionInfo",
           "description": "Provides the parameters for a slide navigation transition.",
           "doc-url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.media.animation.slidenavigationtransitioninfo",
+          "priority": "lowest",
           "attributes": [
             {
               "name": "effect",
@@ -17769,6 +18052,7 @@
           "name": "Slider",
           "description": "Represents a control that lets the user select from a range of values by moving a Thumb control along a track.",
           "doc-url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.slider",
+          "priority": "lowest",
           "attributes": [
             {
               "name": "header",
@@ -17927,6 +18211,7 @@
           "name": "SoftwareBitmapSource",
           "description": "Provides a source object, backed by a SoftwareBitmap, for properties that use a bitmap-format image source.",
           "doc-url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.media.imaging.softwarebitmapsource",
+          "priority": "lowest",
           "attributes": [],
           "extends": "/html/elements/ImageSource"
         },
@@ -17934,6 +18219,7 @@
           "name": "SolidColorBrush",
           "description": "Paints an area with a solid color. The solid color is defined by a Color value.",
           "doc-url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.media.solidcolorbrush",
+          "priority": "lowest",
           "attributes": [
             {
               "name": "color",
@@ -17950,6 +18236,7 @@
           "name": "Span",
           "description": "Groups other Inline content elements. Parent class for Bold, Hyperlink, Italic and Underline.",
           "doc-url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.documents.span",
+          "priority": "lowest",
           "attributes": [
             {
               "name": "inlines",
@@ -17963,6 +18250,7 @@
           "name": "SplineColorKeyFrame",
           "description": "Animates from the Color value of the previous key frame to its own Value using splined interpolation.",
           "doc-url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.media.animation.splinecolorkeyframe",
+          "priority": "lowest",
           "attributes": [
             {
               "name": "keySpline",
@@ -17976,6 +18264,7 @@
           "name": "SplineDoubleKeyFrame",
           "description": "Animates from the Double value of the previous key frame to its own Value using splined interpolation.",
           "doc-url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.media.animation.splinedoublekeyframe",
+          "priority": "lowest",
           "attributes": [
             {
               "name": "keySpline",
@@ -17989,6 +18278,7 @@
           "name": "SplinePointKeyFrame",
           "description": "Animates from the Point value of the previous key frame to its own Value using splined interpolation.",
           "doc-url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.media.animation.splinepointkeyframe",
+          "priority": "lowest",
           "attributes": [
             {
               "name": "keySpline",
@@ -18002,6 +18292,7 @@
           "name": "SplitButton",
           "description": "Represents a button with two parts that can be invoked separately. One part behaves like a standard button and the other part invokes a flyout.",
           "doc-url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.splitbutton",
+          "priority": "lowest",
           "attributes": [
             {
               "name": "command",
@@ -18033,6 +18324,7 @@
           "name": "SplitCloseThemeAnimation",
           "description": "Represents the preconfigured animation that conceals a target UI using a split animation.",
           "doc-url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.media.animation.splitclosethemeanimation",
+          "priority": "lowest",
           "attributes": [
             {
               "name": "closedLength",
@@ -18144,6 +18436,7 @@
         {
           "name": "SplitMenuFlyoutItem",
           "doc-url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.splitmenuflyoutitem",
+          "priority": "lowest",
           "attributes": [
             {
               "name": "subMenuItemStyle",
@@ -18166,6 +18459,7 @@
           "name": "SplitOpenThemeAnimation",
           "description": "Represents the preconfigured animation that reveals a target UI using a split animation.",
           "doc-url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.media.animation.splitopenthemeanimation",
+          "priority": "lowest",
           "attributes": [
             {
               "name": "closedLength",
@@ -18278,6 +18572,7 @@
           "name": "SplitView",
           "description": "Represents a container with two views; one view for the main content and another view that is typically used for navigation commands.",
           "doc-url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.splitview",
+          "priority": "lowest",
           "attributes": [
             {
               "name": "compactPaneLength",
@@ -18436,6 +18731,7 @@
           "name": "StackLayout",
           "description": "Represents an _attached layout_ that arranges child elements into a single line that can be oriented horizontally or vertically.",
           "doc-url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.stacklayout",
+          "priority": "lowest",
           "attributes": [
             {
               "name": "orientation",
@@ -18477,6 +18773,7 @@
           "name": "StackPanel",
           "description": "Arranges child elements into a single line that can be oriented horizontally or vertically.",
           "doc-url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.stackpanel",
+          "priority": "lowest",
           "attributes": [
             {
               "name": "areScrollSnapPointsRegular",
@@ -18594,6 +18891,7 @@
           "name": "StandardUICommand",
           "description": "Derives from XamlUICommand, adding a set of standard platform commands with pre-defined properties.",
           "doc-url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.input.standarduicommand",
+          "priority": "lowest",
           "attributes": [
             {
               "name": "kind",
@@ -18687,6 +18985,7 @@
           "name": "StateTrigger",
           "description": "Represents a trigger that applies visual states conditionally.",
           "doc-url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.statetrigger",
+          "priority": "lowest",
           "attributes": [
             {
               "name": "isActive",
@@ -18704,12 +19003,14 @@
           "name": "StateTriggerBase",
           "description": "Represents the base class for state triggers.",
           "doc-url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.statetriggerbase",
+          "priority": "lowest",
           "attributes": []
         },
         {
           "name": "Storyboard",
           "description": "Controls animations with a timeline, and provides object and property targeting information for its child animations.",
           "doc-url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.media.animation.storyboard",
+          "priority": "lowest",
           "attributes": [],
           "extends": "/html/elements/Timeline"
         },
@@ -18717,6 +19018,7 @@
           "name": "SuppressNavigationTransitionInfo",
           "description": "Specifies that animations are suppressed during navigation.",
           "doc-url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.media.animation.suppressnavigationtransitioninfo",
+          "priority": "lowest",
           "attributes": [],
           "extends": "/html/elements/NavigationTransitionInfo"
         },
@@ -18724,6 +19026,7 @@
           "name": "SvgImageSource",
           "description": "Provides a source object for properties that use a Scalable Vector Graphics (SVG) source. You can define a SvgImageSource by using a Uniform Resource Identifier (URI) that references a SVG file, or by calling SetSourceAsync(IRandomAccessStream) and supplying a stream.",
           "doc-url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.media.imaging.svgimagesource",
+          "priority": "lowest",
           "attributes": [
             {
               "name": "rasterizePixelHeight",
@@ -18766,6 +19069,7 @@
           "name": "SwapChainPanel",
           "description": "Provides a hosting surface, where Microsoft DirectX swap chains provide content that can be rendered into a XAML UI. A SwapChainPanel element is a key component for an app that renders Microsoft DirectX graphics and then presents those visuals within a XAML page.",
           "doc-url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.swapchainpanel",
+          "priority": "lowest",
           "attributes": [
             {
               "name": "oncompositionscalechanged",
@@ -18779,6 +19083,7 @@
           "name": "SwipeBackThemeAnimation",
           "description": "Represents the preconfigured animation that applies to controls when an element slides back into its layout slot after a Swipe interaction.",
           "doc-url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.media.animation.swipebackthemeanimation",
+          "priority": "lowest",
           "attributes": [
             {
               "name": "fromHorizontalOffset",
@@ -18811,6 +19116,7 @@
           "name": "SwipeControl",
           "description": "Represents a container that provides access to, and the ability to invoke, contextual commands through a basic touch interaction.",
           "doc-url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.swipecontrol",
+          "priority": "lowest",
           "attributes": [
             {
               "name": "bottomItems",
@@ -18839,6 +19145,7 @@
           "name": "SwipeHintThemeAnimation",
           "description": "Represents the preconfigured animation that indicates that a Swipe gesture is now possible.",
           "doc-url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.media.animation.swipehintthemeanimation",
+          "priority": "lowest",
           "attributes": [
             {
               "name": "targetName",
@@ -18871,6 +19178,7 @@
           "name": "SwipeItem",
           "description": "Represents an individual command in a SwipeControl.",
           "doc-url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.swipeitem",
+          "priority": "lowest",
           "attributes": [
             {
               "name": "background",
@@ -18954,6 +19262,7 @@
           "name": "SwipeItems",
           "description": "Represents a collection of SwipeItem objects.",
           "doc-url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.swipeitems",
+          "priority": "lowest",
           "attributes": [
             {
               "name": "mode",
@@ -18986,6 +19295,7 @@
           "name": "SymbolIcon",
           "description": "Represents an icon that uses a glyph from the SymbolThemeFontFamily resource as its content.",
           "doc-url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.symbolicon",
+          "priority": "lowest",
           "attributes": [
             {
               "name": "symbol",
@@ -19799,6 +20109,7 @@
           "name": "SymbolIconSource",
           "description": "Represents an icon source that uses a glyph from the Segoe MDL2 Assets font as its content.",
           "doc-url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.symboliconsource",
+          "priority": "lowest",
           "attributes": [
             {
               "name": "symbol",
@@ -20612,11 +20923,13 @@
           "name": "SystemBackdrop",
           "description": "Base class for custom system backdrops used to render materials like Mica and Acrylic.",
           "doc-url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.media.systembackdrop",
+          "priority": "lowest",
           "attributes": []
         },
         {
           "name": "SystemBackdropElement",
           "doc-url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.systembackdropelement",
+          "priority": "lowest",
           "attributes": [
             {
               "name": "cornerRadius",
@@ -20635,6 +20948,7 @@
           "name": "TabView",
           "description": "The TabView control is a way to display a set of tabs and their respective content. Tab controls are useful for displaying several pages (or documents) of content while giving a user the capability to rearrange, open, or close new tabs. **Is this the right control?** Use a TabView to help the user manage multiple app pages or documents within the same window. Do not use a TabView to display a static set of tabs that the user cannot rearrange, open, or close. Use a NavigationView (NavigationViewPaneDisplayMode of Top) instead.",
           "doc-url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.tabview",
+          "priority": "lowest",
           "attributes": [
             {
               "name": "addTabButtonCommand",
@@ -20893,6 +21207,7 @@
           "name": "TabViewItem",
           "description": "Represents a single tab within a TabView.",
           "doc-url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.tabviewitem",
+          "priority": "lowest",
           "attributes": [
             {
               "name": "header",
@@ -20936,6 +21251,7 @@
           "name": "TabViewListView",
           "description": "Represents the ListView corresponding to the TabStrip within the TabView.",
           "doc-url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.primitives.tabviewlistview",
+          "priority": "lowest",
           "attributes": [],
           "extends": "/html/elements/ListView"
         },
@@ -20943,6 +21259,7 @@
           "name": "TeachingTip",
           "description": "A teaching tip is a notification flyout used to provide contextually relevant information. It supports rich content (including titles, subtitles, icons, images, and text) and can be configured for either explicit or light-dismiss.",
           "doc-url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.teachingtip",
+          "priority": "lowest",
           "attributes": [
             {
               "name": "actionButtonCommand",
@@ -21226,6 +21543,7 @@
           "name": "TextBlock",
           "description": "Provides a lightweight control for displaying small amounts of text.",
           "doc-url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.textblock",
+          "priority": "lowest",
           "attributes": [
             {
               "name": "characterSpacing",
@@ -21731,6 +22049,7 @@
           "name": "TextBox",
           "description": "Represents a control that can be used to display and edit plain text (single or multi-line).",
           "doc-url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.textbox",
+          "priority": "lowest",
           "attributes": [
             {
               "name": "acceptsReturn",
@@ -22163,6 +22482,7 @@
           "name": "TextCommandBarFlyout",
           "description": "Represents a specialized CommandBarFlyout that contains commands for editing text.",
           "doc-url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.textcommandbarflyout",
+          "priority": "lowest",
           "attributes": [],
           "extends": "/html/elements/CommandBarFlyout"
         },
@@ -22170,6 +22490,7 @@
           "name": "TextElement",
           "description": "An abstract class used as the base class for the also-abstract Block and Inline classes. TextElement supports common API for classes involved in the XAML text object model, such as properties that control text size, font families and so on.",
           "doc-url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.documents.textelement",
+          "priority": "lowest",
           "attributes": [
             {
               "name": "accessKey",
@@ -22445,6 +22766,7 @@
           "name": "TextHighlighter",
           "description": "Represents an object that highlights one or more ranges of text.",
           "doc-url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.documents.texthighlighter",
+          "priority": "lowest",
           "attributes": [
             {
               "name": "background",
@@ -22468,6 +22790,7 @@
           "name": "ThemeShadow",
           "description": "A ThemeShadow is a preconfigured shadow effect that can be applied to any XAML element to draw shadows appropriately based on x, y, z coordinates. ThemeShadow also automatically adjusts for other environmental specifications: - Adapts to changes in lighting, user theme, app environment, and shell. - Shadows elements automatically based on their elevation. - Keeps elements in sync as they move and change elevation. - Keeps shadows consistent throughout and across applications.",
           "doc-url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.media.themeshadow",
+          "priority": "lowest",
           "attributes": [],
           "extends": "/html/elements/Shadow"
         },
@@ -22475,6 +22798,7 @@
           "name": "Thumb",
           "description": "Represents a control that can be dragged by the user.",
           "doc-url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.primitives.thumb",
+          "priority": "lowest",
           "attributes": [
             {
               "name": "ondragcompleted",
@@ -22498,6 +22822,7 @@
           "name": "TickBar",
           "description": "Represents a tick mark on a Slider control. Not intended for general use.",
           "doc-url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.primitives.tickbar",
+          "priority": "lowest",
           "attributes": [
             {
               "name": "fill",
@@ -22514,6 +22839,7 @@
           "name": "TileBrush",
           "description": "Base class that describes a way to paint a region. Parent of ImageBrush.",
           "doc-url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.media.tilebrush",
+          "priority": "lowest",
           "attributes": [
             {
               "name": "alignmentX",
@@ -22613,6 +22939,7 @@
           "name": "Timeline",
           "description": "Defines a duration and other behavior properties for a Windows Runtime animation. Timeline is the base class for Storyboard and all the Windows Runtime animation types, including those from the animation library and those used for custom animations in visual states or page-level XAML.",
           "doc-url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.media.animation.timeline",
+          "priority": "lowest",
           "attributes": [
             {
               "name": "autoReverse",
@@ -22709,6 +23036,7 @@
           "name": "TimePicker",
           "description": "Represents a control that allows a user to pick a time value.",
           "doc-url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.timepicker",
+          "priority": "lowest",
           "attributes": [
             {
               "name": "clockIdentifier",
@@ -22804,6 +23132,7 @@
           "name": "TimePickerFlyout",
           "description": "Represents a control that allows a user to pick a time value.",
           "doc-url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.timepickerflyout",
+          "priority": "lowest",
           "attributes": [
             {
               "name": "clockIdentifier",
@@ -22841,6 +23170,7 @@
           "name": "TitleBar",
           "description": "Represents a control that hosts the title text and system caption buttons for a window. It typically appears at the top of the window and includes core functionalities such as drag, minimize, maximize, and close buttons.",
           "doc-url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.titlebar",
+          "priority": "lowest",
           "attributes": [
             {
               "name": "autoRefreshDragRegions",
@@ -22930,6 +23260,7 @@
           "name": "ToggleButton",
           "description": "Represents a control that a user can select (check) or clear (uncheck). Base class for controls that can switch states, such as CheckBox and RadioButton.",
           "doc-url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.primitives.togglebutton",
+          "priority": "lowest",
           "attributes": [
             {
               "name": "isChecked",
@@ -22970,6 +23301,7 @@
           "name": "ToggleMenuFlyoutItem",
           "description": "Represents an item in a MenuFlyout that a user can change between two states, checked or unchecked.",
           "doc-url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.togglemenuflyoutitem",
+          "priority": "lowest",
           "attributes": [
             {
               "name": "isChecked",
@@ -22987,6 +23319,7 @@
           "name": "ToggleSplitButton",
           "description": "Represents a button with two parts that can be invoked separately. One part behaves like a toggle button that can be on or off, while the other part invokes a flyout that contains additional options for the user to choose from.",
           "doc-url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.togglesplitbutton",
+          "priority": "lowest",
           "attributes": [
             {
               "name": "isChecked",
@@ -23009,6 +23342,7 @@
           "name": "ToggleSwitch",
           "description": "Represents a switch that can be toggled between two states.",
           "doc-url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.toggleswitch",
+          "priority": "lowest",
           "attributes": [
             {
               "name": "header",
@@ -23079,6 +23413,7 @@
           "name": "ToolTip",
           "description": "Represents a pop-up window for displaying information about an element in the UI.",
           "doc-url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.tooltip",
+          "priority": "lowest",
           "attributes": [
             {
               "name": "horizontalOffset",
@@ -23172,18 +23507,21 @@
           "name": "Transform",
           "description": "Defines functionality that enables transformations in a two-dimensional plane.",
           "doc-url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.media.transform",
+          "priority": "lowest",
           "attributes": []
         },
         {
           "name": "Transform3D",
           "description": "The base class for the CompositeTransform3D and PerspectiveTransform3D classes.",
           "doc-url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.media.media3d.transform3d",
+          "priority": "lowest",
           "attributes": []
         },
         {
           "name": "TransformGroup",
           "description": "Represents a composite Transform composed of other Transform objects.",
           "doc-url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.media.transformgroup",
+          "priority": "lowest",
           "attributes": [],
           "extends": "/html/elements/Transform"
         },
@@ -23191,12 +23529,14 @@
           "name": "Transition",
           "description": "Represents a visual behavior that occurs for predefined actions or state changes. Specific theme transitions (various Transition derived classes) can be applied to individual elements using the UIElement.Transitions property, or applied for scenario-specific theme transition properties such as ContentControl.ContentTransitions.",
           "doc-url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.media.animation.transition",
+          "priority": "lowest",
           "attributes": []
         },
         {
           "name": "TranslateTransform",
           "description": "Translates (moves) an object in the two-dimensional x-y coordinate system.",
           "doc-url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.media.translatetransform",
+          "priority": "lowest",
           "attributes": [
             {
               "name": "x",
@@ -23221,6 +23561,7 @@
           "name": "TreeView",
           "description": "Represents a hierarchical list with expanding and collapsing nodes that contain nested items.",
           "doc-url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.treeview",
+          "priority": "lowest",
           "attributes": [
             {
               "name": "canDragItems",
@@ -23353,6 +23694,7 @@
           "name": "TreeViewItem",
           "description": "Represents the container for an item in a TreeView control.",
           "doc-url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.treeviewitem",
+          "priority": "lowest",
           "attributes": [
             {
               "name": "collapsedGlyph",
@@ -23427,6 +23769,7 @@
           "name": "TreeViewList",
           "description": "Represents a flattened list of tree view items so that operations such as keyboard navigation and drag-and-drop can be inherited from ListView.",
           "doc-url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.treeviewlist",
+          "priority": "lowest",
           "attributes": [],
           "extends": "/html/elements/ListView"
         },
@@ -23434,6 +23777,7 @@
           "name": "TreeViewNode",
           "description": "Represents a node in a TreeView control.",
           "doc-url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.treeviewnode",
+          "priority": "lowest",
           "attributes": [
             {
               "name": "content",
@@ -23467,6 +23811,7 @@
           "name": "TwoPaneView",
           "description": "Represents a container with two views that size and position content in the available space, either side-by-side or top-bottom.",
           "doc-url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.twopaneview",
+          "priority": "lowest",
           "attributes": [
             {
               "name": "minTallModeHeight",
@@ -23605,6 +23950,7 @@
           "name": "UIElement",
           "description": "UIElement is a base class for most of the Windows Runtime UI objects that have visual appearance and can process basic input as part of your app's user interface.",
           "doc-url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.uielement",
+          "priority": "lowest",
           "attributes": [
             {
               "name": "accessKey",
@@ -25462,6 +25808,7 @@
           "name": "Underline",
           "description": "Provides an inline-level content element that causes content to render with an underlined text decoration.",
           "doc-url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.documents.underline",
+          "priority": "lowest",
           "attributes": [],
           "extends": "/html/elements/Span"
         },
@@ -25469,6 +25816,7 @@
           "name": "UniformGridLayout",
           "description": "Positions elements sequentially from left to right or top to bottom in a wrapping layout.",
           "doc-url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.uniformgridlayout",
+          "priority": "lowest",
           "attributes": [
             {
               "name": "itemsJustification",
@@ -25612,6 +25960,7 @@
           "name": "UserControl",
           "description": "Provides the base class for defining a new control that encapsulates related existing controls and provides its own logic.",
           "doc-url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.usercontrol",
+          "priority": "lowest",
           "attributes": [
             {
               "name": "content",
@@ -25625,6 +25974,7 @@
           "name": "VariableSizedWrapGrid",
           "description": "Provides a grid-style layout panel where each tile/cell can be variable size based on content.",
           "doc-url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.variablesizedwrapgrid",
+          "priority": "lowest",
           "attributes": [
             {
               "name": "horizontalChildrenAlignment",
@@ -25748,6 +26098,7 @@
           "name": "Viewbox",
           "description": "Defines a content decorator that can stretch and scale a single child to fill the available space.",
           "doc-url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.viewbox",
+          "priority": "lowest",
           "attributes": [
             {
               "name": "child",
@@ -25823,6 +26174,7 @@
           "name": "VirtualizingLayout",
           "description": "Represents the base class for an object that sizes and arranges child elements for a host and supports virtualization.",
           "doc-url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.virtualizinglayout",
+          "priority": "lowest",
           "attributes": [],
           "extends": "/html/elements/Layout"
         },
@@ -25830,6 +26182,7 @@
           "name": "VirtualizingPanel",
           "description": "Provides a framework for Panel elements that virtualize their visual children.",
           "doc-url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.virtualizingpanel",
+          "priority": "lowest",
           "attributes": [],
           "extends": "/html/elements/Panel"
         },
@@ -25837,6 +26190,7 @@
           "name": "VirtualizingStackPanel",
           "description": "Arranges and virtualizes content on a single line that is oriented either horizontally or vertically. Can only be used to display items in an ItemsControl.",
           "doc-url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.virtualizingstackpanel",
+          "priority": "lowest",
           "attributes": [
             {
               "name": "areScrollSnapPointsRegular",
@@ -25884,6 +26238,7 @@
           "name": "VisualState",
           "description": "Represents the visual appearance of a UI element when it is in a specific state. Visual states use Setters or a Storyboard to set UI properties within pages or control templates where the VisualState is defined.",
           "doc-url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.visualstate",
+          "priority": "lowest",
           "attributes": [
             {
               "name": "storyboard",
@@ -25896,6 +26251,7 @@
           "name": "VisualStateGroup",
           "description": "Contains mutually exclusive VisualState objects and VisualTransition objects that are used to go from one state to another.",
           "doc-url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.visualstategroup",
+          "priority": "lowest",
           "attributes": [
             {
               "name": "oncurrentstatechanged",
@@ -25913,6 +26269,7 @@
           "name": "VisualTransition",
           "description": "Represents the visual behavior that occurs when the control transitions from one visual state to another.",
           "doc-url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.visualtransition",
+          "priority": "lowest",
           "attributes": [
             {
               "name": "from",
@@ -25954,6 +26311,7 @@
           "name": "WebView2",
           "description": "Represents an object that enables the hosting of web content.",
           "doc-url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.webview2",
+          "priority": "lowest",
           "attributes": [
             {
               "name": "canGoBack",
@@ -26021,6 +26379,7 @@
           "name": "WrapGrid",
           "description": "Positions child elements sequentially from left to right or top to bottom. When elements extend beyond the container edge, elements are positioned in the next row or column. Can only be used to display items in an ItemsControl. See Remarks.",
           "doc-url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.wrapgrid",
+          "priority": "lowest",
           "attributes": [
             {
               "name": "horizontalChildrenAlignment",
@@ -26144,6 +26503,7 @@
           "name": "XamlCompositionBrushBase",
           "description": "Provides a base class used to create XAML brushes that paint an area with a CompositionBrush.",
           "doc-url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.media.xamlcompositionbrushbase",
+          "priority": "lowest",
           "attributes": [
             {
               "name": "fallbackColor",
@@ -26160,6 +26520,7 @@
           "name": "XamlUICommand",
           "description": "Provides a base class for defining the command behavior of an interactive UI element that performs an action when invoked (such as sending an email, deleting an item, or submitting a form).",
           "doc-url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.input.xamluicommand",
+          "priority": "lowest",
           "attributes": [
             {
               "name": "accessKey",
@@ -26216,6 +26577,7 @@
           "name": "CanvasAnimatedControl",
           "description": "XAML control intended for displaying animating content.",
           "doc-url": "https://microsoft.github.io/Win2D/WinUI3/html/T_Microsoft_Graphics_Canvas_UI_Xaml_CanvasAnimatedControl.htm",
+          "priority": "lowest",
           "attributes": [
             {
               "name": "clearColor",
@@ -26322,6 +26684,7 @@
           "name": "CanvasControl",
           "description": "XAML control providing immediate mode 2D rendering. Start here if you are new to the Win2D API.",
           "doc-url": "https://microsoft.github.io/Win2D/WinUI3/html/T_Microsoft_Graphics_Canvas_UI_Xaml_CanvasControl.htm",
+          "priority": "lowest",
           "attributes": [
             {
               "name": "clearColor",
@@ -26379,6 +26742,7 @@
           "name": "CanvasSwapChainPanel",
           "description": "A swap chain panel is a XAML control which draws to a swap chain.",
           "doc-url": "https://microsoft.github.io/Win2D/WinUI3/html/T_Microsoft_Graphics_Canvas_UI_Xaml_CanvasSwapChainPanel.htm",
+          "priority": "lowest",
           "attributes": [
             {
               "name": "swapChain",
@@ -26392,6 +26756,7 @@
           "name": "CanvasVirtualControl",
           "description": "XAML control providing immediate mode 2D rendering to a virtualized surface.",
           "doc-url": "https://microsoft.github.io/Win2D/WinUI3/html/T_Microsoft_Graphics_Canvas_UI_Xaml_CanvasVirtualControl.htm",
+          "priority": "lowest",
           "attributes": [
             {
               "name": "clearColor",
