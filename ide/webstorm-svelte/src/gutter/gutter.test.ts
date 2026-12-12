@@ -65,6 +65,15 @@ test("several resources on a line show the first and say how many more", () => {
   assert.doesNotMatch(markers[1]?.tooltip ?? "", /more on this line/u);
 });
 
+test("a resource in a component's style block, alone or in a shorthand, gets a swatch on its line", () => {
+  const text = "<div></div>\n<style>\n  .a { color: var(--text-fill-color-primary); }\n  .b { border: 1px solid var(--accent-button-background, red); }\n  .c { color: #ff0000; }\n</style>";
+  const lines = resourceMarkers({
+    text,
+    isEnabled: true
+  }).map(({ offset }) => text.slice(0, offset).split("\n").length);
+  assert.deepEqual(lines, [3, 4]);
+});
+
 test("no gutter swatch with the resource hints off", () => {
   assert.deepEqual(
     resourceMarkers({
