@@ -902,6 +902,7 @@
     "gen:accessibility-rules:check": "node --disable-warning=ExperimentalWarning scripts/accessibility/export-audit-rules.ts --check",
     "gen:css-data:check": "node --disable-warning=ExperimentalWarning scripts/css/export-vscode-css-data.ts --check",
     "gen:ide-data": "node --disable-warning=ExperimentalWarning scripts/ide/generate-ide-data.ts",
+    "check:learn-links": "node --disable-warning=ExperimentalWarning scripts/ide/check-learn-links.ts",
     "gen:ide-data:check": "node --disable-warning=ExperimentalWarning scripts/ide/generate-ide-data.ts --check",
     "gen:protocol": "node --disable-warning=ExperimentalWarning scripts/protocol/generate.ts",
     "gen:protocol:check": "node --disable-warning=ExperimentalWarning scripts/protocol/generate.ts --check",

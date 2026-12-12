@@ -12,11 +12,11 @@ const LEARN = "https://learn.microsoft.com/windows";
 const API = `${LEARN}/windows-app-sdk/api/winrt`;
 const THEME_RESOURCES = {
   label: "XAML theme resources",
-  url: `${LEARN}/apps/design/style/xaml-theme-resources`
+  url: `${LEARN}/apps/develop/platform/xaml/xaml-theme-resources`
 };
 const ACCENT = {
   label: "Accent color",
-  url: `${LEARN}/apps/design/style/color#accent-color`
+  url: `${LEARN}/apps/design/signature-experiences/color#accent-color`
 };
 // Base classes whose names would match half the resources (`ControlStrokeColorDefault`), never the control a resource styles
 const TOO_GENERAL = new Set(["Control", "Panel", "UIElement", "FrameworkElement", "Shape", "ContentControl", "ItemsControl"]);
