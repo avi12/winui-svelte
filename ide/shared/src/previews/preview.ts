@@ -136,10 +136,15 @@ export function resourceMarkdown(resource: {
     })
     + "</svg>";
   const values = [`light \`${light ?? "follows the system"}\``, `dark \`${dark ?? "follows the system"}\``];
-  return withLinks(
-           `${imageOf({
-    svg,
-    alt: resource.name
-  })}\n\n${heading}\n\n${values.join(" · ")}`
-         );
+  return withDocLinks({
+    docs: resource.docs,
+    markdown: `${imageOf({
+      svg,
+      alt: resource.name
+    })}
+
+${heading}
+
+${values.join(" · ")}`
+  });
 }
