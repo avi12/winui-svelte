@@ -3,7 +3,9 @@ import { isWinuiFile } from "winui-svelte-ide/editing/winui-project.ts";
 import { readImage } from "intellij-svelte/ide";
 
 import { escapeHtml } from "#src/language/markdown-html.ts";
-import { attributeKindOf } from "#src/previews/attribute-kinds.ts";
+import { valueKindDoc } from "winui-svelte-ide/previews/value-kinds/value-kind-docs.ts";
+
+import { attributeKindOf, elementDocOf } from "#src/previews/attribute-kinds.ts";
 import { valueSvg } from "#src/previews/value-drawings.ts";
 
 const PREVIEW_HEIGHT = 48;
@@ -38,11 +40,12 @@ export async function valueHover({ text, path, offset, foreground }: { text: str
     return null;
   }
 
+  const kind = attributeKindOf({
+    tag: found.tag,
+    attribute: found.attribute
+  });
   const svg = valueSvg({
-    kind: attributeKindOf({
-      tag: found.tag,
-      attribute: found.attribute
-    }),
+    kind,
     value: found.value,
     color: foreground
   });
@@ -53,6 +56,15 @@ export async function valueHover({ text, path, offset, foreground }: { text: str
   return {
     start: found.valueStart,
     end: found.valueEnd,
-    html: `<p><img src="${await pictureSrc(svg)}" alt="${escapeHtml(found.value)}"></p><p><b>${escapeHtml(found.value)}</b></p>`
+    html: `<p><img src="${await pictureSrc(svg)}" alt="${escapeHtml(found.value)}"></p><p><b>${escapeHtml(found.value)}</b></p>${docsHtml([valueKindDoc(kind), elementDocOf(found.tag)])}`
   };
+}
+
+// The Learn pages of the type and of the element, as one line of anchors under the picture
+function docsHtml(docs: readonly ({
+   label: string;
+   url: string 
+} | undefined)[]) {
+  const anchors = docs.flatMap(doc => doc === undefined ? [] : [`<a href="${escapeHtml(doc.url)}">${escapeHtml(doc.label)}</a>`]);
+  return anchors.length === 0 ? "" : `<p>Docs: ${anchors.join(" · ")}</p>`;
 }

@@ -7,6 +7,7 @@ const ELEMENTS_PREFIX = "/html/elements/";
 const elementSchema = z.object({
   name: z.string(),
   extends: z.string().optional(),
+  "doc-url": z.string().optional(),
   attributes: z
     .array(
       z.object({
@@ -70,4 +71,14 @@ export function attributeWordsOf({ tag, attribute }: { tag: string; attribute: s
      tag,
      attribute 
   })?.values?.map(({ name }) => name) ?? [];
+}
+
+/** The Learn page of the element a tag is, from the library's `web-types.json`; none for a tag that is not one of its own. */
+export function elementDocOf(tag: string) {
+  const element = elementsByName().get(tag.includes("-") ? pascalOf(tag) : tag);
+  const url = element?.["doc-url"];
+  return url === undefined ? undefined : {
+     label: element?.name ?? tag,
+     url 
+  };
 }
