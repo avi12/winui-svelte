@@ -1,5 +1,5 @@
 import { attachmentData, entryApi, webEventData } from "./attachment-data.ts";
-import { easingData, materialData, shadowDepthData, unsupportedPropertyData } from "./css-preview-data.ts";
+import { cursorData, easingData, materialData, shadowDepthData, unsupportedPropertyData } from "./css-preview-data.ts";
 import { enumData } from "./enum-data.ts";
 import { parsedIdeData } from "./ide-data.ts";
 import { pictureData, pictureVariantData } from "./picture-data.ts";
@@ -52,6 +52,7 @@ export function ideDataText() {
     shadowDepths: shadowDepthData(),
     unsupportedProperties: byName(unsupportedPropertyData()),
     materials: materialData(),
+    cursors: cursorData(),
     pictureProps: pictureData(api).toSorted((left, right) => compareNames({
       left: `${left.owner}.${left.name}`,
       right: `${right.owner}.${right.name}`

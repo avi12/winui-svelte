@@ -17,7 +17,8 @@ const ALIGNMENTS = enumMap([
 /** The values of `display` the lowering accepts. */
 export const DISPLAY_KEYWORDS = new Set(["none", "block", "inline", "inline-block", "flex", "inline-flex", "grid", "inline-grid", "contents"]);
 
-const SCROLL_BAR_VISIBILITIES = enumMap([
+/** `overflow-x` and `overflow-y` keywords, as the ScrollBarVisibility of a scroll viewer. */
+export const SCROLL_BAR_VISIBILITIES = enumMap([
   ["auto", "Auto"],
   ["scroll", "Visible"],
   ["hidden", "Disabled"],

@@ -68,6 +68,11 @@ const materialSchema = z.strictObject({
   isTranslucent: z.boolean()
 });
 
+const cursorSchema = z.strictObject({
+  name: z.string(),
+  shape: z.string()
+});
+
 const pictureFormSchema = z.enum(["string", "pair", "pixels"]);
 
 const picturePropSchema = z.strictObject({
@@ -92,6 +97,7 @@ const ideDataSchema = z.strictObject({
   shadowDepths: z.array(shadowDepthSchema),
   unsupportedProperties: z.array(unsupportedPropertySchema),
   materials: z.array(materialSchema),
+  cursors: z.array(cursorSchema),
   pictureProps: z.array(picturePropSchema),
   pictureVariants: z.array(pictureVariantSchema)
 });

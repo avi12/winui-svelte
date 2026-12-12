@@ -4,130 +4,1734 @@
     {
       "name": "-winui-based-on",
       "syntax": "<resource-key>",
-      "description": "The WinUI Style this rule is based on (a key such as BodyTextBlockStyle): the rule's declarations are set on top of it."
+      "description": "The WinUI Style this rule is based on (a key such as BodyTextBlockStyle): the rule's declarations are set on top of it.",
+      "values": [
+        {
+          "name": "AccentButtonStyle",
+          "description": "The WinUI Style AccentButtonStyle: the rule's declarations are set on top of its setters.",
+          "references": [
+            {
+              "name": "WinUI documentation",
+              "url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.button"
+            }
+          ]
+        },
+        {
+          "name": "AlternateCloseButtonStyle",
+          "description": "The WinUI Style AlternateCloseButtonStyle: the rule's declarations are set on top of its setters.",
+          "references": [
+            {
+              "name": "WinUI documentation",
+              "url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.button"
+            }
+          ]
+        },
+        {
+          "name": "AppBarButtonOverflowStyle",
+          "description": "The WinUI Style AppBarButtonOverflowStyle: the rule's declarations are set on top of its setters."
+        },
+        {
+          "name": "AppBarButtonStyle",
+          "description": "The WinUI Style AppBarButtonStyle: the rule's declarations are set on top of its setters.",
+          "references": [
+            {
+              "name": "WinUI documentation",
+              "url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.appbarbutton"
+            }
+          ]
+        },
+        {
+          "name": "AppBarToggleButtonOverflowStyle",
+          "description": "The WinUI Style AppBarToggleButtonOverflowStyle: the rule's declarations are set on top of its setters."
+        },
+        {
+          "name": "AppBarToggleButtonStyle",
+          "description": "The WinUI Style AppBarToggleButtonStyle: the rule's declarations are set on top of its setters.",
+          "references": [
+            {
+              "name": "WinUI documentation",
+              "url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.appbartogglebutton"
+            }
+          ]
+        },
+        {
+          "name": "BaseContentControlStyle",
+          "description": "The WinUI Style BaseContentControlStyle: the rule's declarations are set on top of its setters.",
+          "references": [
+            {
+              "name": "WinUI documentation",
+              "url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.contentcontrol"
+            }
+          ]
+        },
+        {
+          "name": "BaseContentPresenterStyle",
+          "description": "The WinUI Style BaseContentPresenterStyle: the rule's declarations are set on top of its setters.",
+          "references": [
+            {
+              "name": "WinUI documentation",
+              "url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.contentpresenter"
+            }
+          ]
+        },
+        {
+          "name": "BaseRichTextBlockStyle",
+          "description": "The WinUI Style BaseRichTextBlockStyle: the rule's declarations are set on top of its setters.",
+          "references": [
+            {
+              "name": "WinUI documentation",
+              "url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.richtextblock"
+            }
+          ]
+        },
+        {
+          "name": "BaseTextBlockStyle",
+          "description": "The WinUI Style BaseTextBlockStyle: the rule's declarations are set on top of its setters.",
+          "references": [
+            {
+              "name": "WinUI documentation",
+              "url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.textblock"
+            }
+          ]
+        },
+        {
+          "name": "BodyContentPresenterStyle",
+          "description": "The WinUI Style BodyContentPresenterStyle: the rule's declarations are set on top of its setters.",
+          "references": [
+            {
+              "name": "WinUI documentation",
+              "url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.contentpresenter"
+            }
+          ]
+        },
+        {
+          "name": "BodyLargeStrongTextBlockStyle",
+          "description": "The WinUI Style BodyLargeStrongTextBlockStyle: the rule's declarations are set on top of its setters.",
+          "references": [
+            {
+              "name": "WinUI typography",
+              "url": "https://learn.microsoft.com/windows/apps/design/signature-experiences/typography"
+            }
+          ]
+        },
+        {
+          "name": "BodyLargeTextBlockStyle",
+          "description": "The WinUI Style BodyLargeTextBlockStyle: the rule's declarations are set on top of its setters.",
+          "references": [
+            {
+              "name": "WinUI typography",
+              "url": "https://learn.microsoft.com/windows/apps/design/signature-experiences/typography"
+            }
+          ]
+        },
+        {
+          "name": "BodyRichTextBlockStyle",
+          "description": "The WinUI Style BodyRichTextBlockStyle: the rule's declarations are set on top of its setters.",
+          "references": [
+            {
+              "name": "WinUI typography",
+              "url": "https://learn.microsoft.com/windows/apps/design/signature-experiences/typography"
+            }
+          ]
+        },
+        {
+          "name": "BodyStrongTextBlockStyle",
+          "description": "The WinUI Style BodyStrongTextBlockStyle: the rule's declarations are set on top of its setters.",
+          "references": [
+            {
+              "name": "WinUI typography",
+              "url": "https://learn.microsoft.com/windows/apps/design/signature-experiences/typography"
+            }
+          ]
+        },
+        {
+          "name": "BodyTextBlockStyle",
+          "description": "The WinUI Style BodyTextBlockStyle: the rule's declarations are set on top of its setters.",
+          "references": [
+            {
+              "name": "WinUI typography",
+              "url": "https://learn.microsoft.com/windows/apps/design/signature-experiences/typography"
+            }
+          ]
+        },
+        {
+          "name": "CalendarViewDayItemRevealStyle",
+          "description": "The WinUI Style CalendarViewDayItemRevealStyle: the rule's declarations are set on top of its setters."
+        },
+        {
+          "name": "CalendarViewRevealStyle",
+          "description": "The WinUI Style CalendarViewRevealStyle: the rule's declarations are set on top of its setters."
+        },
+        {
+          "name": "CaptionTextBlockStyle",
+          "description": "The WinUI Style CaptionTextBlockStyle: the rule's declarations are set on top of its setters.",
+          "references": [
+            {
+              "name": "WinUI typography",
+              "url": "https://learn.microsoft.com/windows/apps/design/signature-experiences/typography"
+            }
+          ]
+        },
+        {
+          "name": "ColorPickerBorderStyle",
+          "description": "The WinUI Style ColorPickerBorderStyle: the rule's declarations are set on top of its setters.",
+          "references": [
+            {
+              "name": "WinUI documentation",
+              "url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.border"
+            }
+          ]
+        },
+        {
+          "name": "ColorPickerSliderStyle",
+          "description": "The WinUI Style ColorPickerSliderStyle: the rule's declarations are set on top of its setters.",
+          "references": [
+            {
+              "name": "WinUI documentation",
+              "url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.primitives.colorpickerslider"
+            }
+          ]
+        },
+        {
+          "name": "ComboBoxItemPill",
+          "description": "The WinUI Style ComboBoxItemPill: the rule's declarations are set on top of its setters."
+        },
+        {
+          "name": "CommandBarFlyoutAppBarButtonStyle",
+          "description": "The WinUI Style CommandBarFlyoutAppBarButtonStyle: the rule's declarations are set on top of its setters.",
+          "references": [
+            {
+              "name": "WinUI documentation",
+              "url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.appbarbutton"
+            }
+          ]
+        },
+        {
+          "name": "CommandBarFlyoutAppBarButtonStyleBase",
+          "description": "The WinUI Style CommandBarFlyoutAppBarButtonStyleBase: the rule's declarations are set on top of its setters."
+        },
+        {
+          "name": "CommandBarFlyoutAppBarToggleButtonStyle",
+          "description": "The WinUI Style CommandBarFlyoutAppBarToggleButtonStyle: the rule's declarations are set on top of its setters.",
+          "references": [
+            {
+              "name": "WinUI documentation",
+              "url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.appbartogglebutton"
+            }
+          ]
+        },
+        {
+          "name": "CommandBarFlyoutAppBarToggleButtonStyleBase",
+          "description": "The WinUI Style CommandBarFlyoutAppBarToggleButtonStyleBase: the rule's declarations are set on top of its setters."
+        },
+        {
+          "name": "CommandBarFlyoutCommandBarOverflowPresenterStyle",
+          "description": "The WinUI Style CommandBarFlyoutCommandBarOverflowPresenterStyle: the rule's declarations are set on top of its setters.",
+          "references": [
+            {
+              "name": "WinUI documentation",
+              "url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.commandbaroverflowpresenter"
+            }
+          ]
+        },
+        {
+          "name": "CommandBarFlyoutEllipsisButtonStyle",
+          "description": "The WinUI Style CommandBarFlyoutEllipsisButtonStyle: the rule's declarations are set on top of its setters.",
+          "references": [
+            {
+              "name": "WinUI documentation",
+              "url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.button"
+            }
+          ]
+        },
+        {
+          "name": "CommandBarRevealStyle",
+          "description": "The WinUI Style CommandBarRevealStyle: the rule's declarations are set on top of its setters."
+        },
+        {
+          "name": "CommandBarStyle",
+          "description": "The WinUI Style CommandBarStyle: the rule's declarations are set on top of its setters.",
+          "references": [
+            {
+              "name": "WinUI documentation",
+              "url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.commandbar"
+            }
+          ]
+        },
+        {
+          "name": "CommandBarWithoutRevealStyle",
+          "description": "The WinUI Style CommandBarWithoutRevealStyle: the rule's declarations are set on top of its setters."
+        },
+        {
+          "name": "DatePickerFlyoutButtonStyle",
+          "description": "The WinUI Style DatePickerFlyoutButtonStyle: the rule's declarations are set on top of its setters.",
+          "references": [
+            {
+              "name": "WinUI documentation",
+              "url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.button"
+            }
+          ]
+        },
+        {
+          "name": "DateTimePickerFlyoutButtonStyle",
+          "description": "The WinUI Style DateTimePickerFlyoutButtonStyle: the rule's declarations are set on top of its setters.",
+          "references": [
+            {
+              "name": "WinUI documentation",
+              "url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.button"
+            }
+          ]
+        },
+        {
+          "name": "DateTimePickerFlyoutLoopingSelectorNavigationButtonStyle",
+          "description": "The WinUI Style DateTimePickerFlyoutLoopingSelectorNavigationButtonStyle: the rule's declarations are set on top of its setters.",
+          "references": [
+            {
+              "name": "WinUI documentation",
+              "url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.button"
+            }
+          ]
+        },
+        {
+          "name": "DefaultAppBarButtonStyle",
+          "description": "The WinUI Style DefaultAppBarButtonStyle: the rule's declarations are set on top of its setters.",
+          "references": [
+            {
+              "name": "WinUI documentation",
+              "url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.appbarbutton"
+            }
+          ]
+        },
+        {
+          "name": "DefaultAppBarSeparatorStyle",
+          "description": "The WinUI Style DefaultAppBarSeparatorStyle: the rule's declarations are set on top of its setters.",
+          "references": [
+            {
+              "name": "WinUI documentation",
+              "url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.appbarseparator"
+            }
+          ]
+        },
+        {
+          "name": "DefaultAppBarToggleButtonStyle",
+          "description": "The WinUI Style DefaultAppBarToggleButtonStyle: the rule's declarations are set on top of its setters.",
+          "references": [
+            {
+              "name": "WinUI documentation",
+              "url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.appbartogglebutton"
+            }
+          ]
+        },
+        {
+          "name": "DefaultAutoSuggestBoxStyle",
+          "description": "The WinUI Style DefaultAutoSuggestBoxStyle: the rule's declarations are set on top of its setters.",
+          "references": [
+            {
+              "name": "WinUI documentation",
+              "url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.autosuggestbox"
+            }
+          ]
+        },
+        {
+          "name": "DefaultBreadcrumbBarItemStyle",
+          "description": "The WinUI Style DefaultBreadcrumbBarItemStyle: the rule's declarations are set on top of its setters.",
+          "references": [
+            {
+              "name": "WinUI documentation",
+              "url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.breadcrumbbaritem"
+            }
+          ]
+        },
+        {
+          "name": "DefaultButtonStyle",
+          "description": "The WinUI Style DefaultButtonStyle: the rule's declarations are set on top of its setters.",
+          "references": [
+            {
+              "name": "WinUI documentation",
+              "url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.button"
+            }
+          ]
+        },
+        {
+          "name": "DefaultCalendarDatePicker",
+          "description": "The WinUI Style DefaultCalendarDatePicker: the rule's declarations are set on top of its setters.",
+          "references": [
+            {
+              "name": "WinUI documentation",
+              "url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.calendardatepicker"
+            }
+          ]
+        },
+        {
+          "name": "DefaultCalendarViewStyle",
+          "description": "The WinUI Style DefaultCalendarViewStyle: the rule's declarations are set on top of its setters.",
+          "references": [
+            {
+              "name": "WinUI documentation",
+              "url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.calendarview"
+            }
+          ]
+        },
+        {
+          "name": "DefaultCheckBoxStyle",
+          "description": "The WinUI Style DefaultCheckBoxStyle: the rule's declarations are set on top of its setters.",
+          "references": [
+            {
+              "name": "WinUI documentation",
+              "url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.checkbox"
+            }
+          ]
+        },
+        {
+          "name": "DefaultColorPickerStyle",
+          "description": "The WinUI Style DefaultColorPickerStyle: the rule's declarations are set on top of its setters.",
+          "references": [
+            {
+              "name": "WinUI documentation",
+              "url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.colorpicker"
+            }
+          ]
+        },
+        {
+          "name": "DefaultComboBoxStyle",
+          "description": "The WinUI Style DefaultComboBoxStyle: the rule's declarations are set on top of its setters.",
+          "references": [
+            {
+              "name": "WinUI documentation",
+              "url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.combobox"
+            }
+          ]
+        },
+        {
+          "name": "DefaultCommandBarFlyoutCommandBarStyle",
+          "description": "The WinUI Style DefaultCommandBarFlyoutCommandBarStyle: the rule's declarations are set on top of its setters.",
+          "references": [
+            {
+              "name": "WinUI documentation",
+              "url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.primitives.commandbarflyoutcommandbar"
+            }
+          ]
+        },
+        {
+          "name": "DefaultCommandBarOverflowPresenterStyle",
+          "description": "The WinUI Style DefaultCommandBarOverflowPresenterStyle: the rule's declarations are set on top of its setters.",
+          "references": [
+            {
+              "name": "WinUI documentation",
+              "url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.commandbaroverflowpresenter"
+            }
+          ]
+        },
+        {
+          "name": "DefaultCommandBarStyle",
+          "description": "The WinUI Style DefaultCommandBarStyle: the rule's declarations are set on top of its setters.",
+          "references": [
+            {
+              "name": "WinUI documentation",
+              "url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.commandbar"
+            }
+          ]
+        },
+        {
+          "name": "DefaultContentDialogStyle",
+          "description": "The WinUI Style DefaultContentDialogStyle: the rule's declarations are set on top of its setters.",
+          "references": [
+            {
+              "name": "WinUI documentation",
+              "url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.contentdialog"
+            }
+          ]
+        },
+        {
+          "name": "DefaultDatePickerFlyoutPresenterStyle",
+          "description": "The WinUI Style DefaultDatePickerFlyoutPresenterStyle: the rule's declarations are set on top of its setters.",
+          "references": [
+            {
+              "name": "WinUI documentation",
+              "url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.flyoutpresenter"
+            }
+          ]
+        },
+        {
+          "name": "DefaultDatePickerStyle",
+          "description": "The WinUI Style DefaultDatePickerStyle: the rule's declarations are set on top of its setters.",
+          "references": [
+            {
+              "name": "WinUI documentation",
+              "url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.datepicker"
+            }
+          ]
+        },
+        {
+          "name": "DefaultDropDownButtonStyle",
+          "description": "The WinUI Style DefaultDropDownButtonStyle: the rule's declarations are set on top of its setters.",
+          "references": [
+            {
+              "name": "WinUI documentation",
+              "url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.dropdownbutton"
+            }
+          ]
+        },
+        {
+          "name": "DefaultExpanderStyle",
+          "description": "The WinUI Style DefaultExpanderStyle: the rule's declarations are set on top of its setters.",
+          "references": [
+            {
+              "name": "WinUI documentation",
+              "url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.expander"
+            }
+          ]
+        },
+        {
+          "name": "DefaultFlipViewItemStyle",
+          "description": "The WinUI Style DefaultFlipViewItemStyle: the rule's declarations are set on top of its setters.",
+          "references": [
+            {
+              "name": "WinUI documentation",
+              "url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.flipviewitem"
+            }
+          ]
+        },
+        {
+          "name": "DefaultFlipViewStyle",
+          "description": "The WinUI Style DefaultFlipViewStyle: the rule's declarations are set on top of its setters.",
+          "references": [
+            {
+              "name": "WinUI documentation",
+              "url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.flipview"
+            }
+          ]
+        },
+        {
+          "name": "DefaultFlyoutPresenterStyle",
+          "description": "The WinUI Style DefaultFlyoutPresenterStyle: the rule's declarations are set on top of its setters.",
+          "references": [
+            {
+              "name": "WinUI documentation",
+              "url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.flyoutpresenter"
+            }
+          ]
+        },
+        {
+          "name": "DefaultGridViewItemStyle",
+          "description": "The WinUI Style DefaultGridViewItemStyle: the rule's declarations are set on top of its setters.",
+          "references": [
+            {
+              "name": "WinUI documentation",
+              "url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.gridviewitem"
+            }
+          ]
+        },
+        {
+          "name": "DefaultHyperlinkButtonStyle",
+          "description": "The WinUI Style DefaultHyperlinkButtonStyle: the rule's declarations are set on top of its setters.",
+          "references": [
+            {
+              "name": "WinUI documentation",
+              "url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.hyperlinkbutton"
+            }
+          ]
+        },
+        {
+          "name": "DefaultItemsViewStyle",
+          "description": "The WinUI Style DefaultItemsViewStyle: the rule's declarations are set on top of its setters.",
+          "references": [
+            {
+              "name": "WinUI documentation",
+              "url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.itemsview"
+            }
+          ]
+        },
+        {
+          "name": "DefaultListBoxItemStyle",
+          "description": "The WinUI Style DefaultListBoxItemStyle: the rule's declarations are set on top of its setters.",
+          "references": [
+            {
+              "name": "WinUI documentation",
+              "url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.listboxitem"
+            }
+          ]
+        },
+        {
+          "name": "DefaultListBoxStyle",
+          "description": "The WinUI Style DefaultListBoxStyle: the rule's declarations are set on top of its setters.",
+          "references": [
+            {
+              "name": "WinUI documentation",
+              "url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.listbox"
+            }
+          ]
+        },
+        {
+          "name": "DefaultListViewItemStyle",
+          "description": "The WinUI Style DefaultListViewItemStyle: the rule's declarations are set on top of its setters.",
+          "references": [
+            {
+              "name": "WinUI documentation",
+              "url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.listviewitem"
+            }
+          ]
+        },
+        {
+          "name": "DefaultMediaTransportControlsStyle",
+          "description": "The WinUI Style DefaultMediaTransportControlsStyle: the rule's declarations are set on top of its setters.",
+          "references": [
+            {
+              "name": "WinUI documentation",
+              "url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.mediatransportcontrols"
+            }
+          ]
+        },
+        {
+          "name": "DefaultMenuBarStyle",
+          "description": "The WinUI Style DefaultMenuBarStyle: the rule's declarations are set on top of its setters.",
+          "references": [
+            {
+              "name": "WinUI documentation",
+              "url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.menubar"
+            }
+          ]
+        },
+        {
+          "name": "DefaultPasswordBoxStyle",
+          "description": "The WinUI Style DefaultPasswordBoxStyle: the rule's declarations are set on top of its setters.",
+          "references": [
+            {
+              "name": "WinUI documentation",
+              "url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.passwordbox"
+            }
+          ]
+        },
+        {
+          "name": "DefaultPersonPictureStyle",
+          "description": "The WinUI Style DefaultPersonPictureStyle: the rule's declarations are set on top of its setters.",
+          "references": [
+            {
+              "name": "WinUI documentation",
+              "url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.personpicture"
+            }
+          ]
+        },
+        {
+          "name": "DefaultPivotHeaderItemStyle",
+          "description": "The WinUI Style DefaultPivotHeaderItemStyle: the rule's declarations are set on top of its setters."
+        },
+        {
+          "name": "DefaultPivotItemStyle",
+          "description": "The WinUI Style DefaultPivotItemStyle: the rule's declarations are set on top of its setters.",
+          "references": [
+            {
+              "name": "WinUI documentation",
+              "url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.pivotitem"
+            }
+          ]
+        },
+        {
+          "name": "DefaultPivotStyle",
+          "description": "The WinUI Style DefaultPivotStyle: the rule's declarations are set on top of its setters.",
+          "references": [
+            {
+              "name": "WinUI documentation",
+              "url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.pivot"
+            }
+          ]
+        },
+        {
+          "name": "DefaultProgressBarStyle",
+          "description": "The WinUI Style DefaultProgressBarStyle: the rule's declarations are set on top of its setters.",
+          "references": [
+            {
+              "name": "WinUI documentation",
+              "url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.progressbar"
+            }
+          ]
+        },
+        {
+          "name": "DefaultRadioButtonStyle",
+          "description": "The WinUI Style DefaultRadioButtonStyle: the rule's declarations are set on top of its setters.",
+          "references": [
+            {
+              "name": "WinUI documentation",
+              "url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.radiobutton"
+            }
+          ]
+        },
+        {
+          "name": "DefaultRadioButtonsStyle",
+          "description": "The WinUI Style DefaultRadioButtonsStyle: the rule's declarations are set on top of its setters.",
+          "references": [
+            {
+              "name": "WinUI documentation",
+              "url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.radiobuttons"
+            }
+          ]
+        },
+        {
+          "name": "DefaultRadioMenuFlyoutItemStyle",
+          "description": "The WinUI Style DefaultRadioMenuFlyoutItemStyle: the rule's declarations are set on top of its setters.",
+          "references": [
+            {
+              "name": "WinUI documentation",
+              "url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.radiomenuflyoutitem"
+            }
+          ]
+        },
+        {
+          "name": "DefaultRefreshContainerStyle",
+          "description": "The WinUI Style DefaultRefreshContainerStyle: the rule's declarations are set on top of its setters.",
+          "references": [
+            {
+              "name": "WinUI documentation",
+              "url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.refreshcontainer"
+            }
+          ]
+        },
+        {
+          "name": "DefaultRepeatButtonStyle",
+          "description": "The WinUI Style DefaultRepeatButtonStyle: the rule's declarations are set on top of its setters.",
+          "references": [
+            {
+              "name": "WinUI documentation",
+              "url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.primitives.repeatbutton"
+            }
+          ]
+        },
+        {
+          "name": "DefaultRichEditBoxStyle",
+          "description": "The WinUI Style DefaultRichEditBoxStyle: the rule's declarations are set on top of its setters.",
+          "references": [
+            {
+              "name": "WinUI documentation",
+              "url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.richeditbox"
+            }
+          ]
+        },
+        {
+          "name": "DefaultScrollBarStyle",
+          "description": "The WinUI Style DefaultScrollBarStyle: the rule's declarations are set on top of its setters.",
+          "references": [
+            {
+              "name": "WinUI documentation",
+              "url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.primitives.scrollbar"
+            }
+          ]
+        },
+        {
+          "name": "DefaultScrollViewStyle",
+          "description": "The WinUI Style DefaultScrollViewStyle: the rule's declarations are set on top of its setters.",
+          "references": [
+            {
+              "name": "WinUI documentation",
+              "url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.scrollview"
+            }
+          ]
+        },
+        {
+          "name": "DefaultScrollViewerStyle",
+          "description": "The WinUI Style DefaultScrollViewerStyle: the rule's declarations are set on top of its setters.",
+          "references": [
+            {
+              "name": "WinUI documentation",
+              "url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.scrollviewer"
+            }
+          ]
+        },
+        {
+          "name": "DefaultSelectorBarItemStyle",
+          "description": "The WinUI Style DefaultSelectorBarItemStyle: the rule's declarations are set on top of its setters.",
+          "references": [
+            {
+              "name": "WinUI documentation",
+              "url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.selectorbaritem"
+            }
+          ]
+        },
+        {
+          "name": "DefaultSelectorBarStyle",
+          "description": "The WinUI Style DefaultSelectorBarStyle: the rule's declarations are set on top of its setters.",
+          "references": [
+            {
+              "name": "WinUI documentation",
+              "url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.selectorbar"
+            }
+          ]
+        },
+        {
+          "name": "DefaultSliderStyle",
+          "description": "The WinUI Style DefaultSliderStyle: the rule's declarations are set on top of its setters.",
+          "references": [
+            {
+              "name": "WinUI documentation",
+              "url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.slider"
+            }
+          ]
+        },
+        {
+          "name": "DefaultSplitViewStyle",
+          "description": "The WinUI Style DefaultSplitViewStyle: the rule's declarations are set on top of its setters.",
+          "references": [
+            {
+              "name": "WinUI documentation",
+              "url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.splitview"
+            }
+          ]
+        },
+        {
+          "name": "DefaultSwipeControlStyle",
+          "description": "The WinUI Style DefaultSwipeControlStyle: the rule's declarations are set on top of its setters.",
+          "references": [
+            {
+              "name": "WinUI documentation",
+              "url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.swipecontrol"
+            }
+          ]
+        },
+        {
+          "name": "DefaultTabViewStyle",
+          "description": "The WinUI Style DefaultTabViewStyle: the rule's declarations are set on top of its setters.",
+          "references": [
+            {
+              "name": "WinUI documentation",
+              "url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.tabview"
+            }
+          ]
+        },
+        {
+          "name": "DefaultTeachingTipStyle",
+          "description": "The WinUI Style DefaultTeachingTipStyle: the rule's declarations are set on top of its setters.",
+          "references": [
+            {
+              "name": "WinUI documentation",
+              "url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.teachingtip"
+            }
+          ]
+        },
+        {
+          "name": "DefaultTextBoxStyle",
+          "description": "The WinUI Style DefaultTextBoxStyle: the rule's declarations are set on top of its setters.",
+          "references": [
+            {
+              "name": "WinUI documentation",
+              "url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.textbox"
+            }
+          ]
+        },
+        {
+          "name": "DefaultTitleBarStyle",
+          "description": "The WinUI Style DefaultTitleBarStyle: the rule's declarations are set on top of its setters.",
+          "references": [
+            {
+              "name": "WinUI documentation",
+              "url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.titlebar"
+            }
+          ]
+        },
+        {
+          "name": "DefaultToggleButtonStyle",
+          "description": "The WinUI Style DefaultToggleButtonStyle: the rule's declarations are set on top of its setters.",
+          "references": [
+            {
+              "name": "WinUI documentation",
+              "url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.primitives.togglebutton"
+            }
+          ]
+        },
+        {
+          "name": "DefaultToggleSwitchStyle",
+          "description": "The WinUI Style DefaultToggleSwitchStyle: the rule's declarations are set on top of its setters.",
+          "references": [
+            {
+              "name": "WinUI documentation",
+              "url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.toggleswitch"
+            }
+          ]
+        },
+        {
+          "name": "DefaultToolTipStyle",
+          "description": "The WinUI Style DefaultToolTipStyle: the rule's declarations are set on top of its setters.",
+          "references": [
+            {
+              "name": "WinUI documentation",
+              "url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.tooltip"
+            }
+          ]
+        },
+        {
+          "name": "DefaultTreeViewStyle",
+          "description": "The WinUI Style DefaultTreeViewStyle: the rule's declarations are set on top of its setters.",
+          "references": [
+            {
+              "name": "WinUI documentation",
+              "url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.treeview"
+            }
+          ]
+        },
+        {
+          "name": "DefaultTwoPaneViewStyle",
+          "description": "The WinUI Style DefaultTwoPaneViewStyle: the rule's declarations are set on top of its setters.",
+          "references": [
+            {
+              "name": "WinUI documentation",
+              "url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.twopaneview"
+            }
+          ]
+        },
+        {
+          "name": "DisplayTextBlockStyle",
+          "description": "The WinUI Style DisplayTextBlockStyle: the rule's declarations are set on top of its setters.",
+          "references": [
+            {
+              "name": "WinUI typography",
+              "url": "https://learn.microsoft.com/windows/apps/design/signature-experiences/typography"
+            }
+          ]
+        },
+        {
+          "name": "EllipsisButton",
+          "description": "The WinUI Style EllipsisButton: the rule's declarations are set on top of its setters.",
+          "references": [
+            {
+              "name": "WinUI documentation",
+              "url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.button"
+            }
+          ]
+        },
+        {
+          "name": "ExpanderHeaderDownStyle",
+          "description": "The WinUI Style ExpanderHeaderDownStyle: the rule's declarations are set on top of its setters."
+        },
+        {
+          "name": "ExpanderHeaderUpStyle",
+          "description": "The WinUI Style ExpanderHeaderUpStyle: the rule's declarations are set on top of its setters."
+        },
+        {
+          "name": "FlyoutPickerListViewItemContentPresenterStyle",
+          "description": "The WinUI Style FlyoutPickerListViewItemContentPresenterStyle: the rule's declarations are set on top of its setters.",
+          "references": [
+            {
+              "name": "WinUI documentation",
+              "url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.contentpresenter"
+            }
+          ]
+        },
+        {
+          "name": "FlyoutPickerTitleTextBlockStyle",
+          "description": "The WinUI Style FlyoutPickerTitleTextBlockStyle: the rule's declarations are set on top of its setters.",
+          "references": [
+            {
+              "name": "WinUI documentation",
+              "url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.textblock"
+            }
+          ]
+        },
+        {
+          "name": "FlyoutStrokeWidthSelectorStyle",
+          "description": "The WinUI Style FlyoutStrokeWidthSelectorStyle: the rule's declarations are set on top of its setters.",
+          "references": [
+            {
+              "name": "WinUI documentation",
+              "url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.primitives.selector"
+            }
+          ]
+        },
+        {
+          "name": "FlyoutStyle",
+          "description": "The WinUI Style FlyoutStyle: the rule's declarations are set on top of its setters.",
+          "references": [
+            {
+              "name": "WinUI documentation",
+              "url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.flyout"
+            }
+          ]
+        },
+        {
+          "name": "HeaderTextBlockStyle",
+          "description": "The WinUI Style HeaderTextBlockStyle: the rule's declarations are set on top of its setters.",
+          "references": [
+            {
+              "name": "WinUI documentation",
+              "url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.textblock"
+            }
+          ]
+        },
+        {
+          "name": "InfoBarCloseButtonStyle",
+          "description": "The WinUI Style InfoBarCloseButtonStyle: the rule's declarations are set on top of its setters.",
+          "references": [
+            {
+              "name": "WinUI documentation",
+              "url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.button"
+            }
+          ]
+        },
+        {
+          "name": "InkToolbarCommonButtonStyle",
+          "description": "The WinUI Style InkToolbarCommonButtonStyle: the rule's declarations are set on top of its setters.",
+          "references": [
+            {
+              "name": "WinUI documentation",
+              "url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.button"
+            }
+          ]
+        },
+        {
+          "name": "InkToolbarExtensionGlyphStyle",
+          "description": "The WinUI Style InkToolbarExtensionGlyphStyle: the rule's declarations are set on top of its setters."
+        },
+        {
+          "name": "InkToolbarFlyoutItemSelectionAccentStyle",
+          "description": "The WinUI Style InkToolbarFlyoutItemSelectionAccentStyle: the rule's declarations are set on top of its setters."
+        },
+        {
+          "name": "InkToolbarFlyoutStyle",
+          "description": "The WinUI Style InkToolbarFlyoutStyle: the rule's declarations are set on top of its setters.",
+          "references": [
+            {
+              "name": "WinUI documentation",
+              "url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.flyout"
+            }
+          ]
+        },
+        {
+          "name": "InkToolbarGlyphFillFontStyle",
+          "description": "The WinUI Style InkToolbarGlyphFillFontStyle: the rule's declarations are set on top of its setters."
+        },
+        {
+          "name": "InkToolbarGlyphFontStyle",
+          "description": "The WinUI Style InkToolbarGlyphFontStyle: the rule's declarations are set on top of its setters."
+        },
+        {
+          "name": "InkToolbarPenConfigurationControlTextStyle",
+          "description": "The WinUI Style InkToolbarPenConfigurationControlTextStyle: the rule's declarations are set on top of its setters."
+        },
+        {
+          "name": "ItemContainerSelectionCheckboxStyle",
+          "description": "The WinUI Style ItemContainerSelectionCheckboxStyle: the rule's declarations are set on top of its setters."
+        },
+        {
+          "name": "ListPickerFlyoutPresenterItemStyle",
+          "description": "The WinUI Style ListPickerFlyoutPresenterItemStyle: the rule's declarations are set on top of its setters."
+        },
+        {
+          "name": "MediaControlAppBarButtonStyle",
+          "description": "The WinUI Style MediaControlAppBarButtonStyle: the rule's declarations are set on top of its setters.",
+          "references": [
+            {
+              "name": "WinUI documentation",
+              "url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.appbarbutton"
+            }
+          ]
+        },
+        {
+          "name": "MediaSliderStyle",
+          "description": "The WinUI Style MediaSliderStyle: the rule's declarations are set on top of its setters.",
+          "references": [
+            {
+              "name": "WinUI documentation",
+              "url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.slider"
+            }
+          ]
+        },
+        {
+          "name": "MediaTextBlockStyle",
+          "description": "The WinUI Style MediaTextBlockStyle: the rule's declarations are set on top of its setters.",
+          "references": [
+            {
+              "name": "WinUI documentation",
+              "url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.textblock"
+            }
+          ]
+        },
+        {
+          "name": "NavigationBackButtonNormalStyle",
+          "description": "The WinUI Style NavigationBackButtonNormalStyle: the rule's declarations are set on top of its setters."
+        },
+        {
+          "name": "NavigationBackButtonSmallStyle",
+          "description": "The WinUI Style NavigationBackButtonSmallStyle: the rule's declarations are set on top of its setters."
+        },
+        {
+          "name": "NavigationViewItemHeaderTextStyle",
+          "description": "The WinUI Style NavigationViewItemHeaderTextStyle: the rule's declarations are set on top of its setters."
+        },
+        {
+          "name": "NavigationViewOverflowButtonNoLabelStyleWhenPaneOnTop",
+          "description": "The WinUI Style NavigationViewOverflowButtonNoLabelStyleWhenPaneOnTop: the rule's declarations are set on top of its setters."
+        },
+        {
+          "name": "NavigationViewOverflowButtonStyleWhenPaneOnTop",
+          "description": "The WinUI Style NavigationViewOverflowButtonStyleWhenPaneOnTop: the rule's declarations are set on top of its setters."
+        },
+        {
+          "name": "NavigationViewPaneSearchButtonStyle",
+          "description": "The WinUI Style NavigationViewPaneSearchButtonStyle: the rule's declarations are set on top of its setters.",
+          "references": [
+            {
+              "name": "WinUI documentation",
+              "url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.button"
+            }
+          ]
+        },
+        {
+          "name": "NavigationViewTitleHeaderContentControlTextStyle",
+          "description": "The WinUI Style NavigationViewTitleHeaderContentControlTextStyle: the rule's declarations are set on top of its setters."
+        },
+        {
+          "name": "NumberBoxTextBoxStyle",
+          "description": "The WinUI Style NumberBoxTextBoxStyle: the rule's declarations are set on top of its setters.",
+          "references": [
+            {
+              "name": "WinUI documentation",
+              "url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.textbox"
+            }
+          ]
+        },
+        {
+          "name": "PagerControlNumberPanelButtonStyle",
+          "description": "The WinUI Style PagerControlNumberPanelButtonStyle: the rule's declarations are set on top of its setters.",
+          "references": [
+            {
+              "name": "WinUI documentation",
+              "url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.button"
+            }
+          ]
+        },
+        {
+          "name": "PagerControlPageNavigationButtonStyle",
+          "description": "The WinUI Style PagerControlPageNavigationButtonStyle: the rule's declarations are set on top of its setters.",
+          "references": [
+            {
+              "name": "WinUI documentation",
+              "url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.button"
+            }
+          ]
+        },
+        {
+          "name": "PaneToggleButtonStyle",
+          "description": "The WinUI Style PaneToggleButtonStyle: the rule's declarations are set on top of its setters.",
+          "references": [
+            {
+              "name": "WinUI documentation",
+              "url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.primitives.togglebutton"
+            }
+          ]
+        },
+        {
+          "name": "PipsPagerButtonBaseStyle",
+          "description": "The WinUI Style PipsPagerButtonBaseStyle: the rule's declarations are set on top of its setters.",
+          "references": [
+            {
+              "name": "WinUI documentation",
+              "url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.primitives.buttonbase"
+            }
+          ]
+        },
+        {
+          "name": "PipsPagerNavigationButtonBaseStyle",
+          "description": "The WinUI Style PipsPagerNavigationButtonBaseStyle: the rule's declarations are set on top of its setters.",
+          "references": [
+            {
+              "name": "WinUI documentation",
+              "url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.primitives.buttonbase"
+            }
+          ]
+        },
+        {
+          "name": "PipsPagerNextPageButtonStyle",
+          "description": "The WinUI Style PipsPagerNextPageButtonStyle: the rule's declarations are set on top of its setters.",
+          "references": [
+            {
+              "name": "WinUI documentation",
+              "url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.button"
+            }
+          ]
+        },
+        {
+          "name": "PipsPagerNormalPipButtonStyle",
+          "description": "The WinUI Style PipsPagerNormalPipButtonStyle: the rule's declarations are set on top of its setters.",
+          "references": [
+            {
+              "name": "WinUI documentation",
+              "url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.button"
+            }
+          ]
+        },
+        {
+          "name": "PipsPagerPreviousPageButtonStyle",
+          "description": "The WinUI Style PipsPagerPreviousPageButtonStyle: the rule's declarations are set on top of its setters.",
+          "references": [
+            {
+              "name": "WinUI documentation",
+              "url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.button"
+            }
+          ]
+        },
+        {
+          "name": "PipsPagerSelectedPipButtonStyle",
+          "description": "The WinUI Style PipsPagerSelectedPipButtonStyle: the rule's declarations are set on top of its setters.",
+          "references": [
+            {
+              "name": "WinUI documentation",
+              "url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.button"
+            }
+          ]
+        },
+        {
+          "name": "PivotTitleContentControlStyle",
+          "description": "The WinUI Style PivotTitleContentControlStyle: the rule's declarations are set on top of its setters.",
+          "references": [
+            {
+              "name": "WinUI documentation",
+              "url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.contentcontrol"
+            }
+          ]
+        },
+        {
+          "name": "ScrollButtonStyle",
+          "description": "The WinUI Style ScrollButtonStyle: the rule's declarations are set on top of its setters.",
+          "references": [
+            {
+              "name": "WinUI documentation",
+              "url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.button"
+            }
+          ]
+        },
+        {
+          "name": "SelectorBarItemPill",
+          "description": "The WinUI Style SelectorBarItemPill: the rule's declarations are set on top of its setters."
+        },
+        {
+          "name": "SliderThumbStyle",
+          "description": "The WinUI Style SliderThumbStyle: the rule's declarations are set on top of its setters.",
+          "references": [
+            {
+              "name": "WinUI documentation",
+              "url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.primitives.thumb"
+            }
+          ]
+        },
+        {
+          "name": "SplitButtonCommandBarStyle",
+          "description": "The WinUI Style SplitButtonCommandBarStyle: the rule's declarations are set on top of its setters.",
+          "references": [
+            {
+              "name": "WinUI documentation",
+              "url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.commandbar"
+            }
+          ]
+        },
+        {
+          "name": "SplitButtonRevealStyle",
+          "description": "The WinUI Style SplitButtonRevealStyle: the rule's declarations are set on top of its setters."
+        },
+        {
+          "name": "SplitButtonStyle",
+          "description": "The WinUI Style SplitButtonStyle: the rule's declarations are set on top of its setters.",
+          "references": [
+            {
+              "name": "WinUI documentation",
+              "url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.splitbutton"
+            }
+          ]
+        },
+        {
+          "name": "SubheaderTextBlockStyle",
+          "description": "The WinUI Style SubheaderTextBlockStyle: the rule's declarations are set on top of its setters.",
+          "references": [
+            {
+              "name": "WinUI documentation",
+              "url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.textblock"
+            }
+          ]
+        },
+        {
+          "name": "SubtitleTextBlockStyle",
+          "description": "The WinUI Style SubtitleTextBlockStyle: the rule's declarations are set on top of its setters.",
+          "references": [
+            {
+              "name": "WinUI typography",
+              "url": "https://learn.microsoft.com/windows/apps/design/signature-experiences/typography"
+            }
+          ]
+        },
+        {
+          "name": "SubtleButtonStyle",
+          "description": "The WinUI Style SubtleButtonStyle: the rule's declarations are set on top of its setters.",
+          "references": [
+            {
+              "name": "WinUI documentation",
+              "url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.button"
+            }
+          ]
+        },
+        {
+          "name": "SwipeItemStyle",
+          "description": "The WinUI Style SwipeItemStyle: the rule's declarations are set on top of its setters.",
+          "references": [
+            {
+              "name": "WinUI documentation",
+              "url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.swipeitem"
+            }
+          ]
+        },
+        {
+          "name": "TabViewCloseButtonStyle",
+          "description": "The WinUI Style TabViewCloseButtonStyle: the rule's declarations are set on top of its setters.",
+          "references": [
+            {
+              "name": "WinUI documentation",
+              "url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.button"
+            }
+          ]
+        },
+        {
+          "name": "TextBlockButtonStyle",
+          "description": "The WinUI Style TextBlockButtonStyle: the rule's declarations are set on top of its setters.",
+          "references": [
+            {
+              "name": "WinUI documentation",
+              "url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.button"
+            }
+          ]
+        },
+        {
+          "name": "TimePickerFlyoutButtonStyle",
+          "description": "The WinUI Style TimePickerFlyoutButtonStyle: the rule's declarations are set on top of its setters.",
+          "references": [
+            {
+              "name": "WinUI documentation",
+              "url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.button"
+            }
+          ]
+        },
+        {
+          "name": "TitleBarBackButtonStyle",
+          "description": "The WinUI Style TitleBarBackButtonStyle: the rule's declarations are set on top of its setters.",
+          "references": [
+            {
+              "name": "WinUI documentation",
+              "url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.button"
+            }
+          ]
+        },
+        {
+          "name": "TitleBarPaneToggleButtonStyle",
+          "description": "The WinUI Style TitleBarPaneToggleButtonStyle: the rule's declarations are set on top of its setters.",
+          "references": [
+            {
+              "name": "WinUI documentation",
+              "url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.primitives.togglebutton"
+            }
+          ]
+        },
+        {
+          "name": "TitleContentControlStyle",
+          "description": "The WinUI Style TitleContentControlStyle: the rule's declarations are set on top of its setters.",
+          "references": [
+            {
+              "name": "WinUI documentation",
+              "url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.contentcontrol"
+            }
+          ]
+        },
+        {
+          "name": "TitleLargeTextBlockStyle",
+          "description": "The WinUI Style TitleLargeTextBlockStyle: the rule's declarations are set on top of its setters.",
+          "references": [
+            {
+              "name": "WinUI typography",
+              "url": "https://learn.microsoft.com/windows/apps/design/signature-experiences/typography"
+            }
+          ]
+        },
+        {
+          "name": "TitleTextBlockStyle",
+          "description": "The WinUI Style TitleTextBlockStyle: the rule's declarations are set on top of its setters.",
+          "references": [
+            {
+              "name": "WinUI typography",
+              "url": "https://learn.microsoft.com/windows/apps/design/signature-experiences/typography"
+            }
+          ]
+        },
+        {
+          "name": "WindowCaptionButton",
+          "description": "The WinUI Style WindowCaptionButton: the rule's declarations are set on top of its setters.",
+          "references": [
+            {
+              "name": "WinUI documentation",
+              "url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.button"
+            }
+          ]
+        }
+      ],
+      "references": [
+        {
+          "name": "Style.BasedOn",
+          "url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.style.basedon"
+        }
+      ]
     },
     {
       "name": "-winui-elevation",
       "syntax": "<length>",
-      "description": "The depth of the element's ThemeShadow, in px: a WinUI shadow that follows the theme. It has no colour, offset or blur; -winui-shadow: composition draws box-shadow with those. Units: Native, as written: px, deg, s, ms, fr. No WinUI equivalent (an error that says what to write): rem, em, ch, ex, cap, ic, lh, rlh, rch, rex, rcap, ric, pt, pc, in, cm, mm, q, vw, vh, vmin, vmax, vi, vb, svw, svh, svi, svb, lvw, lvh, lvi, lvb, dvw, dvh, dvi, dvb, cqw, cqh, cqi, cqb, cqmin, cqmax, rad, grad, turn, dppx, dpi, dpcm, x, %."
+      "description": "The depth of the element's ThemeShadow, in px: a WinUI shadow that follows the theme. It has no colour, offset or blur; -winui-shadow: composition draws box-shadow with those. Units: Native, as written: px, deg, s, ms, fr. No WinUI equivalent (an error that says what to write): rem, em, ch, ex, cap, ic, lh, rlh, rch, rex, rcap, ric, pt, pc, in, cm, mm, q, vw, vh, vmin, vmax, vi, vb, svw, svh, svi, svb, lvw, lvh, lvi, lvb, dvw, dvh, dvi, dvb, cqw, cqh, cqi, cqb, cqmin, cqmax, rad, grad, turn, dppx, dpi, dpcm, x, %.",
+      "references": [
+        {
+          "name": "ThemeShadow",
+          "url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.media.themeshadow"
+        }
+      ]
     },
     {
       "name": "-winui-shadow",
       "syntax": "theme | composition",
-      "description": "How box-shadow is drawn: theme (the default) is a ThemeShadow whose depth is the blur; composition is a Composition DropShadow that keeps the colour, x and y offset, blur and spread (not inset), cut out under the element."
+      "description": "How box-shadow is drawn: theme (the default) is a ThemeShadow whose depth is the blur; composition is a Composition DropShadow that keeps the colour, x and y offset, blur and spread (not inset), cut out under the element.",
+      "values": [
+        {
+          "name": "theme",
+          "description": "The default: a ThemeShadow whose depth is the blur."
+        },
+        {
+          "name": "composition",
+          "description": "A Composition DropShadow that keeps the colour, x and y offset, blur and spread (not inset), cut out under the element."
+        }
+      ],
+      "references": [
+        {
+          "name": "ThemeShadow",
+          "url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.media.themeshadow"
+        }
+      ]
     },
     {
       "name": "-winui-shadow-receiver",
       "syntax": "<name>",
-      "description": "Makes the element a receiver of the ThemeShadows whose elements name the same group in -winui-shadow-cast-on (before Windows 11 a ThemeShadow draws only on its receivers)."
+      "description": "Makes the element a receiver of the ThemeShadows whose elements name the same group in -winui-shadow-cast-on (before Windows 11 a ThemeShadow draws only on its receivers).",
+      "references": [
+        {
+          "name": "ThemeShadow.Receivers",
+          "url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.media.themeshadow.receivers"
+        }
+      ]
     },
     {
       "name": "-winui-shadow-cast-on",
       "syntax": "<name>",
-      "description": "Sets the Receivers of the element's ThemeShadow (set by -winui-elevation) to the elements that name the same group in -winui-shadow-receiver."
+      "description": "Sets the Receivers of the element's ThemeShadow (set by -winui-elevation) to the elements that name the same group in -winui-shadow-receiver.",
+      "references": [
+        {
+          "name": "ThemeShadow.Receivers",
+          "url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.media.themeshadow.receivers"
+        }
+      ]
     },
     {
       "name": "font-family",
       "description": "WinUI: a font family installed on Windows; the names offered here ship with it, any other installed family works as well.",
       "values": [
         {
-          "name": "\"Arial\""
+          "name": "\"Arial\"",
+          "references": [
+            {
+              "name": "MDN: font-family",
+              "url": "https://developer.mozilla.org/docs/Web/CSS/font-family"
+            }
+          ]
         },
         {
-          "name": "\"Bahnschrift\""
+          "name": "\"Bahnschrift\"",
+          "references": [
+            {
+              "name": "MDN: font-family",
+              "url": "https://developer.mozilla.org/docs/Web/CSS/font-family"
+            }
+          ]
         },
         {
-          "name": "\"Calibri\""
+          "name": "\"Calibri\"",
+          "references": [
+            {
+              "name": "MDN: font-family",
+              "url": "https://developer.mozilla.org/docs/Web/CSS/font-family"
+            }
+          ]
         },
         {
-          "name": "\"Cambria\""
+          "name": "\"Cambria\"",
+          "references": [
+            {
+              "name": "MDN: font-family",
+              "url": "https://developer.mozilla.org/docs/Web/CSS/font-family"
+            }
+          ]
         },
         {
-          "name": "\"Cascadia Code\""
+          "name": "\"Cascadia Code\"",
+          "references": [
+            {
+              "name": "MDN: font-family",
+              "url": "https://developer.mozilla.org/docs/Web/CSS/font-family"
+            }
+          ]
         },
         {
-          "name": "\"Cascadia Mono\""
+          "name": "\"Cascadia Mono\"",
+          "references": [
+            {
+              "name": "MDN: font-family",
+              "url": "https://developer.mozilla.org/docs/Web/CSS/font-family"
+            }
+          ]
         },
         {
-          "name": "\"Comic Sans MS\""
+          "name": "\"Comic Sans MS\"",
+          "references": [
+            {
+              "name": "MDN: font-family",
+              "url": "https://developer.mozilla.org/docs/Web/CSS/font-family"
+            }
+          ]
         },
         {
-          "name": "\"Consolas\""
+          "name": "\"Consolas\"",
+          "references": [
+            {
+              "name": "MDN: font-family",
+              "url": "https://developer.mozilla.org/docs/Web/CSS/font-family"
+            }
+          ]
         },
         {
-          "name": "\"Courier New\""
+          "name": "\"Courier New\"",
+          "references": [
+            {
+              "name": "MDN: font-family",
+              "url": "https://developer.mozilla.org/docs/Web/CSS/font-family"
+            }
+          ]
         },
         {
-          "name": "\"Ebrima\""
+          "name": "\"Ebrima\"",
+          "references": [
+            {
+              "name": "MDN: font-family",
+              "url": "https://developer.mozilla.org/docs/Web/CSS/font-family"
+            }
+          ]
         },
         {
-          "name": "\"Franklin Gothic Medium\""
+          "name": "\"Franklin Gothic Medium\"",
+          "references": [
+            {
+              "name": "MDN: font-family",
+              "url": "https://developer.mozilla.org/docs/Web/CSS/font-family"
+            }
+          ]
         },
         {
-          "name": "\"Gabriola\""
+          "name": "\"Gabriola\"",
+          "references": [
+            {
+              "name": "MDN: font-family",
+              "url": "https://developer.mozilla.org/docs/Web/CSS/font-family"
+            }
+          ]
         },
         {
-          "name": "\"Georgia\""
+          "name": "\"Georgia\"",
+          "references": [
+            {
+              "name": "MDN: font-family",
+              "url": "https://developer.mozilla.org/docs/Web/CSS/font-family"
+            }
+          ]
         },
         {
-          "name": "\"Impact\""
+          "name": "\"Impact\"",
+          "references": [
+            {
+              "name": "MDN: font-family",
+              "url": "https://developer.mozilla.org/docs/Web/CSS/font-family"
+            }
+          ]
         },
         {
-          "name": "\"Lucida Console\""
+          "name": "\"Lucida Console\"",
+          "references": [
+            {
+              "name": "MDN: font-family",
+              "url": "https://developer.mozilla.org/docs/Web/CSS/font-family"
+            }
+          ]
         },
         {
-          "name": "\"Malgun Gothic\""
+          "name": "\"Malgun Gothic\"",
+          "references": [
+            {
+              "name": "MDN: font-family",
+              "url": "https://developer.mozilla.org/docs/Web/CSS/font-family"
+            }
+          ]
         },
         {
-          "name": "\"Microsoft YaHei UI\""
+          "name": "\"Microsoft YaHei UI\"",
+          "references": [
+            {
+              "name": "MDN: font-family",
+              "url": "https://developer.mozilla.org/docs/Web/CSS/font-family"
+            }
+          ]
         },
         {
-          "name": "\"Nirmala UI\""
+          "name": "\"Nirmala UI\"",
+          "references": [
+            {
+              "name": "MDN: font-family",
+              "url": "https://developer.mozilla.org/docs/Web/CSS/font-family"
+            }
+          ]
         },
         {
-          "name": "\"Palatino Linotype\""
+          "name": "\"Palatino Linotype\"",
+          "references": [
+            {
+              "name": "MDN: font-family",
+              "url": "https://developer.mozilla.org/docs/Web/CSS/font-family"
+            }
+          ]
         },
         {
-          "name": "\"Segoe Fluent Icons\""
+          "name": "\"Segoe Fluent Icons\"",
+          "references": [
+            {
+              "name": "MDN: font-family",
+              "url": "https://developer.mozilla.org/docs/Web/CSS/font-family"
+            }
+          ]
         },
         {
-          "name": "\"Segoe MDL2 Assets\""
+          "name": "\"Segoe MDL2 Assets\"",
+          "references": [
+            {
+              "name": "MDN: font-family",
+              "url": "https://developer.mozilla.org/docs/Web/CSS/font-family"
+            }
+          ]
         },
         {
-          "name": "\"Segoe Print\""
+          "name": "\"Segoe Print\"",
+          "references": [
+            {
+              "name": "MDN: font-family",
+              "url": "https://developer.mozilla.org/docs/Web/CSS/font-family"
+            }
+          ]
         },
         {
-          "name": "\"Segoe Script\""
+          "name": "\"Segoe Script\"",
+          "references": [
+            {
+              "name": "MDN: font-family",
+              "url": "https://developer.mozilla.org/docs/Web/CSS/font-family"
+            }
+          ]
         },
         {
-          "name": "\"Segoe UI\""
+          "name": "\"Segoe UI\"",
+          "references": [
+            {
+              "name": "MDN: font-family",
+              "url": "https://developer.mozilla.org/docs/Web/CSS/font-family"
+            }
+          ]
         },
         {
-          "name": "\"Segoe UI Emoji\""
+          "name": "\"Segoe UI Emoji\"",
+          "references": [
+            {
+              "name": "MDN: font-family",
+              "url": "https://developer.mozilla.org/docs/Web/CSS/font-family"
+            }
+          ]
         },
         {
-          "name": "\"Segoe UI Symbol\""
+          "name": "\"Segoe UI Symbol\"",
+          "references": [
+            {
+              "name": "MDN: font-family",
+              "url": "https://developer.mozilla.org/docs/Web/CSS/font-family"
+            }
+          ]
         },
         {
-          "name": "\"Segoe UI Variable\""
+          "name": "\"Segoe UI Variable\"",
+          "references": [
+            {
+              "name": "MDN: font-family",
+              "url": "https://developer.mozilla.org/docs/Web/CSS/font-family"
+            }
+          ]
         },
         {
-          "name": "\"Sitka\""
+          "name": "\"Sitka\"",
+          "references": [
+            {
+              "name": "MDN: font-family",
+              "url": "https://developer.mozilla.org/docs/Web/CSS/font-family"
+            }
+          ]
         },
         {
-          "name": "\"Tahoma\""
+          "name": "\"Tahoma\"",
+          "references": [
+            {
+              "name": "MDN: font-family",
+              "url": "https://developer.mozilla.org/docs/Web/CSS/font-family"
+            }
+          ]
         },
         {
-          "name": "\"Times New Roman\""
+          "name": "\"Times New Roman\"",
+          "references": [
+            {
+              "name": "MDN: font-family",
+              "url": "https://developer.mozilla.org/docs/Web/CSS/font-family"
+            }
+          ]
         },
         {
-          "name": "\"Trebuchet MS\""
+          "name": "\"Trebuchet MS\"",
+          "references": [
+            {
+              "name": "MDN: font-family",
+              "url": "https://developer.mozilla.org/docs/Web/CSS/font-family"
+            }
+          ]
         },
         {
-          "name": "\"Verdana\""
+          "name": "\"Verdana\"",
+          "references": [
+            {
+              "name": "MDN: font-family",
+              "url": "https://developer.mozilla.org/docs/Web/CSS/font-family"
+            }
+          ]
         },
         {
-          "name": "\"Yu Gothic UI\""
+          "name": "\"Yu Gothic UI\"",
+          "references": [
+            {
+              "name": "MDN: font-family",
+              "url": "https://developer.mozilla.org/docs/Web/CSS/font-family"
+            }
+          ]
+        }
+      ],
+      "references": [
+        {
+          "name": "MDN: font-family",
+          "url": "https://developer.mozilla.org/docs/Web/CSS/font-family"
         }
       ]
     },
@@ -137,19 +1741,65 @@
       "values": [
         {
           "name": "normal",
-          "description": "TextWrapping: WrapWholeWords"
+          "description": "TextWrapping: WrapWholeWords",
+          "references": [
+            {
+              "name": "MDN: word-break",
+              "url": "https://developer.mozilla.org/docs/Web/CSS/word-break"
+            },
+            {
+              "name": "WinUI: TextWrapping.WrapWholeWords",
+              "url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.textwrapping"
+            }
+          ]
         },
         {
           "name": "keep-all",
-          "description": "TextWrapping: WrapWholeWords"
+          "description": "TextWrapping: WrapWholeWords",
+          "references": [
+            {
+              "name": "MDN: word-break",
+              "url": "https://developer.mozilla.org/docs/Web/CSS/word-break"
+            },
+            {
+              "name": "WinUI: TextWrapping.WrapWholeWords",
+              "url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.textwrapping"
+            }
+          ]
         },
         {
           "name": "break-all",
-          "description": "TextWrapping: Wrap"
+          "description": "TextWrapping: Wrap",
+          "references": [
+            {
+              "name": "MDN: word-break",
+              "url": "https://developer.mozilla.org/docs/Web/CSS/word-break"
+            },
+            {
+              "name": "WinUI: TextWrapping.Wrap",
+              "url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.textwrapping"
+            }
+          ]
         },
         {
           "name": "break-word",
-          "description": "TextWrapping: Wrap"
+          "description": "TextWrapping: Wrap",
+          "references": [
+            {
+              "name": "MDN: word-break",
+              "url": "https://developer.mozilla.org/docs/Web/CSS/word-break"
+            },
+            {
+              "name": "WinUI: TextWrapping.Wrap",
+              "url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.textwrapping"
+            }
+          ]
+        }
+      ],
+      "references": [
+        {
+          "name": "MDN: word-break",
+          "url": "https://developer.mozilla.org/docs/Web/CSS/word-break"
         }
       ]
     },
@@ -159,19 +1809,65 @@
       "values": [
         {
           "name": "fill",
-          "description": "Stretch: Fill"
+          "description": "Stretch: Fill",
+          "references": [
+            {
+              "name": "MDN: object-fit",
+              "url": "https://developer.mozilla.org/docs/Web/CSS/object-fit"
+            },
+            {
+              "name": "WinUI: Stretch.Fill",
+              "url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.media.stretch"
+            }
+          ]
         },
         {
           "name": "contain",
-          "description": "Stretch: Uniform"
+          "description": "Stretch: Uniform",
+          "references": [
+            {
+              "name": "MDN: object-fit",
+              "url": "https://developer.mozilla.org/docs/Web/CSS/object-fit"
+            },
+            {
+              "name": "WinUI: Stretch.Uniform",
+              "url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.media.stretch"
+            }
+          ]
         },
         {
           "name": "cover",
-          "description": "Stretch: UniformToFill"
+          "description": "Stretch: UniformToFill",
+          "references": [
+            {
+              "name": "MDN: object-fit",
+              "url": "https://developer.mozilla.org/docs/Web/CSS/object-fit"
+            },
+            {
+              "name": "WinUI: Stretch.UniformToFill",
+              "url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.media.stretch"
+            }
+          ]
         },
         {
           "name": "none",
-          "description": "Stretch: None"
+          "description": "Stretch: None",
+          "references": [
+            {
+              "name": "MDN: object-fit",
+              "url": "https://developer.mozilla.org/docs/Web/CSS/object-fit"
+            },
+            {
+              "name": "WinUI: Stretch.None",
+              "url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.media.stretch"
+            }
+          ]
+        }
+      ],
+      "references": [
+        {
+          "name": "MDN: object-fit",
+          "url": "https://developer.mozilla.org/docs/Web/CSS/object-fit"
         }
       ]
     },
@@ -181,23 +1877,59 @@
       "values": [
         {
           "name": "auto",
-          "description": "IsTextSelectionEnabled: True"
+          "description": "IsTextSelectionEnabled: True",
+          "references": [
+            {
+              "name": "MDN: user-select",
+              "url": "https://developer.mozilla.org/docs/Web/CSS/user-select"
+            }
+          ]
         },
         {
           "name": "text",
-          "description": "IsTextSelectionEnabled: True"
+          "description": "IsTextSelectionEnabled: True",
+          "references": [
+            {
+              "name": "MDN: user-select",
+              "url": "https://developer.mozilla.org/docs/Web/CSS/user-select"
+            }
+          ]
         },
         {
           "name": "all",
-          "description": "IsTextSelectionEnabled: True"
+          "description": "IsTextSelectionEnabled: True",
+          "references": [
+            {
+              "name": "MDN: user-select",
+              "url": "https://developer.mozilla.org/docs/Web/CSS/user-select"
+            }
+          ]
         },
         {
           "name": "contain",
-          "description": "IsTextSelectionEnabled: True"
+          "description": "IsTextSelectionEnabled: True",
+          "references": [
+            {
+              "name": "MDN: user-select",
+              "url": "https://developer.mozilla.org/docs/Web/CSS/user-select"
+            }
+          ]
         },
         {
           "name": "none",
-          "description": "IsTextSelectionEnabled: False"
+          "description": "IsTextSelectionEnabled: False",
+          "references": [
+            {
+              "name": "MDN: user-select",
+              "url": "https://developer.mozilla.org/docs/Web/CSS/user-select"
+            }
+          ]
+        }
+      ],
+      "references": [
+        {
+          "name": "MDN: user-select",
+          "url": "https://developer.mozilla.org/docs/Web/CSS/user-select"
         }
       ]
     },
@@ -207,15 +1939,51 @@
       "values": [
         {
           "name": "normal",
-          "description": "FontStyle: Normal"
+          "description": "FontStyle: Normal",
+          "references": [
+            {
+              "name": "MDN: font-style",
+              "url": "https://developer.mozilla.org/docs/Web/CSS/font-style"
+            },
+            {
+              "name": "WinUI: FontStyle.Normal",
+              "url": "https://learn.microsoft.com/uwp/api/windows.ui.text.fontstyle"
+            }
+          ]
         },
         {
           "name": "italic",
-          "description": "FontStyle: Italic"
+          "description": "FontStyle: Italic",
+          "references": [
+            {
+              "name": "MDN: font-style",
+              "url": "https://developer.mozilla.org/docs/Web/CSS/font-style"
+            },
+            {
+              "name": "WinUI: FontStyle.Italic",
+              "url": "https://learn.microsoft.com/uwp/api/windows.ui.text.fontstyle"
+            }
+          ]
         },
         {
           "name": "oblique",
-          "description": "FontStyle: Oblique"
+          "description": "FontStyle: Oblique",
+          "references": [
+            {
+              "name": "MDN: font-style",
+              "url": "https://developer.mozilla.org/docs/Web/CSS/font-style"
+            },
+            {
+              "name": "WinUI: FontStyle.Oblique",
+              "url": "https://learn.microsoft.com/uwp/api/windows.ui.text.fontstyle"
+            }
+          ]
+        }
+      ],
+      "references": [
+        {
+          "name": "MDN: font-style",
+          "url": "https://developer.mozilla.org/docs/Web/CSS/font-style"
         }
       ]
     },
@@ -225,27 +1993,93 @@
       "values": [
         {
           "name": "left",
-          "description": "TextAlignment: Left"
+          "description": "TextAlignment: Left",
+          "references": [
+            {
+              "name": "MDN: text-align left",
+              "url": "https://developer.mozilla.org/docs/Web/CSS/text-align#left"
+            },
+            {
+              "name": "WinUI: TextAlignment.Left",
+              "url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.textalignment"
+            }
+          ]
         },
         {
           "name": "start",
-          "description": "TextAlignment: Left"
+          "description": "TextAlignment: Left",
+          "references": [
+            {
+              "name": "MDN: text-align start",
+              "url": "https://developer.mozilla.org/docs/Web/CSS/text-align#start"
+            },
+            {
+              "name": "WinUI: TextAlignment.Left",
+              "url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.textalignment"
+            }
+          ]
         },
         {
           "name": "center",
-          "description": "TextAlignment: Center"
+          "description": "TextAlignment: Center",
+          "references": [
+            {
+              "name": "MDN: text-align center",
+              "url": "https://developer.mozilla.org/docs/Web/CSS/text-align#center"
+            },
+            {
+              "name": "WinUI: TextAlignment.Center",
+              "url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.textalignment"
+            }
+          ]
         },
         {
           "name": "right",
-          "description": "TextAlignment: Right"
+          "description": "TextAlignment: Right",
+          "references": [
+            {
+              "name": "MDN: text-align right",
+              "url": "https://developer.mozilla.org/docs/Web/CSS/text-align#right"
+            },
+            {
+              "name": "WinUI: TextAlignment.Right",
+              "url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.textalignment"
+            }
+          ]
         },
         {
           "name": "end",
-          "description": "TextAlignment: Right"
+          "description": "TextAlignment: Right",
+          "references": [
+            {
+              "name": "MDN: text-align end",
+              "url": "https://developer.mozilla.org/docs/Web/CSS/text-align#end"
+            },
+            {
+              "name": "WinUI: TextAlignment.Right",
+              "url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.textalignment"
+            }
+          ]
         },
         {
           "name": "justify",
-          "description": "TextAlignment: Justify"
+          "description": "TextAlignment: Justify",
+          "references": [
+            {
+              "name": "MDN: text-align justify",
+              "url": "https://developer.mozilla.org/docs/Web/CSS/text-align#justify"
+            },
+            {
+              "name": "WinUI: TextAlignment.Justify",
+              "url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.textalignment"
+            }
+          ]
+        }
+      ],
+      "references": [
+        {
+          "name": "MDN: text-align",
+          "url": "https://developer.mozilla.org/docs/Web/CSS/text-align"
         }
       ]
     },
@@ -255,11 +2089,37 @@
       "values": [
         {
           "name": "wrap",
-          "description": "TextWrapping: Wrap"
+          "description": "TextWrapping: Wrap",
+          "references": [
+            {
+              "name": "MDN: text-wrap",
+              "url": "https://developer.mozilla.org/docs/Web/CSS/text-wrap"
+            },
+            {
+              "name": "WinUI: TextWrapping.Wrap",
+              "url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.textwrapping"
+            }
+          ]
         },
         {
           "name": "nowrap",
-          "description": "TextWrapping: NoWrap"
+          "description": "TextWrapping: NoWrap",
+          "references": [
+            {
+              "name": "MDN: text-wrap",
+              "url": "https://developer.mozilla.org/docs/Web/CSS/text-wrap"
+            },
+            {
+              "name": "WinUI: TextWrapping.NoWrap",
+              "url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.textwrapping"
+            }
+          ]
+        }
+      ],
+      "references": [
+        {
+          "name": "MDN: text-wrap",
+          "url": "https://developer.mozilla.org/docs/Web/CSS/text-wrap"
         }
       ]
     },
@@ -269,11 +2129,37 @@
       "values": [
         {
           "name": "normal",
-          "description": "TextWrapping: Wrap"
+          "description": "TextWrapping: Wrap",
+          "references": [
+            {
+              "name": "MDN: white-space",
+              "url": "https://developer.mozilla.org/docs/Web/CSS/white-space"
+            },
+            {
+              "name": "WinUI: TextWrapping.Wrap",
+              "url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.textwrapping"
+            }
+          ]
         },
         {
           "name": "nowrap",
-          "description": "TextWrapping: NoWrap"
+          "description": "TextWrapping: NoWrap",
+          "references": [
+            {
+              "name": "MDN: white-space",
+              "url": "https://developer.mozilla.org/docs/Web/CSS/white-space"
+            },
+            {
+              "name": "WinUI: TextWrapping.NoWrap",
+              "url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.textwrapping"
+            }
+          ]
+        }
+      ],
+      "references": [
+        {
+          "name": "MDN: white-space",
+          "url": "https://developer.mozilla.org/docs/Web/CSS/white-space"
         }
       ]
     },
@@ -283,11 +2169,37 @@
       "values": [
         {
           "name": "ellipsis",
-          "description": "TextTrimming: CharacterEllipsis"
+          "description": "TextTrimming: CharacterEllipsis",
+          "references": [
+            {
+              "name": "MDN: text-overflow",
+              "url": "https://developer.mozilla.org/docs/Web/CSS/text-overflow"
+            },
+            {
+              "name": "WinUI: TextTrimming.CharacterEllipsis",
+              "url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.texttrimming"
+            }
+          ]
         },
         {
           "name": "clip",
-          "description": "TextTrimming: Clip"
+          "description": "TextTrimming: Clip",
+          "references": [
+            {
+              "name": "MDN: text-overflow",
+              "url": "https://developer.mozilla.org/docs/Web/CSS/text-overflow"
+            },
+            {
+              "name": "WinUI: TextTrimming.Clip",
+              "url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.texttrimming"
+            }
+          ]
+        }
+      ],
+      "references": [
+        {
+          "name": "MDN: text-overflow",
+          "url": "https://developer.mozilla.org/docs/Web/CSS/text-overflow"
         }
       ]
     },
@@ -297,15 +2209,39 @@
       "values": [
         {
           "name": "none",
-          "description": "TextDecorations: None"
+          "description": "TextDecorations: None",
+          "references": [
+            {
+              "name": "MDN: text-decoration",
+              "url": "https://developer.mozilla.org/docs/Web/CSS/text-decoration"
+            }
+          ]
         },
         {
           "name": "underline",
-          "description": "TextDecorations: Underline"
+          "description": "TextDecorations: Underline",
+          "references": [
+            {
+              "name": "MDN: text-decoration",
+              "url": "https://developer.mozilla.org/docs/Web/CSS/text-decoration"
+            }
+          ]
         },
         {
           "name": "line-through",
-          "description": "TextDecorations: Strikethrough"
+          "description": "TextDecorations: Strikethrough",
+          "references": [
+            {
+              "name": "MDN: text-decoration",
+              "url": "https://developer.mozilla.org/docs/Web/CSS/text-decoration"
+            }
+          ]
+        }
+      ],
+      "references": [
+        {
+          "name": "MDN: text-decoration",
+          "url": "https://developer.mozilla.org/docs/Web/CSS/text-decoration"
         }
       ]
     },
@@ -315,15 +2251,39 @@
       "values": [
         {
           "name": "none",
-          "description": "TextDecorations: None"
+          "description": "TextDecorations: None",
+          "references": [
+            {
+              "name": "MDN: text-decoration-line",
+              "url": "https://developer.mozilla.org/docs/Web/CSS/text-decoration-line"
+            }
+          ]
         },
         {
           "name": "underline",
-          "description": "TextDecorations: Underline"
+          "description": "TextDecorations: Underline",
+          "references": [
+            {
+              "name": "MDN: text-decoration-line",
+              "url": "https://developer.mozilla.org/docs/Web/CSS/text-decoration-line"
+            }
+          ]
         },
         {
           "name": "line-through",
-          "description": "TextDecorations: Strikethrough"
+          "description": "TextDecorations: Strikethrough",
+          "references": [
+            {
+              "name": "MDN: text-decoration-line",
+              "url": "https://developer.mozilla.org/docs/Web/CSS/text-decoration-line"
+            }
+          ]
+        }
+      ],
+      "references": [
+        {
+          "name": "MDN: text-decoration-line",
+          "url": "https://developer.mozilla.org/docs/Web/CSS/text-decoration-line"
         }
       ]
     },
@@ -333,11 +2293,37 @@
       "values": [
         {
           "name": "row",
-          "description": "Orientation: Horizontal"
+          "description": "Orientation: Horizontal",
+          "references": [
+            {
+              "name": "MDN: flex-direction",
+              "url": "https://developer.mozilla.org/docs/Web/CSS/flex-direction"
+            },
+            {
+              "name": "WinUI: Orientation.Horizontal",
+              "url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.orientation"
+            }
+          ]
         },
         {
           "name": "column",
-          "description": "Orientation: Vertical"
+          "description": "Orientation: Vertical",
+          "references": [
+            {
+              "name": "MDN: flex-direction",
+              "url": "https://developer.mozilla.org/docs/Web/CSS/flex-direction"
+            },
+            {
+              "name": "WinUI: Orientation.Vertical",
+              "url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.orientation"
+            }
+          ]
+        }
+      ],
+      "references": [
+        {
+          "name": "MDN: flex-direction",
+          "url": "https://developer.mozilla.org/docs/Web/CSS/flex-direction"
         }
       ]
     },
@@ -347,15 +2333,51 @@
       "values": [
         {
           "name": "visible",
-          "description": "Visibility: Visible"
+          "description": "Visibility: Visible",
+          "references": [
+            {
+              "name": "MDN: visibility",
+              "url": "https://developer.mozilla.org/docs/Web/CSS/visibility"
+            },
+            {
+              "name": "WinUI: Visibility.Visible",
+              "url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.visibility"
+            }
+          ]
         },
         {
           "name": "hidden",
-          "description": "Visibility: Collapsed"
+          "description": "Visibility: Collapsed",
+          "references": [
+            {
+              "name": "MDN: visibility",
+              "url": "https://developer.mozilla.org/docs/Web/CSS/visibility"
+            },
+            {
+              "name": "WinUI: Visibility.Collapsed",
+              "url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.visibility"
+            }
+          ]
         },
         {
           "name": "collapse",
-          "description": "Visibility: Collapsed"
+          "description": "Visibility: Collapsed",
+          "references": [
+            {
+              "name": "MDN: visibility",
+              "url": "https://developer.mozilla.org/docs/Web/CSS/visibility"
+            },
+            {
+              "name": "WinUI: Visibility.Collapsed",
+              "url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.visibility"
+            }
+          ]
+        }
+      ],
+      "references": [
+        {
+          "name": "MDN: visibility",
+          "url": "https://developer.mozilla.org/docs/Web/CSS/visibility"
         }
       ]
     },
@@ -365,15 +2387,39 @@
       "values": [
         {
           "name": "none",
-          "description": "IsHitTestVisible: False"
+          "description": "IsHitTestVisible: False",
+          "references": [
+            {
+              "name": "MDN: pointer-events",
+              "url": "https://developer.mozilla.org/docs/Web/CSS/pointer-events"
+            }
+          ]
         },
         {
           "name": "auto",
-          "description": "IsHitTestVisible: True"
+          "description": "IsHitTestVisible: True",
+          "references": [
+            {
+              "name": "MDN: pointer-events",
+              "url": "https://developer.mozilla.org/docs/Web/CSS/pointer-events"
+            }
+          ]
         },
         {
           "name": "all",
-          "description": "IsHitTestVisible: True"
+          "description": "IsHitTestVisible: True",
+          "references": [
+            {
+              "name": "MDN: pointer-events",
+              "url": "https://developer.mozilla.org/docs/Web/CSS/pointer-events"
+            }
+          ]
+        }
+      ],
+      "references": [
+        {
+          "name": "MDN: pointer-events",
+          "url": "https://developer.mozilla.org/docs/Web/CSS/pointer-events"
         }
       ]
     },
@@ -383,15 +2429,51 @@
       "values": [
         {
           "name": "normal",
-          "description": "RequestedTheme: Default"
+          "description": "RequestedTheme: Default",
+          "references": [
+            {
+              "name": "MDN: color-scheme",
+              "url": "https://developer.mozilla.org/docs/Web/CSS/color-scheme"
+            },
+            {
+              "name": "WinUI: ElementTheme.Default",
+              "url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.elementtheme"
+            }
+          ]
         },
         {
           "name": "light",
-          "description": "RequestedTheme: Light"
+          "description": "RequestedTheme: Light",
+          "references": [
+            {
+              "name": "MDN: color-scheme",
+              "url": "https://developer.mozilla.org/docs/Web/CSS/color-scheme"
+            },
+            {
+              "name": "WinUI: ElementTheme.Light",
+              "url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.elementtheme"
+            }
+          ]
         },
         {
           "name": "dark",
-          "description": "RequestedTheme: Dark"
+          "description": "RequestedTheme: Dark",
+          "references": [
+            {
+              "name": "MDN: color-scheme",
+              "url": "https://developer.mozilla.org/docs/Web/CSS/color-scheme"
+            },
+            {
+              "name": "WinUI: ElementTheme.Dark",
+              "url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.elementtheme"
+            }
+          ]
+        }
+      ],
+      "references": [
+        {
+          "name": "MDN: color-scheme",
+          "url": "https://developer.mozilla.org/docs/Web/CSS/color-scheme"
         }
       ]
     },
@@ -401,39 +2483,135 @@
       "values": [
         {
           "name": "none",
-          "description": "Visibility: Collapsed"
+          "description": "Visibility: Collapsed",
+          "references": [
+            {
+              "name": "MDN: display none",
+              "url": "https://developer.mozilla.org/docs/Web/CSS/display#none"
+            },
+            {
+              "name": "WinUI: Visibility.Collapsed",
+              "url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.visibility"
+            }
+          ]
         },
         {
           "name": "block",
-          "description": "Visibility: Visible"
+          "description": "Visibility: Visible",
+          "references": [
+            {
+              "name": "MDN: display block",
+              "url": "https://developer.mozilla.org/docs/Web/CSS/display#block"
+            },
+            {
+              "name": "WinUI: Visibility.Visible",
+              "url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.visibility"
+            }
+          ]
         },
         {
           "name": "inline",
-          "description": "Visibility: Visible"
+          "description": "Visibility: Visible",
+          "references": [
+            {
+              "name": "MDN: display inline",
+              "url": "https://developer.mozilla.org/docs/Web/CSS/display#inline"
+            },
+            {
+              "name": "WinUI: Visibility.Visible",
+              "url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.visibility"
+            }
+          ]
         },
         {
           "name": "inline-block",
-          "description": "Visibility: Visible"
+          "description": "Visibility: Visible",
+          "references": [
+            {
+              "name": "MDN: display inline-block",
+              "url": "https://developer.mozilla.org/docs/Web/CSS/display#inline-block"
+            },
+            {
+              "name": "WinUI: Visibility.Visible",
+              "url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.visibility"
+            }
+          ]
         },
         {
           "name": "flex",
-          "description": "Visibility: Visible"
+          "description": "Visibility: Visible",
+          "references": [
+            {
+              "name": "MDN: display flex",
+              "url": "https://developer.mozilla.org/docs/Web/CSS/display#flex"
+            },
+            {
+              "name": "WinUI: Visibility.Visible",
+              "url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.visibility"
+            }
+          ]
         },
         {
           "name": "inline-flex",
-          "description": "Visibility: Visible"
+          "description": "Visibility: Visible",
+          "references": [
+            {
+              "name": "MDN: display inline-flex",
+              "url": "https://developer.mozilla.org/docs/Web/CSS/display#inline-flex"
+            },
+            {
+              "name": "WinUI: Visibility.Visible",
+              "url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.visibility"
+            }
+          ]
         },
         {
           "name": "grid",
-          "description": "Visibility: Visible"
+          "description": "Visibility: Visible",
+          "references": [
+            {
+              "name": "MDN: display grid",
+              "url": "https://developer.mozilla.org/docs/Web/CSS/display#grid"
+            },
+            {
+              "name": "WinUI: Visibility.Visible",
+              "url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.visibility"
+            }
+          ]
         },
         {
           "name": "inline-grid",
-          "description": "Visibility: Visible"
+          "description": "Visibility: Visible",
+          "references": [
+            {
+              "name": "MDN: display inline-grid",
+              "url": "https://developer.mozilla.org/docs/Web/CSS/display#inline-grid"
+            },
+            {
+              "name": "WinUI: Visibility.Visible",
+              "url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.visibility"
+            }
+          ]
         },
         {
           "name": "contents",
-          "description": "Visibility: Visible"
+          "description": "Visibility: Visible",
+          "references": [
+            {
+              "name": "MDN: display contents",
+              "url": "https://developer.mozilla.org/docs/Web/CSS/display#contents"
+            },
+            {
+              "name": "WinUI: Visibility.Visible",
+              "url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.visibility"
+            }
+          ]
+        }
+      ],
+      "references": [
+        {
+          "name": "MDN: display",
+          "url": "https://developer.mozilla.org/docs/Web/CSS/display"
         }
       ]
     },
@@ -443,39 +2621,99 @@
       "values": [
         {
           "name": "ultra-condensed",
-          "description": "FontStretch: UltraCondensed"
+          "description": "FontStretch: UltraCondensed",
+          "references": [
+            {
+              "name": "MDN: font-stretch",
+              "url": "https://developer.mozilla.org/docs/Web/CSS/font-stretch"
+            }
+          ]
         },
         {
           "name": "extra-condensed",
-          "description": "FontStretch: ExtraCondensed"
+          "description": "FontStretch: ExtraCondensed",
+          "references": [
+            {
+              "name": "MDN: font-stretch",
+              "url": "https://developer.mozilla.org/docs/Web/CSS/font-stretch"
+            }
+          ]
         },
         {
           "name": "condensed",
-          "description": "FontStretch: Condensed"
+          "description": "FontStretch: Condensed",
+          "references": [
+            {
+              "name": "MDN: font-stretch",
+              "url": "https://developer.mozilla.org/docs/Web/CSS/font-stretch"
+            }
+          ]
         },
         {
           "name": "semi-condensed",
-          "description": "FontStretch: SemiCondensed"
+          "description": "FontStretch: SemiCondensed",
+          "references": [
+            {
+              "name": "MDN: font-stretch",
+              "url": "https://developer.mozilla.org/docs/Web/CSS/font-stretch"
+            }
+          ]
         },
         {
           "name": "normal",
-          "description": "FontStretch: Normal"
+          "description": "FontStretch: Normal",
+          "references": [
+            {
+              "name": "MDN: font-stretch",
+              "url": "https://developer.mozilla.org/docs/Web/CSS/font-stretch"
+            }
+          ]
         },
         {
           "name": "semi-expanded",
-          "description": "FontStretch: SemiExpanded"
+          "description": "FontStretch: SemiExpanded",
+          "references": [
+            {
+              "name": "MDN: font-stretch",
+              "url": "https://developer.mozilla.org/docs/Web/CSS/font-stretch"
+            }
+          ]
         },
         {
           "name": "expanded",
-          "description": "FontStretch: Expanded"
+          "description": "FontStretch: Expanded",
+          "references": [
+            {
+              "name": "MDN: font-stretch",
+              "url": "https://developer.mozilla.org/docs/Web/CSS/font-stretch"
+            }
+          ]
         },
         {
           "name": "extra-expanded",
-          "description": "FontStretch: ExtraExpanded"
+          "description": "FontStretch: ExtraExpanded",
+          "references": [
+            {
+              "name": "MDN: font-stretch",
+              "url": "https://developer.mozilla.org/docs/Web/CSS/font-stretch"
+            }
+          ]
         },
         {
           "name": "ultra-expanded",
-          "description": "FontStretch: UltraExpanded"
+          "description": "FontStretch: UltraExpanded",
+          "references": [
+            {
+              "name": "MDN: font-stretch",
+              "url": "https://developer.mozilla.org/docs/Web/CSS/font-stretch"
+            }
+          ]
+        }
+      ],
+      "references": [
+        {
+          "name": "MDN: font-stretch",
+          "url": "https://developer.mozilla.org/docs/Web/CSS/font-stretch"
         }
       ]
     },
@@ -485,11 +2723,29 @@
       "values": [
         {
           "name": "ltr",
-          "description": "FlowDirection: LeftToRight"
+          "description": "FlowDirection: LeftToRight",
+          "references": [
+            {
+              "name": "MDN: direction",
+              "url": "https://developer.mozilla.org/docs/Web/CSS/direction"
+            }
+          ]
         },
         {
           "name": "rtl",
-          "description": "FlowDirection: RightToLeft"
+          "description": "FlowDirection: RightToLeft",
+          "references": [
+            {
+              "name": "MDN: direction",
+              "url": "https://developer.mozilla.org/docs/Web/CSS/direction"
+            }
+          ]
+        }
+      ],
+      "references": [
+        {
+          "name": "MDN: direction",
+          "url": "https://developer.mozilla.org/docs/Web/CSS/direction"
         }
       ]
     },
@@ -499,39 +2755,99 @@
       "values": [
         {
           "name": "normal",
-          "description": "the defaults"
+          "description": "the defaults",
+          "references": [
+            {
+              "name": "MDN: font-variant-numeric",
+              "url": "https://developer.mozilla.org/docs/Web/CSS/font-variant-numeric"
+            }
+          ]
         },
         {
           "name": "lining-nums",
-          "description": "Typography.NumeralStyle: Lining"
+          "description": "Typography.NumeralStyle: Lining",
+          "references": [
+            {
+              "name": "MDN: font-variant-numeric",
+              "url": "https://developer.mozilla.org/docs/Web/CSS/font-variant-numeric"
+            }
+          ]
         },
         {
           "name": "oldstyle-nums",
-          "description": "Typography.NumeralStyle: OldStyle"
+          "description": "Typography.NumeralStyle: OldStyle",
+          "references": [
+            {
+              "name": "MDN: font-variant-numeric",
+              "url": "https://developer.mozilla.org/docs/Web/CSS/font-variant-numeric"
+            }
+          ]
         },
         {
           "name": "proportional-nums",
-          "description": "Typography.NumeralAlignment: Proportional"
+          "description": "Typography.NumeralAlignment: Proportional",
+          "references": [
+            {
+              "name": "MDN: font-variant-numeric",
+              "url": "https://developer.mozilla.org/docs/Web/CSS/font-variant-numeric"
+            }
+          ]
         },
         {
           "name": "tabular-nums",
-          "description": "Typography.NumeralAlignment: Tabular"
+          "description": "Typography.NumeralAlignment: Tabular",
+          "references": [
+            {
+              "name": "MDN: font-variant-numeric",
+              "url": "https://developer.mozilla.org/docs/Web/CSS/font-variant-numeric"
+            }
+          ]
         },
         {
           "name": "diagonal-fractions",
-          "description": "Typography.Fraction: Slashed"
+          "description": "Typography.Fraction: Slashed",
+          "references": [
+            {
+              "name": "MDN: font-variant-numeric",
+              "url": "https://developer.mozilla.org/docs/Web/CSS/font-variant-numeric"
+            }
+          ]
         },
         {
           "name": "stacked-fractions",
-          "description": "Typography.Fraction: Stacked"
+          "description": "Typography.Fraction: Stacked",
+          "references": [
+            {
+              "name": "MDN: font-variant-numeric",
+              "url": "https://developer.mozilla.org/docs/Web/CSS/font-variant-numeric"
+            }
+          ]
         },
         {
           "name": "ordinal",
-          "description": "Typography.Variants: Ordinal"
+          "description": "Typography.Variants: Ordinal",
+          "references": [
+            {
+              "name": "MDN: font-variant-numeric",
+              "url": "https://developer.mozilla.org/docs/Web/CSS/font-variant-numeric"
+            }
+          ]
         },
         {
           "name": "slashed-zero",
-          "description": "Typography.SlashedZero: True"
+          "description": "Typography.SlashedZero: True",
+          "references": [
+            {
+              "name": "MDN: font-variant-numeric",
+              "url": "https://developer.mozilla.org/docs/Web/CSS/font-variant-numeric"
+            }
+          ]
+        }
+      ],
+      "references": [
+        {
+          "name": "MDN: font-variant-numeric",
+          "url": "https://developer.mozilla.org/docs/Web/CSS/font-variant-numeric"
         }
       ]
     },
@@ -541,31 +2857,79 @@
       "values": [
         {
           "name": "normal",
-          "description": "the defaults"
+          "description": "the defaults",
+          "references": [
+            {
+              "name": "MDN: font-variant-caps",
+              "url": "https://developer.mozilla.org/docs/Web/CSS/font-variant-caps"
+            }
+          ]
         },
         {
           "name": "small-caps",
-          "description": "Typography.Capitals: SmallCaps"
+          "description": "Typography.Capitals: SmallCaps",
+          "references": [
+            {
+              "name": "MDN: font-variant-caps",
+              "url": "https://developer.mozilla.org/docs/Web/CSS/font-variant-caps"
+            }
+          ]
         },
         {
           "name": "all-small-caps",
-          "description": "Typography.Capitals: AllSmallCaps"
+          "description": "Typography.Capitals: AllSmallCaps",
+          "references": [
+            {
+              "name": "MDN: font-variant-caps",
+              "url": "https://developer.mozilla.org/docs/Web/CSS/font-variant-caps"
+            }
+          ]
         },
         {
           "name": "petite-caps",
-          "description": "Typography.Capitals: PetiteCaps"
+          "description": "Typography.Capitals: PetiteCaps",
+          "references": [
+            {
+              "name": "MDN: font-variant-caps",
+              "url": "https://developer.mozilla.org/docs/Web/CSS/font-variant-caps"
+            }
+          ]
         },
         {
           "name": "all-petite-caps",
-          "description": "Typography.Capitals: AllPetiteCaps"
+          "description": "Typography.Capitals: AllPetiteCaps",
+          "references": [
+            {
+              "name": "MDN: font-variant-caps",
+              "url": "https://developer.mozilla.org/docs/Web/CSS/font-variant-caps"
+            }
+          ]
         },
         {
           "name": "unicase",
-          "description": "Typography.Capitals: Unicase"
+          "description": "Typography.Capitals: Unicase",
+          "references": [
+            {
+              "name": "MDN: font-variant-caps",
+              "url": "https://developer.mozilla.org/docs/Web/CSS/font-variant-caps"
+            }
+          ]
         },
         {
           "name": "titling-caps",
-          "description": "Typography.Capitals: Titling"
+          "description": "Typography.Capitals: Titling",
+          "references": [
+            {
+              "name": "MDN: font-variant-caps",
+              "url": "https://developer.mozilla.org/docs/Web/CSS/font-variant-caps"
+            }
+          ]
+        }
+      ],
+      "references": [
+        {
+          "name": "MDN: font-variant-caps",
+          "url": "https://developer.mozilla.org/docs/Web/CSS/font-variant-caps"
         }
       ]
     },
@@ -575,15 +2939,39 @@
       "values": [
         {
           "name": "normal",
-          "description": "the defaults"
+          "description": "the defaults",
+          "references": [
+            {
+              "name": "MDN: font-variant-position",
+              "url": "https://developer.mozilla.org/docs/Web/CSS/font-variant-position"
+            }
+          ]
         },
         {
           "name": "sub",
-          "description": "Typography.Variants: Subscript"
+          "description": "Typography.Variants: Subscript",
+          "references": [
+            {
+              "name": "MDN: font-variant-position",
+              "url": "https://developer.mozilla.org/docs/Web/CSS/font-variant-position"
+            }
+          ]
         },
         {
           "name": "super",
-          "description": "Typography.Variants: Superscript"
+          "description": "Typography.Variants: Superscript",
+          "references": [
+            {
+              "name": "MDN: font-variant-position",
+              "url": "https://developer.mozilla.org/docs/Web/CSS/font-variant-position"
+            }
+          ]
+        }
+      ],
+      "references": [
+        {
+          "name": "MDN: font-variant-position",
+          "url": "https://developer.mozilla.org/docs/Web/CSS/font-variant-position"
         }
       ]
     },
@@ -593,43 +2981,109 @@
       "values": [
         {
           "name": "normal",
-          "description": "the defaults"
+          "description": "the defaults",
+          "references": [
+            {
+              "name": "MDN: font-variant-ligatures",
+              "url": "https://developer.mozilla.org/docs/Web/CSS/font-variant-ligatures"
+            }
+          ]
         },
         {
           "name": "none",
-          "description": "Typography.StandardLigatures: False, Typography.ContextualLigatures: False, Typography.DiscretionaryLigatures: False, Typography.HistoricalLigatures: False, Typography.ContextualAlternates: False"
+          "description": "Typography.StandardLigatures: False, Typography.ContextualLigatures: False, Typography.DiscretionaryLigatures: False, Typography.HistoricalLigatures: False, Typography.ContextualAlternates: False",
+          "references": [
+            {
+              "name": "MDN: font-variant-ligatures",
+              "url": "https://developer.mozilla.org/docs/Web/CSS/font-variant-ligatures"
+            }
+          ]
         },
         {
           "name": "common-ligatures",
-          "description": "Typography.StandardLigatures: True, Typography.ContextualLigatures: True"
+          "description": "Typography.StandardLigatures: True, Typography.ContextualLigatures: True",
+          "references": [
+            {
+              "name": "MDN: font-variant-ligatures",
+              "url": "https://developer.mozilla.org/docs/Web/CSS/font-variant-ligatures"
+            }
+          ]
         },
         {
           "name": "no-common-ligatures",
-          "description": "Typography.StandardLigatures: False, Typography.ContextualLigatures: False"
+          "description": "Typography.StandardLigatures: False, Typography.ContextualLigatures: False",
+          "references": [
+            {
+              "name": "MDN: font-variant-ligatures",
+              "url": "https://developer.mozilla.org/docs/Web/CSS/font-variant-ligatures"
+            }
+          ]
         },
         {
           "name": "discretionary-ligatures",
-          "description": "Typography.DiscretionaryLigatures: True"
+          "description": "Typography.DiscretionaryLigatures: True",
+          "references": [
+            {
+              "name": "MDN: font-variant-ligatures",
+              "url": "https://developer.mozilla.org/docs/Web/CSS/font-variant-ligatures"
+            }
+          ]
         },
         {
           "name": "no-discretionary-ligatures",
-          "description": "Typography.DiscretionaryLigatures: False"
+          "description": "Typography.DiscretionaryLigatures: False",
+          "references": [
+            {
+              "name": "MDN: font-variant-ligatures",
+              "url": "https://developer.mozilla.org/docs/Web/CSS/font-variant-ligatures"
+            }
+          ]
         },
         {
           "name": "historical-ligatures",
-          "description": "Typography.HistoricalLigatures: True"
+          "description": "Typography.HistoricalLigatures: True",
+          "references": [
+            {
+              "name": "MDN: font-variant-ligatures",
+              "url": "https://developer.mozilla.org/docs/Web/CSS/font-variant-ligatures"
+            }
+          ]
         },
         {
           "name": "no-historical-ligatures",
-          "description": "Typography.HistoricalLigatures: False"
+          "description": "Typography.HistoricalLigatures: False",
+          "references": [
+            {
+              "name": "MDN: font-variant-ligatures",
+              "url": "https://developer.mozilla.org/docs/Web/CSS/font-variant-ligatures"
+            }
+          ]
         },
         {
           "name": "contextual",
-          "description": "Typography.ContextualAlternates: True"
+          "description": "Typography.ContextualAlternates: True",
+          "references": [
+            {
+              "name": "MDN: font-variant-ligatures",
+              "url": "https://developer.mozilla.org/docs/Web/CSS/font-variant-ligatures"
+            }
+          ]
         },
         {
           "name": "no-contextual",
-          "description": "Typography.ContextualAlternates: False"
+          "description": "Typography.ContextualAlternates: False",
+          "references": [
+            {
+              "name": "MDN: font-variant-ligatures",
+              "url": "https://developer.mozilla.org/docs/Web/CSS/font-variant-ligatures"
+            }
+          ]
+        }
+      ],
+      "references": [
+        {
+          "name": "MDN: font-variant-ligatures",
+          "url": "https://developer.mozilla.org/docs/Web/CSS/font-variant-ligatures"
         }
       ]
     },
@@ -639,11 +3093,29 @@
       "values": [
         {
           "name": "normal",
-          "description": "the defaults"
+          "description": "the defaults",
+          "references": [
+            {
+              "name": "MDN: font-variant-alternates",
+              "url": "https://developer.mozilla.org/docs/Web/CSS/font-variant-alternates"
+            }
+          ]
         },
         {
           "name": "historical-forms",
-          "description": "Typography.HistoricalForms: True"
+          "description": "Typography.HistoricalForms: True",
+          "references": [
+            {
+              "name": "MDN: font-variant-alternates",
+              "url": "https://developer.mozilla.org/docs/Web/CSS/font-variant-alternates"
+            }
+          ]
+        }
+      ],
+      "references": [
+        {
+          "name": "MDN: font-variant-alternates",
+          "url": "https://developer.mozilla.org/docs/Web/CSS/font-variant-alternates"
         }
       ]
     },
@@ -653,43 +3125,109 @@
       "values": [
         {
           "name": "normal",
-          "description": "the defaults"
+          "description": "the defaults",
+          "references": [
+            {
+              "name": "MDN: font-variant-east-asian",
+              "url": "https://developer.mozilla.org/docs/Web/CSS/font-variant-east-asian"
+            }
+          ]
         },
         {
           "name": "jis78",
-          "description": "Typography.EastAsianLanguage: Jis78"
+          "description": "Typography.EastAsianLanguage: Jis78",
+          "references": [
+            {
+              "name": "MDN: font-variant-east-asian",
+              "url": "https://developer.mozilla.org/docs/Web/CSS/font-variant-east-asian"
+            }
+          ]
         },
         {
           "name": "jis83",
-          "description": "Typography.EastAsianLanguage: Jis83"
+          "description": "Typography.EastAsianLanguage: Jis83",
+          "references": [
+            {
+              "name": "MDN: font-variant-east-asian",
+              "url": "https://developer.mozilla.org/docs/Web/CSS/font-variant-east-asian"
+            }
+          ]
         },
         {
           "name": "jis90",
-          "description": "Typography.EastAsianLanguage: Jis90"
+          "description": "Typography.EastAsianLanguage: Jis90",
+          "references": [
+            {
+              "name": "MDN: font-variant-east-asian",
+              "url": "https://developer.mozilla.org/docs/Web/CSS/font-variant-east-asian"
+            }
+          ]
         },
         {
           "name": "jis04",
-          "description": "Typography.EastAsianLanguage: Jis04"
+          "description": "Typography.EastAsianLanguage: Jis04",
+          "references": [
+            {
+              "name": "MDN: font-variant-east-asian",
+              "url": "https://developer.mozilla.org/docs/Web/CSS/font-variant-east-asian"
+            }
+          ]
         },
         {
           "name": "simplified",
-          "description": "Typography.EastAsianLanguage: Simplified"
+          "description": "Typography.EastAsianLanguage: Simplified",
+          "references": [
+            {
+              "name": "MDN: font-variant-east-asian",
+              "url": "https://developer.mozilla.org/docs/Web/CSS/font-variant-east-asian"
+            }
+          ]
         },
         {
           "name": "traditional",
-          "description": "Typography.EastAsianLanguage: Traditional"
+          "description": "Typography.EastAsianLanguage: Traditional",
+          "references": [
+            {
+              "name": "MDN: font-variant-east-asian",
+              "url": "https://developer.mozilla.org/docs/Web/CSS/font-variant-east-asian"
+            }
+          ]
         },
         {
           "name": "full-width",
-          "description": "Typography.EastAsianWidths: Full"
+          "description": "Typography.EastAsianWidths: Full",
+          "references": [
+            {
+              "name": "MDN: font-variant-east-asian",
+              "url": "https://developer.mozilla.org/docs/Web/CSS/font-variant-east-asian"
+            }
+          ]
         },
         {
           "name": "proportional-width",
-          "description": "Typography.EastAsianWidths: Proportional"
+          "description": "Typography.EastAsianWidths: Proportional",
+          "references": [
+            {
+              "name": "MDN: font-variant-east-asian",
+              "url": "https://developer.mozilla.org/docs/Web/CSS/font-variant-east-asian"
+            }
+          ]
         },
         {
           "name": "ruby",
-          "description": "Typography.Variants: Ruby"
+          "description": "Typography.Variants: Ruby",
+          "references": [
+            {
+              "name": "MDN: font-variant-east-asian",
+              "url": "https://developer.mozilla.org/docs/Web/CSS/font-variant-east-asian"
+            }
+          ]
+        }
+      ],
+      "references": [
+        {
+          "name": "MDN: font-variant-east-asian",
+          "url": "https://developer.mozilla.org/docs/Web/CSS/font-variant-east-asian"
         }
       ]
     },
@@ -699,61 +3237,151 @@
       "values": [
         {
           "name": "auto",
-          "description": "the defaults"
+          "description": "the defaults",
+          "references": [
+            {
+              "name": "MDN: font-kerning",
+              "url": "https://developer.mozilla.org/docs/Web/CSS/font-kerning"
+            }
+          ]
         },
         {
           "name": "normal",
-          "description": "the defaults"
+          "description": "the defaults",
+          "references": [
+            {
+              "name": "MDN: font-kerning",
+              "url": "https://developer.mozilla.org/docs/Web/CSS/font-kerning"
+            }
+          ]
         },
         {
           "name": "none",
-          "description": "Typography.Kerning: False"
+          "description": "Typography.Kerning: False",
+          "references": [
+            {
+              "name": "MDN: font-kerning",
+              "url": "https://developer.mozilla.org/docs/Web/CSS/font-kerning"
+            }
+          ]
+        }
+      ],
+      "references": [
+        {
+          "name": "MDN: font-kerning",
+          "url": "https://developer.mozilla.org/docs/Web/CSS/font-kerning"
         }
       ]
     },
     {
       "name": "font-feature-settings",
-      "description": "WinUI: sets the Typography attached properties for these OpenType features, written as \"tag\" on, off or a whole number: ss01, ss02, ss03, ss04, ss05, ss06, ss07, ss08, ss09, ss10, ss11, ss12, ss13, ss14, ss15, ss16, ss17, ss18, ss19, ss20, smcp, c2sc, pcap, c2pc, unic, titl, lnum, onum, pnum, tnum, frac, afrc, sups, subs, ordn, sinf, ruby, jp78, jp83, jp90, jp04, hojo, nlck, smpl, trad, tnam, fwid, hwid, pwid, qwid, twid, zero, liga, clig, dlig, hlig, calt, kern, case, cpsp, hist, mgrk, expt, salt, swsh, cswh, nalt. Any other tag is an error."
+      "description": "WinUI: sets the Typography attached properties for these OpenType features, written as \"tag\" on, off or a whole number: ss01, ss02, ss03, ss04, ss05, ss06, ss07, ss08, ss09, ss10, ss11, ss12, ss13, ss14, ss15, ss16, ss17, ss18, ss19, ss20, smcp, c2sc, pcap, c2pc, unic, titl, lnum, onum, pnum, tnum, frac, afrc, sups, subs, ordn, sinf, ruby, jp78, jp83, jp90, jp04, hojo, nlck, smpl, trad, tnam, fwid, hwid, pwid, qwid, twid, zero, liga, clig, dlig, hlig, calt, kern, case, cpsp, hist, mgrk, expt, salt, swsh, cswh, nalt. Any other tag is an error.",
+      "references": [
+        {
+          "name": "MDN: font-feature-settings",
+          "url": "https://developer.mozilla.org/docs/Web/CSS/font-feature-settings"
+        }
+      ]
     },
     {
       "name": "font-optical-sizing",
-      "description": "WinUI: only auto, since DirectWrite applies a variable font's optical size axis from the font size and nothing turns it off."
+      "description": "WinUI: only auto, since DirectWrite applies a variable font's optical size axis from the font size and nothing turns it off.",
+      "references": [
+        {
+          "name": "MDN: font-optical-sizing",
+          "url": "https://developer.mozilla.org/docs/Web/CSS/font-optical-sizing"
+        }
+      ]
     },
     {
       "name": "font-variant",
-      "description": "WinUI: sets the Typography attached properties of the font-variant-* longhands it names (caps, numeric, ligatures, position, alternates, east-asian) and puts the others back to normal."
+      "description": "WinUI: sets the Typography attached properties of the font-variant-* longhands it names (caps, numeric, ligatures, position, alternates, east-asian) and puts the others back to normal.",
+      "references": [
+        {
+          "name": "MDN: font-variant",
+          "url": "https://developer.mozilla.org/docs/Web/CSS/font-variant"
+        }
+      ]
     },
     {
       "name": "animation-timeline",
-      "description": "WinUI: links an animation to a scroll viewer through Composition. Values: auto, none, scroll([nearest | root | self] [block | inline | x | y]), view([axis] [inset]) or a name a scroll-timeline-name or view-timeline-name gave. It drives opacity, translate, scale and rotate only, straight (animation-timing-function: linear)."
+      "description": "WinUI: links an animation to a scroll viewer through Composition. Values: auto, none, scroll([nearest | root | self] [block | inline | x | y]), view([axis] [inset]) or a name a scroll-timeline-name or view-timeline-name gave. It drives opacity, translate, scale and rotate only, straight (animation-timing-function: linear).",
+      "references": [
+        {
+          "name": "MDN: animation-timeline",
+          "url": "https://developer.mozilla.org/docs/Web/CSS/animation-timeline"
+        }
+      ]
     },
     {
       "name": "animation-range",
-      "description": "WinUI: the part of a scroll or view timeline the animation spans. normal, a length in px or a percentage; a view timeline also takes cover, contain, entry, exit, entry-crossing and exit-crossing with an offset."
+      "description": "WinUI: the part of a scroll or view timeline the animation spans. normal, a length in px or a percentage; a view timeline also takes cover, contain, entry, exit, entry-crossing and exit-crossing with an offset.",
+      "references": [
+        {
+          "name": "MDN: animation-range",
+          "url": "https://developer.mozilla.org/docs/Web/CSS/animation-range"
+        }
+      ]
     },
     {
       "name": "animation-range-start",
-      "description": "WinUI: the part of a scroll or view timeline the animation spans. normal, a length in px or a percentage; a view timeline also takes cover, contain, entry, exit, entry-crossing and exit-crossing with an offset."
+      "description": "WinUI: the part of a scroll or view timeline the animation spans. normal, a length in px or a percentage; a view timeline also takes cover, contain, entry, exit, entry-crossing and exit-crossing with an offset.",
+      "references": [
+        {
+          "name": "MDN: animation-range-start",
+          "url": "https://developer.mozilla.org/docs/Web/CSS/animation-range-start"
+        }
+      ]
     },
     {
       "name": "animation-range-end",
-      "description": "WinUI: the part of a scroll or view timeline the animation spans. normal, a length in px or a percentage; a view timeline also takes cover, contain, entry, exit, entry-crossing and exit-crossing with an offset."
+      "description": "WinUI: the part of a scroll or view timeline the animation spans. normal, a length in px or a percentage; a view timeline also takes cover, contain, entry, exit, entry-crossing and exit-crossing with an offset.",
+      "references": [
+        {
+          "name": "MDN: animation-range-end",
+          "url": "https://developer.mozilla.org/docs/Web/CSS/animation-range-end"
+        }
+      ]
     },
     {
       "name": "align-items",
-      "description": "WinUI: on a stack panel or grid the build lowers it into the children (each child's align-self or justify-self, or spacer tracks), so it applies to a container written in the component, outside an @media."
+      "description": "WinUI: on a stack panel or grid the build lowers it into the children (each child's align-self or justify-self, or spacer tracks), so it applies to a container written in the component, outside an @media.",
+      "references": [
+        {
+          "name": "MDN: align-items",
+          "url": "https://developer.mozilla.org/docs/Web/CSS/align-items"
+        }
+      ]
     },
     {
       "name": "justify-content",
-      "description": "WinUI: on a stack panel or grid the build lowers it into the children (each child's align-self or justify-self, or spacer tracks), so it applies to a container written in the component, outside an @media."
+      "description": "WinUI: on a stack panel or grid the build lowers it into the children (each child's align-self or justify-self, or spacer tracks), so it applies to a container written in the component, outside an @media.",
+      "references": [
+        {
+          "name": "MDN: justify-content",
+          "url": "https://developer.mozilla.org/docs/Web/CSS/justify-content"
+        }
+      ]
     },
     {
       "name": "grid-template-columns",
-      "description": "WinUI: a track is auto, a length or an fr size, and they mix freely; repeat(N, ...) is expanded when building. No WinUI equivalent: repeat(auto-fill|auto-fit, ...), subgrid, masonry, named lines and % tracks (the editor's diagnostics say what to write instead)."
+      "description": "WinUI: a track is auto, a length or an fr size, and they mix freely; repeat(N, ...) is expanded when building. No WinUI equivalent: repeat(auto-fill|auto-fit, ...), subgrid, masonry, named lines and % tracks (the editor's diagnostics say what to write instead).",
+      "references": [
+        {
+          "name": "MDN: grid-template-columns",
+          "url": "https://developer.mozilla.org/docs/Web/CSS/grid-template-columns"
+        }
+      ]
     },
     {
       "name": "grid-template-rows",
-      "description": "WinUI: a track is auto, a length or an fr size, and they mix freely; repeat(N, ...) is expanded when building. No WinUI equivalent: repeat(auto-fill|auto-fit, ...), subgrid, masonry, named lines and % tracks (the editor's diagnostics say what to write instead)."
+      "description": "WinUI: a track is auto, a length or an fr size, and they mix freely; repeat(N, ...) is expanded when building. No WinUI equivalent: repeat(auto-fill|auto-fit, ...), subgrid, masonry, named lines and % tracks (the editor's diagnostics say what to write instead).",
+      "references": [
+        {
+          "name": "MDN: grid-template-rows",
+          "url": "https://developer.mozilla.org/docs/Web/CSS/grid-template-rows"
+        }
+      ]
     }
   ]
 }

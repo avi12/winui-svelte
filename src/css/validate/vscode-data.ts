@@ -10,6 +10,7 @@ import { GRID_TRACK_PROPERTIES } from "#src/css/translate/layout/grid-track-verd
 import { CONTROL_KEYWORDS } from "#src/css/translate/text/text-control-properties.js";
 import { TYPOGRAPHY_KEYWORDS, typographyFeatures } from "#src/css/translate/text/typography-properties.js";
 import type { TypographyKeywords } from "#src/css/translate/text/typography-properties.js";
+import styleKeys from "#src/css/winui-resources.g.json" with { type: "json" };
 import { WINUI_ONLY_PROPERTIES } from "#src/css/translate/shorthand/winui-only-properties.js";
 
 const CUSTOM_DATA_VERSION = 1.1;
@@ -57,6 +58,22 @@ function discreteProperty(member: string) {
   };
 }
 
+const BASED_ON_PROPERTY = "-winui-based-on";
+
+// The keys `-winui-based-on` takes are the Styles the resources define, so the data lists them rather than a copy
+function valuesOf(property: (typeof WINUI_ONLY_PROPERTIES)[number]) {
+  if (property.name === BASED_ON_PROPERTY) {
+    return {
+      values: styleKeys.Style.map(name => ({
+        name,
+        description: `The WinUI Style ${name}: the rule's declarations are set on top of its setters.`
+      }))
+    };
+  }
+
+  return property.values === undefined ? {} : { values: property.values };
+}
+
 /**
  * The VS Code custom data (`css.customData`) for WinUI's CSS dialect, built
  * from the same tables the translation and the validator read: the `-winui-*`
@@ -76,7 +93,8 @@ export function vscodeCssData() {
       ...WINUI_ONLY_PROPERTIES.map(property => ({
         name: property.name,
         syntax: property.syntax,
-        description: property.syntax === "<length>" ? `${property.description} Units: ${units}` : property.description
+        description: property.syntax === "<length>" ? `${property.description} Units: ${units}` : property.description,
+        ...valuesOf(property)
       })),
       {
         name: "font-family",

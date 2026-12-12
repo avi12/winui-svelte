@@ -423,6 +423,11 @@
     {
       "file": "src/tray/menu-svelte/**/*.d.svelte.ts",
       "exports": ["*"]
+    },
+    // The editors' docs (ide/**, which fallow does not read) take the table of discrete properties from here.
+    {
+      "file": "src/css/translate/animation/discrete-properties.ts",
+      "exports": ["discreteTable"]
     }
   ],
   // The examples each stand on their own (an app copies one), and the state

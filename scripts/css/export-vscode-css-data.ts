@@ -1,3 +1,4 @@
+import { withWinuiReferences } from "#scripts/css/with-winui-references.ts";
 import { vscodeCssData } from "#src/css/validate/vscode-data.js";
 import { readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
@@ -20,7 +21,7 @@ const { values } = parseArgs({
     }
   }
 });
-const DATA = `${JSON.stringify(vscodeCssData(), null, JSON_INDENT)}\n`;
+const DATA = `${JSON.stringify(withWinuiReferences(vscodeCssData()), null, JSON_INDENT)}\n`;
 const IS_CHECK = values.check === true;
 if (IS_CHECK) {
   const isCurrent = readFileSync(OUTPUT_FILE, "utf8") === DATA;

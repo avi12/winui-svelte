@@ -29,7 +29,7 @@ export interface CursorHost {
 }
 
 /** The `cursor` keywords, as the InputSystemCursorShape (or the `DragCursor`) WinUI shows for each. */
-const CURSOR_SHAPES = enumMap([
+export const CURSOR_SHAPES = enumMap([
   ["auto", "Arrow"],
   ["default", "Arrow"],
   ["context-menu", "Arrow"],

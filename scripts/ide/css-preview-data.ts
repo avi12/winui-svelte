@@ -1,6 +1,7 @@
 import type { IdeData } from "./ide-data.ts";
 import { resourceData } from "./resource-data.ts";
 import { EasingCurveKind, easingKeywords, parseEasing } from "#src/css/translate/animation/easing.js";
+import { CURSOR_SHAPES } from "#src/css/translate/state/cursor-properties.js";
 import { unsupportedReasonEntries } from "#src/css/translate/shorthand/unsupported-properties.js";
 
 // The tables the CSS previews of both editors draw: the named easings, the
@@ -57,6 +58,14 @@ export function easingData() {
 /** The shadow depths with what each is for, shallow to deep. */
 export function shadowDepthData() {
   return SHADOW_DEPTHS;
+}
+
+/** The `cursor` keywords with the WinUI cursor shape each shows, in keyword order: the previews draw the shape. */
+export function cursorData() {
+  return [...CURSOR_SHAPES].map(([name, shape]) => ({
+    name,
+    shape
+  })).toSorted((left, right) => left.name.localeCompare(right.name));
 }
 
 /** The properties without a WinUI meaning and the reason, in name order. */

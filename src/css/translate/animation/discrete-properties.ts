@@ -1,4 +1,4 @@
-import { DISPLAY_KEYWORDS, flexDirections } from "#src/css/translate/layout/layout-properties.js";
+import { DISPLAY_KEYWORDS, flexDirections, SCROLL_BAR_VISIBILITIES } from "#src/css/translate/layout/layout-properties.js";
 import { enumMap, keywordProperty } from "#src/css/translate/engine/property-kit.js";
 import {
   fontStyles,
@@ -158,4 +158,30 @@ export function discreteValueOf({ member, word }: {
   }
 
   return lower === "none" ? COLLAPSED : VISIBLE;
+}
+
+/**
+ * Every discrete CSS property with the WinUI property it sets and the WinUI value of each keyword: the one table the
+ * translation and the editor docs both read.
+ */
+export function discreteTable() {
+  const rows = [...DISCRETE_PROPERTIES].map(([member, spec]) => ({
+    member,
+    property: spec.property,
+    choices: [...spec.choices]
+  }));
+  const display = {
+    member: DISPLAY,
+    property: VISIBILITY_PROPERTY,
+    choices: discreteWordsOf(DISPLAY).map(word => [word, discreteValueOf({
+       member: DISPLAY,
+       word 
+    })] satisfies [string, string])
+  };
+  const overflows = ["overflow", "overflow-x", "overflow-y"].map(member => ({
+     member,
+     property: "ScrollBarVisibility",
+     choices: [...SCROLL_BAR_VISIBILITIES] 
+  }));
+  return [...rows, display, ...overflows];
 }

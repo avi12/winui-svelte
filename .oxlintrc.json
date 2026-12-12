@@ -469,6 +469,8 @@
         "ide/shared/src/previews/spots.ts",
         "ide/shared/src/symbol-docs/css-docs.ts",
         "ide/shared/src/symbol-docs/script-docs.ts",
+        "ide/shared/src/symbol-docs/winui-values.ts",
+        "ide/shared/src/symbol-docs/learn-links.test.ts",
         "ide/shared/src/symbol-docs/web-types-docs.ts",
         "ide/shared/src/resources/resource-table.ts",
         "ide/webstorm-svelte/src/completion/member-completion.ts",

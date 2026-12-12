@@ -166,3 +166,11 @@ test("picture data lists the components that take the tray and window pictures, 
     }
   ]);
 });
+
+test("the cursors are the keywords the translation handles, each with a WinUI shape", () => {
+  const shapes = new Map(data.cursors.map(cursor => [cursor.name, cursor.shape]));
+  assert.equal(shapes.get("pointer"), "Hand");
+  assert.equal(shapes.get("ew-resize"), "SizeWestEast");
+  assert.equal(shapes.get("copy"), "DragCopy");
+  assert.equal(shapes.has("zoom-in"), false);
+});

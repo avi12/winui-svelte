@@ -23,6 +23,7 @@ export { NavigationCacheMode, NavigationMode } from "./hand-written/navigation/n
 export { MoveDirection } from "./hand-written/items/grouping/reorder.ts";
 export { FluentGlyph } from "./fluent-glyph.ts";
 export type { FluentGlyphCode, FluentGlyphName, FluentGlyphValue } from "./fluent-glyph.ts";
+export { SystemFont } from "./values/font-family-name.ts";
 export type { FontFamilyName } from "./values/font-family-name.ts";
 export { isColorText, ticksDate, ticksMilliseconds } from "./values/values.ts";
 export type { ColorInput, ColorKeyword, ColorText, GridLengthText, HexColor } from "./values/values.ts";
