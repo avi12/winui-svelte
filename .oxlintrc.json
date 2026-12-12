@@ -476,7 +476,8 @@
         "ide/shared/src/resources/resource-table.ts",
         "ide/webstorm-svelte/entrypoints/css-custom-values.completion.ts",
         "ide/webstorm-svelte/src/completion/member-completion.ts",
-        "ide/webstorm-svelte/src/documentation/winui-docs.ts"
+        "ide/webstorm-svelte/src/documentation/winui-docs.ts",
+        "ide/webstorm-svelte/src/previews/attribute-kinds.ts"
       ],
       "rules": {
         "house/no-parent-imports": "off"
