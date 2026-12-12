@@ -4,19 +4,17 @@ import { SpotKind } from "winui-svelte-ide/previews/spots.ts";
 import type { Spot } from "winui-svelte-ide/previews/spots.ts";
 
 import { memberCompletion } from "#src/completion/member-completion.ts";
-import { glyphSvg, swatchSvg } from "#src/inlays/spot-svg.ts";
+import { glyphImage, swatchSvg } from "#src/inlays/spot-svg.ts";
 import { projectSpotAt } from "#src/spots/project-spots.ts";
 
 function glyphItems({ spot, foreground }: { spot: Spot; foreground: string }) {
   return [...fluentCodePoints()].map(([name, codePoint]) => ({
     label: name,
     detail: labelOf(codePoint),
-    image: {
-      svg: glyphSvg({
-        codePoint,
-        color: foreground
-      })
-    },
+    image: glyphImage({
+ codePoint,
+ color: foreground
+ }),
     enrich: true,
     insertText: name,
     replaceStart: spot.start,

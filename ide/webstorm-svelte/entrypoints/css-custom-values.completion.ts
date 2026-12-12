@@ -3,7 +3,7 @@ import { defineCompletion } from "intellij-svelte/entrypoints";
 
 import cssData from "../../../src/css/validate/vscode-css-data.json" with { type: "json" };
 import { docLinks } from "#src/hover/doc-link.ts";
-import { fontSvg } from "#src/inlays/spot-svg.ts";
+import { fontImage } from "#src/inlays/spot-svg.ts";
 import { themeForeground } from "#src/language/theme-foreground.ts";
 
 const TEXT_STYLE = /TextBlockStyle$/u;
@@ -25,12 +25,10 @@ export const completion = defineCompletion({
       decorate: ({ value }) =>
         TEXT_STYLE.test(value)
           ? {
-              image: {
-                svg: fontSvg({
-                  family: SAMPLE_FAMILY,
-                  color
-                })
-              }
+              image: fontImage({
+ family: SAMPLE_FAMILY,
+ color
+ })
             }
           : undefined
     });

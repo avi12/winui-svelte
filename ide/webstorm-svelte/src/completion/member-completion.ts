@@ -4,7 +4,7 @@ import { MemberEnum, type MemberEnumName, memberEnumOf } from "winui-svelte-ide/
 import { isWinuiFile } from "winui-svelte-ide/editing/winui-project.ts";
 import { SystemFont } from "../../../../src/components/values/font-family-name.ts";
 
-import { glyphSvg } from "#src/inlays/spot-svg.ts";
+import { glyphImage } from "#src/inlays/spot-svg.ts";
 import { markdownToHtml } from "#src/language/markdown-html.ts";
 
 const MEMBER_BEFORE = /\b(?:FluentGlyph|SystemFont)\s*\.\s*([\w$]*)$/u;
@@ -90,12 +90,10 @@ function buildMemberRows({ enumName, foreground }: { enumName: MemberEnumName; f
         ...(codePoint === undefined
           ? { fontFamily: preview.detail }
           : {
-              image: {
-                svg: glyphSvg({
-                  codePoint,
-                  color: foreground
-                })
-              }
+              image: glyphImage({
+ codePoint,
+ color: foreground
+ })
             }),
         enrich: true,
         insertText: key

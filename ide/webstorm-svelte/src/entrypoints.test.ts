@@ -38,8 +38,17 @@ const THEME_COLORS = {
   lineNumber: GREY,
   gutterBackground: GREY
 };
+const GLYPH_PNG = "iVBORw0KGgoAAAAN";
+
 const THEME_ANSWERS = {
-  readThemeColors: () => THEME_COLORS
+  readThemeColors: () => THEME_COLORS,
+  readImage: () => ({
+    image: {
+       png: GLYPH_PNG 
+    },
+    width: 64,
+    height: 64
+  })
 };
 
 
@@ -120,7 +129,7 @@ test("the inlay providers answer with pictures, falling back to a neutral color 
     document: document('<FontIcon glyph="Save" />')
   });
   assert.equal(glyphs.length, 1);
-  assert.equal(glyphs[0] !== undefined && glyphs[0].image !== undefined && "svg" in glyphs[0].image && glyphs[0].image.svg.includes("#808080"), true);
+  assert.equal(glyphs[0] !== undefined && glyphs[0].image !== undefined && "glyph" in glyphs[0].image && glyphs[0].image.glyph.color === "#808080", true);
   const css = await runProvider({
     answers: THEME_ANSWERS,
     kind: "inlays",
@@ -190,6 +199,7 @@ test("the hover providers answer under the pointer", async () => {
   }
 });
   assert.equal(found?.html.includes("<b>Save</b>"), true);
+  assert.equal(found?.html.includes(`<img src="data:image/png;base64,${GLYPH_PNG}"`), true);
   const padding = "<style>.a { padding: 8px 12px }</style>";
   const box = await runProvider({
     answers: THEME_ANSWERS,

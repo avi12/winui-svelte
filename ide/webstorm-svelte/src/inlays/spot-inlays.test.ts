@@ -85,10 +85,10 @@ test("the icon is a character of the icon font in the editor text color", async 
     path: DEPENDENT,
     foreground: FOREGROUND
   });
-  const svg = inlay !== undefined && "svg" in inlay.image ? inlay.image.svg : "";
-  assert.equal(svg.includes("Segoe Fluent Icons"), true);
-  assert.equal(svg.includes(`fill="${FOREGROUND}"`), true);
-  assert.equal(svg.includes("&#59214;"), true);
+  const glyph = inlay !== undefined && "glyph" in inlay.image ? inlay.image.glyph : undefined;
+  assert.equal(glyph?.fontFamily, "Segoe Fluent Icons");
+  assert.equal(glyph?.color, FOREGROUND);
+  assert.equal(glyph?.codePoint, 59214);
   assert.equal(inlay?.tooltip, "Save");
 });
 

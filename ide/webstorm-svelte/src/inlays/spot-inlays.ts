@@ -4,7 +4,7 @@ import { SpotKind } from "winui-svelte-ide/previews/spots.ts";
 import type { Spot } from "winui-svelte-ide/previews/spots.ts";
 
 import { projectSpots } from "#src/spots/project-spots.ts";
-import { fontSvg, glyphSvg, swatchSvg } from "#src/inlays/spot-svg.ts";
+import { fontImage, glyphImage, swatchSvg } from "#src/inlays/spot-svg.ts";
 
 const FONT_SAMPLE_WIDTH = 22;
 const FONT_SAMPLE_HEIGHT = 16;
@@ -18,12 +18,10 @@ function inlayOf({ spot, foreground }: { spot: Spot; foreground: string }) {
       : [
           {
             offset: spot.start,
-            image: {
-              svg: glyphSvg({
-                codePoint,
-                color: foreground
-              })
-            },
+            image: glyphImage({
+ codePoint,
+ color: foreground
+ }),
             tooltip: spot.text
           }
         ];
@@ -34,12 +32,10 @@ function inlayOf({ spot, foreground }: { spot: Spot; foreground: string }) {
     return [
       {
         offset: spot.start,
-        image: {
-          svg: fontSvg({
-            family: spot.text,
-            color: foreground
-          })
-        },
+        image: fontImage({
+ family: spot.text,
+ color: foreground
+ }),
         width: FONT_SAMPLE_WIDTH,
         height: FONT_SAMPLE_HEIGHT,
         tooltip: spot.text
@@ -68,10 +64,10 @@ export async function spotInlays({ text, path, foreground }: { text: string; pat
     text,
     path
   });
-  return spots.flatMap(spot =>
-    inlayOf({
+  return spots.flatMap(spot => [
+    ...inlayOf({
       spot,
       foreground
     })
-  );
+  ]);
 }

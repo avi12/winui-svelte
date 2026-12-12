@@ -60,7 +60,7 @@ test("the names carry the icon and the code point", async () => {
   const items = await spots({ marked: '<FontIcon glyph="|" />' });
   const save = items.find(item => item.label === "Save");
   assert.equal(save?.detail, "U+E74E");
-  assert.equal(save?.image !== undefined && "svg" in save.image && save.image.svg.includes("Segoe Fluent Icons"), true);
+  assert.equal(save?.image !== undefined && "glyph" in save.image && save.image.glyph.fontFamily === "Segoe Fluent Icons", true);
 });
 
 test("the names are not duplicated", async () => {
@@ -182,7 +182,7 @@ test("an html element class offers nothing", async () => {
 test("the members of FluentGlyph and SystemFont are completed with their previews, once each", async () => {
   const glyphs = await spots({ marked: "<FontIcon glyph={FluentGlyph.Sa|} />" });
   const save = glyphs.find(item => item.label === "Save");
-  assert.equal(save?.image !== undefined && "svg" in save.image, true);
+  assert.equal(save?.image !== undefined && "glyph" in save.image, true);
   assert.equal(save?.documentation?.includes("<img"), true);
   assert.equal(save?.replaceStart, "<FontIcon glyph={FluentGlyph.".length);
   assert.equal(new Set(glyphs.map(item => item.label)).size, glyphs.length);
