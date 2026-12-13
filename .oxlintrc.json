@@ -553,7 +553,7 @@
     },
     {
       // The `winui` command's entry runs when started, like the bootstrap entries
-      "files": ["src/cli/bin.ts"],
+      "files": ["src/cli/bin.ts", "src/cli/run-background.ts"],
       "rules": {
         "house/tree-shaking": "off"
       }

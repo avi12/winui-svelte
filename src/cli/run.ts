@@ -19,6 +19,7 @@ export const Verb = {
 /** One of `Verb`. */
 export type Verb = (typeof Verb)[keyof typeof Verb];
 
+const RUNNER = path.join(import.meta.dirname, `run-background${path.extname(import.meta.filename)}`);
 const DEFAULT_OUTPUT = "dist-app";
 const TEMPLATES_FOLDER = path.join(import.meta.dirname, "..", "..", "templates");
 
@@ -104,7 +105,7 @@ function dev({ root, args }: RunOptions) {
     throw new Error(`No background entrypoint in ${path.join(root, "entrypoints")}`);
   }
 
-  const child = spawn(process.execPath, ["--disable-warning=ExperimentalWarning", main, "--dev", ...args], {
+  const child = spawn(process.execPath, ["--disable-warning=ExperimentalWarning", RUNNER, main, "--dev", ...args], {
     cwd: root,
     stdio: "inherit"
   });
