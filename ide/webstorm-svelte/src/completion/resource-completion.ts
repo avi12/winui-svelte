@@ -2,7 +2,7 @@ import { referenceAt } from "winui-svelte-ide/resources/resource-reference.ts";
 import { winuiResources } from "winui-svelte-ide/resources/resource-table.ts";
 
 import { resourceDocumentationHtml } from "#src/hover/resource-chain.ts";
-import { resourceSwatchSvg } from "#src/gutter/resource-swatch.ts";
+import { resourceSwatchSvg } from "winui-svelte-ide/resources/resource-swatch.ts";
 
 /**
  * The WinUI resources a `var(--` names, each with its kind and its light and dark values in the popup, a color, brush

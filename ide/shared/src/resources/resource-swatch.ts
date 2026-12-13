@@ -1,6 +1,5 @@
 import { resourceOfProperty } from "winui-svelte-ide/resources/resource-table.ts";
 
-
 const VAR_CALL = /var\(\s*(--[\w-]+)/gu;
 const SIZE = 16;
 const INSET = 2;
