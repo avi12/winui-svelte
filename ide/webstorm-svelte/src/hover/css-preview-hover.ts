@@ -10,6 +10,8 @@ import type { WinuiSettings } from "#src/settings/settings-schema.ts";
 import { assumedEnvironment, enabledCssFeatures } from "#src/settings/settings-values.ts";
 
 const tables = previewTables();
+const PARAGRAPH_BREAK = "\n\n";
+const LINK_SEPARATOR = " · ";
 const SEPARATOR = "\n\n---\n\n";
 
 // The IDE's own CSS docs, with their MDN link, give way to whatever a plugin's hover says, so a hover over a
@@ -44,7 +46,7 @@ function mdnLink({ text, path, offset }: { text: string; path?: string | undefin
     property,
     value: name
   }) : undefined;
-  const row = links.map(link => `[${link.label}](${link.url})`).join(" | ");
+  const row = links.map(link => `[${link.label}](${link.url})`).join(LINK_SEPARATOR);
   const markdown = [names, row === "" ? undefined : row].filter(part => part !== undefined).join("\n\n");
   return markdown === "" ? undefined : {
      markdown,
@@ -52,6 +54,16 @@ function mdnLink({ text, path, offset }: { text: string; path?: string | undefin
      end: symbol?.end ?? offset,
      isWinui: winui !== undefined 
   };
+}
+
+// A paragraph two of the page's sources both say (the preview and the link's names) is shown once
+function withoutRepeats(markdowns: readonly string[]) {
+  const seen = new Set<string>();
+  return markdowns.map(markdown => markdown.split(PARAGRAPH_BREAK).filter(paragraph => {
+    const isNew = !seen.has(paragraph);
+    seen.add(paragraph);
+    return isNew;
+  }).join(PARAGRAPH_BREAK)).filter(markdown => markdown !== "").join(SEPARATOR);
 }
 
 /** Everything the CSS previews say about the value under the pointer: the box model, the grid tracks, a shadow depth, what a declaration becomes in WinUI, the answer of an `@media`. */
@@ -95,6 +107,6 @@ export function cssPreviewHover({
   return {
     start: first.start - shift,
     end: first.end - shift,
-    html: markdownToHtml([...here.map(preview => preview.markdown), link?.markdown].filter(part => part !== undefined).join(SEPARATOR))
+    html: markdownToHtml(withoutRepeats([...here.map(preview => preview.markdown), link?.markdown].filter(part => part !== undefined)))
   };
 }

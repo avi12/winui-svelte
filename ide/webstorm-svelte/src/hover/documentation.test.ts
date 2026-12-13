@@ -156,7 +156,7 @@ test("a lookalike of a cursor keyword shows no shape", async () => {
 
 test("the popup of a cursor keyword ends with the MDN link the IDE's own docs would have shown", async () => {
   const found = await cssHover({ marked: "<style>\n.a { cursor: mo|ve }\n</style>" });
-  assert.equal(found?.html.includes('<a href="https://developer.mozilla.org/docs/Web/CSS/cursor">MDN: cursor</a> | <a href="https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.input.inputsystemcursorshape">WinUI: InputSystemCursorShape.SizeAll</a>'), true);
+  assert.equal(found?.html.includes('<a href="https://developer.mozilla.org/docs/Web/CSS/cursor">MDN: cursor</a> · <a href="https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.input.inputsystemcursorshape">WinUI: InputSystemCursorShape.SizeAll</a>'), true);
 });
 
 test("a drag cursor, which InputSystemCursorShape does not list, links MDN's cursor page", async () => {
@@ -169,4 +169,13 @@ test("a keyword WinUI names gets one popup, with the two names as rendered text"
   const found = await cssHover({ marked: "<style>\n.a { text-align: cen|ter }\n</style>" });
   assert.equal(found?.html.includes("Write <code>center</code>. WinUI shows it as <code>TextAlignment.Center</code>."), true);
   assert.equal(found?.html.includes("`"), false);
+});
+
+test("no hover repeats a paragraph, whichever sources say it", async () => {
+  for (const marked of ["<style>\n.a { cursor: mo|ve }\n</style>", "<style>\n.a { text-align: cen|ter }\n</style>"]) {
+    const found = await cssHover({ marked });
+    const paragraphs = [...(found?.html ?? "").matchAll(/<p>(.*?)<\/p>/gu)].map(match => match[1]);
+    assert.equal(paragraphs.length > 0, true);
+    assert.deepEqual(paragraphs.filter((paragraph, index) => paragraphs.indexOf(paragraph) !== index), []);
+  }
 });
