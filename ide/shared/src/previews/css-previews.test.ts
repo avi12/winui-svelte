@@ -16,6 +16,7 @@ import {
 import { evaluateMedia } from "winui-svelte-ide/css/css-media.ts";
 import type { MediaEnvironment } from "winui-svelte-ide/css/css-media.ts";
 import { cssPreviewsOf, PreviewFeature } from "./css-previews.ts";
+import { previewTables } from "./css-preview-tables.ts";
 import { cssDeclarationsOf, DeclarationSource, mediaQueriesOf } from "winui-svelte-ide/css/css-scan.ts";
 import { materialOf, nearestStep, shadowDepthOf } from "winui-svelte-ide/css/css-shadow.ts";
 import assert from "node:assert/strict";
@@ -400,4 +401,21 @@ test("a cursor keyword is drawn in the foreground, in the hover and inline, and 
   assert.match(previews[0]?.markdown ?? "", /SizeWestEast/u);
   assert.equal(previews.every(preview => preview.inline?.svg.includes("#d4d4d4")), true);
   assert.equal(previews.every(preview => preview.feature === PreviewFeature.CURSOR), true);
+});
+
+test("a radial gradient is drawn as a disc and a linear one as a bar", () => {
+  const radial = cssPreviewsOf({
+    text: "<style>.a { background: radial-gradient(circle, red, blue); }</style>",
+    features: FEATURES,
+    environment: {
+       theme: "light",
+       isReducedMotion: false,
+       width: 800,
+       height: 600 
+    },
+    tables: previewTables()
+  }).find(preview => preview.feature === PreviewFeature.GRADIENT);
+  const svg = Buffer.from(/base64,([^)]+)\)/u.exec(radial?.markdown ?? "")?.[1] ?? "", "base64").toString();
+  assert.equal(svg.includes("<radialGradient"), true);
+  assert.equal(svg.includes("<circle"), true);
 });

@@ -2,6 +2,7 @@ import type { BoxKind } from "winui-svelte-ide/css/css-box.ts";
 import { TrackKind } from "winui-svelte-ide/css/css-box.ts";
 import type { Timing } from "winui-svelte-ide/css/css-easing.ts";
 import type { GradientPreview } from "winui-svelte-ide/css/css-gradient.ts";
+import { GradientKind } from "winui-svelte-ide/css/css-gradient.ts";
 import type { Material, ShadowDepth } from "winui-svelte-ide/css/css-shadow.ts";
 
 const NAMESPACE = "http://www.w3.org/2000/svg";
@@ -95,20 +96,49 @@ function checkered({ width, height }: {
     + `</pattern></defs><rect width="${width}" height="${height}" fill="url(#c)"/>`;
 }
 
+// A linear gradient is a bar of its stops from left to right
+function linearShape({ stops, width, height }: {
+  stops: string;
+  width: number;
+  height: number;
+}) {
+  return `<defs><linearGradient id="g" x1="0" x2="1" y1="0" y2="0">${stops}</linearGradient></defs>`
+    + `<rect width="${width}" height="${height}" fill="url(#g)" stroke="${INK}"/>`;
+}
+
+// A radial gradient is a disc of its stops from the centre out
+function radialShape({ stops, width, height }: {
+  stops: string;
+  width: number;
+  height: number;
+}) {
+  const radius = Math.min(width, height) / 2;
+  return `<defs><radialGradient id="g" cx="0.5" cy="0.5" r="0.5">${stops}</radialGradient></defs>`
+    + `<circle cx="${width / 2}" cy="${height / 2}" r="${radius}" fill="url(#g)" stroke="${INK}"/>`;
+}
+
 function barSvg({ gradient, width, height }: {
   gradient: GradientPreview;
   width: number;
   height: number;
 }) {
   const stops = gradient.stops.map(stop => `<stop offset="${stop.position * PERCENT}%" stop-color="${opaque(stop.color)}" stop-opacity="${opacityOf(stop.color).toFixed(OPACITY_DIGITS)}"/>`).join("");
+  const isRadial = gradient.kind === GradientKind.RADIAL;
   return svg({
     width,
     height,
     body: `${checkered({
       width,
       height
-    })}<defs><linearGradient id="g" x1="0" x2="1" y1="0" y2="0">${stops}</linearGradient></defs>`
-      + `<rect width="${width}" height="${height}" fill="url(#g)" stroke="${INK}"/>`
+    })}${isRadial ? radialShape({
+       stops,
+       width,
+       height 
+    }) : linearShape({
+       stops,
+       width,
+       height 
+    })}`
   });
 }
 
