@@ -105,8 +105,8 @@ function links(html: string) {
 }
 
 test("an extension property links to the WinUI member it maps to", () => {
-  assert.deepEqual(links(hover("-winui-based-on") ?? ""), [`${LEARN_API}microsoft.ui.xaml.style.basedon?view=windows-app-sdk-2.0`]);
-  assert.deepEqual(links(hover("-winui-elevation") ?? ""), [`${LEARN_API}microsoft.ui.xaml.media.themeshadow?view=windows-app-sdk-2.0`]);
+  assert.deepEqual(links(hover("-winui-based-on") ?? ""), [`${LEARN_API}microsoft.ui.xaml.style.basedon`]);
+  assert.deepEqual(links(hover("-winui-elevation") ?? ""), [`${LEARN_API}microsoft.ui.xaml.media.themeshadow`]);
 });
 
 test("a type ramp style key links to typography once, shared with nothing else", () => {
@@ -125,7 +125,7 @@ test("a control style key links to its control, and an unmatched key has no link
     })?.html ?? "";
   }
 
-  assert.ok(links(docAt("AccentButtonStyle")).includes(`${LEARN_API}microsoft.ui.xaml.controls.button?view=windows-app-sdk-2.0`));
+  assert.ok(links(docAt("AccentButtonStyle")).includes(`${LEARN_API}microsoft.ui.xaml.controls.button`));
   assert.ok(!docAt("ExpanderHeaderDownStyle").includes("github.com"));
 });
 

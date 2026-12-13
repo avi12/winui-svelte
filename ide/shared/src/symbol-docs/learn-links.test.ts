@@ -16,7 +16,7 @@ describe("the Microsoft Learn links", () => {
         type: "Microsoft.UI.Xaml.Style",
         member: "BasedOn",
       }),
-      "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.style.basedon?view=windows-app-sdk-2.0",
+      "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.style.basedon",
     );
   });
 
@@ -27,7 +27,7 @@ describe("the Microsoft Learn links", () => {
   });
 
   it("maps a -winui property to its WinUI member and leaves an unmapped property bare", () => {
-    assert.match(cssPropertyLink("-winui-shadow-receiver").url ?? "", /themeshadow\.receivers\?view=windows-app-sdk-2\.0$/u);
+    assert.match(cssPropertyLink("-winui-shadow-receiver").url ?? "", /themeshadow\.receivers$/u);
     assert.deepEqual(cssPropertyLink("margin"), {});
   });
 
@@ -45,14 +45,14 @@ describe("the Microsoft Learn links", () => {
         key: "AccentButtonStyle",
         controlUrl,
       }).url ?? "",
-      /controls\.button\?view=windows-app-sdk-2\.0$/u,
+      /controls\.button$/u,
     );
     assert.match(
       styleKeyLink({
         key: "DefaultAppBarButtonStyle",
         controlUrl,
       }).url ?? "",
-      /controls\.appbarbutton\?view=windows-app-sdk-2\.0$/u,
+      /controls\.appbarbutton$/u,
     );
     assert.deepEqual(
       styleKeyLink({
@@ -82,8 +82,9 @@ describe("the audited pages", () => {
   });
 });
 
+// A locale segment or a version query: the long form no link may take
+const LONG_FORM = /learn\.microsoft\.com\/[a-z]{2}-[a-z]{2}\/|[?&]view=/u;
 const SDK = "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/";
-const VIEW = "?view=windows-app-sdk-2.0";
 
 describe("the links of a prop and its values", () => {
   it("links a Microsoft.UI.Xaml enum prop to its property page and its values to the enum's page", async () => {
@@ -94,11 +95,11 @@ describe("the links of a prop and its values", () => {
     });
     const expected = {
       prop: {
-        url: `${SDK}microsoft.ui.xaml.controls.textblock.textreadingorder${VIEW}`,
+        url: `${SDK}microsoft.ui.xaml.controls.textblock.textreadingorder`,
         label: "TextBlock.TextReadingOrder"
       },
       value: {
-        url: `${SDK}microsoft.ui.xaml.textreadingorder${VIEW}`,
+        url: `${SDK}microsoft.ui.xaml.textreadingorder`,
         label: "TextReadingOrder"
       }
     };
@@ -115,7 +116,21 @@ describe("the links of a prop and its values", () => {
       tag: "TextBlock",
       name: "fontStyle"
     });
-    assert.equal(orientation.value.url, `${SDK}microsoft.ui.xaml.controls.orientation${VIEW}`);
+    assert.equal(orientation.value.url, `${SDK}microsoft.ui.xaml.controls.orientation`);
     assert.equal(fontStyle.value.url, "https://learn.microsoft.com/uwp/api/windows.ui.text.fontstyle");
+  });
+});
+
+describe("the short link form", () => {
+  it("never carries a locale or a version, in a built link or in the generated data", async () => {
+    const { readFileSync } = await import("node:fs");
+    const { fileURLToPath } = await import("node:url");
+    const built = [
+      learnApiUrl({ type: "Microsoft.UI.Xaml.TextReadingOrder" }),
+      learnApiUrl({ type: "Windows.UI.Text.FontStyle" })
+    ];
+    const generated = ["../../../webstorm/src/main/resources/winui-ide-data.json", "../../../../web-types.json"]
+      .map(file => readFileSync(fileURLToPath(new URL(file, import.meta.url)), "utf8"));
+    assert.deepEqual([...built, ...generated].filter(text => LONG_FORM.test(text)), []);
   });
 });

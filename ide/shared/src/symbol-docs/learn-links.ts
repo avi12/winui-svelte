@@ -5,8 +5,6 @@ const API = `${LEARN}/windows-app-sdk/api/winrt`;
 // The Windows.* types live in the UWP reference, which has no Windows App SDK version
 const UWP_API = "https://learn.microsoft.com/uwp/api";
 const WINDOWS_NAMESPACE = "windows.";
-/** The Windows App SDK version the API pages are shown for. */
-const API_VIEW = "view=windows-app-sdk-2.0";
 
 /** The Microsoft Learn design pages the docs link to, one home for each URL. */
 export const LEARN_PAGES = {
@@ -27,7 +25,7 @@ export function learnLabel(url: string) {
 
 /**
  * The Learn page of a WinRT API: a type (`Microsoft.UI.Xaml.Style`) or one of its members, in the Windows App SDK
- * reference for the version the library targets, or in the UWP reference for a `Windows.*` type.
+ * reference, or in the UWP reference for a `Windows.*` type; in the short form every link takes (no locale, no version).
  *
  * @example
  * learnApiUrl({ type: "Microsoft.UI.Xaml.Style", member: "BasedOn" });
@@ -36,15 +34,9 @@ export function learnLabel(url: string) {
  */
 export function learnApiUrl({ type, member }: { type: string; member?: string | undefined }) {
   const path = (member === undefined ? type : `${type}.${member}`).toLowerCase();
-  const url = path.startsWith(WINDOWS_NAMESPACE) ? `${UWP_API}/${path}` : `${API}/${path}?${API_VIEW}`;
+  const url = path.startsWith(WINDOWS_NAMESPACE) ? `${UWP_API}/${path}` : `${API}/${path}`;
   LABELS.set(url, `${type.split(".").at(-1)}${member === undefined ? "" : `.${member}`}`);
   return url;
-}
-
-/** A Windows App SDK API page from elsewhere (the component docs), shown for the version the library targets. */
-function withApiView(url: string) {
-  const isUnversionedApi = url.startsWith(`${API}/`) && !url.includes("?");
-  return isUnversionedApi ? `${url}?${API_VIEW}` : url;
 }
 
 // Only Microsoft's own documentation is linked: Learn, and the Win2D reference Microsoft hosts for its canvas controls
@@ -64,7 +56,7 @@ export const TYPOGRAPHY_FONTS: ReadonlySet<string> = new Set([
 
 /** The page when it belongs to Microsoft's documentation and still exists, otherwise undefined. */
 export function learnUrl(url: string | undefined) {
-  return url !== undefined && MICROSOFT_DOCS.test(url) && !GONE_PAGES.has(url) ? withApiView(url) : undefined;
+  return url !== undefined && MICROSOFT_DOCS.test(url) && !GONE_PAGES.has(url) ? url : undefined;
 }
 
 /** The link fields of a symbol doc for a page: none unless it is a page of Microsoft's documentation. */

@@ -24,7 +24,7 @@ describe("the winui-svelte symbol table", () => {
       owner: "Button"
     });
     assert.ok(doc?.values?.some(({ name }) => name === "Press"));
-    assert.match(doc?.url ?? "", /buttonbase\.clickmode\?view=windows-app-sdk-2\.0$/u);
+    assert.match(doc?.url ?? "", /buttonbase\.clickmode$/u);
     assert.equal(
       resolved({
         kind: SymbolKind.MARKUP_ATTRIBUTE,

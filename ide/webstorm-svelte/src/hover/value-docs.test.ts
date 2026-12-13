@@ -21,7 +21,7 @@ test("a glyph links to the icon font's page and to the prop it is given to", () 
     kind: SpotKind.GLYPH
   });
   assert.match(html, /segoe-fluent-icons-font">Segoe Fluent Icons</u);
-  assert.match(html, /controls\.fonticon\.glyph\?view=windows-app-sdk-2\.0">FontIcon\.Glyph</u);
+  assert.match(html, /controls\.fonticon\.glyph">FontIcon\.Glyph</u);
 });
 
 test("a color links to Color in the UWP reference, and a font family to FontFamily", () => {
@@ -36,7 +36,7 @@ test("a color links to Color in the UWP reference, and a font family to FontFami
     kind: SpotKind.FONT
   });
   assert.match(color, /uwp\/api\/windows\.ui\.color">Color</u);
-  assert.match(color, /\.background\?view=windows-app-sdk-2\.0">Border\.Background</u);
-  assert.match(font, /media\.fontfamily\?view=windows-app-sdk-2\.0">FontFamily</u);
-  assert.match(font, /textblock\.fontfamily\?view=windows-app-sdk-2\.0">TextBlock\.FontFamily</u);
+  assert.match(color, /\.background">Border\.Background</u);
+  assert.match(font, /media\.fontfamily">FontFamily</u);
+  assert.match(font, /textblock\.fontfamily">TextBlock\.FontFamily</u);
 });

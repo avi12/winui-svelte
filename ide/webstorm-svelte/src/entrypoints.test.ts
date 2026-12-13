@@ -318,8 +318,8 @@ test("a prop whose type looks like something gets its picture in an inlay, a pop
     }
   });
   assert.equal(popup?.html.includes(`<img src="data:image/png;base64,${GLYPH_PNG}"`), true);
-  assert.match(popup?.html ?? "", /<a href="https:\/\/learn\.microsoft\.com\/[^"]*horizontalalignment\?view=windows-app-sdk-2\.0">HorizontalAlignment<\/a>/u);
-  assert.match(popup?.html ?? "", /<a href="https:\/\/learn\.microsoft\.com\/[^"]*frameworkelement\.horizontalalignment\?view=windows-app-sdk-2\.0">FrameworkElement\.HorizontalAlignment<\/a>/u);
+  assert.match(popup?.html ?? "", /<a href="https:\/\/learn\.microsoft\.com\/[^"]*horizontalalignment">HorizontalAlignment<\/a>/u);
+  assert.match(popup?.html ?? "", /<a href="https:\/\/learn\.microsoft\.com\/[^"]*frameworkelement\.horizontalalignment">FrameworkElement\.HorizontalAlignment<\/a>/u);
   const rows = await runProvider({
     answers: THEME_ANSWERS,
     kind: "completion",

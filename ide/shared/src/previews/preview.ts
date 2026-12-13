@@ -1,5 +1,6 @@
 import { Theme } from "winui-svelte-ide/css/css-media.ts";
 import { labelOf } from "winui-svelte-ide/completions/glyph-table.ts";
+import { learnUrl } from "winui-svelte-ide/symbol-docs/learn-links.ts";
 
 export const ICON_FONT_FAMILY = "'Segoe Fluent Icons', 'Segoe MDL2 Assets'";
 const GLYPH_SIZE = 48;
@@ -93,7 +94,7 @@ function withDocLinks({ markdown, docs }: { markdown: string; docs: readonly {
    label: string;
    url: string 
 }[] | undefined }) {
-  const links = (docs ?? []).map(({ label, url }) => `[${label}](${url})`).join(" · ");
+  const links = (docs ?? []).map(({ label, url }) => `[${label}](${learnUrl(url) ?? url})`).join(" · ");
   return links === "" ? markdown : `${markdown}\n\nDocs: ${links}`;
 }
 
