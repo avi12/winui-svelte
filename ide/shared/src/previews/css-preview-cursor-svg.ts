@@ -49,7 +49,7 @@ const WEB_ONLY_DRAWINGS = new Map<string, string>([
 // for it, `progress` an arrow with an hourglass though WinUI waits. The row icon and the page picture both read this
 const KEYWORD_DRAWINGS = new Map<string, string>([
   ["grab", "<path d=\"M7 12 V7 Q7 5.5 8.5 5.5 Q10 5.5 10 7 V4.5 Q10 3 11.5 3 Q13 3 13 4.5 V5 Q13 3.5 14.5 3.5 Q16 3.5 16 5 V6.5 Q16 5.5 17.5 5.5 Q19 5.5 19 7 V15 Q19 21 13 21 H11.5 Q9 21 7.5 19 L4.5 15 Q4 13.5 5.5 13 Q6.5 12.8 7 13.5 Z\"/>"],
-  ["grabbing", "<path d=\"M5.5 12 Q5.5 9.5 8 9.5 Q9 7.5 11 8.5 Q12.5 7 14 8.5 Q16 7.5 17 9.5 Q19 10 19 12 V16 Q19 21 14 21 H11 Q5.5 21 5.5 16 Z M9.2 12.5 V15 M12.5 12.5 V15 M15.8 12.5 V15\"/>"],
+  ["grabbing", "<rect x=\"5.5\" y=\"7.5\" width=\"3.4\" height=\"6.5\" rx=\"1.7\"/><rect x=\"8.9\" y=\"6.5\" width=\"3.4\" height=\"7.5\" rx=\"1.7\"/><rect x=\"12.3\" y=\"6.5\" width=\"3.4\" height=\"7.5\" rx=\"1.7\"/><rect x=\"15.7\" y=\"7.5\" width=\"3.4\" height=\"6.5\" rx=\"1.7\"/><path d=\"M5.5 11.5 V16 Q5.5 21 10.5 21 H14.5 Q19.1 21 19.1 16 V11.5 M5.5 16 Q9 14.5 12.5 16.5\"/>"],
   ["progress", SHAPE_DRAWINGS.get("AppStarting") ?? ""],
   ["context-menu", `<path d="${ARROW}" fill="currentColor" transform="scale(0.75)"/><path d="M13 14 H21 M13 18 H21 M13 22 H21"/>`],
   ["cell", "<path d=\"M9 3 H15 V9 H21 V15 H15 V21 H9 V15 H3 V9 H9 Z\" fill=\"none\"/>"],
