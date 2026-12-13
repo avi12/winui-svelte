@@ -156,7 +156,7 @@ test("a lookalike of a cursor keyword shows no shape", async () => {
 
 test("the popup of a cursor keyword ends with the MDN link the IDE's own docs would have shown", async () => {
   const found = await cssHover({ marked: "<style>\n.a { cursor: mo|ve }\n</style>" });
-  assert.equal(found?.html.includes('<a href="https://developer.mozilla.org/docs/Web/CSS/cursor">MDN: cursor</a> | <a href="https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.input.inputsystemcursorshape">WinUI: InputSystemCursorShape.SizeAll</a>'), true);
+  assert.equal(found?.html.includes('<a href="https://developer.mozilla.org/docs/Web/CSS/cursor">MDN: cursor</a> | <a href="https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.input.inputsystemcursorshape?view=windows-app-sdk-2.0">WinUI: InputSystemCursorShape.SizeAll</a>'), true);
 });
 
 test("a drag cursor, which InputSystemCursorShape does not list, links MDN's cursor page", async () => {

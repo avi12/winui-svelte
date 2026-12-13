@@ -8,7 +8,7 @@ const TYPES = new Map<ValueKind, {
 }>([
   [ValueKind.COLOR, {
      label: "Color",
-     url: "https://learn.microsoft.com/uwp/api/windows.ui.color" 
+     url: learnApiUrl({ type: "Windows.UI.Color" }) 
   }],
   [ValueKind.BRUSH, {
      label: "Brush",
@@ -28,11 +28,11 @@ const TYPES = new Map<ValueKind, {
   }],
   [ValueKind.FONT_WEIGHT, {
      label: "FontWeight",
-     url: "https://learn.microsoft.com/uwp/api/windows.ui.text.fontweight" 
+     url: learnApiUrl({ type: "Windows.UI.Text.FontWeight" }) 
   }],
   [ValueKind.FONT_STYLE, {
      label: "FontStyle",
-     url: "https://learn.microsoft.com/uwp/api/windows.ui.text.fontstyle" 
+     url: learnApiUrl({ type: "Windows.UI.Text.FontStyle" }) 
   }],
   [ValueKind.HORIZONTAL_ALIGNMENT, {
      label: "HorizontalAlignment",

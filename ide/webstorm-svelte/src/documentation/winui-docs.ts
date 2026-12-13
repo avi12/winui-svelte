@@ -7,7 +7,7 @@ import resources from "../../../../src/css/winui-resources.g.json" with { type: 
 import { FluentGlyph } from "../../../../src/components/fluent-glyph.ts";
 import { SystemFont } from "../../../../src/components/values/font-family-name.ts";
 import { WINUI_ONLY_PROPERTIES } from "../../../../src/css/translate/shorthand/winui-only-properties.ts";
-import { cssPropertyLink, learnLink, styleKeyLink } from "winui-svelte-ide/symbol-docs/learn-links.ts";
+import { cssPropertyLink, learnApiUrl, learnLink, styleKeyLink } from "winui-svelte-ide/symbol-docs/learn-links.ts";
 import { controlDocUrl } from "winui-svelte-ide/symbol-docs/web-types-docs.ts";
 import webTypes from "../../../../web-types.json" with { type: "json" };
 
@@ -255,27 +255,27 @@ const PROP_TYPES = [
   {
     name: "FontFamilyInput",
     description: "A font family name (a `SystemFont` member or any installed font) or a FontFamily.",
-    url: "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.media.fontfamily"
+    url: learnApiUrl({ type: "Microsoft.UI.Xaml.Media.FontFamily" })
   },
   {
     name: "BrushInput",
     description: "A color text (`#0078d4`), a theme brush name, an app brush key, or a Brush.",
-    url: "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.media.brush"
+    url: learnApiUrl({ type: "Microsoft.UI.Xaml.Media.Brush" })
   },
   {
     name: "GeometryInput",
     description: "Path data (`M0,0 L10,10`) or a Geometry.",
-    url: "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.media.geometry"
+    url: learnApiUrl({ type: "Microsoft.UI.Xaml.Media.Geometry" })
   },
   {
     name: "ImageSourceInput",
     description: "A picture source: a URL, bytes, or an ImageSource.",
-    url: "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.media.imagesource"
+    url: learnApiUrl({ type: "Microsoft.UI.Xaml.Media.ImageSource" })
   },
   {
     name: "GridLengthInput",
     description: 'A grid track size: a number of pixels, "Auto", "*" or "2*".',
-    url: "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.gridlength"
+    url: learnApiUrl({ type: "Microsoft.UI.Xaml.GridLength" })
   }
 ] as const;
 

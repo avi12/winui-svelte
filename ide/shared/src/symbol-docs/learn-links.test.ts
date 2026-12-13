@@ -16,7 +16,7 @@ describe("the Microsoft Learn links", () => {
         type: "Microsoft.UI.Xaml.Style",
         member: "BasedOn",
       }),
-      "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.style.basedon",
+      "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.style.basedon?view=windows-app-sdk-2.0",
     );
   });
 
@@ -27,7 +27,7 @@ describe("the Microsoft Learn links", () => {
   });
 
   it("maps a -winui property to its WinUI member and leaves an unmapped property bare", () => {
-    assert.match(cssPropertyLink("-winui-shadow-receiver").url ?? "", /themeshadow\.receivers$/u);
+    assert.match(cssPropertyLink("-winui-shadow-receiver").url ?? "", /themeshadow\.receivers\?view=windows-app-sdk-2\.0$/u);
     assert.deepEqual(cssPropertyLink("margin"), {});
   });
 
@@ -45,14 +45,14 @@ describe("the Microsoft Learn links", () => {
         key: "AccentButtonStyle",
         controlUrl,
       }).url ?? "",
-      /controls\.button$/u,
+      /controls\.button\?view=windows-app-sdk-2\.0$/u,
     );
     assert.match(
       styleKeyLink({
         key: "DefaultAppBarButtonStyle",
         controlUrl,
       }).url ?? "",
-      /controls\.appbarbutton$/u,
+      /controls\.appbarbutton\?view=windows-app-sdk-2\.0$/u,
     );
     assert.deepEqual(
       styleKeyLink({

@@ -62,11 +62,6 @@ function sources() {
   return map;
 }
 
-// The Windows.UI.* enums live in the UWP reference; the Microsoft.* ones in the Windows App SDK's
-function pageOf(type: string) {
-  return type.startsWith("Windows.") ? `https://learn.microsoft.com/uwp/api/${type.toLowerCase()}` : learnApiUrl({ type });
-}
-
 let table: Map<string, WinuiValue> | undefined;
 
 function build() {
@@ -77,7 +72,7 @@ function build() {
       map.set(`${property}\0${word}`, {
          type,
          member,
-         url: pageOf(type),
+         url: learnApiUrl({ type }),
          label: `WinUI: ${type.split(".").at(-1)}.${member}` 
       });
     }

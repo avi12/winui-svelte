@@ -1,3 +1,4 @@
+import { controlDocUrl } from "winui-svelte-ide/symbol-docs/web-types-docs.ts";
 import { valueKindOf } from "winui-svelte-ide/previews/value-kinds/value-kind-table.ts";
 import { z } from "zod";
 
@@ -75,10 +76,10 @@ export function attributeWordsOf({ tag, attribute }: { tag: string; attribute: s
 
 /** The Learn page of the element a tag is, from the library's `web-types.json`; none for a tag that is not one of its own. */
 export function elementDocOf(tag: string) {
-  const element = elementsByName().get(tag.includes("-") ? pascalOf(tag) : tag);
-  const url = element?.["doc-url"];
+  const name = tag.includes("-") ? pascalOf(tag) : tag;
+  const url = controlDocUrl(name);
   return url === undefined ? undefined : {
-     label: element?.name ?? tag,
-     url 
+     label: name,
+     url
   };
 }
