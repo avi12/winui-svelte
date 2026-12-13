@@ -78,7 +78,7 @@ describe("the winui-svelte symbol table", () => {
        name: "move",
        parent: "cursor" 
     });
-    assert.match(doc?.description ?? "", /^Write `move` \(or `all-scroll`\)\. WinUI shows it as `InputSystemCursorShape\.SizeAll`\.$/u);
+    assert.match(doc?.description ?? "", /Write `move` \(or `all-scroll`\)\. WinUI shows it as `InputSystemCursorShape\.SizeAll`.$/u);
     assert.match(doc?.label ?? "", /^WinUI: /u);
     const plain = {
        kind: SymbolKind.CSS_VALUE,
@@ -99,5 +99,16 @@ describe("the winui-svelte symbol table", () => {
       return !isComplete;
     }).map(([property, keyword]) => `${property}: ${keyword}`);
     assert.deepEqual(lacking, []);
+  });
+
+  it("draws every cursor keyword in its popup, those WinUI cannot show included", () => {
+    for (const name of ["move", "-webkit-grab", "zoom-in"]) {
+      const doc = resolved({
+        kind: SymbolKind.CSS_VALUE,
+        name,
+        parent: "cursor"
+      });
+      assert.match(doc?.description ?? "", /!\[[^\]]*\]\(data:image\/svg\+xml;base64,/u, name);
+    }
   });
 });

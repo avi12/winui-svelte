@@ -1,4 +1,4 @@
-import { cssPropertyDocs, styleKeyResolver, winuiValueResolver } from "winui-svelte-ide/symbol-docs/css-docs.ts";
+import { cssPropertyDocs, cursorValueResolver, styleKeyResolver, winuiValueResolver } from "winui-svelte-ide/symbol-docs/css-docs.ts";
 import type { DocResolver, SymbolDoc, TypeDocResolver } from "winui-svelte-ide/symbol-docs/doc-shapes.ts";
 import { inputTypeResolver, propInputType } from "winui-svelte-ide/symbol-docs/type-docs.ts";
 import { enumMemberResolver } from "winui-svelte-ide/symbol-docs/script-docs.ts";
@@ -11,7 +11,7 @@ import { componentPropResolver } from "winui-svelte-ide/symbol-docs/web-types-do
  */
 export function winuiSymbolTable() {
   const symbols: readonly SymbolDoc[] = cssPropertyDocs();
-  const resolvers: readonly DocResolver[] = [componentPropResolver, styleKeyResolver, winuiValueResolver, enumMemberResolver];
+  const resolvers: readonly DocResolver[] = [componentPropResolver, styleKeyResolver, cursorValueResolver, winuiValueResolver, enumMemberResolver];
   const typeResolvers: readonly TypeDocResolver[] = [inputTypeResolver];
   return {
     symbols,

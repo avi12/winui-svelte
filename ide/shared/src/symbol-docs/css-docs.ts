@@ -1,3 +1,5 @@
+import { offeredCursorShapes } from "winui-svelte-ide/completions/css-ide-data.ts";
+import { cursorMarkdown } from "winui-svelte-ide/previews/css-preview-cursor-svg.ts";
 import cssData from "../../../../src/css/validate/vscode-css-data.json" with { type: "json" };
 import styleKeys from "../../../../src/css/winui-resources.g.json" with { type: "json" };
 import { SymbolKind } from "winui-svelte-ide/symbol-docs/doc-shapes.ts";
@@ -89,4 +91,38 @@ export function winuiValueResolver({ kind, name, parent }: DocContext) {
         url: winui.url,
         label: winui.label
       } satisfies SymbolDoc;
+}
+
+const CURSOR = "cursor";
+const MDN_CURSOR = "https://developer.mozilla.org/docs/Web/CSS/cursor";
+
+/**
+ * A `cursor` keyword, drawn: the cursor (or, for a keyword WinUI cannot show, what the web shows and that WinUI lacks
+ * it), with the WinUI page of its shape when it has one and MDN's page otherwise. Ahead of `winuiValueResolver`, whose
+ * page this keeps, so a cursor's popup carries its picture.
+ */
+export function cursorValueResolver({ kind, name, parent }: DocContext) {
+  const isCursorValue = kind === SymbolKind.CSS_VALUE && parent === CURSOR;
+  const shape = isCursorValue ? offeredCursorShapes().get(name) : undefined;
+  const markdown = shape === undefined ? undefined : cursorMarkdown({
+    keyword: name,
+    shape
+  });
+  if (markdown === undefined) {
+    return undefined;
+  }
+
+  const winui = winuiValueOf({
+    property: CURSOR,
+    value: name
+  });
+  return {
+    kind: SymbolKind.CSS_VALUE,
+    name,
+    parent: CURSOR,
+    title: `${CURSOR}: ${name}`,
+    description: markdown,
+    url: winui?.url ?? MDN_CURSOR,
+    label: winui?.label ?? "MDN: cursor"
+  } satisfies SymbolDoc;
 }
