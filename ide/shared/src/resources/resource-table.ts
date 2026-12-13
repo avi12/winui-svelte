@@ -70,3 +70,30 @@ export function winuiStyles() {
 export function winuiStyleOf(name: string) {
   return styleByName.get(name);
 }
+
+/** The CSS syntax a resource of each kind stands for; a kind not named here has none a property could check. */
+const SYNTAX_BY_KIND = new Map([
+  ["Brush", "<color>"],
+  ["Color", "<color>"],
+  ["CornerRadius", "<length>{1,4}"],
+  ["Thickness", "<length>{1,4}"],
+  ["Double", "<number> | <length>"],
+  ["FontFamily", "<family-name>"],
+  ["FontWeight", "<font-weight-absolute>"]
+]);
+const MAX_ALIAS_HOPS = 8;
+
+// The kind of the value a resource stands for: an alias followed through its chain to the first resource that is not one
+function resolvedKindOf(resource: { kind: string; chain?: readonly string[] | undefined; light?: string | undefined }) {
+  const hops = (resource.chain ?? []).slice(1, MAX_ALIAS_HOPS);
+  const target = hops.map(name => byName.get(name)?.kind).find(kind => kind !== undefined && kind !== "Alias");
+  // An alias whose chain ends in a system color (Transparent) still shows a color
+  const shown = resource.light === undefined ? undefined : "Color";
+  return resource.kind === "Alias" ? target ?? shown : resource.kind;
+}
+
+/** The CSS syntax a resource's `var(--name)` declares, as `@property` would (`<color>`, `<length>{1,4}`), or undefined. */
+export function resourceSyntaxOf(resource: { kind: string; chain?: readonly string[] | undefined; light?: string | undefined }) {
+  const kind = resolvedKindOf(resource);
+  return kind === undefined ? undefined : SYNTAX_BY_KIND.get(kind);
+}
