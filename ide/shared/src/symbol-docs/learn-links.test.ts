@@ -81,3 +81,41 @@ describe("the audited pages", () => {
     assert.deepEqual([...links.TYPOGRAPHY_FONTS].filter(name => !(name in fonts.SystemFont)), []);
   });
 });
+
+const SDK = "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/";
+const VIEW = "?view=windows-app-sdk-2.0";
+
+describe("the links of a prop and its values", () => {
+  it("links a Microsoft.UI.Xaml enum prop to its property page and its values to the enum's page", async () => {
+    const { propLinks } = await import("winui-svelte-ide/symbol-docs/web-types-docs.ts");
+    const links = propLinks({
+      tag: "TextBlock",
+      name: "textReadingOrder"
+    });
+    const expected = {
+      prop: {
+        url: `${SDK}microsoft.ui.xaml.controls.textblock.textreadingorder${VIEW}`,
+        label: "TextBlock.TextReadingOrder"
+      },
+      value: {
+        url: `${SDK}microsoft.ui.xaml.textreadingorder${VIEW}`,
+        label: "TextReadingOrder"
+      }
+    };
+    assert.deepEqual(links, expected);
+  });
+
+  it("links a Microsoft.UI.Xaml.Controls enum and sends a Windows.* enum to the UWP reference", async () => {
+    const { propLinks } = await import("winui-svelte-ide/symbol-docs/web-types-docs.ts");
+    const orientation = propLinks({
+      tag: "StackPanel",
+      name: "orientation"
+    });
+    const fontStyle = propLinks({
+      tag: "TextBlock",
+      name: "fontStyle"
+    });
+    assert.equal(orientation.value.url, `${SDK}microsoft.ui.xaml.controls.orientation${VIEW}`);
+    assert.equal(fontStyle.value.url, "https://learn.microsoft.com/uwp/api/windows.ui.text.fontstyle");
+  });
+});

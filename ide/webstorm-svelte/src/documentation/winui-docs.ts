@@ -8,7 +8,7 @@ import { FluentGlyph } from "../../../../src/components/fluent-glyph.ts";
 import { SystemFont } from "../../../../src/components/values/font-family-name.ts";
 import { WINUI_ONLY_PROPERTIES } from "../../../../src/css/translate/shorthand/winui-only-properties.ts";
 import { cssPropertyLink, learnApiUrl, learnLink, styleKeyLink } from "winui-svelte-ide/symbol-docs/learn-links.ts";
-import { controlDocUrl } from "winui-svelte-ide/symbol-docs/web-types-docs.ts";
+import { controlDocUrl, propLinks } from "winui-svelte-ide/symbol-docs/web-types-docs.ts";
 import webTypes from "../../../../web-types.json" with { type: "json" };
 
 const BASED_ON = "-winui-based-on";
@@ -179,10 +179,16 @@ function markup({ kind, name, parent, owner }: SymbolContext) {
     return undefined;
   }
 
-  const values = valueDocs(attribute?.values);
+  const links = propLinks({
+    tag: tag ?? "",
+    name: attributeName
+  });
+  const values = valueDocs(attribute?.values)?.map(value => ({
+    ...value,
+    ...links.value
+  }));
   const rawType = attribute?.value?.type;
   const syntax = typeof rawType === "string" ? rawType : undefined;
-  const url = attribute?.["doc-url"];
   return {
     kind: SymbolKind.MARKUP_ATTRIBUTE,
     name: attributeName,
@@ -190,7 +196,7 @@ function markup({ kind, name, parent, owner }: SymbolContext) {
     description: source.description ?? `The ${attributeName} prop.`,
     ...(syntax === undefined ? {} : { syntax }),
     ...(values === undefined ? {} : { values }),
-    ...learnLink(url),
+    ...links.prop,
   };
 }
 

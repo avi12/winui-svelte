@@ -3,7 +3,7 @@ import { FluentGlyph } from "../../../../src/components/fluent-glyph.ts";
 import { SystemFont } from "../../../../src/components/values/font-family-name.ts";
 import { SymbolKind } from "winui-svelte-ide/symbol-docs/doc-shapes.ts";
 import type { DocContext, SymbolDoc } from "winui-svelte-ide/symbol-docs/doc-shapes.ts";
-import { LEARN_PAGES, TYPOGRAPHY_FONTS } from "winui-svelte-ide/symbol-docs/learn-links.ts";
+import { LEARN_PAGES, learnApiUrl, TYPOGRAPHY_FONTS } from "winui-svelte-ide/symbol-docs/learn-links.ts";
 import { z } from "zod";
 
 const CODE_POINT_RADIX = 16;
@@ -12,6 +12,7 @@ const enumsSchema = z.object({
   enums: z.array(
     z.object({
       name: z.string(),
+      type: z.string().optional(),
       members: z.array(
         z.object({
           name: z.string(),
@@ -21,15 +22,30 @@ const enumsSchema = z.object({
     })
   )
 });
-let enumMembers: Map<string, Map<string, string | undefined>> | undefined;
+let enums: Map<string, {
+  type: string | undefined;
+  members: Map<string, string | undefined>;
+}> | undefined;
 
-function membersOf(enumName: string) {
-  enumMembers ??= new Map(
-    enumsSchema
-      .parse(raw)
-      .enums.map(each => [each.name, new Map(each.members.map(member => [member.name, member.description]))])
+function enumOf(enumName: string) {
+  enums ??= new Map(
+    enumsSchema.parse(raw).enums.map(each => [each.name, {
+      type: each.type,
+      members: new Map(each.members.map(member => [member.name, member.description]))
+    }])
   );
-  return enumMembers.get(enumName);
+  return enums.get(enumName);
+}
+
+/** The Learn page of a WinRT enum winui-svelte exports (`TextReadingOrder`), or none for a set it declares itself. */
+export function enumLearnLink(enumName: string) {
+  const type = enumOf(enumName)?.type;
+  return type === undefined
+    ? {}
+    : {
+        url: learnApiUrl({ type }),
+        label: enumName
+      };
 }
 
 function codePointText(codePoint: number) {
@@ -67,7 +83,7 @@ function fontDoc(name: string) {
 }
 
 function enumDoc({ parent, name }: { parent: string; name: string }) {
-  const members = membersOf(parent);
+  const members = enumOf(parent)?.members;
   if (members === undefined || !members.has(name)) {
     return undefined;
   }
@@ -76,7 +92,8 @@ function enumDoc({ parent, name }: { parent: string; name: string }) {
     kind: SymbolKind.SCRIPT_MEMBER,
     name,
     parent,
-    description: members.get(name) ?? `A member of ${parent}.`
+    description: members.get(name) ?? `A member of ${parent}.`,
+    ...enumLearnLink(parent)
   } satisfies SymbolDoc;
 }
 

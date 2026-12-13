@@ -2,16 +2,22 @@ import raw from "../../../../web-types.json" with { type: "json" };
 import { SymbolKind } from "winui-svelte-ide/symbol-docs/doc-shapes.ts";
 import type { DocContext, SymbolDoc } from "winui-svelte-ide/symbol-docs/doc-shapes.ts";
 import { learnLink, learnUrl } from "winui-svelte-ide/symbol-docs/learn-links.ts";
+import { enumLearnLink } from "winui-svelte-ide/symbol-docs/script-docs.ts";
 import { z } from "zod";
 
 const valueSchema = z.object({
   name: z.string(),
   description: z.string().optional()
 });
+// The enum a prop takes: `["enum", { module, name: "TextReadingOrderName" }, "number"]`
+const valueTypeSchema = z.object({ type: z.union([z.string(), z.array(z.unknown())]).optional() });
+const typeReferenceSchema = z.object({ name: z.string() });
+const NAME_SUFFIX = "Name";
 const attributeSchema = z.object({
   name: z.string(),
   description: z.string().optional(),
   "doc-url": z.string().optional(),
+  value: valueTypeSchema.optional(),
   values: z.array(valueSchema).optional()
 });
 const elementSchema = z.object({
@@ -59,14 +65,52 @@ export function controlDocUrl(name: string) {
   return learnUrl(elementsByName().get(name)?.["doc-url"]);
 }
 
+// The name of the enum a prop's values come from, from the type its web-types entry names
+function enumNameOf(attribute: Attribute) {
+  const type = attribute.value?.type;
+  const reference = (Array.isArray(type) ? type : []).map(each => typeReferenceSchema.safeParse(each)).find(parsed => parsed.success)?.data.name;
+  return reference?.endsWith(NAME_SUFFIX) === true ? reference.slice(0, -NAME_SUFFIX.length) : reference;
+}
+
+/**
+ * The Learn links of a component's prop, own or inherited: its property page, labelled `TextBlock.TextReadingOrder`,
+ * and for an enum prop the enum's page, which each of its values links to.
+ */
+export function propLinks({ tag, name }: { tag: string; name: string }) {
+  const attribute = attributeOf({
+    tag,
+    name
+  });
+  const link = learnLink(attribute?.["doc-url"]);
+  const enumName = attribute === undefined ? undefined : enumNameOf(attribute);
+  return {
+    prop: link.url === undefined ? {} : {
+      url: link.url,
+      label: `${tag}.${name.charAt(0).toUpperCase()}${name.slice(1)}`
+    },
+    value: enumName === undefined ? {} : enumLearnLink(enumName)
+  };
+}
+
 function attributeDoc({ tag, attribute }: { tag: string; attribute: Attribute }) {
+  const links = propLinks({
+    tag,
+    name: attribute.name
+  });
   return {
     kind: SymbolKind.MARKUP_ATTRIBUTE,
     name: attribute.name,
     parent: tag,
     description: attribute.description ?? `A prop of ${tag}.`,
-    ...(attribute.values === undefined ? {} : { values: attribute.values }),
-    ...learnLink(attribute["doc-url"])
+    ...(attribute.values === undefined
+      ? {}
+      : {
+          values: attribute.values.map(value => ({
+            ...value,
+            ...links.value
+          }))
+        }),
+    ...links.prop
   } satisfies SymbolDoc;
 }
 
