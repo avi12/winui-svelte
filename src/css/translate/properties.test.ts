@@ -422,3 +422,24 @@ for (const [name, elementType, declarations, pattern] of failures) {
     assert.match(result.errors.join("\n"), pattern);
   });
 }
+
+test("every InputSystemCursorShape is reachable from CSS by exactly one spelling, the WinUI-only ones by a -winui- keyword", async () => {
+  const shapes = await import("#winui/microsoft/ui/input/InputSystemCursorShape");
+  const cursors = await import("#src/css/translate/state/cursor-properties.js");
+  const { vendorCursorKeyword } = cursors;
+  const keywordsOf = (member: string) => [...cursors.CURSOR_SHAPES].filter(([, shape]) => shape === member).map(([word]) => word);
+  const vendorOnly = Object.keys(shapes.InputSystemCursorShape).filter(member => keywordsOf(member).every(word => word.startsWith("-winui-")));
+  // The members no CSS keyword names are exactly the declared WinUI-only list: a member the platform adds fails here
+  assert.deepEqual([...vendorOnly].sort(), [...cursors.WINUI_ONLY_CURSORS].sort());
+  for (const member of vendorOnly) {
+    assert.deepEqual(keywordsOf(member), [vendorCursorKeyword(member)]);
+  }
+
+  assert.equal(vendorCursorKeyword("UpArrow"), "-winui-up-arrow");
+  const result = lower({
+    elementType: null,
+    declarations: "cursor: -winui-pin"
+  });
+  assert.deepEqual(result.errors, []);
+  assert.deepEqual(result.writes, [["cursor", "Pin"]]);
+});

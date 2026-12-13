@@ -28,6 +28,25 @@ export interface CursorHost {
   }): void;
 }
 
+/**
+ * The cursors only WinUI has: the `InputSystemCursorShape` members no CSS keyword names, each written as the
+ * vendor keyword `-winui-` and the member in kebab-case (`-winui-up-arrow`), the convention of `-winui-based-on`.
+ * A test holds this list to the metadata, so a member the platform adds cannot go unreachable from CSS.
+ */
+export const WINUI_ONLY_CURSORS = ["UpArrow", "AppStarting", "Pin", "Person"] as const;
+
+const VENDOR_PREFIX = "-winui-";
+const WORD_START = /(?<=[a-z])(?=[A-Z])/gu;
+
+/** The CSS keyword of a WinUI-only cursor: `UpArrow` is `-winui-up-arrow`. */
+export function vendorCursorKeyword(member: string) {
+  return `${VENDOR_PREFIX}${member.replaceAll(WORD_START, "-").toLowerCase()}`;
+}
+
+function vendorCursorEntries() {
+  return WINUI_ONLY_CURSORS.map(member => [vendorCursorKeyword(member), member] satisfies [string, string]);
+}
+
 /** The `cursor` keywords, as the InputSystemCursorShape (or the `DragCursor`) WinUI shows for each. */
 export const CURSOR_SHAPES = enumMap([
   ["auto", "Arrow"],
@@ -62,7 +81,8 @@ export const CURSOR_SHAPES = enumMap([
   ["nesw-resize", "SizeNortheastSouthwest"],
   ["nw-resize", "SizeNorthwestSoutheast"],
   ["se-resize", "SizeNorthwestSoutheast"],
-  ["nwse-resize", "SizeNorthwestSoutheast"]
+  ["nwse-resize", "SizeNorthwestSoutheast"],
+  ...vendorCursorEntries()
 ]);
 
 // A `url(...)` image has no WinUI counterpart, nor have the keywords left out of
