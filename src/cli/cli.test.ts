@@ -20,7 +20,7 @@ test("init scaffolds the minimal template and check accepts it", async () => {
      root,
      args: [] 
   });
-  assert.match(line, /entrypoints: main, window/u);
+  assert.match(line, /entrypoints\/background\.ts, entrypoints\/window\.ts/u);
 });
 
 test("submit refuses to run on its own", async () => {

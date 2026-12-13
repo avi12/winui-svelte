@@ -44,10 +44,36 @@ export interface BuildAppOptions {
 // thread's worker are separate JavaScript realms and cannot share a module, and
 // a chunk both shared would import the host's entry, which would run it again
 // inside the worker.
-function configOf({ root, name, file, outDirectory, isMinified, isFirst }: {
+const BACKGROUND_ID = "\0winui-background";
+
+// A built `main.js` has no `winui dev` to call the background entrypoint's `main`, so its bundle calls it itself
+function backgroundPlugin(file: string) {
+  return {
+    name: "winui-background",
+    resolveId(id: string) {
+      return id === BACKGROUND_ID ? id : undefined;
+    },
+    load(id: string) {
+      const isBackground = id === BACKGROUND_ID;
+      return isBackground
+        ? `import entry from ${JSON.stringify(file)};
+await entry.main({ args: process.argv.slice(2), isDev: false });
+`
+        : undefined;
+    }
+  };
+}
+
+function isBackgroundFile(file: string) {
+  const { name, dir } = path.parse(file);
+  return name === "background" || (name === "index" && path.basename(dir) === "background");
+}
+
+function configOf({ root, name, file, outDirectory, isMinified, isFirst, isBackground }: {
   root: string;
   name: string;
   file: string;
+  isBackground: boolean;
   outDirectory: string;
   isMinified: boolean;
   isFirst: boolean;
@@ -58,7 +84,7 @@ function configOf({ root, name, file, outDirectory, isMinified, isFirst }: {
     configFile: false,
     root,
     logLevel: "warn",
-    plugins: [winuiSvelte()],
+    plugins: isBackground ? [winuiSvelte(), backgroundPlugin(file)] : [winuiSvelte()],
     resolve: {
       conditions
     },
@@ -77,7 +103,7 @@ function configOf({ root, name, file, outDirectory, isMinified, isFirst }: {
       rollupOptions: {
         external: [NATIVE_MODULE, ADDON_MODULE],
         input: {
-          [name]: file
+          [name]: isBackground ? BACKGROUND_ID : file
         },
         output: {
           format: "es",
@@ -108,8 +134,9 @@ function configOf({ root, name, file, outDirectory, isMinified, isFirst }: {
  * @returns The names of the files written, relative to `outDirectory`.
  */
 export async function buildApp({ root, entries = {}, outDirectory, isMinified = false, selfContained, config = {} }: BuildAppOptions) {
+  const discovered = discoverEntrypoints(root);
   const { [Entrypoint.TRAY]: trayFile, ...appEntries } = {
-    ...discoverEntrypoints(root),
+    ...discovered,
     ...entries
   };
   const isTrayOnly = Object.keys(appEntries).length === 0;
@@ -128,7 +155,8 @@ export async function buildApp({ root, entries = {}, outDirectory, isMinified = 
           file,
           outDirectory,
           isMinified,
-          isFirst: i === 0
+          isFirst: i === 0,
+          isBackground: file === discovered[Entrypoint.MAIN] && isBackgroundFile(file)
         }), config
       )
     );

@@ -26,3 +26,16 @@ test("loadConfig fills the manifest from package.json and lets the config win", 
   assert.equal(config.manifest?.version, "1.2.3");
   assert.equal(config.manifest?.id, "demo");
 });
+
+test("defineConfig accepts the build:done hook and refuses an unknown one", () => {
+  assert.doesNotThrow(() => defineConfig({
+     hooks: {
+     "build:done"() {} 
+  } 
+  }));
+  assert.throws(() => defineConfig({
+     hooks: {
+     "nope"() {} 
+  } 
+  } as never));
+});

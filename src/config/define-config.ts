@@ -37,8 +37,20 @@ export interface WinuiConfig {
   readonly submit?: SubmitConfig;
   /** Vite settings merged over the plugin's own. */
   readonly vite?: InlineConfig;
-  /** Reserved for lifecycle hooks; not read yet. */
-  readonly hooks?: Readonly<Record<string, never>>;
+  /** Lifecycle hooks, named as WXT names them. */
+  readonly hooks?: HooksConfig;
+}
+
+/** What a hook is given: the app's folder and where the build wrote. */
+export interface BuildContext {
+  readonly root: string;
+  readonly outDirectory: string;
+}
+
+/** The lifecycle hooks `winui.config.ts` may set. */
+export interface HooksConfig {
+  /** Runs after `winui build` wrote the bundles, for steps such as copying assets into `outDirectory`. */
+  readonly "build:done"?: (context: BuildContext) => void | Promise<void>;
 }
 
 const KEYS = z.strictObject({
@@ -48,7 +60,7 @@ const KEYS = z.strictObject({
   package: z.object({}).loose().optional(),
   submit: z.object({}).loose().optional(),
   vite: z.object({}).loose().optional(),
-  hooks: z.object({}).strict().optional()
+  hooks: z.strictObject({ "build:done": z.custom<unknown>(value => typeof value === "function").optional() }).optional()
 });
 
 /**

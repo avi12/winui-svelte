@@ -48,6 +48,10 @@
       {
         "allowedNames": [
           {
+            "reason": "The hook names of winui.config.ts are WXT's, with a colon",
+            "names": ["build:done"]
+          },
+          {
             "reason": "Chrome extension manifest and native-messaging keys are snake_case",
             "names": [
               "manifest_version",

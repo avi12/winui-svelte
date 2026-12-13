@@ -36,7 +36,9 @@ function templateOf(args: readonly string[]) {
 
 async function check({ root }: RunOptions) {
   const config = await loadConfig(root);
-  const entries = Object.keys(discoverEntrypoints(root));
+  const found = Object.values(discoverEntrypoints(root)).map(file => path.relative(root, file).replaceAll("\\", "/"));
+  const extra = Object.keys(config.build?.entries ?? {}).map(name => `${name} (build.entries)`);
+  const entries = [...found, ...extra];
   const isEmpty = entries.length === 0;
   if (isEmpty) {
     throw new Error(`No entrypoints in ${path.join(root, "entrypoints")}`);
@@ -46,7 +48,7 @@ async function check({ root }: RunOptions) {
 }
 
 async function build({ root }: RunOptions) {
-  const { build: options = {}, vite } = await loadConfig(root);
+  const { build: options = {}, vite, hooks } = await loadConfig(root);
   const outDirectory = path.join(root, options.outDirectory ?? DEFAULT_OUTPUT);
   await buildApp({
     ...options,
@@ -55,6 +57,10 @@ async function build({ root }: RunOptions) {
     ...vite !== undefined && {
        config: vite 
     }
+  });
+  await hooks?.["build:done"]?.({
+    root,
+    outDirectory
   });
   return `built to ${outDirectory}`;
 }
