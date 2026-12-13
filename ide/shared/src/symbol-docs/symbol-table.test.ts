@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
 import { SymbolKind } from "winui-svelte-ide/symbol-docs/doc-shapes.ts";
+import { winuiValueEntries } from "winui-svelte-ide/symbol-docs/winui-values.ts";
 import { winuiSymbolTable } from "winui-svelte-ide/symbol-docs/symbol-table.ts";
 
 const { symbols, resolvers } = winuiSymbolTable();
@@ -85,5 +86,18 @@ describe("the winui-svelte symbol table", () => {
        parent: "color" 
     };
     assert.equal(resolved(plain), undefined);
+  });
+
+  it("gives every CSS value that has a WinUI meaning docs with a link and what it becomes in WinUI", () => {
+    const lacking = winuiValueEntries().filter(([property, keyword]) => {
+      const doc = resolved({
+        kind: SymbolKind.CSS_VALUE,
+        name: keyword,
+        parent: property
+      });
+      const isComplete = doc !== undefined && (doc.url ?? "").startsWith("https://") && doc.description.includes("WinUI");
+      return !isComplete;
+    }).map(([property, keyword]) => `${property}: ${keyword}`);
+    assert.deepEqual(lacking, []);
   });
 });
