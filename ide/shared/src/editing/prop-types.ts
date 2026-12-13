@@ -4,6 +4,8 @@ import path from "node:path";
 import { parse } from "svelte/compiler";
 import type TypeScript from "typescript";
 
+import { releaseOnHotSwap } from "winui-svelte-ide/editing/hot-dispose.ts";
+
 const LIBRARY_TYPES = "winui-svelte/components";
 // TypeScript asks for `X.svelte.ts` for a relative `./X.svelte`, and `X.d.svelte.ts` for one a path alias maps
 const SHIM_SUFFIXES = [".d.svelte.ts", ".svelte.ts"];
@@ -220,6 +222,15 @@ function evictUnusedSourceFiles() {
     }
   }
 }
+
+releaseOnHotSwap({
+  meta: import.meta,
+  release() {
+    programs.clear();
+    sourceFiles.clear();
+    lastProgram = undefined;
+  }
+});
 
 /** How many parsed files the prop-type probe holds, for the test that bounds its memory. */
 export function cachedSourceFileCount() {
