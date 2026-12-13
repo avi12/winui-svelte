@@ -9,13 +9,15 @@ const WINDOWS_NAMESPACE = "windows.";
 /** The Microsoft Learn design pages the docs link to, one home for each URL. */
 export const LEARN_PAGES = {
   TYPOGRAPHY: `${LEARN}/apps/design/signature-experiences/typography`,
-  GLYPHS: `${LEARN}/apps/design/style/segoe-fluent-icons-font`
+  GLYPHS: `${LEARN}/apps/design/style/segoe-fluent-icons-font`,
+  MDL2_GLYPHS: `${LEARN}/apps/design/style/segoe-ui-symbol-font`
 } as const;
 
 // What each link says, derived where its URL is made, so no symbol hand-writes one and two links never read alike
 const LABELS = new Map<string, string>([
   [LEARN_PAGES.TYPOGRAPHY, "WinUI typography"],
-  [LEARN_PAGES.GLYPHS, "Segoe Fluent icons"]
+  [LEARN_PAGES.GLYPHS, "Segoe Fluent icons"],
+  [LEARN_PAGES.MDL2_GLYPHS, "Segoe MDL2 Assets icons"]
 ]);
 
 /** The text of the link to a Learn page: the type and member it documents (`Style.BasedOn`), else the generic one. */

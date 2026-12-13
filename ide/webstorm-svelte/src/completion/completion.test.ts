@@ -255,3 +255,50 @@ test("icon names and color names enrich the IDE's rows", async () => {
   assert.equal(glyphs.length > 0 && glyphs.every(item => item.enrich === true), true);
   assert.equal(colors.length > 0 && colors.every(item => item.enrich === true), true);
 });
+
+test("every glyph, color and font row has quick docs with the value's page and the prop's, each once", async () => {
+  const kinds = [
+    {
+      marked: '<FontIcon glyph="|" />',
+      label: "Save",
+      page: "segoe-fluent-icons-font",
+      prop: "fonticon.glyph"
+    },
+    {
+      marked: '<Border background="|" />',
+      label: "red",
+      page: "windows.ui.color",
+      prop: ".background"
+    },
+    {
+      marked: '<FontIcon fontFamily="|" />',
+      label: "Segoe UI",
+      page: "media.fontfamily",
+      prop: "fonticon.fontfamily"
+    }
+  ];
+  for (const { marked, label, page, prop } of kinds) {
+    const row = (await spots({ marked })).find(item => item.label === label);
+    const documentation = row?.documentation ?? "";
+    const urls = [...documentation.matchAll(/href="([^"]+)"/gu)].map(match => match[1]);
+    assert.match(documentation, new RegExp(page, "u"));
+    assert.match(documentation, new RegExp(prop, "u"));
+    assert.equal(new Set(urls).size, urls.length);
+  }
+});
+
+test("a font is offered once, merged into the IDE's own row of its name, and a FontIcon ranks the icon fonts first", async () => {
+  const { text, offset } = withCaret('<FontIcon fontFamily="|" />');
+  const items = await spotCompletion({
+    text,
+    path: DEPENDENT,
+    offset,
+    foreground: "#d4d4d4",
+    listFamilies: async () => ["Consolas", "Segoe Fluent Icons", "Consolas"]
+  });
+  assert.deepEqual(items.map(item => item.label), ["Consolas", "Segoe Fluent Icons"]);
+  assert.equal(items.every(item => item.enrich === true), true);
+  assert.equal(items.find(item => item.label === "Segoe Fluent Icons")?.priority, 1);
+  assert.equal(items.find(item => item.label === "Consolas")?.priority, undefined);
+  assert.match(items.find(item => item.label === "Segoe Fluent Icons")?.documentation ?? "", /An icon font/u);
+});

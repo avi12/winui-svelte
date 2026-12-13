@@ -3,14 +3,21 @@ import { fluentCodePoints, labelOf } from "winui-svelte-ide/completions/glyph-ta
 import { SpotKind } from "winui-svelte-ide/previews/spots.ts";
 import type { Spot } from "winui-svelte-ide/previews/spots.ts";
 
+import { fontRowDocs, valueAttributeAt, valueRowDocs } from "#src/completion/row-docs.ts";
 import { memberCompletion } from "#src/completion/member-completion.ts";
 import { glyphImage, swatchSvg } from "#src/inlays/spot-svg.ts";
 import { projectSpotAt } from "#src/spots/project-spots.ts";
 
-function glyphItems({ spot, foreground }: { spot: Spot; foreground: string }) {
+function glyphItems({ spot, foreground, where }: { spot: Spot; foreground: string; where: Where }) {
   return [...fluentCodePoints()].map(([name, codePoint]) => ({
     label: name,
     detail: labelOf(codePoint),
+    documentation: valueRowDocs({
+      kind: SpotKind.GLYPH,
+      name,
+      detail: labelOf(codePoint),
+      where
+    }),
     image: glyphImage({
  codePoint,
  color: foreground
@@ -22,10 +29,16 @@ function glyphItems({ spot, foreground }: { spot: Spot; foreground: string }) {
   }));
 }
 
-function colorItems(spot: Spot) {
+function colorItems({ spot, where }: { spot: Spot; where: Where }) {
   return [...cssColorNames()].map(([name, hex]) => ({
     label: name,
     detail: `#${hex}`,
+    documentation: valueRowDocs({
+      kind: SpotKind.COLOR,
+      name,
+      detail: `#${hex}`,
+      where
+    }),
     image: {
       svg: swatchSvg(`#${hex}`)
     },
@@ -36,11 +49,28 @@ function colorItems(spot: Spot) {
   }));
 }
 
-function fontItems({ spot, families }: { spot: Spot; families: readonly string[] }) {
-  return families.map(family => ({
+// The fonts a FontIcon is drawn in: the icon fonts, then the WinUI default text font
+const ICON_FONTS = ["Segoe Fluent Icons", "Segoe MDL2 Assets", "Segoe UI Symbol", "Symbol", "Segoe UI Variable"];
+const RANKED_FIRST = 1;
+
+type Where = ReturnType<typeof valueAttributeAt>;
+
+function fontItems({ spot, families, where }: { spot: Spot; families: readonly string[]; where: Where }) {
+  // The fonts that come first for the element the value is given to: the icon fonts for a FontIcon
+  const ranked = new Set(where?.component === "FontIcon" ? ICON_FONTS : []);
+  return [...new Set(families)].map(family => ({
     label: family,
     detail: "installed font",
     fontFamily: family,
+    documentation: fontRowDocs({
+      family,
+      where
+    }),
+    // One row per font: the IDE's own row of a SystemFont name takes this one's sample and tail
+    enrich: true,
+    ...ranked.has(family) && {
+      priority: RANKED_FIRST
+    },
     insertText: family.includes(" ") ? `'${family}'` : family,
     replaceStart: spot.start,
     replaceEnd: spot.end
@@ -86,17 +116,26 @@ export async function spotCompletion({
     return [];
   }
 
+  const where = valueAttributeAt({
+    text,
+    offset
+  });
   if (spot.kind === SpotKind.GLYPH) {
     return glyphItems({
       spot,
-      foreground
+      foreground,
+      where
     });
   }
 
   return spot.kind === SpotKind.COLOR
-    ? colorItems(spot)
+    ? colorItems({
+        spot,
+        where
+      })
     : fontItems({
         spot,
-        families: await listFamilies()
+        families: await listFamilies(),
+        where
       });
 }
