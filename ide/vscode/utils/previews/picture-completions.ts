@@ -3,11 +3,9 @@ import type { ExtensionContext, TextDocument } from "vscode";
 import type { ResolvedPicture } from "winui-svelte-ide/pictures/picture-resolve.ts";
 import { SVELTE_LANGUAGE } from "@/utils/ids.ts";
 import path from "node:path";
+import { MOST_PICTURE_FILES, pictureGlob, skippedGlob } from "winui-svelte-ide/project/project-files.ts";
 
 const SVELTE = { language: SVELTE_LANGUAGE };
-const PICTURE_FILES = "**/*.{png,jpg,jpeg,gif,webp,avif,bmp,svg,ico}";
-const IGNORED_FOLDERS = "**/{node_modules,dist,build,.git,.svelte-kit}/**";
-const MOST_FILES = 500;
 const documents = new WeakMap<CompletionItem, TextDocument>();
 const QUOTES = ["\"", "'", "`"];
 
@@ -49,7 +47,7 @@ export function registerPictureCompletions({ context, pictures, describe }: Sour
         const hasClosingQuote = hasQuote && QUOTES.includes(text.charAt(text.length - 1));
         const end = document.positionAt(found.spot.end - (hasClosingQuote ? 1 : 0));
         const range = new Range(start, end);
-        const files = await workspace.findFiles(PICTURE_FILES, IGNORED_FOLDERS, MOST_FILES);
+        const files = await workspace.findFiles(pictureGlob(), skippedGlob(), MOST_PICTURE_FILES);
         return files.map(uri => {
           const value = relativeFrom({
             document,

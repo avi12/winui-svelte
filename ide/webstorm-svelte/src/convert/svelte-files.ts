@@ -1,8 +1,8 @@
 import { readdir, stat } from "node:fs/promises";
 import path from "node:path";
+import { SKIPPED_FOLDERS } from "winui-svelte-ide/project/project-files.ts";
 
 const SVELTE_EXTENSION = ".svelte";
-const SKIPPED_FOLDERS = new Set(["node_modules", "dist", "build", ".svelte-kit", ".git", ".idea", ".verify"]);
 
 function isSvelteFile(file: string) {
   return file.toLowerCase().endsWith(SVELTE_EXTENSION);

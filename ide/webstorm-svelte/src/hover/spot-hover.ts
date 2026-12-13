@@ -1,3 +1,4 @@
+import { ICON_FONTS } from "winui-svelte-ide/project/project-files.ts";
 import { codePointOf } from "winui-svelte-ide/completions/glyph-table.ts";
 import { SpotKind } from "winui-svelte-ide/previews/spots.ts";
 import { previewOfSpot } from "winui-svelte-ide/previews/spot-preview.ts";
@@ -9,7 +10,7 @@ import { markdownToHtml } from "#src/language/markdown-html.ts";
 import { projectSpotAt } from "#src/spots/project-spots.ts";
 import { valueDocsHtml } from "#src/hover/value-docs.ts";
 
-const ICON_FAMILY = "Segoe Fluent Icons";
+const [ICON_FAMILY] = ICON_FONTS;
 const PREVIEW_HEIGHT = 64;
 const SVG_PICTURE = /\(data:image\/svg\+xml;base64,[^)]+\)/u;
 

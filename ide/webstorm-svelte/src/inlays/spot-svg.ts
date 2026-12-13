@@ -1,5 +1,7 @@
+import { ICON_FONTS } from "winui-svelte-ide/project/project-files.ts";
+
 const GLYPH_FONT_SIZE = 14;
-const ICON_FAMILY = "Segoe Fluent Icons";
+const [ICON_FAMILY] = ICON_FONTS;
 const SAMPLE_TEXT = "Aa";
 
 /** A Fluent icon, as a character of the icon font in the editor's text color, which the IDE draws itself. */

@@ -17,9 +17,9 @@ import {
   WorkspaceEdit
 } from "vscode";
 import type { ExtensionContext } from "vscode";
+import { SKIPPED_FOLDERS } from "winui-svelte-ide/project/project-files.ts";
 
 const SVELTE_EXTENSION = ".svelte";
-const SKIPPED_FOLDERS = new Set(["node_modules", ".git", "dist", ".verify", ".winapp"]);
 
 // A function that calls itself needs its return type written: TypeScript cannot infer one that refers to itself
 async function svelteFilesIn(uri: Uri): Promise<Uri[]>;

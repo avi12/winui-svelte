@@ -2,6 +2,7 @@ import { cssColorNames } from "winui-svelte-ide/css/css-color.ts";
 import { fluentCodePoints, labelOf } from "winui-svelte-ide/completions/glyph-table.ts";
 import { SpotKind } from "winui-svelte-ide/previews/spots.ts";
 import type { Spot } from "winui-svelte-ide/previews/spots.ts";
+import { ICON_FONTS } from "winui-svelte-ide/project/project-files.ts";
 
 import { fontRowDocs, valueAttributeAt, valueRowDocs } from "#src/completion/row-docs.ts";
 import { memberCompletion } from "#src/completion/member-completion.ts";
@@ -50,8 +51,6 @@ function colorItems({ spot, where }: { spot: Spot; where: Where }) {
   }));
 }
 
-// The fonts a FontIcon is drawn in: the icon fonts, then the WinUI default text font
-const ICON_FONTS = ["Segoe Fluent Icons", "Segoe MDL2 Assets", "Segoe UI Symbol", "Symbol", "Segoe UI Variable"];
 const RANKED_FIRST = 1;
 
 type Where = ReturnType<typeof valueAttributeAt>;
