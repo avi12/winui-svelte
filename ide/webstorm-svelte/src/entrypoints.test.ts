@@ -6,6 +6,7 @@ import { after, test } from "node:test";
 import { runProvider } from "intellij-svelte/testing";
 
 import { surround as componentsSurround } from "#entrypoints/components.surround.ts";
+import { diagnostics as winuiName } from "#entrypoints/winui-name-keywords.diagnostics.ts";
 import { diagnostics as cssCounterpart } from "#entrypoints/css-counterpart.diagnostics.ts";
 import { completion as classCompletion } from "#entrypoints/component-classes.completion.ts";
 import { references as classReferences } from "#entrypoints/component-classes.references.ts";
@@ -108,6 +109,17 @@ test("the CSS counterpart inspection answers for a Svelte file with the default 
   });
   assert.equal(found.length, 1);
   assert.equal(found[0]?.fixes?.[0]?.title, "Move to <style> as display: none");
+});
+
+test("a WinUI name written as a CSS value is an error with a fix to each keyword", async () => {
+  const found = await runProvider({
+    answers: THEME_ANSWERS,
+    kind: "diagnostics",
+    provider: winuiName,
+    document: document("<style>\n.a { cursor: SizeAll; }\n</style>")
+  });
+  assert.equal(found.length, 1);
+  assert.deepEqual(found[0]?.fixes?.map(fix => fix.title).toSorted(), ["Write `all-scroll`", "Write `move`"]);
 });
 
 test("the missing picture inspection is a warning that covers scripts too", async () => {
