@@ -826,8 +826,12 @@
       "default": "./dist/bindings/*.js"
     }
   },
+  "bin": {
+    "winui": "./dist/cli/bin.js"
+  },
   "files": [
     "dist",
+    "templates",
     "src/**/*.ts",
     "!src/**/*.test.ts",
     "!src/**/test-support",

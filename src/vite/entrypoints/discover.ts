@@ -19,14 +19,21 @@ const MARKUP_EXTENSIONS = {
   [Entrypoint.TRAY]: [".svelte"]
 } as const;
 
+/** The file names an entry is read from: the host's `main` is declared in `background` too, like WXT's. */
+const FILE_NAMES = {
+  [Entrypoint.MAIN]: ["main", "background"],
+  [Entrypoint.WINDOW]: ["window"],
+  [Entrypoint.TRAY]: ["tray"]
+} as const;
+
 function fileOf({ folder, name }: {
   folder: string;
   name: Entrypoint;
 }) {
-  const candidates = [...EXTENSIONS, ...MARKUP_EXTENSIONS[name]].flatMap(extension => [
-    path.join(folder, `${name}${extension}`),
-    path.join(folder, name, `index${extension}`)
-  ]).filter(candidate => existsSync(candidate));
+  const candidates = FILE_NAMES[name].flatMap(fileName => [...EXTENSIONS, ...MARKUP_EXTENSIONS[name]].flatMap(extension => [
+    path.join(folder, `${fileName}${extension}`),
+    path.join(folder, fileName, `index${extension}`)
+  ])).filter(candidate => existsSync(candidate));
   const [first, second] = candidates;
   if (second) {
     throw new Error(`the ${name} entrypoint is declared twice: ${first} and ${second}`);

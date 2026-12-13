@@ -8,6 +8,9 @@
   "ignorePatterns": ["ide/**"],
   "entry": [
     "src/index.ts",
+    // What `winui init` copies into a new app, and the command's own entry
+    "templates/**/*.ts",
+    "src/cli/bin.ts",
     // Classes split out of the modules above: their members are the public Web
     // API surface, or are reached through an instance another module is handed.
     "scripts/codegen/metadata/model/member-builder.ts",

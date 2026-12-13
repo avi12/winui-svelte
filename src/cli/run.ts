@@ -1,0 +1,134 @@
+import type { ManifestConfig } from "#src/config/define-config.js";
+import { CONFIG_FILE, loadConfig } from "#src/config/load-config.js";
+import { buildApp } from "#src/vite/build.js";
+import { discoverEntrypoints } from "#src/vite/entrypoints/discover.js";
+import { packageApp } from "#src/vite/msix/package.js";
+import { spawn } from "node:child_process";
+import { cpSync, existsSync } from "node:fs";
+import path from "node:path";
+
+/** The verbs of the `winui` command. */
+export const Verb = {
+  INIT: "init",
+  DEV: "dev",
+  BUILD: "build",
+  ZIP: "zip",
+  SUBMIT: "submit",
+  CHECK: "check"
+} as const;
+/** One of `Verb`. */
+export type Verb = (typeof Verb)[keyof typeof Verb];
+
+const DEFAULT_OUTPUT = "dist-app";
+const TEMPLATES_FOLDER = path.join(import.meta.dirname, "..", "..", "templates");
+
+/** What `winui <verb>` needs: the app's folder and the words after the verb. */
+export interface RunOptions {
+  readonly root: string;
+  readonly args: readonly string[];
+}
+
+function templateOf(args: readonly string[]) {
+  const iFlag = args.indexOf("--template");
+  return iFlag === -1 ? "minimal" : args[iFlag + 1] ?? "minimal";
+}
+
+async function check({ root }: RunOptions) {
+  const config = await loadConfig(root);
+  const entries = Object.keys(discoverEntrypoints(root));
+  const isEmpty = entries.length === 0;
+  if (isEmpty) {
+    throw new Error(`No entrypoints in ${path.join(root, "entrypoints")}`);
+  }
+
+  return `${CONFIG_FILE} is valid (${config.manifest?.name ?? "unnamed"}); entrypoints: ${entries.join(", ")}`;
+}
+
+async function build({ root }: RunOptions) {
+  const { build: options = {}, vite } = await loadConfig(root);
+  const outDirectory = path.join(root, options.outDirectory ?? DEFAULT_OUTPUT);
+  await buildApp({
+    ...options,
+    root,
+    outDirectory,
+    ...vite !== undefined && {
+       config: vite 
+    }
+  });
+  return `built to ${outDirectory}`;
+}
+
+function manifestFields(manifest: ManifestConfig | undefined) {
+  return {
+    ...manifest?.name !== undefined && {
+       displayName: manifest.name 
+    },
+    ...manifest?.description !== undefined && {
+       description: manifest.description 
+    },
+    ...manifest?.logo !== undefined && {
+       logo: manifest.logo 
+    }
+  };
+}
+
+async function zip({ root }: RunOptions) {
+  const { manifest, package: options = {} } = await loadConfig(root);
+  const packagePath = path.join(root, `${manifest?.name ?? "app"}.msix`);
+  await packageApp({
+    ...manifestFields(manifest),
+    ...options,
+    appDirectory: path.join(root, DEFAULT_OUTPUT),
+    packagePath
+  });
+  return `wrote ${packagePath}`;
+}
+
+function init({ root, args }: RunOptions) {
+  const template = path.join(TEMPLATES_FOLDER, templateOf(args));
+  if (!existsSync(template)) {
+    throw new Error(`No template ${templateOf(args)} in ${TEMPLATES_FOLDER}`);
+  }
+
+  cpSync(template, root, { recursive: true });
+  return `scaffolded ${templateOf(args)} into ${root}`;
+}
+
+function submit() {
+  throw new Error("submit is a release step and is not run without being asked");
+}
+
+function dev({ root, args }: RunOptions) {
+  const { main } = discoverEntrypoints(root);
+  if (main === undefined) {
+    throw new Error(`No background entrypoint in ${path.join(root, "entrypoints")}`);
+  }
+
+  const child = spawn(process.execPath, ["--disable-warning=ExperimentalWarning", main, "--dev", ...args], {
+    cwd: root,
+    stdio: "inherit"
+  });
+  return new Promise<string>(resolve => {
+    child.on("exit", code => resolve(`dev exited with ${code}`));
+  });
+}
+
+const HANDLERS = {
+  [Verb.INIT]: init,
+  [Verb.DEV]: dev,
+  [Verb.BUILD]: build,
+  [Verb.ZIP]: zip,
+  [Verb.SUBMIT]: submit,
+  [Verb.CHECK]: check
+};
+
+/**
+ * Runs one verb of the `winui` command.
+ *
+ * @param verb - Which verb.
+ * @param options - The app's folder and the arguments after the verb.
+ * @returns A line saying what happened.
+ */
+export async function run({ verb, ...options }: RunOptions & { readonly verb: Verb }) {
+  return HANDLERS[verb](options);
+}

@@ -544,6 +544,21 @@
       }
     },
     {
+      // Entrypoint files are `export default defineX(...)`, WXT's form, and their values are an app's own settings
+      "files": ["templates/**"],
+      "rules": {
+        "eslint/no-restricted-exports": "off",
+        "house/no-magic-numbers": "off"
+      }
+    },
+    {
+      // The `winui` command's entry runs when started, like the bootstrap entries
+      "files": ["src/cli/bin.ts"],
+      "rules": {
+        "house/tree-shaking": "off"
+      }
+    },
+    {
       "files": [
         "src/state/test-support/**",
         "src/devices/test-support/**",
