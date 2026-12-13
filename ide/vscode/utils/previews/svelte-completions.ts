@@ -4,42 +4,17 @@ import { memberEnumOf } from "winui-svelte-ide/completions/member-context.ts";
 import type { MemberEnumName } from "winui-svelte-ide/completions/member-context.ts";
 import { spotAt, spotsOf } from "winui-svelte-ide/previews/spots.ts";
 import { cursorRowsAt } from "@/utils/previews/cursor-completions.ts";
-import { extensions } from "vscode";
-import type { CancellationToken, CompletionContext, CompletionItem, CompletionList, ExtensionContext, Position, TextDocument } from "vscode";
+import { hookSvelteCompletions } from "vscode-svelte/svelte-completions";
+import type { SvelteCompletions } from "vscode-svelte/svelte-completions";
+import type { CompletionItem, ExtensionContext, Position, TextDocument } from "vscode";
 
-const SVELTE_EXTENSION = "svelte.svelte-vscode";
-
-type CompletionResult = CompletionItem[] | CompletionList | null | undefined;
-type Provide = (
-  document: TextDocument,
-  position: Position,
-  context: CompletionContext,
-  token: CancellationToken,
-  next: (document: TextDocument, position: Position, context: CompletionContext, token: CancellationToken) => Promise<CompletionResult> | CompletionResult
-) => Promise<CompletionResult> | CompletionResult;
-
-type Resolve = (item: CompletionItem, token: CancellationToken, next: (item: CompletionItem, token: CancellationToken) => Promise<CompletionItem | null | undefined> | CompletionItem | null | undefined) => Promise<CompletionItem | null | undefined> | CompletionItem | null | undefined;
-
+type CompletionResult = SvelteCompletions;
 const FOREGROUND = "#ffffff";
 // The enum each listed member belongs to: the resolve of an item has no cursor to read it from
 const enumOfItems = new WeakMap<CompletionItem, MemberEnumName>();
 
 function enumOfItem(item: CompletionItem) {
   return enumOfItems.get(item);
-}
-
-// What the Svelte extension's language client is read as: its `middleware` is read on every request
-interface Middleware {
-  provideCompletionItem?: Provide | undefined;
-  resolveCompletionItem?: Resolve | undefined;
-}
-interface MiddlewareHolder {
-  middleware: Middleware;
-}
-
-function isMiddlewareHolder(value: unknown): value is MiddlewareHolder {
-  return typeof value === "object" && value !== null && "middleware" in value
-    && typeof value.middleware === "object" && value.middleware !== null;
 }
 
 function labelOf(item: CompletionItem) {
@@ -144,70 +119,45 @@ function withoutLabels({ result, labels }: {
 
 /**
  * Takes out of the Svelte extension's own completions the names winui-svelte offers, with a preview, in the same
- * place: the Svelte language server lists a glyph, a font or a color by name too, and each would show twice. The
- * extension stays on; its other completions are untouched, and a swap or deactivation puts its middleware back.
+ * place: the Svelte language server lists a glyph, a font or a color by name too, and each would show twice. A member
+ * of a library enum keeps its preview after the server resolves it. Joined through vscode-svelte's hook.
  */
 export async function registerSvelteCompletionDedupe(context: ExtensionContext) {
-  const svelte = extensions.getExtension(SVELTE_EXTENSION);
-  if (!svelte) {
-    return;
-  }
+  const joined = await hookSvelteCompletions({
+    async provide({ document, position, result }) {
+      const enumName = memberEnumAt({
+        document,
+        position
+      });
+      if (enumName !== undefined) {
+        withMemberPreviews({
+          result,
+          enumName
+        });
+        return result;
+      }
 
-  // The Svelte extension marks this export private and may change it: with it gone, nothing is changed
-  const exported: unknown = svelte.isActive ? svelte.exports : await svelte.activate();
-  const getClient = typeof exported === "object" && exported !== null && "getLanguageServer" in exported ? exported.getLanguageServer : undefined;
-  const client: unknown = typeof getClient === "function" ? getClient() : undefined;
-  if (!isMiddlewareHolder(client)) {
-    return;
-  }
-
-  const { middleware } = client;
-  const previous = middleware.provideCompletionItem;
-  const run: Provide = previous ?? ((document, position, completionContext, token, proceed) => proceed(document, position, completionContext, token));
-  middleware.provideCompletionItem = async (document, position, completionContext, token, next) => {
-    const result = await run(document, position, completionContext, token, next);
-    const enumName = memberEnumAt({
-      document,
-      position
-    });
-    if (enumName !== undefined) {
-      withMemberPreviews({
+      const labels = await ownLabels({
+        document,
+        position
+      });
+      return labels === undefined ? result : withoutLabels({
         result,
-        enumName
+        labels
       });
-      return result;
-    }
-
-    const labels = await ownLabels({
-      document,
-      position
-    });
-    return labels === undefined ? result : withoutLabels({
-      result,
-      labels
-    });
-  };
-  // A member resolves lazily, and the language server's answer would replace the preview
-  const previousResolve = middleware.resolveCompletionItem;
-  const resolve: Resolve = previousResolve ?? ((item, token, proceed) => proceed(item, token));
-  middleware.resolveCompletionItem = async (item, token, next) => {
-    const resolved = await resolve(item, token, next);
-    // The language client answers with a new object, so the enum is read from the item that was asked about
-    const enumName = resolved === null || resolved === undefined ? undefined : enumOfItem(item);
-    if (resolved && enumName !== undefined) {
-      enrichMember({
-        item: resolved,
-        enumName
-      });
-    }
-
-    return resolved;
-  };
-  context.subscriptions.push({
-    dispose() {
-      // Only if nothing else wrapped it since
-      middleware.provideCompletionItem = previous;
-      middleware.resolveCompletionItem = previousResolve;
+    },
+    // The language client answers with a new object, so the enum is read from the row that was asked about
+    resolve({ asked, resolved }) {
+      const enumName = enumOfItem(asked);
+      if (enumName !== undefined) {
+        enrichMember({
+          item: resolved,
+          enumName
+        });
+      }
     }
   });
+  if (joined !== undefined) {
+    context.subscriptions.push(joined);
+  }
 }
