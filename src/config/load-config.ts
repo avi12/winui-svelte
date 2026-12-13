@@ -1,0 +1,47 @@
+import { defineConfig } from "./define-config.ts";
+import type { WinuiConfig } from "./define-config.ts";
+import { existsSync } from "node:fs";
+import path from "node:path";
+import { pathToFileURL } from "node:url";
+import { z } from "zod";
+
+/** The file name the CLI looks for in an app's folder. */
+export const CONFIG_FILE = "winui.config.ts";
+
+const packageSchema = z.object({
+  name: z.string().optional(),
+  version: z.string().optional(),
+  description: z.string().optional()
+});
+
+/**
+ * The config of the app in `root`, with `manifest` filled from its `package.json`.
+ *
+ * @param root - The app's folder.
+ * @returns The settings, or only the `package.json` defaults when the folder has no config file.
+ */
+export async function loadConfig(root: string) {
+  const file = path.join(root, CONFIG_FILE);
+  const hasFile = existsSync(file);
+  const loaded: WinuiConfig = hasFile ? (await import(pathToFileURL(file).href)).default : {};
+  const packageFile = path.join(root, "package.json");
+  const fields = existsSync(packageFile)
+    ? packageSchema.parse(
+        (await import(pathToFileURL(packageFile).href, {
+       with: {
+       type: "json" 
+    } 
+    })).default
+      )
+    : {};
+  return defineConfig({
+    ...loaded,
+    manifest: {
+      id: fields.name,
+      name: fields.name,
+      version: fields.version,
+      description: fields.description,
+      ...loaded.manifest
+    }
+  });
+}

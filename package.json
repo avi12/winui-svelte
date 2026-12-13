@@ -419,6 +419,10 @@
       "types": "./dist/dev/inspector/server/window.d.ts",
       "default": "./dist/dev/inspector/server/window.js"
     },
+    "./config": {
+      "types": "./dist/config/index.d.ts",
+      "default": "./dist/config/index.js"
+    },
     "./vite": {
       "types": "./dist/vite/index.d.ts",
       "default": "./dist/vite/index.js"
