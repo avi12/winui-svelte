@@ -1,34 +1,6 @@
+import { filenameSegments, suggestedFilename } from "./filename-rules.ts";
 import { existsSync } from "node:fs";
 import path from "node:path";
-
-const FALLBACK_NAME = "download";
-const INVALID_CHARACTERS = /[<>:"|?*\u0000-\u001F]/u;
-const EXTENDED_NAME = /filename\*\s*=\s*(?:utf-8|UTF-8)''([^;]+)/u;
-const QUOTED_NAME = /filename\s*=\s*"([^"]+)"/u;
-const PLAIN_NAME = /filename\s*=\s*([^;]+)/u;
-
-function decoded(text: string) {
-  try {
-    return decodeURIComponent(text);
-  } catch {
-    return text;
-  }
-}
-
-function dispositionName(header: string | null) {
-  const match = EXTENDED_NAME.exec(header ?? "") ?? QUOTED_NAME.exec(header ?? "") ?? PLAIN_NAME.exec(header ?? "");
-  const name = match?.[1];
-  return name === undefined ? undefined : path.basename(decoded(name.trim()));
-}
-
-function addressName(address: string) {
-  const name = path.posix.basename(new URL(address).pathname);
-  return name === "" ? undefined : decoded(name);
-}
-
-function cleaned(name: string) {
-  return name.replaceAll(/[<>:"|?*\\/\u0000-\u001F]/gu, "_");
-}
 
 /**
  * Checks that `DownloadOptions.filename` stays inside the downloads folder, as
@@ -38,9 +10,7 @@ function cleaned(name: string) {
  * @throws {Error} When it would leave the folder or is not a valid name.
  */
 export function assertRelativeFilename(filename: string) {
-  const segments = filename.split(/[\\/]/u);
-  const isEscaping = path.isAbsolute(filename) || /^[a-z]:/iu.test(filename) || segments.includes("..");
-  const isInvalid = isEscaping || segments.some(segment => INVALID_CHARACTERS.test(segment) || segment === "");
+  const isInvalid = filenameSegments(filename) === undefined;
   if (isInvalid) {
     throw new Error(`Invalid filename: ${filename}`);
   }
@@ -58,7 +28,10 @@ export function suggestedName({ filename, disposition, address }: {
   disposition: string | null;
   address: string;
 }) {
-  return filename ?? cleaned(dispositionName(disposition) ?? addressName(address) ?? FALLBACK_NAME);
+  return filename ?? suggestedFilename({
+    url: address,
+    disposition
+  });
 }
 
 /**

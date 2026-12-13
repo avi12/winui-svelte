@@ -398,6 +398,11 @@
     "runExternalModule"
   ],
   "ignoreExports": [
+    // Mirrored byte for byte from intellij-svelte (scripts/mirror/gen.ts): its whole surface is kept, used or not.
+    {
+      "file": "src/downloads/transfer/filename-rules.ts",
+      "exports": ["*"]
+    },
     // Generated from protocol/contract.json: every name is emitted, whether or not TypeScript reads it.
     {
       "file": "src/vite/dev/live/protocol.generated.ts",

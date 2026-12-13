@@ -150,6 +150,9 @@ const ALL_STEPS: Step[] = [
   {
     name: "gen:ide-data:check",
     needs: [BUILD]
+  },
+  {
+    name: "gen:mirror:check"
   }
 ];
 
