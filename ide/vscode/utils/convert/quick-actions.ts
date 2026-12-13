@@ -1,23 +1,20 @@
 import { conversionsOfDocument, convertedDocument, editTo } from "./convert-document.ts";
 import { titleOf } from "winui-svelte-ide/convert/css-rewrite.ts";
 import { Command, SVELTE_LANGUAGE } from "@/utils/ids.ts";
-import { scopedRefresh } from "@/utils/scoped-refresh.ts";
 import { applyEdits } from "winui-svelte-ide/editing/text-edit.ts";
 import {
   CodeAction,
   CodeActionKind,
   Diagnostic,
   DiagnosticSeverity,
-  languages,
-  Range,
-  workspace
+  Range
 } from "vscode";
-import type { ExtensionContext, TextDocument } from "vscode";
+import type { TextDocument } from "vscode";
 
 const SVELTE = { language: SVELTE_LANGUAGE };
-const FIX_ALL_KIND = CodeActionKind.SourceFixAll.append("winuiSvelte");
+export const FIX_ALL_KIND = CodeActionKind.SourceFixAll.append("winuiSvelte");
 const FIX_ALL_TITLE = "Convert all winui-svelte attributes to CSS in this file";
-const DIAGNOSTIC_SOURCE = "winui-svelte";
+export const DIAGNOSTIC_SOURCE = "winui-svelte";
 const DIAGNOSTIC_CODE = "cssCounterpart";
 
 function rangeOf({ document, start, end }: {
@@ -29,7 +26,8 @@ function rangeOf({ document, start, end }: {
 }
 
 // The hint on each prop that has a CSS counterpart; a document that is not Svelte is skipped
-async function counterpartHints(document: TextDocument) {
+/** The hints on each prop that has a CSS counterpart, for a Svelte document. */
+export async function counterpartHints(document: TextDocument) {
   const isSvelte = document.languageId === SVELTE.language;
   if (!isSvelte) {
     return undefined;
@@ -53,7 +51,8 @@ async function counterpartHints(document: TextDocument) {
   });
 }
 
-async function provideCodeActions({ document, range }: {
+/** The quick fixes (one prop, or everything in the file) and the fix-all kind for the range. */
+export async function provideCodeActions({ document, range }: {
   document: TextDocument;
   range: Range;
 }) {
@@ -93,36 +92,4 @@ async function provideCodeActions({ document, range }: {
     title: FIX_ALL_TITLE
   };
   return [...fixes, convertAll, fixAll];
-}
-
-/**
- * Registers the quick fixes (one prop, or everything in the file), the fix-all-on-save kind and the hints that
- * mark the props that have a CSS counterpart.
- */
-export function registerQuickActions(context: ExtensionContext) {
-  const collection = languages.createDiagnosticCollection(DIAGNOSTIC_SOURCE);
-  const { refresh } = scopedRefresh({
-    context,
-    compute: counterpartHints,
-    apply({ document, result }) {
-      collection.set(document.uri, result);
-    }
-  });
-
-  for (const document of workspace.textDocuments) {
-    refresh(document);
-  }
-
-  context.subscriptions.push(
-    collection,
-    workspace.onDidOpenTextDocument(refresh),
-    workspace.onDidChangeTextDocument(change => refresh(change.document)),
-    workspace.onDidCloseTextDocument(document => collection.delete(document.uri)),
-    languages.registerCodeActionsProvider(SVELTE, {
-      provideCodeActions: (document, range) => provideCodeActions({
-        document,
-        range
-      })
-    }, { providedCodeActionKinds: [CodeActionKind.QuickFix, FIX_ALL_KIND] })
-  );
 }

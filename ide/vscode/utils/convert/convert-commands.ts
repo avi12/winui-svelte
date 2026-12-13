@@ -5,7 +5,7 @@ import {
   editTo,
   isWinuiDocument
 } from "./convert-document.ts";
-import { Command, SVELTE_LANGUAGE } from "@/utils/ids.ts";
+import { SVELTE_LANGUAGE } from "@/utils/ids.ts";
 import { reportSummary, SkipReason } from "winui-svelte-ide/editing/report.ts";
 import {
   commands,
@@ -16,7 +16,6 @@ import {
   workspace,
   WorkspaceEdit
 } from "vscode";
-import type { ExtensionContext } from "vscode";
 import { SKIPPED_FOLDERS } from "winui-svelte-ide/project/project-files.ts";
 
 const SVELTE_EXTENSION = ".svelte";
@@ -39,7 +38,8 @@ async function svelteFilesIn(uri: Uri) {
   return nested.flat();
 }
 
-async function convertActiveFile() {
+/** The command that converts the open Svelte file. */
+export async function convertActiveFile() {
   const document = window.activeTextEditor?.document;
   const isNotSvelte = document === undefined || document.languageId !== SVELTE_LANGUAGE;
   if (isNotSvelte) {
@@ -121,19 +121,10 @@ async function convertSelection({ clicked, selected }: {
   );
 }
 
-function runConvertSelection(clicked: Uri | undefined, selected: Uri[] | undefined) {
+/** The command that converts the selected files and folders: the arguments VS Code passes, as `convertSelection` takes them. */
+export function runConvertSelection(clicked: Uri | undefined, selected: Uri[] | undefined) {
   return convertSelection({
     clicked,
     selected
   });
-}
-
-/**
- * Registers the commands that convert the open file and the files and folders selected in the explorer.
- */
-export function registerConvertCommands(context: ExtensionContext) {
-  context.subscriptions.push(
-    commands.registerCommand(Command.CONVERT_FILE, convertActiveFile),
-    commands.registerCommand(Command.CONVERT_SELECTION, runConvertSelection)
-  );
 }

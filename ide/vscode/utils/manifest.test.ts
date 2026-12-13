@@ -2,7 +2,7 @@ import { Destination } from "winui-svelte-ide/convert/attribute-rewriter.ts";
 import { PreviewFeature } from "winui-svelte-ide/previews/css-previews.ts";
 import { Command, Setting } from "./ids.ts";
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { test } from "node:test";
 import { z } from "zod";
@@ -12,7 +12,6 @@ import { z } from "zod";
 const manifest = z
   .object({
     contributes: z.object({
-      commands: z.array(z.object({ command: z.string() })),
       configuration: z.object({
         properties: z.record(
           z.string(),
@@ -26,11 +25,12 @@ const manifest = z
   })
   .parse(JSON.parse(readFileSync(path.join(import.meta.dirname, "../package.json"), "utf8")));
 
-test("the commands the manifest contributes are the ones the code registers", () => {
-  assert.deepEqual(
-    manifest.contributes.commands.map((entry) => entry.command).toSorted(),
-    Object.values(Command).toSorted(),
-  );
+test("each command id the code names is declared by one command entrypoint, which the build writes into the manifest", () => {
+  const entrypoints = path.join(import.meta.dirname, "../entrypoints");
+  const declared = readdirSync(entrypoints)
+    .map(file => readFileSync(path.join(entrypoints, file), "utf8"))
+    .flatMap(source => [...source.matchAll(/command: Command\.(\w+)/gu)].map(match => match[1]));
+  assert.deepEqual(declared.toSorted(), Object.keys(Command).toSorted());
 });
 
 test("the destination setting offers the destinations the code understands", () => {

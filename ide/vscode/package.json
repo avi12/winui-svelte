@@ -210,13 +210,22 @@
     "winui-svelte-ide": "workspace:*"
   },
   "vscodeSvelte": {
-    "commands": [],
+    "commands": [
+      "winuiSvelte.convertFile",
+      "winuiSvelte.convertSelection"
+    ],
     "commandIcons": [],
-    "keybindings": [],
+    "keybindings": [
+      "winuiSvelte.convertFile | ctrl+alt+shift+k | editorTextFocus && resourceLangId == svelte",
+      "winuiSvelte.convertSelection | ctrl+alt+shift+x | filesExplorerFocus && !inputFocus"
+    ],
     "settings": [],
     "views": [],
     "viewsContainers": [],
-    "menus": [],
+    "menus": [
+      "editor/context | winuiSvelte.convertFile | resourceLangId == svelte | winuiSvelte",
+      "explorer/context | winuiSvelte.convertSelection | explorerResourceIsFolder || resourceExtname == .svelte | winuiSvelte"
+    ],
     "typescriptServerPlugins": [],
     "customEditors": [],
     "notebooks": [],
