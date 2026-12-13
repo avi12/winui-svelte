@@ -76,6 +76,7 @@ export async function cursorRows({
         shape,
         markdown,
         svg: cursorInlineSvg({
+          keyword,
           shape,
           foreground
         }),

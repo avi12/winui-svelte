@@ -45,18 +45,42 @@ const WEB_ONLY_DRAWINGS = new Map<string, string>([
   ["none", `<path d="${ARROW}" fill="none" stroke-dasharray="2 2"/><path d="M3 21 L21 3"/>`]
 ]);
 
-function drawingOf(shape: string) {
+// The keywords whose own cursor is not the WinUI shape they map to: `grabbing` is a closed fist though WinUI shows a hand
+// for it, `progress` an arrow with an hourglass though WinUI waits. The row icon and the page picture both read this
+const KEYWORD_DRAWINGS = new Map<string, string>([
+  ["grab", "<path d=\"M7 12 V7 Q7 5.5 8.5 5.5 Q10 5.5 10 7 V4.5 Q10 3 11.5 3 Q13 3 13 4.5 V5 Q13 3.5 14.5 3.5 Q16 3.5 16 5 V6.5 Q16 5.5 17.5 5.5 Q19 5.5 19 7 V15 Q19 21 13 21 H11.5 Q9 21 7.5 19 L4.5 15 Q4 13.5 5.5 13 Q6.5 12.8 7 13.5 Z\"/>"],
+  ["grabbing", "<path d=\"M5.5 12 Q5.5 9.5 8 9.5 Q9 7.5 11 8.5 Q12.5 7 14 8.5 Q16 7.5 17 9.5 Q19 10 19 12 V16 Q19 21 14 21 H11 Q5.5 21 5.5 16 Z M9.2 12.5 V15 M12.5 12.5 V15 M15.8 12.5 V15\"/>"],
+  ["progress", SHAPE_DRAWINGS.get("AppStarting") ?? ""],
+  ["context-menu", `<path d="${ARROW}" fill="currentColor" transform="scale(0.75)"/><path d="M13 14 H21 M13 18 H21 M13 22 H21"/>`],
+  ["cell", "<path d=\"M9 3 H15 V9 H21 V15 H15 V21 H9 V15 H3 V9 H9 Z\" fill=\"none\"/>"],
+  ["vertical-text", "<path d=\"M3 9 V15 M3 12 H21 M21 9 V15\"/>"]
+]);
+const VENDOR_PREFIX = /^-(?:webkit|moz)-/u;
+
+function drawingOf({ keyword, shape }: {
+  keyword: string | undefined;
+  shape: string;
+}) {
+  const own = keyword === undefined ? undefined : KEYWORD_DRAWINGS.get(keyword.replace(VENDOR_PREFIX, ""));
+  if (own !== undefined) {
+    return own;
+  }
+
   const spells = webOnlySpelling(shape);
   return spells === undefined ? SHAPE_DRAWINGS.get(shape) : WEB_ONLY_DRAWINGS.get(spells);
 }
 
 
-function cursorSvg({ shape, size, foreground }: {
+function cursorSvg({ keyword, shape, size, foreground }: {
+  keyword: string | undefined;
   shape: string;
   size: number;
   foreground: string;
 }) {
-  const drawing = drawingOf(shape);
+  const drawing = drawingOf({
+    keyword,
+    shape
+  });
   const hasNoDrawing = drawing === undefined;
   if (hasNoDrawing) {
     return undefined;
@@ -70,11 +94,13 @@ function cursorSvg({ shape, size, foreground }: {
  * The cursor a WinUI shape shows, drawn large for a hover, in the editor's foreground color; undefined for a shape
  * with no drawing.
  */
-export function cursorBigSvg({ shape, foreground = NEUTRAL }: {
+export function cursorBigSvg({ keyword, shape, foreground = NEUTRAL }: {
+  keyword?: string | undefined;
   shape: string;
   foreground?: string | undefined;
 }) {
   return cursorSvg({
+    keyword,
     shape,
     size: BIG_SIZE,
     foreground
@@ -82,11 +108,13 @@ export function cursorBigSvg({ shape, foreground = NEUTRAL }: {
 }
 
 /** The same cursor small enough to sit in a line of code. */
-export function cursorInlineSvg({ shape, foreground = NEUTRAL }: {
+export function cursorInlineSvg({ keyword, shape, foreground = NEUTRAL }: {
+  keyword?: string | undefined;
   shape: string;
   foreground?: string | undefined;
 }) {
   return cursorSvg({
+    keyword,
     shape,
     size: INLINE_SIZE,
     foreground
@@ -118,6 +146,7 @@ export function cursorMarkdown({ keyword, shape, foreground }: {
   foreground?: string | undefined;
 }) {
   const svg = cursorBigSvg({
+    keyword,
     shape,
     foreground
   });

@@ -201,6 +201,7 @@ function cursorsFor({ declarations, tables, foreground }: {
       foreground
     });
     const small = shape === undefined ? undefined : cursorInlineSvg({
+      keyword,
       shape,
       foreground
     });
