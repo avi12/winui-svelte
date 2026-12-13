@@ -35,9 +35,14 @@ function pascalOf(tag: string) {
     .join("");
 }
 
+/** The component a tag names: `text-block` and `TextBlock` are both `TextBlock`. */
+export function componentNameOf(tag: string) {
+  return tag.includes("-") ? pascalOf(tag) : tag;
+}
+
 function attributeOf({ tag, attribute }: { tag: string; attribute: string }) {
   const known = elementsByName();
-  let current = known.get(tag.includes("-") ? pascalOf(tag) : tag);
+  let current = known.get(componentNameOf(tag));
   const seen = new Set<string>();
   while (current !== undefined && !seen.has(current.name)) {
     seen.add(current.name);
@@ -76,7 +81,7 @@ export function attributeWordsOf({ tag, attribute }: { tag: string; attribute: s
 
 /** The Learn page of the element a tag is, from the library's `web-types.json`; none for a tag that is not one of its own. */
 export function elementDocOf(tag: string) {
-  const name = tag.includes("-") ? pascalOf(tag) : tag;
+  const name = componentNameOf(tag);
   const url = controlDocUrl(name);
   return url === undefined ? undefined : {
      label: name,

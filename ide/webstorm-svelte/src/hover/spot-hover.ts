@@ -1,11 +1,13 @@
 import { codePointOf } from "winui-svelte-ide/completions/glyph-table.ts";
 import { SpotKind } from "winui-svelte-ide/previews/spots.ts";
 import { previewOfSpot } from "winui-svelte-ide/previews/spot-preview.ts";
+import { spotKindDoc } from "winui-svelte-ide/previews/value-kinds/value-kind-docs.ts";
 
 import { readImage } from "intellij-svelte/ide";
 
 import { markdownToHtml } from "#src/language/markdown-html.ts";
 import { projectSpotAt } from "#src/spots/project-spots.ts";
+import { valueDocsHtml } from "#src/hover/value-docs.ts";
 
 const ICON_FAMILY = "Segoe Fluent Icons";
 const PREVIEW_HEIGHT = 64;
@@ -78,6 +80,10 @@ export async function spotHover({
   return {
     start: spot.start,
     end: spot.end,
-    html: markdownToHtml(markdown)
+    html: `${markdownToHtml(markdown)}${valueDocsHtml({
+      text,
+      offset,
+      kindDoc: spotKindDoc(spot.kind)
+    })}`
   };
 }

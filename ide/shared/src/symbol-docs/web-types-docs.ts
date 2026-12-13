@@ -50,7 +50,10 @@ function attributeOf({ tag, name }: { tag: string; name: string }) {
   for (let depth = 0; current !== undefined && depth < MAX_INHERITANCE_DEPTH; depth++) {
     const found = current.attributes.find(attribute => attribute.name === name);
     if (found !== undefined) {
-      return found;
+      return {
+        ...found,
+        owner: current.name
+      };
     }
 
     const next = parentName(current);
@@ -86,7 +89,7 @@ export function propLinks({ tag, name }: { tag: string; name: string }) {
   return {
     prop: link.url === undefined ? {} : {
       url: link.url,
-      label: `${tag}.${name.charAt(0).toUpperCase()}${name.slice(1)}`
+      label: `${attribute?.owner ?? tag}.${name.charAt(0).toUpperCase()}${name.slice(1)}`
     },
     value: enumName === undefined ? {} : enumLearnLink(enumName)
   };
