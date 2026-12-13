@@ -8122,14 +8122,17 @@
             },
             {
               "name": "onaccesskeydisplaydismissed",
+              "description": "The AccessKeyDisplayDismissed event of Hyperlink.",
               "doc-url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.documents.hyperlink"
             },
             {
               "name": "onaccesskeydisplayrequested",
+              "description": "The AccessKeyDisplayRequested event of Hyperlink.",
               "doc-url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.documents.hyperlink"
             },
             {
               "name": "onaccesskeyinvoked",
+              "description": "The AccessKeyInvoked event of Hyperlink.",
               "doc-url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.documents.hyperlink"
             },
             {
@@ -8768,6 +8771,7 @@
             },
             {
               "name": "itemTransitionProvider",
+              "description": "The ItemTransitionProvider property of ItemsRepeater.",
               "doc-url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.itemsrepeater"
             },
             {
@@ -14828,6 +14832,7 @@
             },
             {
               "name": "onactualplacementchanged",
+              "description": "The ActualPlacementChanged event of Popup.",
               "doc-url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.primitives.popup"
             },
             {
@@ -19593,6 +19598,7 @@
         },
         {
           "name": "SplitMenuFlyoutItem",
+          "description": "The SplitMenuFlyoutItem component.",
           "doc-url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.splitmenuflyoutitem",
           "priority": "lowest",
           "attributes": [
@@ -22523,6 +22529,7 @@
         },
         {
           "name": "SystemBackdropElement",
+          "description": "The SystemBackdropElement component.",
           "doc-url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.systembackdropelement",
           "priority": "lowest",
           "attributes": [
@@ -22536,6 +22543,7 @@
             },
             {
               "name": "systemBackdrop",
+              "description": "The SystemBackdrop property of SystemBackdropElement.",
               "doc-url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.systembackdropelement"
             }
           ],
@@ -28849,6 +28857,7 @@
             {
               "name": "title",
               "doc-url": "https://github.com/avi12/winui-svelte/blob/main/API.md#window",
+              "description": "The text of the title bar and of the taskbar button.",
               "value": {
                 "type": "string"
               }
@@ -29038,6 +29047,7 @@
             {
               "name": "height",
               "doc-url": "https://github.com/avi12/winui-svelte/blob/main/API.md#window",
+              "description": "The height, in `sizeUnit`s; see `width`.",
               "value": {
                 "type": "number"
               }
@@ -29151,6 +29161,7 @@
             {
               "name": "minHeight",
               "doc-url": "https://github.com/avi12/winui-svelte/blob/main/API.md#window",
+              "description": "The least height the user can resize to, in device-independent pixels.",
               "value": {
                 "type": "number"
               }
@@ -29166,6 +29177,7 @@
             {
               "name": "maxHeight",
               "doc-url": "https://github.com/avi12/winui-svelte/blob/main/API.md#window",
+              "description": "The greatest height the user can resize to, in device-independent pixels.",
               "value": {
                 "type": "number"
               }
@@ -29303,6 +29315,7 @@
             {
               "name": "isResizable",
               "doc-url": "https://github.com/avi12/winui-svelte/blob/main/API.md#window",
+              "description": "The user can resize the window by its edges; false fixes its size.",
               "value": {
                 "kind": "expression",
                 "type": "boolean"
@@ -29311,6 +29324,7 @@
             {
               "name": "isMaximizable",
               "doc-url": "https://github.com/avi12/winui-svelte/blob/main/API.md#window",
+              "description": "The window can be maximized; false hides and disables the maximize button.",
               "value": {
                 "kind": "expression",
                 "type": "boolean"
@@ -29319,6 +29333,7 @@
             {
               "name": "isMinimizable",
               "doc-url": "https://github.com/avi12/winui-svelte/blob/main/API.md#window",
+              "description": "The window can be minimized to the taskbar; false hides and disables the minimize button.",
               "value": {
                 "kind": "expression",
                 "type": "boolean"
@@ -29332,6 +29347,7 @@
             {
               "name": "isCentered",
               "doc-url": "https://github.com/avi12/winui-svelte/blob/main/API.md#window",
+              "description": "The window opens centered on its display; false leaves it where the system puts it.",
               "value": {
                 "kind": "expression",
                 "type": "boolean"
@@ -29461,7 +29477,8 @@
             },
             {
               "name": "icon",
-              "doc-url": "https://github.com/avi12/winui-svelte/blob/main/API.md#system-tray-winui-sveltetray"
+              "doc-url": "https://github.com/avi12/winui-svelte/blob/main/API.md#system-tray-winui-sveltetray",
+              "description": "The icon of the tray button."
             },
             {
               "name": "guid",
@@ -29539,6 +29556,7 @@
             {
               "name": "tooltip",
               "doc-url": "https://github.com/avi12/winui-svelte/blob/main/API.md#system-tray-winui-sveltetray",
+              "description": "The text shown when the pointer rests on the tray icon.",
               "value": {
                 "type": "string"
               }
@@ -29546,6 +29564,7 @@
             {
               "name": "isVisible",
               "doc-url": "https://github.com/avi12/winui-svelte/blob/main/API.md#system-tray-winui-sveltetray",
+              "description": "Whether the icon shows in the tray.",
               "value": {
                 "kind": "expression",
                 "type": "boolean"
@@ -29565,7 +29584,8 @@
             },
             {
               "name": "children",
-              "doc-url": "https://github.com/avi12/winui-svelte/blob/main/API.md#one-tray-menu-for-every-renderer-winui-sveltetraymenu"
+              "doc-url": "https://github.com/avi12/winui-svelte/blob/main/API.md#one-tray-menu-for-every-renderer-winui-sveltetraymenu",
+              "description": "The items of the menu, written as markup."
             }
           ]
         },
@@ -29584,7 +29604,8 @@
             },
             {
               "name": "onselect",
-              "doc-url": "https://github.com/avi12/winui-svelte/blob/main/API.md#one-tray-menu-for-every-renderer-winui-sveltetraymenu"
+              "doc-url": "https://github.com/avi12/winui-svelte/blob/main/API.md#one-tray-menu-for-every-renderer-winui-sveltetraymenu",
+              "description": "Runs when the user chooses the item, with the item's id."
             },
             {
               "name": "staysOpen",
@@ -29606,7 +29627,8 @@
             },
             {
               "name": "label",
-              "doc-url": "https://github.com/avi12/winui-svelte/blob/main/API.md#one-tray-menu-for-every-renderer-winui-sveltetraymenu"
+              "doc-url": "https://github.com/avi12/winui-svelte/blob/main/API.md#one-tray-menu-for-every-renderer-winui-sveltetraymenu",
+              "description": "The text of the item."
             },
             {
               "name": "icon",
@@ -29683,15 +29705,21 @@
             },
             {
               "name": "kind",
-              "doc-url": "https://github.com/avi12/winui-svelte/blob/main/API.md#one-tray-menu-for-every-renderer-winui-sveltetraymenu"
+              "doc-url": "https://github.com/avi12/winui-svelte/blob/main/API.md#one-tray-menu-for-every-renderer-winui-sveltetraymenu",
+              "description": "What the item is: a command (the default), a check that toggles, or a radio of a group."
             },
             {
               "name": "isChecked",
-              "doc-url": "https://github.com/avi12/winui-svelte/blob/main/API.md#one-tray-menu-for-every-renderer-winui-sveltetraymenu"
+              "doc-url": "https://github.com/avi12/winui-svelte/blob/main/API.md#one-tray-menu-for-every-renderer-winui-sveltetraymenu",
+              "description": "Whether the check mark shows."
             },
             {
               "name": "group",
-              "doc-url": "https://github.com/avi12/winui-svelte/blob/main/API.md#one-tray-menu-for-every-renderer-winui-sveltetraymenu"
+              "doc-url": "https://github.com/avi12/winui-svelte/blob/main/API.md#one-tray-menu-for-every-renderer-winui-sveltetraymenu",
+              "description": "The group of radio items of which only one is checked at a time.",
+              "value": {
+                "type": "string"
+              }
             }
           ]
         },
@@ -29716,7 +29744,8 @@
             },
             {
               "name": "label",
-              "doc-url": "https://github.com/avi12/winui-svelte/blob/main/API.md#one-tray-menu-for-every-renderer-winui-sveltetraymenu"
+              "doc-url": "https://github.com/avi12/winui-svelte/blob/main/API.md#one-tray-menu-for-every-renderer-winui-sveltetraymenu",
+              "description": "The text of the item."
             },
             {
               "name": "icon",
@@ -29810,7 +29839,8 @@
             },
             {
               "name": "children",
-              "doc-url": "https://github.com/avi12/winui-svelte/blob/main/API.md#one-tray-menu-for-every-renderer-winui-sveltetraymenu"
+              "doc-url": "https://github.com/avi12/winui-svelte/blob/main/API.md#one-tray-menu-for-every-renderer-winui-sveltetraymenu",
+              "description": "The items of the submenu, written as markup."
             }
           ]
         },
@@ -29876,7 +29906,8 @@
           "attributes": [
             {
               "name": "label",
-              "doc-url": "https://github.com/avi12/winui-svelte/blob/main/API.md#one-tray-menu-for-every-renderer-winui-sveltetraymenu"
+              "doc-url": "https://github.com/avi12/winui-svelte/blob/main/API.md#one-tray-menu-for-every-renderer-winui-sveltetraymenu",
+              "description": "The text of the header, which cannot be chosen."
             },
             {
               "name": "id",

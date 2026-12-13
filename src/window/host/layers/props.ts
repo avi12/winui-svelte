@@ -25,6 +25,7 @@ export interface WindowPlacement {
 
 /** What a `<Window>` is told: its chrome, its size and limits, and what it reports back. */
 export interface WindowProps {
+  /** The text of the title bar and of the taskbar button. */
   title?: string | undefined;
 
   /** The material behind the content; none (the default) is the theme's color. */
@@ -83,6 +84,7 @@ export interface WindowProps {
    * when it changes. Without them the window has the system's default size.
    */
   width?: number;
+  /** The height, in `sizeUnit`s; see `width`. */
   height?: number;
 
   /**
@@ -112,10 +114,12 @@ export interface WindowProps {
 
   /** The least the user can resize to, in device-independent pixels. */
   minWidth?: number;
+  /** The least height the user can resize to, in device-independent pixels. */
   minHeight?: number;
 
   /** The most the user can resize to, in device-independent pixels. */
   maxWidth?: number;
+  /** The greatest height the user can resize to, in device-independent pixels. */
   maxHeight?: number;
 
   /**
@@ -201,8 +205,12 @@ export interface WindowProps {
    * again when the window goes back to it.
    */
   presentation?: WindowPresentation | undefined;
+
+  /** The user can resize the window by its edges; false fixes its size. */
   isResizable?: boolean | undefined;
+  /** The window can be maximized; false hides and disables the maximize button. */
   isMaximizable?: boolean;
+  /** The window can be minimized to the taskbar; false hides and disables the minimize button. */
   isMinimizable?: boolean;
 
   /**
@@ -210,6 +218,7 @@ export interface WindowProps {
    * (`isCentered={false}` leaves it where the system puts it).
    */
   placement?: WindowPlacement | null;
+  /** The window opens centered on its display; false leaves it where the system puts it. */
   isCentered?: boolean;
 
   /**

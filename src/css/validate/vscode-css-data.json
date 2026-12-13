@@ -11,7 +11,7 @@
           "description": "The WinUI Style AccentButtonStyle: the rule's declarations are set on top of its setters.",
           "references": [
             {
-              "name": "WinUI documentation",
+              "name": "Button",
               "url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.button"
             }
           ]
@@ -21,35 +21,47 @@
           "description": "The WinUI Style AlternateCloseButtonStyle: the rule's declarations are set on top of its setters.",
           "references": [
             {
-              "name": "WinUI documentation",
+              "name": "Button",
               "url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.button"
             }
           ]
         },
         {
           "name": "AppBarButtonOverflowStyle",
-          "description": "The WinUI Style AppBarButtonOverflowStyle: the rule's declarations are set on top of its setters."
+          "description": "The WinUI Style AppBarButtonOverflowStyle: the rule's declarations are set on top of its setters.",
+          "references": [
+            {
+              "name": "AppBarButton",
+              "url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.appbarbutton"
+            }
+          ]
         },
         {
           "name": "AppBarButtonStyle",
           "description": "The WinUI Style AppBarButtonStyle: the rule's declarations are set on top of its setters.",
           "references": [
             {
-              "name": "WinUI documentation",
+              "name": "AppBarButton",
               "url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.appbarbutton"
             }
           ]
         },
         {
           "name": "AppBarToggleButtonOverflowStyle",
-          "description": "The WinUI Style AppBarToggleButtonOverflowStyle: the rule's declarations are set on top of its setters."
+          "description": "The WinUI Style AppBarToggleButtonOverflowStyle: the rule's declarations are set on top of its setters.",
+          "references": [
+            {
+              "name": "AppBarToggleButton",
+              "url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.appbartogglebutton"
+            }
+          ]
         },
         {
           "name": "AppBarToggleButtonStyle",
           "description": "The WinUI Style AppBarToggleButtonStyle: the rule's declarations are set on top of its setters.",
           "references": [
             {
-              "name": "WinUI documentation",
+              "name": "AppBarToggleButton",
               "url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.appbartogglebutton"
             }
           ]
@@ -59,7 +71,7 @@
           "description": "The WinUI Style BaseContentControlStyle: the rule's declarations are set on top of its setters.",
           "references": [
             {
-              "name": "WinUI documentation",
+              "name": "ContentControl",
               "url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.contentcontrol"
             }
           ]
@@ -69,7 +81,7 @@
           "description": "The WinUI Style BaseContentPresenterStyle: the rule's declarations are set on top of its setters.",
           "references": [
             {
-              "name": "WinUI documentation",
+              "name": "ContentPresenter",
               "url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.contentpresenter"
             }
           ]
@@ -79,7 +91,7 @@
           "description": "The WinUI Style BaseRichTextBlockStyle: the rule's declarations are set on top of its setters.",
           "references": [
             {
-              "name": "WinUI documentation",
+              "name": "RichTextBlock",
               "url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.richtextblock"
             }
           ]
@@ -89,7 +101,7 @@
           "description": "The WinUI Style BaseTextBlockStyle: the rule's declarations are set on top of its setters.",
           "references": [
             {
-              "name": "WinUI documentation",
+              "name": "TextBlock",
               "url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.textblock"
             }
           ]
@@ -99,7 +111,7 @@
           "description": "The WinUI Style BodyContentPresenterStyle: the rule's declarations are set on top of its setters.",
           "references": [
             {
-              "name": "WinUI documentation",
+              "name": "ContentPresenter",
               "url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.contentpresenter"
             }
           ]
@@ -156,11 +168,23 @@
         },
         {
           "name": "CalendarViewDayItemRevealStyle",
-          "description": "The WinUI Style CalendarViewDayItemRevealStyle: the rule's declarations are set on top of its setters."
+          "description": "The WinUI Style CalendarViewDayItemRevealStyle: the rule's declarations are set on top of its setters.",
+          "references": [
+            {
+              "name": "CalendarViewDayItem",
+              "url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.calendarviewdayitem"
+            }
+          ]
         },
         {
           "name": "CalendarViewRevealStyle",
-          "description": "The WinUI Style CalendarViewRevealStyle: the rule's declarations are set on top of its setters."
+          "description": "The WinUI Style CalendarViewRevealStyle: the rule's declarations are set on top of its setters.",
+          "references": [
+            {
+              "name": "CalendarView",
+              "url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.calendarview"
+            }
+          ]
         },
         {
           "name": "CaptionTextBlockStyle",
@@ -177,8 +201,8 @@
           "description": "The WinUI Style ColorPickerBorderStyle: the rule's declarations are set on top of its setters.",
           "references": [
             {
-              "name": "WinUI documentation",
-              "url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.border"
+              "name": "Shape",
+              "url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.shapes.shape"
             }
           ]
         },
@@ -187,49 +211,67 @@
           "description": "The WinUI Style ColorPickerSliderStyle: the rule's declarations are set on top of its setters.",
           "references": [
             {
-              "name": "WinUI documentation",
+              "name": "ColorPickerSlider",
               "url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.primitives.colorpickerslider"
             }
           ]
         },
         {
           "name": "ComboBoxItemPill",
-          "description": "The WinUI Style ComboBoxItemPill: the rule's declarations are set on top of its setters."
+          "description": "The WinUI Style ComboBoxItemPill: the rule's declarations are set on top of its setters.",
+          "references": [
+            {
+              "name": "Rectangle",
+              "url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.shapes.rectangle"
+            }
+          ]
         },
         {
           "name": "CommandBarFlyoutAppBarButtonStyle",
           "description": "The WinUI Style CommandBarFlyoutAppBarButtonStyle: the rule's declarations are set on top of its setters.",
           "references": [
             {
-              "name": "WinUI documentation",
+              "name": "AppBarButton",
               "url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.appbarbutton"
             }
           ]
         },
         {
           "name": "CommandBarFlyoutAppBarButtonStyleBase",
-          "description": "The WinUI Style CommandBarFlyoutAppBarButtonStyleBase: the rule's declarations are set on top of its setters."
+          "description": "The WinUI Style CommandBarFlyoutAppBarButtonStyleBase: the rule's declarations are set on top of its setters.",
+          "references": [
+            {
+              "name": "AppBarButton",
+              "url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.appbarbutton"
+            }
+          ]
         },
         {
           "name": "CommandBarFlyoutAppBarToggleButtonStyle",
           "description": "The WinUI Style CommandBarFlyoutAppBarToggleButtonStyle: the rule's declarations are set on top of its setters.",
           "references": [
             {
-              "name": "WinUI documentation",
+              "name": "AppBarToggleButton",
               "url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.appbartogglebutton"
             }
           ]
         },
         {
           "name": "CommandBarFlyoutAppBarToggleButtonStyleBase",
-          "description": "The WinUI Style CommandBarFlyoutAppBarToggleButtonStyleBase: the rule's declarations are set on top of its setters."
+          "description": "The WinUI Style CommandBarFlyoutAppBarToggleButtonStyleBase: the rule's declarations are set on top of its setters.",
+          "references": [
+            {
+              "name": "AppBarToggleButton",
+              "url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.appbartogglebutton"
+            }
+          ]
         },
         {
           "name": "CommandBarFlyoutCommandBarOverflowPresenterStyle",
           "description": "The WinUI Style CommandBarFlyoutCommandBarOverflowPresenterStyle: the rule's declarations are set on top of its setters.",
           "references": [
             {
-              "name": "WinUI documentation",
+              "name": "CommandBarOverflowPresenter",
               "url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.commandbaroverflowpresenter"
             }
           ]
@@ -239,35 +281,47 @@
           "description": "The WinUI Style CommandBarFlyoutEllipsisButtonStyle: the rule's declarations are set on top of its setters.",
           "references": [
             {
-              "name": "WinUI documentation",
+              "name": "Button",
               "url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.button"
             }
           ]
         },
         {
           "name": "CommandBarRevealStyle",
-          "description": "The WinUI Style CommandBarRevealStyle: the rule's declarations are set on top of its setters."
+          "description": "The WinUI Style CommandBarRevealStyle: the rule's declarations are set on top of its setters.",
+          "references": [
+            {
+              "name": "CommandBar",
+              "url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.commandbar"
+            }
+          ]
         },
         {
           "name": "CommandBarStyle",
           "description": "The WinUI Style CommandBarStyle: the rule's declarations are set on top of its setters.",
           "references": [
             {
-              "name": "WinUI documentation",
+              "name": "CommandBar",
               "url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.commandbar"
             }
           ]
         },
         {
           "name": "CommandBarWithoutRevealStyle",
-          "description": "The WinUI Style CommandBarWithoutRevealStyle: the rule's declarations are set on top of its setters."
+          "description": "The WinUI Style CommandBarWithoutRevealStyle: the rule's declarations are set on top of its setters.",
+          "references": [
+            {
+              "name": "CommandBar",
+              "url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.commandbar"
+            }
+          ]
         },
         {
           "name": "DatePickerFlyoutButtonStyle",
           "description": "The WinUI Style DatePickerFlyoutButtonStyle: the rule's declarations are set on top of its setters.",
           "references": [
             {
-              "name": "WinUI documentation",
+              "name": "Button",
               "url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.button"
             }
           ]
@@ -277,8 +331,8 @@
           "description": "The WinUI Style DateTimePickerFlyoutButtonStyle: the rule's declarations are set on top of its setters.",
           "references": [
             {
-              "name": "WinUI documentation",
-              "url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.button"
+              "name": "ButtonBase",
+              "url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.primitives.buttonbase"
             }
           ]
         },
@@ -287,8 +341,8 @@
           "description": "The WinUI Style DateTimePickerFlyoutLoopingSelectorNavigationButtonStyle: the rule's declarations are set on top of its setters.",
           "references": [
             {
-              "name": "WinUI documentation",
-              "url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.button"
+              "name": "ButtonBase",
+              "url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.primitives.buttonbase"
             }
           ]
         },
@@ -297,7 +351,7 @@
           "description": "The WinUI Style DefaultAppBarButtonStyle: the rule's declarations are set on top of its setters.",
           "references": [
             {
-              "name": "WinUI documentation",
+              "name": "AppBarButton",
               "url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.appbarbutton"
             }
           ]
@@ -307,7 +361,7 @@
           "description": "The WinUI Style DefaultAppBarSeparatorStyle: the rule's declarations are set on top of its setters.",
           "references": [
             {
-              "name": "WinUI documentation",
+              "name": "AppBarSeparator",
               "url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.appbarseparator"
             }
           ]
@@ -317,7 +371,7 @@
           "description": "The WinUI Style DefaultAppBarToggleButtonStyle: the rule's declarations are set on top of its setters.",
           "references": [
             {
-              "name": "WinUI documentation",
+              "name": "AppBarToggleButton",
               "url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.appbartogglebutton"
             }
           ]
@@ -327,7 +381,7 @@
           "description": "The WinUI Style DefaultAutoSuggestBoxStyle: the rule's declarations are set on top of its setters.",
           "references": [
             {
-              "name": "WinUI documentation",
+              "name": "AutoSuggestBox",
               "url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.autosuggestbox"
             }
           ]
@@ -337,7 +391,7 @@
           "description": "The WinUI Style DefaultBreadcrumbBarItemStyle: the rule's declarations are set on top of its setters.",
           "references": [
             {
-              "name": "WinUI documentation",
+              "name": "BreadcrumbBarItem",
               "url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.breadcrumbbaritem"
             }
           ]
@@ -347,7 +401,7 @@
           "description": "The WinUI Style DefaultButtonStyle: the rule's declarations are set on top of its setters.",
           "references": [
             {
-              "name": "WinUI documentation",
+              "name": "Button",
               "url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.button"
             }
           ]
@@ -357,7 +411,7 @@
           "description": "The WinUI Style DefaultCalendarDatePicker: the rule's declarations are set on top of its setters.",
           "references": [
             {
-              "name": "WinUI documentation",
+              "name": "CalendarDatePicker",
               "url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.calendardatepicker"
             }
           ]
@@ -367,7 +421,7 @@
           "description": "The WinUI Style DefaultCalendarViewStyle: the rule's declarations are set on top of its setters.",
           "references": [
             {
-              "name": "WinUI documentation",
+              "name": "CalendarView",
               "url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.calendarview"
             }
           ]
@@ -377,7 +431,7 @@
           "description": "The WinUI Style DefaultCheckBoxStyle: the rule's declarations are set on top of its setters.",
           "references": [
             {
-              "name": "WinUI documentation",
+              "name": "CheckBox",
               "url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.checkbox"
             }
           ]
@@ -387,7 +441,7 @@
           "description": "The WinUI Style DefaultColorPickerStyle: the rule's declarations are set on top of its setters.",
           "references": [
             {
-              "name": "WinUI documentation",
+              "name": "ColorPicker",
               "url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.colorpicker"
             }
           ]
@@ -397,7 +451,7 @@
           "description": "The WinUI Style DefaultComboBoxStyle: the rule's declarations are set on top of its setters.",
           "references": [
             {
-              "name": "WinUI documentation",
+              "name": "ComboBox",
               "url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.combobox"
             }
           ]
@@ -407,7 +461,7 @@
           "description": "The WinUI Style DefaultCommandBarFlyoutCommandBarStyle: the rule's declarations are set on top of its setters.",
           "references": [
             {
-              "name": "WinUI documentation",
+              "name": "CommandBarFlyoutCommandBar",
               "url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.primitives.commandbarflyoutcommandbar"
             }
           ]
@@ -417,7 +471,7 @@
           "description": "The WinUI Style DefaultCommandBarOverflowPresenterStyle: the rule's declarations are set on top of its setters.",
           "references": [
             {
-              "name": "WinUI documentation",
+              "name": "CommandBarOverflowPresenter",
               "url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.commandbaroverflowpresenter"
             }
           ]
@@ -427,7 +481,7 @@
           "description": "The WinUI Style DefaultCommandBarStyle: the rule's declarations are set on top of its setters.",
           "references": [
             {
-              "name": "WinUI documentation",
+              "name": "CommandBar",
               "url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.commandbar"
             }
           ]
@@ -437,7 +491,7 @@
           "description": "The WinUI Style DefaultContentDialogStyle: the rule's declarations are set on top of its setters.",
           "references": [
             {
-              "name": "WinUI documentation",
+              "name": "ContentDialog",
               "url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.contentdialog"
             }
           ]
@@ -447,8 +501,8 @@
           "description": "The WinUI Style DefaultDatePickerFlyoutPresenterStyle: the rule's declarations are set on top of its setters.",
           "references": [
             {
-              "name": "WinUI documentation",
-              "url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.flyoutpresenter"
+              "name": "DatePickerFlyoutPresenter",
+              "url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.datepickerflyoutpresenter"
             }
           ]
         },
@@ -457,7 +511,7 @@
           "description": "The WinUI Style DefaultDatePickerStyle: the rule's declarations are set on top of its setters.",
           "references": [
             {
-              "name": "WinUI documentation",
+              "name": "DatePicker",
               "url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.datepicker"
             }
           ]
@@ -467,7 +521,7 @@
           "description": "The WinUI Style DefaultDropDownButtonStyle: the rule's declarations are set on top of its setters.",
           "references": [
             {
-              "name": "WinUI documentation",
+              "name": "DropDownButton",
               "url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.dropdownbutton"
             }
           ]
@@ -477,7 +531,7 @@
           "description": "The WinUI Style DefaultExpanderStyle: the rule's declarations are set on top of its setters.",
           "references": [
             {
-              "name": "WinUI documentation",
+              "name": "Expander",
               "url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.expander"
             }
           ]
@@ -487,7 +541,7 @@
           "description": "The WinUI Style DefaultFlipViewItemStyle: the rule's declarations are set on top of its setters.",
           "references": [
             {
-              "name": "WinUI documentation",
+              "name": "FlipViewItem",
               "url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.flipviewitem"
             }
           ]
@@ -497,7 +551,7 @@
           "description": "The WinUI Style DefaultFlipViewStyle: the rule's declarations are set on top of its setters.",
           "references": [
             {
-              "name": "WinUI documentation",
+              "name": "FlipView",
               "url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.flipview"
             }
           ]
@@ -507,7 +561,7 @@
           "description": "The WinUI Style DefaultFlyoutPresenterStyle: the rule's declarations are set on top of its setters.",
           "references": [
             {
-              "name": "WinUI documentation",
+              "name": "FlyoutPresenter",
               "url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.flyoutpresenter"
             }
           ]
@@ -517,7 +571,7 @@
           "description": "The WinUI Style DefaultGridViewItemStyle: the rule's declarations are set on top of its setters.",
           "references": [
             {
-              "name": "WinUI documentation",
+              "name": "GridViewItem",
               "url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.gridviewitem"
             }
           ]
@@ -527,7 +581,7 @@
           "description": "The WinUI Style DefaultHyperlinkButtonStyle: the rule's declarations are set on top of its setters.",
           "references": [
             {
-              "name": "WinUI documentation",
+              "name": "HyperlinkButton",
               "url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.hyperlinkbutton"
             }
           ]
@@ -537,7 +591,7 @@
           "description": "The WinUI Style DefaultItemsViewStyle: the rule's declarations are set on top of its setters.",
           "references": [
             {
-              "name": "WinUI documentation",
+              "name": "ItemsView",
               "url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.itemsview"
             }
           ]
@@ -547,7 +601,7 @@
           "description": "The WinUI Style DefaultListBoxItemStyle: the rule's declarations are set on top of its setters.",
           "references": [
             {
-              "name": "WinUI documentation",
+              "name": "ListBoxItem",
               "url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.listboxitem"
             }
           ]
@@ -557,7 +611,7 @@
           "description": "The WinUI Style DefaultListBoxStyle: the rule's declarations are set on top of its setters.",
           "references": [
             {
-              "name": "WinUI documentation",
+              "name": "ListBox",
               "url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.listbox"
             }
           ]
@@ -567,7 +621,7 @@
           "description": "The WinUI Style DefaultListViewItemStyle: the rule's declarations are set on top of its setters.",
           "references": [
             {
-              "name": "WinUI documentation",
+              "name": "ListViewItem",
               "url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.listviewitem"
             }
           ]
@@ -577,7 +631,7 @@
           "description": "The WinUI Style DefaultMediaTransportControlsStyle: the rule's declarations are set on top of its setters.",
           "references": [
             {
-              "name": "WinUI documentation",
+              "name": "MediaTransportControls",
               "url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.mediatransportcontrols"
             }
           ]
@@ -587,7 +641,7 @@
           "description": "The WinUI Style DefaultMenuBarStyle: the rule's declarations are set on top of its setters.",
           "references": [
             {
-              "name": "WinUI documentation",
+              "name": "MenuBar",
               "url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.menubar"
             }
           ]
@@ -597,7 +651,7 @@
           "description": "The WinUI Style DefaultPasswordBoxStyle: the rule's declarations are set on top of its setters.",
           "references": [
             {
-              "name": "WinUI documentation",
+              "name": "PasswordBox",
               "url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.passwordbox"
             }
           ]
@@ -607,21 +661,27 @@
           "description": "The WinUI Style DefaultPersonPictureStyle: the rule's declarations are set on top of its setters.",
           "references": [
             {
-              "name": "WinUI documentation",
+              "name": "PersonPicture",
               "url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.personpicture"
             }
           ]
         },
         {
           "name": "DefaultPivotHeaderItemStyle",
-          "description": "The WinUI Style DefaultPivotHeaderItemStyle: the rule's declarations are set on top of its setters."
+          "description": "The WinUI Style DefaultPivotHeaderItemStyle: the rule's declarations are set on top of its setters.",
+          "references": [
+            {
+              "name": "PivotHeaderItem",
+              "url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.pivot"
+            }
+          ]
         },
         {
           "name": "DefaultPivotItemStyle",
           "description": "The WinUI Style DefaultPivotItemStyle: the rule's declarations are set on top of its setters.",
           "references": [
             {
-              "name": "WinUI documentation",
+              "name": "PivotItem",
               "url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.pivotitem"
             }
           ]
@@ -631,7 +691,7 @@
           "description": "The WinUI Style DefaultPivotStyle: the rule's declarations are set on top of its setters.",
           "references": [
             {
-              "name": "WinUI documentation",
+              "name": "Pivot",
               "url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.pivot"
             }
           ]
@@ -641,7 +701,7 @@
           "description": "The WinUI Style DefaultProgressBarStyle: the rule's declarations are set on top of its setters.",
           "references": [
             {
-              "name": "WinUI documentation",
+              "name": "ProgressBar",
               "url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.progressbar"
             }
           ]
@@ -651,7 +711,7 @@
           "description": "The WinUI Style DefaultRadioButtonStyle: the rule's declarations are set on top of its setters.",
           "references": [
             {
-              "name": "WinUI documentation",
+              "name": "RadioButton",
               "url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.radiobutton"
             }
           ]
@@ -661,7 +721,7 @@
           "description": "The WinUI Style DefaultRadioButtonsStyle: the rule's declarations are set on top of its setters.",
           "references": [
             {
-              "name": "WinUI documentation",
+              "name": "RadioButtons",
               "url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.radiobuttons"
             }
           ]
@@ -671,7 +731,7 @@
           "description": "The WinUI Style DefaultRadioMenuFlyoutItemStyle: the rule's declarations are set on top of its setters.",
           "references": [
             {
-              "name": "WinUI documentation",
+              "name": "RadioMenuFlyoutItem",
               "url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.radiomenuflyoutitem"
             }
           ]
@@ -681,7 +741,7 @@
           "description": "The WinUI Style DefaultRefreshContainerStyle: the rule's declarations are set on top of its setters.",
           "references": [
             {
-              "name": "WinUI documentation",
+              "name": "RefreshContainer",
               "url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.refreshcontainer"
             }
           ]
@@ -691,7 +751,7 @@
           "description": "The WinUI Style DefaultRepeatButtonStyle: the rule's declarations are set on top of its setters.",
           "references": [
             {
-              "name": "WinUI documentation",
+              "name": "RepeatButton",
               "url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.primitives.repeatbutton"
             }
           ]
@@ -701,7 +761,7 @@
           "description": "The WinUI Style DefaultRichEditBoxStyle: the rule's declarations are set on top of its setters.",
           "references": [
             {
-              "name": "WinUI documentation",
+              "name": "RichEditBox",
               "url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.richeditbox"
             }
           ]
@@ -711,7 +771,7 @@
           "description": "The WinUI Style DefaultScrollBarStyle: the rule's declarations are set on top of its setters.",
           "references": [
             {
-              "name": "WinUI documentation",
+              "name": "ScrollBar",
               "url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.primitives.scrollbar"
             }
           ]
@@ -721,7 +781,7 @@
           "description": "The WinUI Style DefaultScrollViewStyle: the rule's declarations are set on top of its setters.",
           "references": [
             {
-              "name": "WinUI documentation",
+              "name": "ScrollView",
               "url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.scrollview"
             }
           ]
@@ -731,7 +791,7 @@
           "description": "The WinUI Style DefaultScrollViewerStyle: the rule's declarations are set on top of its setters.",
           "references": [
             {
-              "name": "WinUI documentation",
+              "name": "ScrollViewer",
               "url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.scrollviewer"
             }
           ]
@@ -741,7 +801,7 @@
           "description": "The WinUI Style DefaultSelectorBarItemStyle: the rule's declarations are set on top of its setters.",
           "references": [
             {
-              "name": "WinUI documentation",
+              "name": "SelectorBarItem",
               "url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.selectorbaritem"
             }
           ]
@@ -751,7 +811,7 @@
           "description": "The WinUI Style DefaultSelectorBarStyle: the rule's declarations are set on top of its setters.",
           "references": [
             {
-              "name": "WinUI documentation",
+              "name": "SelectorBar",
               "url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.selectorbar"
             }
           ]
@@ -761,7 +821,7 @@
           "description": "The WinUI Style DefaultSliderStyle: the rule's declarations are set on top of its setters.",
           "references": [
             {
-              "name": "WinUI documentation",
+              "name": "Slider",
               "url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.slider"
             }
           ]
@@ -771,7 +831,7 @@
           "description": "The WinUI Style DefaultSplitViewStyle: the rule's declarations are set on top of its setters.",
           "references": [
             {
-              "name": "WinUI documentation",
+              "name": "SplitView",
               "url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.splitview"
             }
           ]
@@ -781,7 +841,7 @@
           "description": "The WinUI Style DefaultSwipeControlStyle: the rule's declarations are set on top of its setters.",
           "references": [
             {
-              "name": "WinUI documentation",
+              "name": "SwipeControl",
               "url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.swipecontrol"
             }
           ]
@@ -791,7 +851,7 @@
           "description": "The WinUI Style DefaultTabViewStyle: the rule's declarations are set on top of its setters.",
           "references": [
             {
-              "name": "WinUI documentation",
+              "name": "TabView",
               "url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.tabview"
             }
           ]
@@ -801,7 +861,7 @@
           "description": "The WinUI Style DefaultTeachingTipStyle: the rule's declarations are set on top of its setters.",
           "references": [
             {
-              "name": "WinUI documentation",
+              "name": "TeachingTip",
               "url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.teachingtip"
             }
           ]
@@ -811,7 +871,7 @@
           "description": "The WinUI Style DefaultTextBoxStyle: the rule's declarations are set on top of its setters.",
           "references": [
             {
-              "name": "WinUI documentation",
+              "name": "TextBox",
               "url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.textbox"
             }
           ]
@@ -821,7 +881,7 @@
           "description": "The WinUI Style DefaultTitleBarStyle: the rule's declarations are set on top of its setters.",
           "references": [
             {
-              "name": "WinUI documentation",
+              "name": "TitleBar",
               "url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.titlebar"
             }
           ]
@@ -831,7 +891,7 @@
           "description": "The WinUI Style DefaultToggleButtonStyle: the rule's declarations are set on top of its setters.",
           "references": [
             {
-              "name": "WinUI documentation",
+              "name": "ToggleButton",
               "url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.primitives.togglebutton"
             }
           ]
@@ -841,7 +901,7 @@
           "description": "The WinUI Style DefaultToggleSwitchStyle: the rule's declarations are set on top of its setters.",
           "references": [
             {
-              "name": "WinUI documentation",
+              "name": "ToggleSwitch",
               "url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.toggleswitch"
             }
           ]
@@ -851,7 +911,7 @@
           "description": "The WinUI Style DefaultToolTipStyle: the rule's declarations are set on top of its setters.",
           "references": [
             {
-              "name": "WinUI documentation",
+              "name": "ToolTip",
               "url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.tooltip"
             }
           ]
@@ -861,7 +921,7 @@
           "description": "The WinUI Style DefaultTreeViewStyle: the rule's declarations are set on top of its setters.",
           "references": [
             {
-              "name": "WinUI documentation",
+              "name": "TreeView",
               "url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.treeview"
             }
           ]
@@ -871,7 +931,7 @@
           "description": "The WinUI Style DefaultTwoPaneViewStyle: the rule's declarations are set on top of its setters.",
           "references": [
             {
-              "name": "WinUI documentation",
+              "name": "TwoPaneView",
               "url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.twopaneview"
             }
           ]
@@ -891,25 +951,37 @@
           "description": "The WinUI Style EllipsisButton: the rule's declarations are set on top of its setters.",
           "references": [
             {
-              "name": "WinUI documentation",
+              "name": "Button",
               "url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.button"
             }
           ]
         },
         {
           "name": "ExpanderHeaderDownStyle",
-          "description": "The WinUI Style ExpanderHeaderDownStyle: the rule's declarations are set on top of its setters."
+          "description": "The WinUI Style ExpanderHeaderDownStyle: the rule's declarations are set on top of its setters.",
+          "references": [
+            {
+              "name": "ToggleButton",
+              "url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.primitives.togglebutton"
+            }
+          ]
         },
         {
           "name": "ExpanderHeaderUpStyle",
-          "description": "The WinUI Style ExpanderHeaderUpStyle: the rule's declarations are set on top of its setters."
+          "description": "The WinUI Style ExpanderHeaderUpStyle: the rule's declarations are set on top of its setters.",
+          "references": [
+            {
+              "name": "ToggleButton",
+              "url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.primitives.togglebutton"
+            }
+          ]
         },
         {
           "name": "FlyoutPickerListViewItemContentPresenterStyle",
           "description": "The WinUI Style FlyoutPickerListViewItemContentPresenterStyle: the rule's declarations are set on top of its setters.",
           "references": [
             {
-              "name": "WinUI documentation",
+              "name": "ContentPresenter",
               "url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.contentpresenter"
             }
           ]
@@ -919,7 +991,7 @@
           "description": "The WinUI Style FlyoutPickerTitleTextBlockStyle: the rule's declarations are set on top of its setters.",
           "references": [
             {
-              "name": "WinUI documentation",
+              "name": "TextBlock",
               "url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.textblock"
             }
           ]
@@ -929,8 +1001,8 @@
           "description": "The WinUI Style FlyoutStrokeWidthSelectorStyle: the rule's declarations are set on top of its setters.",
           "references": [
             {
-              "name": "WinUI documentation",
-              "url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.primitives.selector"
+              "name": "InkToolbarStrokeWidthSlider",
+              "url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.inktoolbar"
             }
           ]
         },
@@ -939,8 +1011,8 @@
           "description": "The WinUI Style FlyoutStyle: the rule's declarations are set on top of its setters.",
           "references": [
             {
-              "name": "WinUI documentation",
-              "url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.flyout"
+              "name": "FlyoutPresenter",
+              "url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.flyoutpresenter"
             }
           ]
         },
@@ -949,7 +1021,7 @@
           "description": "The WinUI Style HeaderTextBlockStyle: the rule's declarations are set on top of its setters.",
           "references": [
             {
-              "name": "WinUI documentation",
+              "name": "TextBlock",
               "url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.textblock"
             }
           ]
@@ -959,7 +1031,7 @@
           "description": "The WinUI Style InfoBarCloseButtonStyle: the rule's declarations are set on top of its setters.",
           "references": [
             {
-              "name": "WinUI documentation",
+              "name": "Button",
               "url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.button"
             }
           ]
@@ -969,55 +1041,97 @@
           "description": "The WinUI Style InkToolbarCommonButtonStyle: the rule's declarations are set on top of its setters.",
           "references": [
             {
-              "name": "WinUI documentation",
-              "url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.button"
+              "name": "ToggleButton",
+              "url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.primitives.togglebutton"
             }
           ]
         },
         {
           "name": "InkToolbarExtensionGlyphStyle",
-          "description": "The WinUI Style InkToolbarExtensionGlyphStyle: the rule's declarations are set on top of its setters."
+          "description": "The WinUI Style InkToolbarExtensionGlyphStyle: the rule's declarations are set on top of its setters.",
+          "references": [
+            {
+              "name": "TextBlock",
+              "url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.textblock"
+            }
+          ]
         },
         {
           "name": "InkToolbarFlyoutItemSelectionAccentStyle",
-          "description": "The WinUI Style InkToolbarFlyoutItemSelectionAccentStyle: the rule's declarations are set on top of its setters."
+          "description": "The WinUI Style InkToolbarFlyoutItemSelectionAccentStyle: the rule's declarations are set on top of its setters.",
+          "references": [
+            {
+              "name": "Rectangle",
+              "url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.shapes.rectangle"
+            }
+          ]
         },
         {
           "name": "InkToolbarFlyoutStyle",
           "description": "The WinUI Style InkToolbarFlyoutStyle: the rule's declarations are set on top of its setters.",
           "references": [
             {
-              "name": "WinUI documentation",
-              "url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.flyout"
+              "name": "FlyoutPresenter",
+              "url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.flyoutpresenter"
             }
           ]
         },
         {
           "name": "InkToolbarGlyphFillFontStyle",
-          "description": "The WinUI Style InkToolbarGlyphFillFontStyle: the rule's declarations are set on top of its setters."
+          "description": "The WinUI Style InkToolbarGlyphFillFontStyle: the rule's declarations are set on top of its setters.",
+          "references": [
+            {
+              "name": "TextBlock",
+              "url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.textblock"
+            }
+          ]
         },
         {
           "name": "InkToolbarGlyphFontStyle",
-          "description": "The WinUI Style InkToolbarGlyphFontStyle: the rule's declarations are set on top of its setters."
+          "description": "The WinUI Style InkToolbarGlyphFontStyle: the rule's declarations are set on top of its setters.",
+          "references": [
+            {
+              "name": "TextBlock",
+              "url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.textblock"
+            }
+          ]
         },
         {
           "name": "InkToolbarPenConfigurationControlTextStyle",
-          "description": "The WinUI Style InkToolbarPenConfigurationControlTextStyle: the rule's declarations are set on top of its setters."
+          "description": "The WinUI Style InkToolbarPenConfigurationControlTextStyle: the rule's declarations are set on top of its setters.",
+          "references": [
+            {
+              "name": "TextBlock",
+              "url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.textblock"
+            }
+          ]
         },
         {
           "name": "ItemContainerSelectionCheckboxStyle",
-          "description": "The WinUI Style ItemContainerSelectionCheckboxStyle: the rule's declarations are set on top of its setters."
+          "description": "The WinUI Style ItemContainerSelectionCheckboxStyle: the rule's declarations are set on top of its setters.",
+          "references": [
+            {
+              "name": "CheckBox",
+              "url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.checkbox"
+            }
+          ]
         },
         {
           "name": "ListPickerFlyoutPresenterItemStyle",
-          "description": "The WinUI Style ListPickerFlyoutPresenterItemStyle: the rule's declarations are set on top of its setters."
+          "description": "The WinUI Style ListPickerFlyoutPresenterItemStyle: the rule's declarations are set on top of its setters.",
+          "references": [
+            {
+              "name": "ListViewItem",
+              "url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.listviewitem"
+            }
+          ]
         },
         {
           "name": "MediaControlAppBarButtonStyle",
           "description": "The WinUI Style MediaControlAppBarButtonStyle: the rule's declarations are set on top of its setters.",
           "references": [
             {
-              "name": "WinUI documentation",
+              "name": "AppBarButton",
               "url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.appbarbutton"
             }
           ]
@@ -1027,7 +1141,7 @@
           "description": "The WinUI Style MediaSliderStyle: the rule's declarations are set on top of its setters.",
           "references": [
             {
-              "name": "WinUI documentation",
+              "name": "Slider",
               "url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.slider"
             }
           ]
@@ -1037,51 +1151,87 @@
           "description": "The WinUI Style MediaTextBlockStyle: the rule's declarations are set on top of its setters.",
           "references": [
             {
-              "name": "WinUI documentation",
+              "name": "TextBlock",
               "url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.textblock"
             }
           ]
         },
         {
           "name": "NavigationBackButtonNormalStyle",
-          "description": "The WinUI Style NavigationBackButtonNormalStyle: the rule's declarations are set on top of its setters."
+          "description": "The WinUI Style NavigationBackButtonNormalStyle: the rule's declarations are set on top of its setters.",
+          "references": [
+            {
+              "name": "Button",
+              "url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.button"
+            }
+          ]
         },
         {
           "name": "NavigationBackButtonSmallStyle",
-          "description": "The WinUI Style NavigationBackButtonSmallStyle: the rule's declarations are set on top of its setters."
+          "description": "The WinUI Style NavigationBackButtonSmallStyle: the rule's declarations are set on top of its setters.",
+          "references": [
+            {
+              "name": "Button",
+              "url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.button"
+            }
+          ]
         },
         {
           "name": "NavigationViewItemHeaderTextStyle",
-          "description": "The WinUI Style NavigationViewItemHeaderTextStyle: the rule's declarations are set on top of its setters."
+          "description": "The WinUI Style NavigationViewItemHeaderTextStyle: the rule's declarations are set on top of its setters.",
+          "references": [
+            {
+              "name": "TextBlock",
+              "url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.textblock"
+            }
+          ]
         },
         {
           "name": "NavigationViewOverflowButtonNoLabelStyleWhenPaneOnTop",
-          "description": "The WinUI Style NavigationViewOverflowButtonNoLabelStyleWhenPaneOnTop: the rule's declarations are set on top of its setters."
+          "description": "The WinUI Style NavigationViewOverflowButtonNoLabelStyleWhenPaneOnTop: the rule's declarations are set on top of its setters.",
+          "references": [
+            {
+              "name": "Button",
+              "url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.button"
+            }
+          ]
         },
         {
           "name": "NavigationViewOverflowButtonStyleWhenPaneOnTop",
-          "description": "The WinUI Style NavigationViewOverflowButtonStyleWhenPaneOnTop: the rule's declarations are set on top of its setters."
+          "description": "The WinUI Style NavigationViewOverflowButtonStyleWhenPaneOnTop: the rule's declarations are set on top of its setters.",
+          "references": [
+            {
+              "name": "Button",
+              "url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.button"
+            }
+          ]
         },
         {
           "name": "NavigationViewPaneSearchButtonStyle",
           "description": "The WinUI Style NavigationViewPaneSearchButtonStyle: the rule's declarations are set on top of its setters.",
           "references": [
             {
-              "name": "WinUI documentation",
+              "name": "Button",
               "url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.button"
             }
           ]
         },
         {
           "name": "NavigationViewTitleHeaderContentControlTextStyle",
-          "description": "The WinUI Style NavigationViewTitleHeaderContentControlTextStyle: the rule's declarations are set on top of its setters."
+          "description": "The WinUI Style NavigationViewTitleHeaderContentControlTextStyle: the rule's declarations are set on top of its setters.",
+          "references": [
+            {
+              "name": "ContentControl",
+              "url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.contentcontrol"
+            }
+          ]
         },
         {
           "name": "NumberBoxTextBoxStyle",
           "description": "The WinUI Style NumberBoxTextBoxStyle: the rule's declarations are set on top of its setters.",
           "references": [
             {
-              "name": "WinUI documentation",
+              "name": "TextBox",
               "url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.textbox"
             }
           ]
@@ -1091,7 +1241,7 @@
           "description": "The WinUI Style PagerControlNumberPanelButtonStyle: the rule's declarations are set on top of its setters.",
           "references": [
             {
-              "name": "WinUI documentation",
+              "name": "Button",
               "url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.button"
             }
           ]
@@ -1101,7 +1251,7 @@
           "description": "The WinUI Style PagerControlPageNavigationButtonStyle: the rule's declarations are set on top of its setters.",
           "references": [
             {
-              "name": "WinUI documentation",
+              "name": "Button",
               "url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.button"
             }
           ]
@@ -1111,8 +1261,8 @@
           "description": "The WinUI Style PaneToggleButtonStyle: the rule's declarations are set on top of its setters.",
           "references": [
             {
-              "name": "WinUI documentation",
-              "url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.primitives.togglebutton"
+              "name": "Button",
+              "url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.button"
             }
           ]
         },
@@ -1121,8 +1271,8 @@
           "description": "The WinUI Style PipsPagerButtonBaseStyle: the rule's declarations are set on top of its setters.",
           "references": [
             {
-              "name": "WinUI documentation",
-              "url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.primitives.buttonbase"
+              "name": "Button",
+              "url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.button"
             }
           ]
         },
@@ -1131,8 +1281,8 @@
           "description": "The WinUI Style PipsPagerNavigationButtonBaseStyle: the rule's declarations are set on top of its setters.",
           "references": [
             {
-              "name": "WinUI documentation",
-              "url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.primitives.buttonbase"
+              "name": "Button",
+              "url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.button"
             }
           ]
         },
@@ -1141,7 +1291,7 @@
           "description": "The WinUI Style PipsPagerNextPageButtonStyle: the rule's declarations are set on top of its setters.",
           "references": [
             {
-              "name": "WinUI documentation",
+              "name": "Button",
               "url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.button"
             }
           ]
@@ -1151,7 +1301,7 @@
           "description": "The WinUI Style PipsPagerNormalPipButtonStyle: the rule's declarations are set on top of its setters.",
           "references": [
             {
-              "name": "WinUI documentation",
+              "name": "Button",
               "url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.button"
             }
           ]
@@ -1161,7 +1311,7 @@
           "description": "The WinUI Style PipsPagerPreviousPageButtonStyle: the rule's declarations are set on top of its setters.",
           "references": [
             {
-              "name": "WinUI documentation",
+              "name": "Button",
               "url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.button"
             }
           ]
@@ -1171,7 +1321,7 @@
           "description": "The WinUI Style PipsPagerSelectedPipButtonStyle: the rule's declarations are set on top of its setters.",
           "references": [
             {
-              "name": "WinUI documentation",
+              "name": "Button",
               "url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.button"
             }
           ]
@@ -1181,7 +1331,7 @@
           "description": "The WinUI Style PivotTitleContentControlStyle: the rule's declarations are set on top of its setters.",
           "references": [
             {
-              "name": "WinUI documentation",
+              "name": "ContentControl",
               "url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.contentcontrol"
             }
           ]
@@ -1191,21 +1341,27 @@
           "description": "The WinUI Style ScrollButtonStyle: the rule's declarations are set on top of its setters.",
           "references": [
             {
-              "name": "WinUI documentation",
-              "url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.button"
+              "name": "RepeatButton",
+              "url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.primitives.repeatbutton"
             }
           ]
         },
         {
           "name": "SelectorBarItemPill",
-          "description": "The WinUI Style SelectorBarItemPill: the rule's declarations are set on top of its setters."
+          "description": "The WinUI Style SelectorBarItemPill: the rule's declarations are set on top of its setters.",
+          "references": [
+            {
+              "name": "Rectangle",
+              "url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.shapes.rectangle"
+            }
+          ]
         },
         {
           "name": "SliderThumbStyle",
           "description": "The WinUI Style SliderThumbStyle: the rule's declarations are set on top of its setters.",
           "references": [
             {
-              "name": "WinUI documentation",
+              "name": "Thumb",
               "url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.primitives.thumb"
             }
           ]
@@ -1215,21 +1371,27 @@
           "description": "The WinUI Style SplitButtonCommandBarStyle: the rule's declarations are set on top of its setters.",
           "references": [
             {
-              "name": "WinUI documentation",
-              "url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.commandbar"
+              "name": "SplitButton",
+              "url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.splitbutton"
             }
           ]
         },
         {
           "name": "SplitButtonRevealStyle",
-          "description": "The WinUI Style SplitButtonRevealStyle: the rule's declarations are set on top of its setters."
+          "description": "The WinUI Style SplitButtonRevealStyle: the rule's declarations are set on top of its setters.",
+          "references": [
+            {
+              "name": "SplitButton",
+              "url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.splitbutton"
+            }
+          ]
         },
         {
           "name": "SplitButtonStyle",
           "description": "The WinUI Style SplitButtonStyle: the rule's declarations are set on top of its setters.",
           "references": [
             {
-              "name": "WinUI documentation",
+              "name": "SplitButton",
               "url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.splitbutton"
             }
           ]
@@ -1239,7 +1401,7 @@
           "description": "The WinUI Style SubheaderTextBlockStyle: the rule's declarations are set on top of its setters.",
           "references": [
             {
-              "name": "WinUI documentation",
+              "name": "TextBlock",
               "url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.textblock"
             }
           ]
@@ -1259,7 +1421,7 @@
           "description": "The WinUI Style SubtleButtonStyle: the rule's declarations are set on top of its setters.",
           "references": [
             {
-              "name": "WinUI documentation",
+              "name": "Button",
               "url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.button"
             }
           ]
@@ -1269,8 +1431,8 @@
           "description": "The WinUI Style SwipeItemStyle: the rule's declarations are set on top of its setters.",
           "references": [
             {
-              "name": "WinUI documentation",
-              "url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.swipeitem"
+              "name": "AppBarButton",
+              "url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.appbarbutton"
             }
           ]
         },
@@ -1279,7 +1441,7 @@
           "description": "The WinUI Style TabViewCloseButtonStyle: the rule's declarations are set on top of its setters.",
           "references": [
             {
-              "name": "WinUI documentation",
+              "name": "Button",
               "url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.button"
             }
           ]
@@ -1289,8 +1451,8 @@
           "description": "The WinUI Style TextBlockButtonStyle: the rule's declarations are set on top of its setters.",
           "references": [
             {
-              "name": "WinUI documentation",
-              "url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.button"
+              "name": "ButtonBase",
+              "url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.primitives.buttonbase"
             }
           ]
         },
@@ -1299,7 +1461,7 @@
           "description": "The WinUI Style TimePickerFlyoutButtonStyle: the rule's declarations are set on top of its setters.",
           "references": [
             {
-              "name": "WinUI documentation",
+              "name": "Button",
               "url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.button"
             }
           ]
@@ -1309,7 +1471,7 @@
           "description": "The WinUI Style TitleBarBackButtonStyle: the rule's declarations are set on top of its setters.",
           "references": [
             {
-              "name": "WinUI documentation",
+              "name": "Button",
               "url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.button"
             }
           ]
@@ -1319,8 +1481,8 @@
           "description": "The WinUI Style TitleBarPaneToggleButtonStyle: the rule's declarations are set on top of its setters.",
           "references": [
             {
-              "name": "WinUI documentation",
-              "url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.primitives.togglebutton"
+              "name": "Button",
+              "url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.button"
             }
           ]
         },
@@ -1329,7 +1491,7 @@
           "description": "The WinUI Style TitleContentControlStyle: the rule's declarations are set on top of its setters.",
           "references": [
             {
-              "name": "WinUI documentation",
+              "name": "ContentControl",
               "url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.contentcontrol"
             }
           ]
@@ -1359,7 +1521,7 @@
           "description": "The WinUI Style WindowCaptionButton: the rule's declarations are set on top of its setters.",
           "references": [
             {
-              "name": "WinUI documentation",
+              "name": "Button",
               "url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.button"
             }
           ]
@@ -1432,6 +1594,7 @@
       "values": [
         {
           "name": "\"Arial\"",
+          "description": "Arial: a sans-serif text face, one of the fonts Windows ships.",
           "references": [
             {
               "name": "MDN: font-family",
@@ -1441,6 +1604,7 @@
         },
         {
           "name": "\"Bahnschrift\"",
+          "description": "Bahnschrift: a sans-serif text face, one of the fonts Windows ships.",
           "references": [
             {
               "name": "MDN: font-family",
@@ -1450,6 +1614,7 @@
         },
         {
           "name": "\"Calibri\"",
+          "description": "Calibri: a sans-serif text face, one of the fonts Windows ships.",
           "references": [
             {
               "name": "MDN: font-family",
@@ -1459,6 +1624,7 @@
         },
         {
           "name": "\"Cambria\"",
+          "description": "Cambria: a serif text face for screens, one of the fonts Windows ships.",
           "references": [
             {
               "name": "MDN: font-family",
@@ -1468,6 +1634,7 @@
         },
         {
           "name": "\"Cascadia Code\"",
+          "description": "Cascadia Code: a monospaced face for code, with programming ligatures, one of the fonts Windows ships.",
           "references": [
             {
               "name": "MDN: font-family",
@@ -1477,6 +1644,7 @@
         },
         {
           "name": "\"Cascadia Mono\"",
+          "description": "Cascadia Mono: a monospaced face for code, without ligatures, one of the fonts Windows ships.",
           "references": [
             {
               "name": "MDN: font-family",
@@ -1486,6 +1654,7 @@
         },
         {
           "name": "\"Comic Sans MS\"",
+          "description": "Comic Sans MS: an informal casual face, one of the fonts Windows ships.",
           "references": [
             {
               "name": "MDN: font-family",
@@ -1495,6 +1664,7 @@
         },
         {
           "name": "\"Consolas\"",
+          "description": "Consolas: a monospaced face for code, one of the fonts Windows ships.",
           "references": [
             {
               "name": "MDN: font-family",
@@ -1504,6 +1674,7 @@
         },
         {
           "name": "\"Courier New\"",
+          "description": "Courier New: a monospaced typewriter face, one of the fonts Windows ships.",
           "references": [
             {
               "name": "MDN: font-family",
@@ -1513,6 +1684,7 @@
         },
         {
           "name": "\"Ebrima\"",
+          "description": "Ebrima: the face for African scripts, one of the fonts Windows ships.",
           "references": [
             {
               "name": "MDN: font-family",
@@ -1522,6 +1694,7 @@
         },
         {
           "name": "\"Franklin Gothic Medium\"",
+          "description": "Franklin Gothic Medium: a sans-serif text face, one of the fonts Windows ships.",
           "references": [
             {
               "name": "MDN: font-family",
@@ -1531,6 +1704,7 @@
         },
         {
           "name": "\"Gabriola\"",
+          "description": "Gabriola: a decorative script face, one of the fonts Windows ships.",
           "references": [
             {
               "name": "MDN: font-family",
@@ -1540,6 +1714,7 @@
         },
         {
           "name": "\"Georgia\"",
+          "description": "Georgia: a serif text face for screens, one of the fonts Windows ships.",
           "references": [
             {
               "name": "MDN: font-family",
@@ -1549,6 +1724,7 @@
         },
         {
           "name": "\"Impact\"",
+          "description": "Impact: a heavy condensed headline face, one of the fonts Windows ships.",
           "references": [
             {
               "name": "MDN: font-family",
@@ -1558,6 +1734,7 @@
         },
         {
           "name": "\"Lucida Console\"",
+          "description": "Lucida Console: a monospaced console face, one of the fonts Windows ships.",
           "references": [
             {
               "name": "MDN: font-family",
@@ -1567,6 +1744,7 @@
         },
         {
           "name": "\"Malgun Gothic\"",
+          "description": "Malgun Gothic: the Korean system face, one of the fonts Windows ships.",
           "references": [
             {
               "name": "MDN: font-family",
@@ -1576,6 +1754,7 @@
         },
         {
           "name": "\"Microsoft YaHei UI\"",
+          "description": "Microsoft YaHei UI: the Simplified Chinese system face, one of the fonts Windows ships.",
           "references": [
             {
               "name": "MDN: font-family",
@@ -1585,6 +1764,7 @@
         },
         {
           "name": "\"Nirmala UI\"",
+          "description": "Nirmala UI: the face for Indic scripts, one of the fonts Windows ships.",
           "references": [
             {
               "name": "MDN: font-family",
@@ -1594,6 +1774,7 @@
         },
         {
           "name": "\"Palatino Linotype\"",
+          "description": "Palatino Linotype: a serif book face, one of the fonts Windows ships.",
           "references": [
             {
               "name": "MDN: font-family",
@@ -1603,6 +1784,7 @@
         },
         {
           "name": "\"Segoe Fluent Icons\"",
+          "description": "Segoe Fluent Icons: the icon font of Windows 11, drawn by code point, one of the fonts Windows ships.",
           "references": [
             {
               "name": "MDN: font-family",
@@ -1612,6 +1794,7 @@
         },
         {
           "name": "\"Segoe MDL2 Assets\"",
+          "description": "Segoe MDL2 Assets: the icon font of Windows 10, drawn by code point, one of the fonts Windows ships.",
           "references": [
             {
               "name": "MDN: font-family",
@@ -1621,6 +1804,7 @@
         },
         {
           "name": "\"Segoe Print\"",
+          "description": "Segoe Print: a printed handwriting face, one of the fonts Windows ships.",
           "references": [
             {
               "name": "MDN: font-family",
@@ -1630,6 +1814,7 @@
         },
         {
           "name": "\"Segoe Script\"",
+          "description": "Segoe Script: a cursive handwriting face, one of the fonts Windows ships.",
           "references": [
             {
               "name": "MDN: font-family",
@@ -1639,6 +1824,7 @@
         },
         {
           "name": "\"Segoe UI\"",
+          "description": "Segoe UI: the system face of Windows, one of the fonts Windows ships.",
           "references": [
             {
               "name": "MDN: font-family",
@@ -1648,6 +1834,7 @@
         },
         {
           "name": "\"Segoe UI Emoji\"",
+          "description": "Segoe UI Emoji: the color emoji face, one of the fonts Windows ships.",
           "references": [
             {
               "name": "MDN: font-family",
@@ -1657,6 +1844,7 @@
         },
         {
           "name": "\"Segoe UI Symbol\"",
+          "description": "Segoe UI Symbol: a face of symbols and pictographs, one of the fonts Windows ships.",
           "references": [
             {
               "name": "MDN: font-family",
@@ -1666,6 +1854,7 @@
         },
         {
           "name": "\"Segoe UI Variable\"",
+          "description": "Segoe UI Variable: the variable system face of Windows 11, one of the fonts Windows ships.",
           "references": [
             {
               "name": "MDN: font-family",
@@ -1675,6 +1864,7 @@
         },
         {
           "name": "\"Sitka\"",
+          "description": "Sitka: a serif face with text and display sizes, one of the fonts Windows ships.",
           "references": [
             {
               "name": "MDN: font-family",
@@ -1684,6 +1874,7 @@
         },
         {
           "name": "\"Tahoma\"",
+          "description": "Tahoma: a sans-serif text face, one of the fonts Windows ships.",
           "references": [
             {
               "name": "MDN: font-family",
@@ -1693,6 +1884,7 @@
         },
         {
           "name": "\"Times New Roman\"",
+          "description": "Times New Roman: a serif text face, one of the fonts Windows ships.",
           "references": [
             {
               "name": "MDN: font-family",
@@ -1702,6 +1894,7 @@
         },
         {
           "name": "\"Trebuchet MS\"",
+          "description": "Trebuchet MS: a sans-serif text face, one of the fonts Windows ships.",
           "references": [
             {
               "name": "MDN: font-family",
@@ -1711,6 +1904,7 @@
         },
         {
           "name": "\"Verdana\"",
+          "description": "Verdana: a sans-serif text face, one of the fonts Windows ships.",
           "references": [
             {
               "name": "MDN: font-family",
@@ -1720,6 +1914,7 @@
         },
         {
           "name": "\"Yu Gothic UI\"",
+          "description": "Yu Gothic UI: the Japanese system face, one of the fonts Windows ships.",
           "references": [
             {
               "name": "MDN: font-family",

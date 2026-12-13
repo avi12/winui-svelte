@@ -90,8 +90,11 @@ export type ImageOf<Extras extends readonly TrayExtra[]> =
 
 /** What can change on a live tray icon made with these extras. */
 export interface TrayChanges<Extras extends readonly TrayExtra[]> {
+  /** The icon of the tray button. */
   readonly icon?: ImageOf<Extras> | undefined;
+  /** The text shown when the pointer rests on the tray icon. */
   readonly tooltip?: string | undefined;
+  /** Whether the icon shows in the tray. */
   readonly isVisible?: boolean | undefined;
 }
 

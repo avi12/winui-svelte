@@ -72,6 +72,7 @@ interface MenuItemBase<ItemId extends string = string> {
 }
 
 interface MenuLabelledItem<ItemId extends string = string> extends MenuItemBase<ItemId> {
+  /** The text of the item. */
   readonly label: MenuValue<string>;
 
   /** The picture beside the label; each renderer decides what it can draw. */
@@ -93,6 +94,7 @@ interface MenuLabelledItem<ItemId extends string = string> extends MenuItemBase<
 interface MenuActionItem<ItemId extends string = string> extends MenuLabelledItem<ItemId> {
   /** Display text only, such as `Ctrl+Shift+4`; the menu does not bind the key. */
   readonly shortcut?: string;
+  /** Runs when the user chooses the item, with the item's id. */
   readonly onselect?: (event: MenuSelectEvent<ItemId>) => void;
 
   /**
@@ -115,13 +117,16 @@ export interface MenuCommandItem<ItemId extends string = string> extends MenuAct
 
 /** A line with a tick that the app owns; the renderer shows `isChecked` and calls `onselect`. */
 export interface MenuCheckItem<ItemId extends string = string> extends MenuActionItem<ItemId> {
+  /** A check item toggles a check mark each time it is chosen. */
   readonly kind: typeof MenuItemKind.CHECK;
+  /** Whether the check mark shows. */
   readonly isChecked?: MenuValue<boolean>;
 }
 
 /** One of a set of lines of which one is ticked; the items that share a `group` are the set. */
 export interface MenuRadioItem<ItemId extends string = string> extends MenuActionItem<ItemId> {
   readonly kind: typeof MenuItemKind.RADIO;
+  /** The group of radio items of which only one is checked at a time. */
   readonly group: string;
   readonly isChecked?: MenuValue<boolean>;
 }
@@ -166,6 +171,7 @@ export interface MenuSeparatorItem<ItemId extends string = string> extends MenuI
 /** A caption for the items under it. */
 export interface MenuHeaderItem<ItemId extends string = string> extends MenuItemBase<ItemId> {
   readonly kind: typeof MenuItemKind.HEADER;
+  /** The text of the header, which cannot be chosen. */
   readonly label: MenuValue<string>;
 }
 

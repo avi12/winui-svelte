@@ -186,3 +186,11 @@ test("a component with no problem passes the preprocessor untouched", () => {
     }), { code: style }
   );
 });
+
+test("every property and every value of the editors' CSS data says what it is", () => {
+  const lacking = vscodeCssData().properties.flatMap(property => [
+    ...(property.description ?? "") === "" ? [property.name] : [],
+    ...(property.values ?? []).filter(value => (value.description ?? "") === "").map(value => `${property.name}: ${value.name}`)
+  ]);
+  assert.deepEqual(lacking, []);
+});

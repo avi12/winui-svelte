@@ -25,6 +25,7 @@ type Fields<Item extends { readonly kind: MenuItemKind }> = Omit<Item, "kind">;
  */
 export type TrayMenuItemProps =
   | (Fields<MenuCommandItem> & {
+    /** What the item is: a command (the default), a check that toggles, or a radio of a group. */
     readonly kind?: typeof MenuItemKind.COMMAND;
     readonly isChecked?: never;
     readonly group?: never;
@@ -37,6 +38,7 @@ export type TrayMenuItemProps =
 
 /** The props of `TrayMenuSubmenu`: the submenu's fields, and its children as markup (a `{#each}` makes a list). */
 export type TrayMenuSubmenuProps = Fields<Omit<MenuSubmenuItem, "items" | "sort" | "maxItems">> & {
+  /** The items of the submenu, written as markup. */
   readonly children: Snippet;
 };
 
@@ -50,6 +52,7 @@ export type TrayMenuHeaderProps = Fields<MenuHeaderItem>;
 export interface TrayMenuProps {
   /** The user's choice of what the menu shows; a `profile` on `TrayIcon` is used when this is left out. */
   readonly profile?: MenuProfile;
+  /** The items of the menu, written as markup. */
   readonly children?: Snippet;
 }
 

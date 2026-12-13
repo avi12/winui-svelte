@@ -133,8 +133,12 @@ test("every event of every class is an attribute of its element", () => {
   assert.deepEqual(missing, []);
 });
 
-test("every tag, attribute, event and enum value links a documentation page", () => {
+test("every tag, attribute, event and enum value links a documentation page and says what it is", () => {
   const lacking = [
+    ...elements.flatMap(element => [
+      ...(element.description ?? "") === "" ? [`${element.name} has no description`] : [],
+      ...element.attributes.filter(attribute => (attribute.description ?? "") === "").map(attribute => `${element.name}.${attribute.name} has no description`)
+    ]),
     ...elements.flatMap(element => [
       ...element["doc-url"] === undefined ? [element.name] : [],
       ...element.attributes.flatMap(attribute => [

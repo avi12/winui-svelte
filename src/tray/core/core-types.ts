@@ -34,8 +34,11 @@ export interface BalloonOptions {
 
 /** What can change on a live tray icon. */
 export interface TrayIconChanges {
+  /** The icon of the tray button. */
   readonly icon?: TrayIconImage | undefined;
+  /** The text shown when the pointer rests on the tray icon. */
   readonly tooltip?: string | undefined;
+  /** Whether the icon shows in the tray. */
   readonly isVisible?: boolean | undefined;
 }
 

@@ -133,10 +133,9 @@ function attributeOf({ level, key, kind, winName, inputType, displayType, enumNa
     displayType
   }).join("\n\n");
   const attribute: Attribute = { name: key };
-  const isDescribed = description !== "";
-  if (isDescribed) {
-    attribute.description = description;
-  }
+  // A member WinUI documents with nothing still says what it is
+  const fallback = `The ${winName} ${kind === MemberDocKind.EVENT ? "event" : "property"} of ${level.type.name}.`;
+  attribute.description = description === "" ? fallback : description;
 
   addTypeOf({
     attribute,
@@ -269,7 +268,7 @@ function elementOf({ level, sets }: {
 }) {
   const element: Element = {
     name: level.type.name,
-    description: level.documentation?.summary ?? undefined,
+    description: level.documentation?.summary ?? `The ${level.type.name} component.`,
     "doc-url": docsUrlOf(level.type),
     priority: "lowest",
     attributes: attributesOf({

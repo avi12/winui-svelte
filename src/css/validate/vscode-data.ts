@@ -13,6 +13,37 @@ import type { TypographyKeywords } from "#src/css/translate/text/typography-prop
 import styleKeys from "#src/css/winui-resources.g.json" with { type: "json" };
 import { WINUI_ONLY_PROPERTIES } from "#src/css/translate/shorthand/winui-only-properties.js";
 
+// What each shipped font is for, in a few words; the rest are plain sans-serif text faces
+const DEFAULT_FONT_KIND = "a sans-serif text face";
+const FONT_KINDS = new Map([
+  ["Consolas", "a monospaced face for code"],
+  ["Cascadia Code", "a monospaced face for code, with programming ligatures"],
+  ["Cascadia Mono", "a monospaced face for code, without ligatures"],
+  ["Courier New", "a monospaced typewriter face"],
+  ["Lucida Console", "a monospaced console face"],
+  ["Segoe Fluent Icons", "the icon font of Windows 11, drawn by code point"],
+  ["Segoe MDL2 Assets", "the icon font of Windows 10, drawn by code point"],
+  ["Segoe UI Emoji", "the color emoji face"],
+  ["Segoe UI Symbol", "a face of symbols and pictographs"],
+  ["Segoe UI Variable", "the variable system face of Windows 11"],
+  ["Segoe UI", "the system face of Windows"],
+  ["Segoe Script", "a cursive handwriting face"],
+  ["Segoe Print", "a printed handwriting face"],
+  ["Gabriola", "a decorative script face"],
+  ["Comic Sans MS", "an informal casual face"],
+  ["Impact", "a heavy condensed headline face"],
+  ["Times New Roman", "a serif text face"],
+  ["Cambria", "a serif text face for screens"],
+  ["Georgia", "a serif text face for screens"],
+  ["Palatino Linotype", "a serif book face"],
+  ["Sitka", "a serif face with text and display sizes"],
+  ["Malgun Gothic", "the Korean system face"],
+  ["Microsoft YaHei UI", "the Simplified Chinese system face"],
+  ["Yu Gothic UI", "the Japanese system face"],
+  ["Nirmala UI", "the face for Indic scripts"],
+  ["Ebrima", "the face for African scripts"]
+]);
+
 const CUSTOM_DATA_VERSION = 1.1;
 
 function unitsOf(kind: LengthUnitKind) {
@@ -100,7 +131,8 @@ export function vscodeCssData() {
         name: "font-family",
         description: "WinUI: a font family installed on Windows; the names offered here ship with it, any other installed family works as well.",
         values: FONT_FAMILY_NAMES.map(name => ({
-          name: `"${name}"`
+          name: `"${name}"`,
+          description: `${name}: ${FONT_KINDS.get(name) ?? DEFAULT_FONT_KIND}, one of the fonts Windows ships.`
         }))
       },
       ...DISCRETE_MEMBERS.map(discreteProperty),
