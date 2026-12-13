@@ -207,7 +207,24 @@ const programs = new Map<
   }
 >();
 let lastProgram: TypeScript.Program | undefined;
-const KEPT_PROGRAMS = 8;
+// Each program holds the checker of the library's thousands of declarations, so only the document being edited and
+// the one before it keep theirs
+const KEPT_PROGRAMS = 2;
+
+// Drops the parsed files no kept program reads any more, which would otherwise stay for the life of the process
+function evictUnusedSourceFiles() {
+  const used = new Set([...programs.values()].flatMap(({ program }) => program.getSourceFiles().map(file => file.fileName)));
+  for (const file of sourceFiles.keys()) {
+    if (!used.has(file)) {
+      sourceFiles.delete(file);
+    }
+  }
+}
+
+/** How many parsed files the prop-type probe holds, for the test that bounds its memory. */
+export function cachedSourceFileCount() {
+  return sourceFiles.size;
+}
 
 function programOf({
   tsApi,
@@ -257,6 +274,7 @@ ${[...NARROW_TYPES].map(([name, narrow]) => `type ${NARROW_PREFIX}${name} = impo
     programs.delete(file);
   }
 
+  evictUnusedSourceFiles();
   return program;
 }
 

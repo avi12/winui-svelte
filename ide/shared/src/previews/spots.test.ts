@@ -1,6 +1,6 @@
 import { cssColorOf } from "winui-svelte-ide/css/css-color.ts";
 import { codePointOf } from "winui-svelte-ide/completions/glyph-table.ts";
-import { useTypeScript } from "winui-svelte-ide/editing/prop-types.ts";
+import { cachedSourceFileCount, useTypeScript } from "winui-svelte-ide/editing/prop-types.ts";
 import { spotsOf } from "./spots.ts";
 import { inlineDecorationsOf } from "./spots/spot-decorations.ts";
 import { literalsOf } from "./expressions/string-literals.ts";
@@ -115,6 +115,30 @@ async function found(text: string) {
     file: FILE
   })).map(spot => `${spot.kind}:${text.slice(spot.start, spot.end)}`);
 }
+
+test("the probe keeps the parsed files of its last documents only, however many were asked about", async () => {
+  async function ask(iDocument: number) {
+    write({
+      file: `own/Module${iDocument}.ts`,
+      text: `export const value${iDocument} = ${iDocument};\n`
+    });
+    const text = `<script lang="ts">import Label from "./Label.svelte"; import { value${iDocument} } from "./own/Module${iDocument}.ts";</script><Label face="Arial" />`;
+    await spotsOf({
+      text,
+      file: path.join(PROJECT, `Document${iDocument}.svelte`)
+    });
+  }
+
+  const documents = 12;
+  await ask(0);
+  await ask(1);
+  const afterTwo = cachedSourceFileCount();
+  for (let i = 2; i < documents; i++) {
+    await ask(i);
+  }
+
+  assert.equal(cachedSourceFileCount(), afterTwo);
+});
 
 test("a style directive and a style attribute give a spot for each color", async () => {
   assert.deepEqual(await found("<Border style:color=\"yellow\" />"), ["color:yellow"]);
