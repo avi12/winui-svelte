@@ -29170,17 +29170,17 @@
                 {
                   "name": "windowed",
                   "description": "An ordinary window with a title bar and borders.",
-                  "doc-url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.windowing.appwindowpresentationkind"
+                  "doc-url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.windowing.appwindowpresenter"
                 },
                 {
                   "name": "fullScreen",
                   "description": "The window covers the whole screen.",
-                  "doc-url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.windowing.appwindowpresentationkind"
+                  "doc-url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.windowing.appwindowpresenter"
                 },
                 {
                   "name": "compactOverlay",
                   "description": "A small window that stays above the others.",
-                  "doc-url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.windowing.appwindowpresentationkind"
+                  "doc-url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.windowing.appwindowpresenter"
                 }
               ]
             },

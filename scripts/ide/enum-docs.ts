@@ -29,7 +29,7 @@ const DERIVED: Readonly<Record<string, {
     sentence: ({ name, value }) => `The ${words(name.replace(KEY_PREFIX, ""))} key, virtual key code ${value}.`
   },
   VirtualKey: {
-    url: `${API}/windows.system.virtualkey`,
+    url: `${UWP}/windows.system.virtualkey`,
     sentence: ({ name, value }) => `The ${words(name)} key, virtual key code ${value}.`
   },
   UiaControlType: {
@@ -330,7 +330,7 @@ const SETS: Readonly<Record<string, SetDocs>> = {
     }
   },
   ResizeQuality: {
-    url: `${API}/microsoft.graphics.canvas.canvasimageinterpolation`,
+    url: `${WIN32}/api/d2d1_1/ne-d2d1_1-d2d1_interpolation_mode`,
     members: {
       PIXELATED: "Nearest neighbor: sharp, blocky pixels, for pixel art.",
       LOW: "Fast, coarse smoothing.",
@@ -441,7 +441,7 @@ const SETS: Readonly<Record<string, SetDocs>> = {
     }
   },
   VirtualKeyModifiers: {
-    url: `${API}/windows.system.virtualkeymodifiers`,
+    url: `${UWP}/windows.system.virtualkeymodifiers`,
     members: {
       None: "No modifier key (0).",
       Control: "The Ctrl key (1).",
@@ -460,7 +460,7 @@ const SETS: Readonly<Record<string, SetDocs>> = {
     }
   },
   WindowPresentation: {
-    url: `${API}/microsoft.ui.windowing.appwindowpresentationkind`,
+    url: `${API}/microsoft.ui.windowing.appwindowpresenter`,
     members: {
       windowed: "An ordinary window with a title bar and borders.",
       fullScreen: "The window covers the whole screen.",
