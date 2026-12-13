@@ -1,13 +1,10 @@
-import { scanAttributes } from "winui-svelte-ide/editing/markup-scan.ts";
 import { isWinuiFile } from "winui-svelte-ide/editing/winui-project.ts";
 import { readImage } from "intellij-svelte/ide";
 
 import { escapeHtml } from "#src/language/markdown-html.ts";
-import { valueKindDoc } from "winui-svelte-ide/previews/value-kinds/value-kind-docs.ts";
 
-import { attributeKindOf } from "winui-svelte-ide/previews/value-kinds/attribute-kinds.ts";
+import { valuePageAt } from "winui-svelte-ide/previews/value-kinds/value-page.ts";
 import { valueDocsHtml } from "#src/hover/value-docs.ts";
-import { valueSvg } from "winui-svelte-ide/previews/value-kinds/value-drawings.ts";
 
 const PREVIEW_HEIGHT = 48;
 
@@ -36,28 +33,19 @@ export async function valueHover({ text, path, offset, foreground }: { text: str
     return null;
   }
 
-  const found = scanAttributes(text).find(attribute => attribute.valueStart <= offset && offset <= attribute.valueEnd);
-  if (found === undefined) {
-    return null;
-  }
-
-  const kind = attributeKindOf({
-    tag: found.tag,
-    attribute: found.attribute
+  const page = valuePageAt({
+    text,
+    offset,
+    foreground
   });
-  const svg = valueSvg({
-    kind,
-    value: found.value,
-    color: foreground
-  });
-  if (svg === undefined) {
+  if (page === undefined) {
     return null;
   }
 
   return {
-    start: found.valueStart,
-    end: found.valueEnd,
-    html: `<p><img src="${await pictureSrc(svg)}" alt="${escapeHtml(found.value)}"></p><p><b>${escapeHtml(found.value)}</b></p>${valueDocsHtml(valueKindDoc(kind))}`
+    start: page.start,
+    end: page.end,
+    html: `<p><img src="${await pictureSrc(page.svg)}" alt="${escapeHtml(page.value)}"></p><p><b>${escapeHtml(page.value)}</b></p>${valueDocsHtml(page.doc)}`
   };
 }
 

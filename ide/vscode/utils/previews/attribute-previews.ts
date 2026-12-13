@@ -8,6 +8,7 @@ import { GLYPH_FONT_STYLE } from "winui-svelte-ide/previews/preview.ts";
 import { editorsOf, scopedRefresh } from "@/utils/scoped-refresh.ts";
 import { inlineDecorationsOf } from "winui-svelte-ide/previews/spots/spot-decorations.ts";
 import type { InlineDecoration } from "winui-svelte-ide/previews/spots/spot-decorations.ts";
+import { valuePageAt } from "winui-svelte-ide/previews/value-kinds/value-page.ts";
 import { previewOfSpot } from "winui-svelte-ide/previews/spot-preview.ts";
 import { spotAt, SpotKind, spotsOf } from "winui-svelte-ide/previews/spots.ts";
 import {
@@ -202,7 +203,16 @@ export function registerAttributePreviews(context: ExtensionContext) {
           spot,
           foreground: themeForeground()
         });
-        return markdown === undefined ? undefined : new Hover(previewMarkdown(markdown));
+        if (markdown !== undefined) {
+          return new Hover(previewMarkdown(markdown));
+        }
+
+        const page = valuePageAt({
+          text: document.getText(),
+          offset: document.offsetAt(position),
+          foreground: themeForeground()
+        });
+        return page === undefined ? undefined : new Hover(previewMarkdown(page.markdown), new Range(document.positionAt(page.start), document.positionAt(page.end)));
       }
     }),
     languages.registerCompletionItemProvider(SVELTE, {
