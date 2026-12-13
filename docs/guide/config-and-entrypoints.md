@@ -35,7 +35,7 @@ export default defineConfig({
 
 - Top level is `manifest` (identity), then one group per area (`window`, `build`, `package`, `submit`), then `vite`, then `hooks`
 - `package` takes what `packageApp` takes today (`PackageAppOptions`), minus the fields `manifest` already supplies
-- `build` takes what `buildApp` takes, minus `root` and `entries`, which the folder layout decides
+- `build` takes what `buildApp` takes, minus `root`; `entries` names extra bundles (such as a sidecar) beside the folder layout
 - An unknown key fails the config at load (the schema is strict)
 
 ## entrypoints
