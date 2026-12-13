@@ -12,12 +12,13 @@ import { z } from "zod";
 
 const WATCH_SETTLE_MILLISECONDS = 500;
 
-const SKIPPED_FOLDERS = ["dist", ".worktrees", ".claude", ".winapp"];
+// Nested ones too: a Tauri app's cargo output sits in src-tauri/target
+const SKIPPED_FOLDERS = ["dist", ".worktrees", ".claude", ".winapp", "target", "src-tauri/target", ".cache", "coverage"];
 
-test("the watcher skips build output, worktrees (also an agent session's) and the restored SDK", async () => {
+test("the watcher skips build output (cargo's too, at any depth), caches, worktrees (also an agent session's) and the restored SDK", async () => {
   const root = mkdtempSync(path.join(tmpdir(), "winui-server-"));
   for (const folder of ["src", ...SKIPPED_FOLDERS]) {
-    mkdirSync(path.join(root, folder));
+    mkdirSync(path.join(root, folder), { recursive: true });
     writeFileSync(path.join(root, folder, "file.ts"), "export const a = 1;\n");
   }
 
@@ -31,7 +32,7 @@ test("the watcher skips build output, worktrees (also an agent session's) and th
     const watched = Object.keys(server.watcher.getWatched()).map(folder => path.relative(root, folder));
     assert.ok(watched.includes("src"));
     for (const folder of SKIPPED_FOLDERS) {
-      assert.deepEqual(watched.filter(watchedFolder => watchedFolder.startsWith(folder)), []);
+      assert.deepEqual(watched.filter(watchedFolder => watchedFolder.replaceAll(path.sep, "/").startsWith(folder)), []);
     }
   } finally {
     await server.close();

@@ -52,22 +52,25 @@ const packageBindingsSites = [
 // CommonJS that Node loads itself. From source and from the published package
 // alike, dist/bindings sits three folders above this file.
 const BUNDLED_BINDINGS_FOLDER = path.join(import.meta.dirname, "..", "..", "..", "dist", "bindings");
-// Folders under the root that hold no source the window loads (build output,
-// the restored Windows App SDK, git worktrees of other branches, whether in
-// .worktrees or in the .claude folder an agent session makes). The watcher
-// opens a handle per file it finds, and on a root with worktrees that is
-// minutes of the server thread, in which no module is served.
-const UNWATCHED_FOLDERS = ["dist", ".winapp", ".worktrees", ".claude", ".verify", ".fallow", ".idea"];
+// Folders that hold no source the window loads, at any depth under the root
+// (build output, cargo's target of a Tauri app's src-tauri, caches and
+// coverage, the restored Windows App SDK, git worktrees of other branches,
+// whether in .worktrees or in the .claude folder an agent session makes). The
+// watcher opens a handle per file it finds: a Tauri app's target alone is
+// tens of thousands of handles and hundreds of megabytes, and on a root with
+// worktrees it is minutes of the server thread, in which no module is served.
+const UNWATCHED_FOLDERS = [
+  "dist", "target", ".cache", "coverage", ".winapp", ".worktrees", ".claude", ".verify", ".fallow", ".idea"
+];
 const queryOrHash = /[?#].*$/u;
 const scriptExtension = /\.[cm]?[jt]s$/u;
 
-// Anchored to the root: a root that itself sits in one of these folders (a
-// git worktree) is still watched.
-function unwatchedPattern({ root, folder }: {
-  root: string;
-  folder: string;
-}) {
-  return `${root.replaceAll(path.sep, "/")}/${folder}/**`;
+// The watcher's ignore patterns for a root: each unwatched folder at any depth
+// under it. Anchored to the root, so a root that itself sits in one of these
+// folders (a git worktree) is still watched.
+function unwatchedPatterns(root: string) {
+  const base = root.replaceAll(path.sep, "/");
+  return UNWATCHED_FOLDERS.flatMap(folder => [`${base}/${folder}/**`, `${base}/**/${folder}/**`]);
 }
 
 function isSameFile({ file, other }: {
@@ -310,10 +313,7 @@ export async function startModuleServer(options: ModuleServerOptions) {
       middlewareMode: true,
       ws: false,
       watch: {
-        ignored: UNWATCHED_FOLDERS.map(folder => unwatchedPattern({
-          root: options.root,
-          folder
-        }))
+        ignored: unwatchedPatterns(options.root)
       }
     },
     plugins: [cause.plugin, liveFilesPlugin(tracker.dispatch), ...hasConfigFile ? [] : winuiSvelte()],
