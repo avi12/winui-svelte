@@ -124,6 +124,7 @@ describe("-winui-shadow modes", () => {
       });
       assert.match(doc?.description ?? "", /data:image\/svg\+xml/u);
       assert.match(doc?.url ?? "", /learn\.microsoft\.com/u);
+      assert.ok(doc?.picture?.startsWith("<svg"));
     }
   });
 });

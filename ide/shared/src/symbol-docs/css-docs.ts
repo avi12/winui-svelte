@@ -1,11 +1,11 @@
 import { offeredCursorShapes } from "winui-svelte-ide/completions/css-ide-data.ts";
-import { cursorMarkdown } from "winui-svelte-ide/previews/css-preview-cursor-svg.ts";
+import { cursorBigSvg, cursorMarkdown } from "winui-svelte-ide/previews/css-preview-cursor-svg.ts";
 import cssData from "../../../../src/css/validate/vscode-css-data.json" with { type: "json" };
 import styleKeys from "../../../../src/css/winui-resources.g.json" with { type: "json" };
 import { SymbolKind } from "winui-svelte-ide/symbol-docs/doc-shapes.ts";
 import type { DocContext, SymbolDoc } from "winui-svelte-ide/symbol-docs/doc-shapes.ts";
 import { styleKeyDescription } from "winui-svelte-ide/symbol-docs/style-keys.ts";
-import { shadowModeMarkdown } from "winui-svelte-ide/previews/shadow-mode-svg.ts";
+import { shadowModeMarkdown, shadowModeSvg } from "winui-svelte-ide/previews/shadow-mode-svg.ts";
 import { cssPropertyLink, learnApiUrl, learnLink, styleKeyLink } from "winui-svelte-ide/symbol-docs/learn-links.ts";
 import { controlDocUrl } from "winui-svelte-ide/symbol-docs/web-types-docs.ts";
 import { winuiValueOf, winuiValueSentence } from "winui-svelte-ide/symbol-docs/winui-values.ts";
@@ -148,12 +148,17 @@ export function cursorValueResolver({ kind, name, parent }: DocContext) {
     parent: CURSOR,
     title: `${CURSOR}: ${name}`,
     description: markdown,
+    picture: cursorBigSvg({
+      keyword: name,
+      shape
+    }),
     url: winui?.url ?? MDN_CURSOR,
     label: winui?.label ?? "MDN: cursor"
   } satisfies SymbolDoc;
 }
 
 const SHADOW = "-winui-shadow";
+const SHADOW_PICTURE_SIZE = 72;
 const SHADOW_PAGES = new Map([
   ["theme", learnApiUrl({ type: "Microsoft.UI.Xaml.Media.ThemeShadow" })],
   ["composition", learnApiUrl({ type: "Microsoft.UI.Composition.DropShadow" })]
@@ -170,6 +175,10 @@ export function shadowModeResolver({ kind, name, parent }: DocContext) {
     parent: SHADOW,
     title: `${SHADOW}: ${name}`,
     description: markdown,
+    picture: shadowModeSvg({
+      mode: name,
+      size: SHADOW_PICTURE_SIZE
+    }),
     ...learnLink(SHADOW_PAGES.get(name))
   } satisfies SymbolDoc;
 }

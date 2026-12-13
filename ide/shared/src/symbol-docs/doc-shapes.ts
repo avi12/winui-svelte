@@ -17,6 +17,8 @@ export interface ValueDoc {
   description?: string | undefined;
   url?: string | undefined;
   label?: string | undefined;
+  /** The picture of the symbol as SVG, for a host that draws one beside the text. */
+  picture?: string | undefined;
 }
 
 /** The documentation of one symbol, in the shape both IDE plugins take. */
