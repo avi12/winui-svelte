@@ -69,12 +69,12 @@ it("a keyword's hover says what to write, its synonyms, and the WinUI member it 
     winuiValueSentence({
     property: "cursor",
     value: "move"
-  }), "Write `move` (or `all-scroll`). WinUI shows it as `InputSystemCursorShape.SizeAll`."
+  }), "Write `move` (or `all-scroll`).\n\nWinUI shows it as `InputSystemCursorShape.SizeAll`."
   );
   assert.equal(
     winuiValueSentence({
     property: "text-align",
     value: "center"
-  }), "Write `center`. WinUI shows it as `TextAlignment.Center`."
+  }), "Write `center`.\n\nWinUI shows it as `TextAlignment.Center`."
   );
 });

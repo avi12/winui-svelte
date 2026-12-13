@@ -167,7 +167,7 @@ test("a drag cursor, which InputSystemCursorShape does not list, links MDN's cur
 
 test("a keyword WinUI names gets one popup, with the two names as rendered text", async () => {
   const found = await cssHover({ marked: "<style>\n.a { text-align: cen|ter }\n</style>" });
-  assert.equal(found?.html.includes("Write <code>center</code>. WinUI shows it as <code>TextAlignment.Center</code>."), true);
+  assert.equal(found?.html.includes("<p>Write <code>center</code>.</p>") && found?.html.includes("<p>WinUI shows it as <code>TextAlignment.Center</code>.</p>"), true);
   assert.equal(found?.html.includes("`"), false);
 });
 

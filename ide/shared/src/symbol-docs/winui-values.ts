@@ -4,6 +4,9 @@ import { discreteTable } from "../../../../src/css/translate/animation/discrete-
 import { cursorShapes } from "winui-svelte-ide/completions/css-ide-data.ts";
 import { INPUT_SYSTEM_CURSOR_SHAPES, learnApiUrl } from "winui-svelte-ide/symbol-docs/learn-links.ts";
 
+// The sentence of what to write and the sentence of what WinUI shows are two paragraphs, in every doc that composes them
+const PARAGRAPH_BREAK = "\n\n";
+
 /** What a web value is called in WinUI 3: the enum, the member, and the Learn page that lists it. */
 export interface WinuiValue {
   type: string;
@@ -104,7 +107,7 @@ export function winuiValueOf({ property, value }: { property: string; value: str
  *
  * @example
  * winuiValueSentence({ property: "cursor", value: "move" });
- * // "Write `move` (or `all-scroll`). WinUI shows it as `InputSystemCursorShape.SizeAll`."
+ * // "Write `move` (or `all-scroll`).\n\nWinUI shows it as `InputSystemCursorShape.SizeAll`."
  */
 export function winuiValueSentence({ property, value }: { property: string; value: string }) {
   const winui = winuiValueOf({
@@ -119,5 +122,5 @@ export function winuiValueSentence({ property, value }: { property: string; valu
     .filter(([entryProperty, keyword, other]) => entryProperty === property && keyword !== value && other.member === winui.member)
     .map(([, keyword]) => `\`${keyword}\``);
   const alternatives = others.length === 0 ? "" : ` (or ${others.join(", ")})`;
-  return `Write \`${value}\`${alternatives}. WinUI shows it as \`${winui.type.split(".").at(-1)}.${winui.member}\`.`;
+  return `Write \`${value}\`${alternatives}.${PARAGRAPH_BREAK}WinUI shows it as \`${winui.type.split(".").at(-1)}.${winui.member}\`.`;
 }
