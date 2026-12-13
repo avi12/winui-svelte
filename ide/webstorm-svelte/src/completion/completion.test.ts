@@ -128,10 +128,12 @@ test("a var call is completed with the resources, and a color has a swatch", asy
   assert.equal(card?.documentation.includes("<b>CardBackgroundFillColorDefault</b> Color"), true);
 });
 
-test("a resource that is no color has no swatch", async () => {
+test("a corner radius row draws its rounded corner, a string row nothing", async () => {
   const items = await resources({ marked: "<style>.a { color: var(--|) }</style>" });
   const radius = items.find(item => item.label === "--control-corner-radius");
-  assert.equal(radius !== undefined && "image" in radius, false);
+  assert.equal(radius !== undefined && "image" in radius, true);
+  const strings = items.filter(item => item.detail === "String");
+  assert.equal(strings.some(item => "image" in item), false);
 });
 
 test("nothing is offered outside a var call or with the setting off", async () => {

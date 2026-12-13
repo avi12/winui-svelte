@@ -29,18 +29,16 @@ export function resourceCompletion({
   }
 
   return winuiResources().map(resource => {
-    const hasSwatch = resource.light !== undefined || resource.dark !== undefined;
+    const svg = resourceSwatchSvg(resource);
     return {
       label: resource.property,
       detail: resource.kind,
       documentation: resourceDocumentationHtml(resource),
-      ...(hasSwatch
-        ? {
-            image: {
-              svg: resourceSwatchSvg(resource)
-            }
-          }
-        : {}),
+      ...svg !== undefined && {
+         image: {
+         svg 
+      } 
+      },
       insertText: resource.property,
       replaceStart: reference.start,
       replaceEnd: reference.end

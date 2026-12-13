@@ -1,7 +1,7 @@
 import { imageUri } from "@/utils/previews/image-uri.ts";
 import { editorsOf, scopedRefresh } from "@/utils/scoped-refresh.ts";
 import { previewMarkdown } from "vscode-svelte/markdown";
-import { colorResourcesIn, resourceSwatchSvg } from "winui-svelte-ide/resources/resource-swatch.ts";
+import { drawnResourcesIn } from "winui-svelte-ide/resources/resource-swatch.ts";
 import { Setting, SVELTE_LANGUAGE } from "@/utils/ids.ts";
 import { resourceMarkdown } from "winui-svelte-ide/previews/preview.ts";
 import { referenceAt } from "winui-svelte-ide/resources/resource-reference.ts";
@@ -75,13 +75,13 @@ function hover({ document, position }: {
 }
 
 function swatchDecorations(document: TextDocument) {
-  return colorResourcesIn(document.getText()).map(({ offset, resource }) => {
+  return drawnResourcesIn(document.getText()).map(({ offset, svg }) => {
     const position = document.positionAt(offset);
     return {
       range: new Range(position, position),
       renderOptions: {
         before: {
-          contentIconPath: imageUri(resourceSwatchSvg(resource)),
+          contentIconPath: imageUri(svg),
           margin: SWATCH_GAP
         }
       }

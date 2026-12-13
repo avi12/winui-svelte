@@ -41,8 +41,8 @@ test("an acrylic row shows its fallback color and says it is acrylic", () => {
   assert.match(rowOf("--accent-acrylic-background-fill-color-base-brush")?.documentation ?? "", /acrylic/iu);
 });
 
-test("a row with nothing to show keeps no swatch", () => {
-  assert.equal(svgOf("--control-corner-radius"), "");
+test("a corner radius row draws a rounded corner", () => {
+  assert.match(svgOf("--control-corner-radius"), /<path d="M2 14 V6 Q2 2/u);
 });
 
 test("the hover over a brush shows the chain under the swatches", () => {
