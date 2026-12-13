@@ -2,9 +2,9 @@ import { isWinuiFile } from "winui-svelte-ide/editing/winui-project.ts";
 import { winuiSymbolTable } from "winui-svelte-ide/symbol-docs/symbol-table.ts";
 import { defineSymbolDocs, SymbolKind } from "vscode-svelte/entrypoint";
 
-const LANGUAGES = ["svelte", "typescript", "javascript"];
+const LANGUAGES = ["svelte", "typescript", "javascript", "css", "scss", "less"];
 
-// Stylesheets are not listed: VS Code's CSS server reads `contributes.css.customData` for their rows and hover
+// In a stylesheet the framework adds a row only for a value VS Code's own CSS service does not list (`-winui-*`)
 // The one table of winui-svelte symbols: the hover and the documentation of the Svelte language server's rows read it
 export default defineSymbolDocs({
   selector: LANGUAGES,

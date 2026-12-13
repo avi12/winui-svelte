@@ -5,7 +5,6 @@ import type { ExtensionContext, Position, TextDocument } from "vscode";
 
 import { SVELTE_LANGUAGE } from "@/utils/ids.ts";
 
-const STYLE_LANGUAGES = ["css", "scss", "less", SVELTE_LANGUAGE];
 const TRIGGER_CHARACTERS = [":", " "];
 // The light list shows the dark drawing and the dark list the light one equally well: a mid grey reads on both
 const FOREGROUND = "#888888";
@@ -46,11 +45,12 @@ async function completionItems({ document, position }: {
 
 /**
  * The `cursor` keywords after `cursor:`, each with the cursor drawn in its documentation, what WinUI shows (or that
- * WinUI lacks it) and the MDN and Learn links.
+ * WinUI lacks it) and the MDN and Learn links. Svelte files only: in a stylesheet VS Code's own CSS rows stand, and the
+ * symbol docs put the same drawing and links in their hover.
  */
 export function registerCursorCompletions(context: ExtensionContext) {
   context.subscriptions.push(
-    languages.registerCompletionItemProvider(STYLE_LANGUAGES, {
+    languages.registerCompletionItemProvider(SVELTE_LANGUAGE, {
     provideCompletionItems: (document, position) => completionItems({
       document,
       position
