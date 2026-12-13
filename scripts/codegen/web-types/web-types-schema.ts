@@ -27,7 +27,8 @@ export const webTypesSchema = z.object({
               values: z.array(
                 z.strictObject({
                   name: z.string(),
-                  description: z.string().optional()
+                  description: z.string().optional(),
+                  "doc-url": z.string().optional()
                 })
               ).optional()
             })

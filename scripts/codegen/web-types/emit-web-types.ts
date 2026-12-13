@@ -47,6 +47,7 @@ interface Attribute {
   values?: {
     name: string;
     description?: string;
+    "doc-url"?: string;
   }[];
 }
 

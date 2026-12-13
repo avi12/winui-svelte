@@ -174,3 +174,14 @@ test("the cursors are the keywords the translation handles, each with a WinUI sh
   assert.equal(shapes.get("copy"), "DragCopy");
   assert.equal(shapes.has("zoom-in"), false);
 });
+
+test("every member of every closed set has a description and a page that documents its set", () => {
+  const lacking = data.enums.flatMap(set => {
+    const hasPage = set.type !== undefined || set.page !== undefined;
+    return [
+      ...hasPage ? [] : [`${set.name} has no page`],
+      ...set.members.filter(member => (member.description ?? "") === "").map(member => `${set.name}.${member.name} has no description`)
+    ];
+  });
+  assert.deepEqual(lacking, []);
+});

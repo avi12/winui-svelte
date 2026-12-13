@@ -1,3 +1,4 @@
+import { docsUrlOf } from "#scripts/codegen/emit/shared/docs.ts";
 import type { IdeData } from "#scripts/ide/ide-data.ts";
 
 // The values an enum prop completes to, from the editors' data set
@@ -19,10 +20,24 @@ export function enumValuesOf({ sets, typeName }: {
 }) {
   const isNamesType = typeName.endsWith(ENUM_NAME_SUFFIX);
   const set = sets.get(isNamesType ? typeName.slice(0, -ENUM_NAME_SUFFIX.length) : typeName);
+  const url = set === undefined ? undefined : pageOf(set);
   return set?.members.map(member => ({
     name: set.isNumeric ? member.name : String(member.value),
     ...member.description !== undefined && {
       description: member.description
+    },
+    ...url !== undefined && {
+      "doc-url": url
     }
   }));
+}
+
+// A WinRT enum's page from its type, else the page the set is documented on; WinUI has no page per member
+function pageOf(set: IdeData["enums"][number]) {
+  const parts = set.type?.split(".");
+  const name = parts?.pop();
+  return parts === undefined || name === undefined ? set.page : docsUrlOf({
+    namespace: parts.join("."),
+    name
+  });
 }

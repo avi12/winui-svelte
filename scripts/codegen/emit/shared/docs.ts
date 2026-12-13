@@ -122,6 +122,10 @@ export const ATTACHED_PROP_DOC = [
   "   */"
 ].join("\n");
 
+// The Windows.* types live in the UWP reference, which has no Windows App SDK version
+const UWP_NAMESPACE = "Windows.";
+const UWP_DOCS_URL = "https://learn.microsoft.com/uwp/api";
+
 export function docsUrlOf(type: {
   namespace: string;
   name: string;
@@ -131,7 +135,8 @@ export function docsUrlOf(type: {
     return `${WIN2D_DOCS_URL}/T_${type.namespace.replaceAll(".", "_")}_${type.name}.htm`;
   }
 
-  return `${WINUI_DOCS_URL}/${type.namespace}.${type.name}`.toLowerCase();
+  const isUwp = type.namespace.startsWith(UWP_NAMESPACE);
+  return `${isUwp ? UWP_DOCS_URL : WINUI_DOCS_URL}/${type.namespace}.${type.name}`.toLowerCase();
 }
 
 // The page of one member: WinUI's reference has a page for each, named

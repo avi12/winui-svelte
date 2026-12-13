@@ -1,3 +1,4 @@
+import { memberSentenceOf, setPageOf } from "./enum-docs.ts";
 import { sourceProgram } from "./source-program.ts";
 import path from "node:path";
 import typescript from "typescript";
@@ -39,9 +40,10 @@ function literalValueOf(type: typescript.Type) {
   return isLiteral ? type.value : undefined;
 }
 
-function memberOf({ checker, symbol }: {
+function memberOf({ checker, symbol, set }: {
   checker: typescript.TypeChecker;
   symbol: typescript.Symbol;
+  set: string;
 }) {
   const value = literalValueOf(checker.getTypeOfSymbol(symbol));
   const hasNoValue = value === undefined;
@@ -49,7 +51,14 @@ function memberOf({ checker, symbol }: {
     return [];
   }
 
-  const description = firstSentence(typescript.displayPartsToString(symbol.getDocumentationComment(checker)));
+  const documented = firstSentence(typescript.displayPartsToString(symbol.getDocumentationComment(checker)));
+  const description = documented === "" ? memberSentenceOf({
+    set,
+    member: {
+      name: symbol.name,
+      value
+    }
+  }) ?? "" : documented;
   return [{
     name: symbol.name,
     value,
@@ -80,14 +89,19 @@ export function enumData() {
 
     const members = checker.getPropertiesOfType(checker.getTypeOfSymbol(symbol)).flatMap(member => memberOf({
       checker,
-      symbol: member
+      symbol: member,
+      set: exported.name
     }));
     const hasMembers = members.length > 0;
     const type = winrtTypeOf(symbol);
+    const page = setPageOf(exported.name);
     return hasMembers ? [{
       name: exported.name,
       ...type !== undefined && {
         type
+      },
+      ...page !== undefined && {
+        page
       },
       isNumeric: typeof members[0]?.value === "number",
       members
