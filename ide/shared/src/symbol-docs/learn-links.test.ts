@@ -57,12 +57,12 @@ describe("the Microsoft Learn links", () => {
       }).url ?? "",
       /controls\.appbarbutton$/u,
     );
-    assert.deepEqual(
+    assert.match(
       styleKeyLink({
         key: "ExpanderHeaderDownStyle",
         controlUrl,
-      }),
-      {},
+      }).url ?? "",
+      /primitives\.togglebutton$/u,
     );
   });
 });

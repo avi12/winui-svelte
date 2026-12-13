@@ -4,6 +4,7 @@ import cssData from "../../../../src/css/validate/vscode-css-data.json" with { t
 import styleKeys from "../../../../src/css/winui-resources.g.json" with { type: "json" };
 import { SymbolKind } from "winui-svelte-ide/symbol-docs/doc-shapes.ts";
 import type { DocContext, SymbolDoc } from "winui-svelte-ide/symbol-docs/doc-shapes.ts";
+import { styleKeyDescription } from "winui-svelte-ide/symbol-docs/style-keys.ts";
 import { cssPropertyLink, styleKeyLink } from "winui-svelte-ide/symbol-docs/learn-links.ts";
 import { controlDocUrl } from "winui-svelte-ide/symbol-docs/web-types-docs.ts";
 import { winuiValueOf, winuiValueSentence } from "winui-svelte-ide/symbol-docs/winui-values.ts";
@@ -58,7 +59,7 @@ export function styleKeyResolver({ kind, name, parent }: DocContext) {
         name,
         parent: BASED_ON,
         title: `${BASED_ON}: ${name}`,
-        description: `The WinUI Style \`${name}\`: the rule's declarations are set on top of its setters.`,
+        description: styleKeyDescription(name) ?? "",
         ...styleKeyLink({
           key: name,
           controlUrl: controlDocUrl

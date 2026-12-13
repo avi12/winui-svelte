@@ -1,3 +1,4 @@
+import { winuiStyleOf } from "winui-svelte-ide/resources/resource-table.ts";
 import { WINUI_DOCS_LABEL } from "winui-svelte-ide/symbol-docs/doc-shapes.ts";
 
 const LEARN = "https://learn.microsoft.com/windows";
@@ -106,11 +107,22 @@ export function cssPropertyLink(name: string) {
 // The type ramp's names, which the typography page documents; every other text style is a TextBlock style
 const TYPE_RAMP_STYLE = /^(?:Caption|Body|BodyStrong|BodyLarge|BodyLargeStrong|Subtitle|Title|TitleLarge|Display)(?:Rich)?TextBlockStyle$/u;
 const STYLE_SUFFIX = "Style";
+// The base classes a style can target, which the component docs do not list
+const PRIMITIVE_PAGES = new Map([
+  ["ButtonBase", learnApiUrl({ type: "Microsoft.UI.Xaml.Controls.Primitives.ButtonBase" })],
+  ["ContentControl", learnApiUrl({ type: "Microsoft.UI.Xaml.Controls.ContentControl" })],
+  ["ContentPresenter", learnApiUrl({ type: "Microsoft.UI.Xaml.Controls.ContentPresenter" })],
+  ["Shape", learnApiUrl({ type: "Microsoft.UI.Xaml.Shapes.Shape" })],
+  ["Rectangle", learnApiUrl({ type: "Microsoft.UI.Xaml.Shapes.Rectangle" })],
+  ["DatePickerFlyoutPresenter", learnApiUrl({ type: "Microsoft.UI.Xaml.Controls.DatePickerFlyoutPresenter" })],
+  ["PivotHeaderItem", learnApiUrl({ type: "Microsoft.UI.Xaml.Controls.Pivot" })],
+  ["InkToolbarStrokeWidthSlider", learnApiUrl({ type: "Microsoft.UI.Xaml.Controls.InkToolbar" })]
+]);
 
 /**
  * The Learn link of a WinUI style key such as `BodyTextBlockStyle`: the typography page for a type ramp style,
- * otherwise the page of the control the key ends with (`AccentButtonStyle` is a Button style), found through
- * `controlUrl`, the component docs' own links.
+ * otherwise the page of the control the style targets (`AccentButtonStyle` styles a Button), found through
+ * `controlUrl`, the component docs' own links, and for a target with no page there the page of a control the key ends with.
  *
  * @example
  * styleKeyLink({ key: "BodyTextBlockStyle", controlUrl: () => undefined });
@@ -120,6 +132,16 @@ const STYLE_SUFFIX = "Style";
 export function styleKeyLink({ key, controlUrl }: { key: string; controlUrl: (control: string) => string | undefined }) {
   if (TYPE_RAMP_STYLE.test(key)) {
     return learnLink(LEARN_PAGES.TYPOGRAPHY);
+  }
+
+  const target = winuiStyleOf(key)?.target;
+  const targetUrl = target === undefined ? undefined : controlUrl(target) ?? PRIMITIVE_PAGES.get(target);
+  const page = learnUrl(targetUrl);
+  if (page !== undefined) {
+    return {
+      url: page,
+      label: target ?? WINUI_DOCS_LABEL
+    };
   }
 
   const stem = key.endsWith(STYLE_SUFFIX) ? key.slice(0, -STYLE_SUFFIX.length) : key;

@@ -18,8 +18,24 @@ const resourceSchema = z.object({
   })
         ).optional()
 });
-const tableSchema = z.object({ resources: z.array(resourceSchema) });
+const styleSchema = z.object({
+  name: z.string(),
+  target: z.string(),
+  basedOn: z.string().optional(),
+  background: z.string().optional(),
+  foreground: z.string().optional(),
+  border: z.string().optional(),
+  cornerRadius: z.number().optional(),
+  fontSize: z.number().optional(),
+  fontWeight: z.string().optional()
+});
+const tableSchema = z.object({
+  resources: z.array(resourceSchema),
+  styles: z.array(styleSchema)
+});
 const table = tableSchema.parse(raw);
+const byName = new Map(table.resources.map(resource => [resource.name, resource]));
+const styleByName = new Map(table.styles.map(style => [style.name, style]));
 const byProperty = new Map(table.resources.map(resource => [resource.property, resource]));
 
 /**
@@ -36,4 +52,19 @@ export function winuiResources() {
  */
 export function resourceOfProperty(property: string) {
   return byProperty.get(property);
+}
+
+/** The resource of a WinUI name such as `ControlCornerRadius`, or undefined for a name WinUI does not define. */
+export function resourceNamed(name: string) {
+  return byName.get(name);
+}
+
+/** Every WinUI style key, with the control it styles and how it looks. */
+export function winuiStyles() {
+  return table.styles;
+}
+
+/** The style a key such as `AccentButtonStyle` names, or undefined for a key WinUI does not define. */
+export function winuiStyleOf(name: string) {
+  return styleByName.get(name);
 }

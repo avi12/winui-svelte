@@ -7,6 +7,7 @@ import resources from "../../../../src/css/winui-resources.g.json" with { type: 
 import { FluentGlyph } from "../../../../src/components/fluent-glyph.ts";
 import { SystemFont } from "../../../../src/components/values/font-family-name.ts";
 import { WINUI_ONLY_PROPERTIES } from "../../../../src/css/translate/shorthand/winui-only-properties.ts";
+import { styleKeyDescription } from "winui-svelte-ide/symbol-docs/style-keys.ts";
 import { cssPropertyLink, learnApiUrl, learnLink, styleKeyLink } from "winui-svelte-ide/symbol-docs/learn-links.ts";
 import { controlDocUrl, propLinks } from "winui-svelte-ide/symbol-docs/web-types-docs.ts";
 import webTypes from "../../../../web-types.json" with { type: "json" };
@@ -117,7 +118,7 @@ function styleKey({ kind, name, parent }: SymbolContext) {
     parent,
     title: isKnown ? `${name} (WinUI style)` : name,
     description: isKnown
-      ? `A style of ${STYLE_SOURCE.source}: this rule starts from its setters and sets its own declarations on top.`
+      ? styleKeyDescription(name) ?? ""
       : `Not a style ${STYLE_SOURCE.source} defines; the build rejects it. A key looks like BodyTextBlockStyle.`,
     ...(isKnown ? { expands: `the setters of ${name}, then this rule's declarations` } : {}),
     ...styleKeyLink({
