@@ -1,6 +1,6 @@
 import { defineSymbolDocs } from "intellij-svelte/language";
 
-import { cssPropertyDocs, styleKeyResolver } from "winui-svelte-ide/symbol-docs/css-docs.ts";
+import { cssPropertyDocs, cursorValueResolver, shadowModeResolver, styleKeyResolver, withPictureApart } from "winui-svelte-ide/symbol-docs/css-docs.ts";
 import { markupResolver, propTypeDocs } from "winui-svelte-ide/symbol-docs/markup-docs.ts";
 import { enumMemberResolver } from "winui-svelte-ide/symbol-docs/script-docs.ts";
 
@@ -11,6 +11,6 @@ import { enumMemberResolver } from "winui-svelte-ide/symbol-docs/script-docs.ts"
  */
 export const winuiDocs = defineSymbolDocs({
   symbols: cssPropertyDocs({ isStandardIncluded: true }),
-  resolvers: [styleKeyResolver, markupResolver, enumMemberResolver],
+  resolvers: [styleKeyResolver, withPictureApart(cursorValueResolver), withPictureApart(shadowModeResolver), markupResolver, enumMemberResolver],
   types: propTypeDocs()
 });
