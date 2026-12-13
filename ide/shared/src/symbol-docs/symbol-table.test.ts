@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
 import { SymbolKind } from "winui-svelte-ide/symbol-docs/doc-shapes.ts";
+import { shadowModeResolver } from "winui-svelte-ide/symbol-docs/css-docs.ts";
 import { winuiValueEntries } from "winui-svelte-ide/symbol-docs/winui-values.ts";
 import { winuiSymbolTable } from "winui-svelte-ide/symbol-docs/symbol-table.ts";
 
@@ -109,6 +110,20 @@ describe("the winui-svelte symbol table", () => {
         parent: "cursor"
       });
       assert.match(doc?.description ?? "", /!\[[^\]]*\]\(data:image\/svg\+xml;base64,/u, name);
+    }
+  });
+});
+
+describe("-winui-shadow modes", () => {
+  it("each draws its picture, says what it does and links its WinUI page", () => {
+    for (const mode of ["theme", "composition"]) {
+      const doc = shadowModeResolver({
+        kind: SymbolKind.CSS_VALUE,
+        name: mode,
+        parent: "-winui-shadow"
+      });
+      assert.match(doc?.description ?? "", /data:image\/svg\+xml/u);
+      assert.match(doc?.url ?? "", /learn\.microsoft\.com/u);
     }
   });
 });

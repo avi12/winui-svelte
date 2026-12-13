@@ -5,7 +5,8 @@ import styleKeys from "../../../../src/css/winui-resources.g.json" with { type: 
 import { SymbolKind } from "winui-svelte-ide/symbol-docs/doc-shapes.ts";
 import type { DocContext, SymbolDoc } from "winui-svelte-ide/symbol-docs/doc-shapes.ts";
 import { styleKeyDescription } from "winui-svelte-ide/symbol-docs/style-keys.ts";
-import { cssPropertyLink, styleKeyLink } from "winui-svelte-ide/symbol-docs/learn-links.ts";
+import { shadowModeMarkdown } from "winui-svelte-ide/previews/shadow-mode-svg.ts";
+import { cssPropertyLink, learnApiUrl, learnLink, styleKeyLink } from "winui-svelte-ide/symbol-docs/learn-links.ts";
 import { controlDocUrl } from "winui-svelte-ide/symbol-docs/web-types-docs.ts";
 import { winuiValueOf, winuiValueSentence } from "winui-svelte-ide/symbol-docs/winui-values.ts";
 import { z } from "zod";
@@ -125,5 +126,26 @@ export function cursorValueResolver({ kind, name, parent }: DocContext) {
     description: markdown,
     url: winui?.url ?? MDN_CURSOR,
     label: winui?.label ?? "MDN: cursor"
+  } satisfies SymbolDoc;
+}
+
+const SHADOW = "-winui-shadow";
+const SHADOW_PAGES = new Map([
+  ["theme", learnApiUrl({ type: "Microsoft.UI.Xaml.Media.ThemeShadow" })],
+  ["composition", learnApiUrl({ type: "Microsoft.UI.Composition.DropShadow" })]
+]);
+
+/** A `-winui-shadow` mode, drawn: how the shadow is made, with the page of the WinUI shadow it uses. */
+export function shadowModeResolver({ kind, name, parent }: DocContext) {
+  const isShadowMode = kind === SymbolKind.CSS_VALUE && parent === SHADOW;
+  const markdown = isShadowMode ? shadowModeMarkdown(name) : undefined;
+  const hasNoPicture = markdown === undefined;
+  return hasNoPicture ? undefined : {
+    kind: SymbolKind.CSS_VALUE,
+    name,
+    parent: SHADOW,
+    title: `${SHADOW}: ${name}`,
+    description: markdown,
+    ...learnLink(SHADOW_PAGES.get(name))
   } satisfies SymbolDoc;
 }

@@ -2,6 +2,7 @@ import { cssCustomValues } from "intellij-svelte/css/previews";
 import { defineCompletion } from "intellij-svelte/entrypoints";
 
 import cssData from "../../../src/css/validate/vscode-css-data.json" with { type: "json" };
+import { shadowModeSvg } from "winui-svelte-ide/previews/shadow-mode-svg.ts";
 import { styleKeySvg } from "winui-svelte-ide/symbol-docs/style-keys.ts";
 
 import { docLinks } from "#src/hover/doc-link.ts";
@@ -22,16 +23,19 @@ export const completion = defineCompletion({
       offset,
       data: cssData,
       links: subject => docLinks({ subject }),
-      decorate({ value }) {
-        const svg = styleKeySvg({
+      decorate({ property, value }) {
+        const svg = property === "-winui-shadow" ? shadowModeSvg({
+          mode: value,
+          size: STYLE_ICON_SIZE
+        }) : styleKeySvg({
           name: value,
           foreground: color,
           size: STYLE_ICON_SIZE
         });
         return svg === undefined ? undefined : {
-           image: {
-           svg 
-        } 
+          image: {
+             svg 
+          }
         };
       }
     });
