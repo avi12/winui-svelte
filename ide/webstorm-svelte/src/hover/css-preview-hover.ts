@@ -2,7 +2,7 @@ import { previewTables } from "winui-svelte-ide/previews/css-preview-tables.ts";
 import { asStyleBlock, isStyleFile } from "winui-svelte-ide/css/style-file.ts";
 import { cssPreviewsOf } from "winui-svelte-ide/previews/css-previews.ts";
 import { docLinks } from "#src/hover/doc-link.ts";
-import { winuiValueOf } from "winui-svelte-ide/symbol-docs/winui-values.ts";
+import { winuiValueOf, winuiValueSentence } from "winui-svelte-ide/symbol-docs/winui-values.ts";
 
 import { symbolAt, SymbolKind } from "intellij-svelte/language";
 import { markdownToHtml } from "#src/language/markdown-html.ts";
@@ -40,7 +40,10 @@ function mdnLink({ text, path, offset }: { text: string; path?: string | undefin
      property,
      value: name 
   }) : undefined;
-  const names = winui === undefined ? undefined : `\`${name}\` (CSS) = \`${winui.member}\` (WinUI 3)`;
+  const names = isValue ? winuiValueSentence({
+    property,
+    value: name
+  }) : undefined;
   const row = links.map(link => `[${link.label}](${link.url})`).join(" | ");
   const markdown = [names, row === "" ? undefined : row].filter(part => part !== undefined).join("\n\n");
   return markdown === "" ? undefined : {

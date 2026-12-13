@@ -4,7 +4,7 @@ import { SymbolKind } from "winui-svelte-ide/symbol-docs/doc-shapes.ts";
 import type { DocContext, SymbolDoc } from "winui-svelte-ide/symbol-docs/doc-shapes.ts";
 import { cssPropertyLink, styleKeyLink } from "winui-svelte-ide/symbol-docs/learn-links.ts";
 import { controlDocUrl } from "winui-svelte-ide/symbol-docs/web-types-docs.ts";
-import { winuiValueOf } from "winui-svelte-ide/symbol-docs/winui-values.ts";
+import { winuiValueOf, winuiValueSentence } from "winui-svelte-ide/symbol-docs/winui-values.ts";
 import { z } from "zod";
 
 const WINUI_PREFIX = "-winui-";
@@ -82,7 +82,10 @@ export function winuiValueResolver({ kind, name, parent }: DocContext) {
         name,
         parent,
         title: `${parent}: ${name}`,
-        description: `\`${name}\` (CSS) = \`${winui.member}\` (WinUI 3)`,
+        description: winuiValueSentence({
+          property: parent,
+          value: name
+        }) ?? "",
         url: winui.url,
         label: winui.label
       } satisfies SymbolDoc;

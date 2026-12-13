@@ -97,3 +97,27 @@ export function winuiValueOf({ property, value }: { property: string; value: str
   table ??= build();
   return table.get(`${property}\0${value}`);
 }
+
+/**
+ * What to write and what it becomes, for a web keyword with a WinUI 3 name: the keyword (and any other keyword of the
+ * property that maps to the same member), then the WinUI member it is shown as, which is not itself writable here.
+ *
+ * @example
+ * winuiValueSentence({ property: "cursor", value: "move" });
+ * // "Write `move` (or `all-scroll`). WinUI shows it as `InputSystemCursorShape.SizeAll`."
+ */
+export function winuiValueSentence({ property, value }: { property: string; value: string }) {
+  const winui = winuiValueOf({
+    property,
+    value
+  });
+  if (winui === undefined) {
+    return undefined;
+  }
+
+  const others = winuiValueEntries()
+    .filter(([entryProperty, keyword, other]) => entryProperty === property && keyword !== value && other.member === winui.member)
+    .map(([, keyword]) => `\`${keyword}\``);
+  const alternatives = others.length === 0 ? "" : ` (or ${others.join(", ")})`;
+  return `Write \`${value}\`${alternatives}. WinUI shows it as \`${winui.type.split(".").at(-1)}.${winui.member}\`.`;
+}

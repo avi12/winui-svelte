@@ -1,4 +1,5 @@
 import { imageOf } from "./preview.ts";
+import { winuiValueSentence } from "winui-svelte-ide/symbol-docs/winui-values.ts";
 
 const NAMESPACE = "http://www.w3.org/2000/svg";
 const VIEW = 24;
@@ -96,5 +97,10 @@ export function cursorMarkdown({ keyword, shape, foreground }: {
     alt: keyword
   })}
 
-**cursor: ${keyword}**, the ${shape} cursor in WinUI`;
+**cursor: ${keyword}**
+
+${winuiValueSentence({
+  property: "cursor",
+  value: keyword
+}) ?? `WinUI shows it as the ${shape} cursor.`}`;
 }

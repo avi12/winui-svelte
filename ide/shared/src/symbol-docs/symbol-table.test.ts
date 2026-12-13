@@ -77,7 +77,7 @@ describe("the winui-svelte symbol table", () => {
        name: "move",
        parent: "cursor" 
     });
-    assert.match(doc?.description ?? "", /`move` \(CSS\) = `SizeAll` \(WinUI 3\)/u);
+    assert.match(doc?.description ?? "", /^Write `move` \(or `all-scroll`\)\. WinUI shows it as `InputSystemCursorShape\.SizeAll`\.$/u);
     assert.match(doc?.label ?? "", /^WinUI: /u);
     const plain = {
        kind: SymbolKind.CSS_VALUE,
