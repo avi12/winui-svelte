@@ -13,6 +13,7 @@ const enumsSchema = z.object({
     z.object({
       name: z.string(),
       type: z.string().optional(),
+      page: z.string().optional(),
       members: z.array(
         z.object({
           name: z.string(),
@@ -24,6 +25,7 @@ const enumsSchema = z.object({
 });
 let enums: Map<string, {
   type: string | undefined;
+  page: string | undefined;
   members: Map<string, string | undefined>;
 }> | undefined;
 
@@ -31,19 +33,21 @@ function enumOf(enumName: string) {
   enums ??= new Map(
     enumsSchema.parse(raw).enums.map(each => [each.name, {
       type: each.type,
+      page: each.page,
       members: new Map(each.members.map(member => [member.name, member.description]))
     }])
   );
   return enums.get(enumName);
 }
 
-/** The Learn page of a WinRT enum winui-svelte exports (`TextReadingOrder`), or none for a set it declares itself. */
+/** The page that documents a closed set (`TextReadingOrder`): its WinRT type's Learn page, else the page its own entry names. */
 export function enumLearnLink(enumName: string) {
-  const type = enumOf(enumName)?.type;
-  return type === undefined
+  const set = enumOf(enumName);
+  const url = set?.type === undefined ? set?.page : learnApiUrl({ type: set.type });
+  return url === undefined
     ? {}
     : {
-        url: learnApiUrl({ type }),
+        url,
         label: enumName
       };
 }

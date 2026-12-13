@@ -1,6 +1,9 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
+import raw from "../../../webstorm/src/main/resources/winui-ide-data.json" with { type: "json" };
+import { enumLearnLink } from "winui-svelte-ide/symbol-docs/script-docs.ts";
+
 import {
   cssPropertyLink,
   learnApiUrl,
@@ -132,5 +135,12 @@ describe("the short link form", () => {
     const generated = ["../../../webstorm/src/main/resources/winui-ide-data.json", "../../../../web-types.json"]
       .map(file => readFileSync(fileURLToPath(new URL(file, import.meta.url)), "utf8"));
     assert.deepEqual([...built, ...generated].filter(text => LONG_FORM.test(text)), []);
+  });
+});
+
+describe("closed sets", () => {
+  it("every closed set has a page its values link to, and every member a description", () => {
+    const lacking = raw.enums.filter(set => enumLearnLink(set.name).url === undefined || set.members.some(member => ("description" in member ? member.description : "") === ""));
+    assert.deepEqual(lacking.map(set => set.name), []);
   });
 });
