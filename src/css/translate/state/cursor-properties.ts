@@ -47,8 +47,17 @@ function vendorCursorEntries() {
   return WINUI_ONLY_CURSORS.map(member => [vendorCursorKeyword(member), member] satisfies [string, string]);
 }
 
-/** The `cursor` keywords, as the InputSystemCursorShape (or the `DragCursor`) WinUI shows for each. */
-export const CURSOR_SHAPES = enumMap([
+// The keywords browsers once took only with their prefix (`-webkit-grab`), which old stylesheets still write
+const BROWSER_PREFIXES = ["-webkit-", "-moz-"] as const;
+const PREFIXED_CURSORS = ["grab", "grabbing", "zoom-in", "zoom-out"] as const;
+
+// The browser-prefixed spellings of a cursor keyword, each shown as its unprefixed twin
+const PREFIXED_CURSOR_ALIASES: ReadonlyMap<string, string> = new Map(BROWSER_PREFIXES.flatMap(prefix =>
+  PREFIXED_CURSORS.map(keyword => [`${prefix}${keyword}`, keyword] satisfies [string, string])
+));
+
+// The standard keywords and the shape WinUI shows for each
+const WEB_CURSORS: [string, string][] = [
   ["auto", "Arrow"],
   ["default", "Arrow"],
   ["context-menu", "Arrow"],
@@ -81,12 +90,23 @@ export const CURSOR_SHAPES = enumMap([
   ["nesw-resize", "SizeNortheastSouthwest"],
   ["nw-resize", "SizeNorthwestSoutheast"],
   ["se-resize", "SizeNorthwestSoutheast"],
-  ["nwse-resize", "SizeNorthwestSoutheast"],
-  ...vendorCursorEntries()
-]);
+  ["nwse-resize", "SizeNorthwestSoutheast"]
+];
+
+// A prefixed spelling takes the shape of its twin, so no shape is written twice
+function prefixedEntries() {
+  const shapes = new Map(WEB_CURSORS);
+  return [...PREFIXED_CURSOR_ALIASES].flatMap(([prefixed, keyword]) => {
+    const shape = shapes.get(keyword);
+    return shape === undefined ? [] : [[prefixed, shape] satisfies [string, string]];
+  });
+}
+
+/** The `cursor` keywords, as the InputSystemCursorShape (or the `DragCursor`) WinUI shows for each. */
+export const CURSOR_SHAPES = enumMap([...WEB_CURSORS, ...vendorCursorEntries(), ...prefixedEntries()]);
 
 // A `url(...)` image has no WinUI counterpart, nor have the keywords left out of
-// CURSOR_SHAPES (`none`, `zoom-in`, `zoom-out`): they are errors.
+// CURSOR_SHAPES (`none`, `zoom-in`, `zoom-out` and their `-webkit-`/`-moz-` spellings): they are errors.
 function lowerCursor(input: GroupInput) {
   const reader = input.reading(CURSOR);
   const word = reader.single();
