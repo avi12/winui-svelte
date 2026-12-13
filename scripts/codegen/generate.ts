@@ -206,7 +206,7 @@ function generatedFiles(project: string) {
       ]
     }),
     updatedDocument({
-      fileName: "README.md",
+      fileName: "docs/guide/getting-started.md",
       blocks: quickStartFiles.map(exampleBlock)
     })
   );
