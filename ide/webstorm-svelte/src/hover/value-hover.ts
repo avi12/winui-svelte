@@ -57,11 +57,7 @@ export async function valueHover({ text, path, offset, foreground }: { text: str
   return {
     start: found.valueStart,
     end: found.valueEnd,
-    html: `<p><img src="${await pictureSrc(svg)}" alt="${escapeHtml(found.value)}"></p><p><b>${escapeHtml(found.value)}</b></p>${valueDocsHtml({
-      text,
-      offset,
-      kindDoc: valueKindDoc(kind)
-    })}`
+    html: `<p><img src="${await pictureSrc(svg)}" alt="${escapeHtml(found.value)}"></p><p><b>${escapeHtml(found.value)}</b></p>${valueDocsHtml(valueKindDoc(kind))}`
   };
 }
 

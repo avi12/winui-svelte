@@ -1,4 +1,3 @@
-import { controlDocUrl } from "winui-svelte-ide/symbol-docs/web-types-docs.ts";
 import { valueKindOf } from "winui-svelte-ide/previews/value-kinds/value-kind-table.ts";
 import { z } from "zod";
 
@@ -79,12 +78,3 @@ export function attributeWordsOf({ tag, attribute }: { tag: string; attribute: s
   })?.values?.map(({ name }) => name) ?? [];
 }
 
-/** The Learn page of the element a tag is, from the library's `web-types.json`; none for a tag that is not one of its own. */
-export function elementDocOf(tag: string) {
-  const name = componentNameOf(tag);
-  const url = controlDocUrl(name);
-  return url === undefined ? undefined : {
-     label: name,
-     url
-  };
-}

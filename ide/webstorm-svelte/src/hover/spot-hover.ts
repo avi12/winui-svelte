@@ -80,10 +80,6 @@ export async function spotHover({
   return {
     start: spot.start,
     end: spot.end,
-    html: `${markdownToHtml(markdown)}${valueDocsHtml({
-      text,
-      offset,
-      kindDoc: spotKindDoc(spot.kind)
-    })}`
+    html: `${markdownToHtml(markdown)}${valueDocsHtml(spotKindDoc(spot.kind))}`
   };
 }

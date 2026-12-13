@@ -6,37 +6,14 @@ import { spotKindDoc } from "winui-svelte-ide/previews/value-kinds/value-kind-do
 
 import { valueDocsHtml } from "#src/hover/value-docs.ts";
 
-function docsOf({ markup, value, kind }: { markup: string; value: string; kind: SpotKind }) {
-  return valueDocsHtml({
-    text: markup,
-    offset: markup.indexOf(value) + 1,
-    kindDoc: spotKindDoc(kind)
-  });
-}
-
-test("a glyph links to the icon font's page and to the prop it is given to", () => {
-  const html = docsOf({
-    markup: "<FontIcon glyph=\"GripperBarHorizontal\" />",
-    value: "GripperBarHorizontal",
-    kind: SpotKind.GLYPH
-  });
-  assert.match(html, /segoe-fluent-icons-font">Segoe Fluent Icons</u);
-  assert.match(html, /controls\.fonticon\.glyph">FontIcon\.Glyph</u);
-});
-
-test("a color links to Color in the UWP reference, and a font family to FontFamily", () => {
-  const color = docsOf({
-    markup: "<Border background=\"red\" />",
-    value: "red",
-    kind: SpotKind.COLOR
-  });
-  const font = docsOf({
-    markup: "<TextBlock fontFamily=\"Consolas\" />",
-    value: "Consolas",
-    kind: SpotKind.FONT
-  });
+test("a value's section links its kind's page once, and never the prop's, which the prop section links", () => {
+  const glyph = valueDocsHtml(spotKindDoc(SpotKind.GLYPH));
+  const color = valueDocsHtml(spotKindDoc(SpotKind.COLOR));
+  const font = valueDocsHtml(spotKindDoc(SpotKind.FONT));
+  assert.match(glyph, /segoe-fluent-icons-font">Segoe Fluent Icons</u);
   assert.match(color, /uwp\/api\/windows\.ui\.color">Color</u);
-  assert.match(color, /\.background">Border\.Background</u);
   assert.match(font, /media\.fontfamily">FontFamily</u);
-  assert.match(font, /textblock\.fontfamily">TextBlock\.FontFamily</u);
+  for (const html of [glyph, color, font]) {
+    assert.equal(html.match(/<a /gu)?.length, 1);
+  }
 });
