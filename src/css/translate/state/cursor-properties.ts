@@ -93,6 +93,18 @@ const WEB_CURSORS: [string, string][] = [
   ["nwse-resize", "SizeNorthwestSoutheast"]
 ];
 
+// The CSS keywords no WinUI cursor shows: writing one is an error
+const UNSHOWN_CURSORS = ["none", "zoom-in", "zoom-out"] as const;
+
+/**
+ * The `cursor` keywords CSS has and WinUI cannot show, each with the standard keyword it spells (a prefixed
+ * `-webkit-zoom-in` spells `zoom-in`), so an editor can still draw what the web shows and say WinUI lacks it.
+ */
+export function cursorsWinuiLacks() {
+  const prefixed = [...PREFIXED_CURSOR_ALIASES].filter(([, keyword]) => UNSHOWN_CURSORS.some(unshown => unshown === keyword));
+  return new Map([...UNSHOWN_CURSORS.map(keyword => [keyword, keyword] satisfies [string, string]), ...prefixed]);
+}
+
 // A prefixed spelling takes the shape of its twin, so no shape is written twice
 function prefixedEntries() {
   const shapes = new Map(WEB_CURSORS);

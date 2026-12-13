@@ -3870,6 +3870,15 @@
     {"name":"w-resize","shape":"SizeWestEast"},
     {"name":"wait","shape":"Wait"}
   ],
+  "lackingCursors": [
+    {"name":"-moz-zoom-in","spells":"zoom-in"},
+    {"name":"-moz-zoom-out","spells":"zoom-out"},
+    {"name":"-webkit-zoom-in","spells":"zoom-in"},
+    {"name":"-webkit-zoom-out","spells":"zoom-out"},
+    {"name":"none","spells":"none"},
+    {"name":"zoom-in","spells":"zoom-in"},
+    {"name":"zoom-out","spells":"zoom-out"}
+  ],
   "pictureProps": [
     {"owner":"ActionTray","name":"icon","forms":["string","pair"],"components":[]},
     {"owner":"ImageBrushProps","name":"imageSource","forms":["string"],"components":["ImageBrush"]},
