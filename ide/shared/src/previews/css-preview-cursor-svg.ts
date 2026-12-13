@@ -1,4 +1,5 @@
 import { imageOf } from "./preview.ts";
+import { webOnlySpelling } from "winui-svelte-ide/completions/css-ide-data.ts";
 import { winuiValueSentence } from "winui-svelte-ide/symbol-docs/winui-values.ts";
 
 const NAMESPACE = "http://www.w3.org/2000/svg";
@@ -36,12 +37,26 @@ const SHAPE_DRAWINGS = new Map<string, string>([
   ["SizeNorthwestSoutheast", `<path d="${VERTICAL}" transform="rotate(-${DIAGONAL} ${HALF} ${HALF})"/>`]
 ]);
 
+// The cursors the web shows and WinUI cannot, drawn so a row still previews what the keyword means on a web page
+const MAGNIFIER = "<circle cx=\"10\" cy=\"10\" r=\"6.5\" fill=\"none\"/><path d=\"M15 15 L21 21\"/>";
+const WEB_ONLY_DRAWINGS = new Map<string, string>([
+  ["zoom-in", `${MAGNIFIER}<path d="M7 10 H13 M10 7 V13"/>`],
+  ["zoom-out", `${MAGNIFIER}<path d="M7 10 H13"/>`],
+  ["none", `<path d="${ARROW}" fill="none" stroke-dasharray="2 2"/><path d="M3 21 L21 3"/>`]
+]);
+
+function drawingOf(shape: string) {
+  const spells = webOnlySpelling(shape);
+  return spells === undefined ? SHAPE_DRAWINGS.get(shape) : WEB_ONLY_DRAWINGS.get(spells);
+}
+
+
 function cursorSvg({ shape, size, foreground }: {
   shape: string;
   size: number;
   foreground: string;
 }) {
-  const drawing = SHAPE_DRAWINGS.get(shape);
+  const drawing = drawingOf(shape);
   const hasNoDrawing = drawing === undefined;
   if (hasNoDrawing) {
     return undefined;
@@ -78,6 +93,21 @@ export function cursorInlineSvg({ shape, foreground = NEUTRAL }: {
   });
 }
 
+function cursorSentence({ keyword, shape }: {
+  keyword: string;
+  shape: string;
+}) {
+  const isWebOnly = webOnlySpelling(shape) !== undefined;
+  if (isWebOnly) {
+    return "Not available in WinUI: a web page shows this cursor, but no WinUI cursor shape matches it, so the stylesheet check reports it as an error.";
+  }
+
+  return winuiValueSentence({
+    property: "cursor",
+    value: keyword
+  }) ?? `WinUI shows it as the ${shape} cursor.`;
+}
+
 /**
  * The markdown that previews a `cursor` keyword, for a hover and for a completion entry's documentation: the cursor
  * Windows shows, drawn large, and its name; undefined for a keyword whose shape has no drawing.
@@ -103,8 +133,8 @@ export function cursorMarkdown({ keyword, shape, foreground }: {
 
 **cursor: ${keyword}**
 
-${winuiValueSentence({
-  property: "cursor",
-  value: keyword
-}) ?? `WinUI shows it as the ${shape} cursor.`}`;
+${cursorSentence({
+  keyword,
+  shape
+})}`;
 }

@@ -32,6 +32,12 @@ const dataSchema = z.object({
     })
   ),
   translateKeys: z.array(z.string()),
+  lackingCursors: z.array(
+                    z.object({
+    name: z.string(),
+    spells: z.string()
+  })
+                  ),
   cursors: z.array(
              z.object({
     name: z.string(),
@@ -42,6 +48,7 @@ const dataSchema = z.object({
 const data = dataSchema.parse(raw);
 const unsupported = new Map(data.unsupportedProperties.map(property => [property.name, property.reason]));
 const cursors = new Map(data.cursors.map(cursor => [cursor.name, cursor.shape]));
+const lackingCursors = new Map(data.lackingCursors.map(cursor => [cursor.name, cursor.spells]));
 const handled = new Set(data.translateKeys);
 const targets = new Map<string, string[]>();
 for (const [, mapping] of mappingEntries()) {
@@ -77,6 +84,25 @@ export function materials() {
  */
 export function cursorShapes() {
   return cursors;
+}
+
+const WEB_ONLY_PREFIX = "web:";
+
+function webOnlyCursorShape(spells: string) {
+  return `${WEB_ONLY_PREFIX}${spells}`;
+}
+
+/** The standard keyword a web-only preview shape draws (`zoom-in`), or undefined for a WinUI shape. */
+export function webOnlySpelling(shape: string) {
+  return shape.startsWith(WEB_ONLY_PREFIX) ? shape.slice(WEB_ONLY_PREFIX.length) : undefined;
+}
+
+/**
+ * Every `cursor` keyword an editor offers, with its preview shape: the WinUI shape, or for a keyword WinUI cannot
+ * show the web-only drawing of the standard keyword it spells (`-webkit-zoom-in` draws `zoom-in`).
+ */
+export function offeredCursorShapes() {
+  return new Map([...cursors, ...[...lackingCursors].map(([name, spells]) => [name, webOnlyCursorShape(spells)] satisfies [string, string])]);
 }
 
 /**

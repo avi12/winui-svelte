@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { cursorShapes } from "winui-svelte-ide/completions/css-ide-data.ts";
+import { offeredCursorShapes } from "winui-svelte-ide/completions/css-ide-data.ts";
 import { cursorInlineSvg } from "winui-svelte-ide/previews/css-preview-cursor-svg.ts";
 
 // Every keyword an editor offers after `cursor:`: the CSS keywords, and the prefixed spellings browsers once needed
@@ -13,31 +13,20 @@ const OFFERED = [
   "-webkit-zoom-in", "-webkit-zoom-out", "-moz-grab", "-moz-grabbing", "-moz-zoom-in", "-moz-zoom-out"
 ];
 
-// The keywords WinUI has no shape for, so nothing is drawn: the stylesheet check reports them as errors instead
-const UNDRAWN = new Map([
-  ["none", "WinUI cannot hide the pointer over one element"],
-  ["zoom-in", "no InputSystemCursorShape is a magnifier"],
-  ["zoom-out", "no InputSystemCursorShape is a magnifier"],
-  ["-webkit-zoom-in", "the prefixed zoom-in"],
-  ["-webkit-zoom-out", "the prefixed zoom-out"],
-  ["-moz-zoom-in", "the prefixed zoom-in"],
-  ["-moz-zoom-out", "the prefixed zoom-out"]
-]);
-
-test("every cursor keyword an editor offers has a drawing, or a stated reason for none", () => {
-  const shapes = new Map(cursorShapes());
+test("every cursor keyword an editor offers has a drawing, those WinUI cannot show included", () => {
+  const shapes = new Map(offeredCursorShapes());
   const lacking = OFFERED.filter(keyword => {
     const shape = shapes.get(keyword);
     const isDrawn = shape !== undefined && cursorInlineSvg({
       shape
     }) !== undefined;
-    return isDrawn === UNDRAWN.has(keyword);
+    return !isDrawn;
   });
   assert.deepEqual(lacking, []);
 });
 
 test("a prefixed cursor keyword draws the same shape as its twin", () => {
-  const shapes = new Map(cursorShapes());
+  const shapes = new Map(offeredCursorShapes());
   assert.equal(shapes.get("-webkit-grab"), shapes.get("grab"));
   assert.equal(shapes.get("-moz-grabbing"), shapes.get("grabbing"));
 });
