@@ -3,6 +3,7 @@ import { entriesOf, memberPreviewOf } from "winui-svelte-ide/completions/complet
 import { memberEnumOf } from "winui-svelte-ide/completions/member-context.ts";
 import type { MemberEnumName } from "winui-svelte-ide/completions/member-context.ts";
 import { spotAt, spotsOf } from "winui-svelte-ide/previews/spots.ts";
+import { cursorRowsAt } from "@/utils/previews/cursor-completions.ts";
 import { extensions } from "vscode";
 import type { CancellationToken, CompletionContext, CompletionItem, CompletionList, ExtensionContext, Position, TextDocument } from "vscode";
 
@@ -93,6 +94,14 @@ async function ownLabels({ document, position }: {
   document: TextDocument;
   position: Position;
 }) {
+  const cursors = await cursorRowsAt({
+    document,
+    position
+  });
+  if (cursors.length > 0) {
+    return new Set(cursors.map(row => row.keyword));
+  }
+
   const spot = spotAt({
     spots: await spotsOf({
       text: document.getText(),
