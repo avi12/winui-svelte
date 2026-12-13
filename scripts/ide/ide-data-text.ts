@@ -4,6 +4,7 @@ import { enumData } from "./enum-data.ts";
 import { parsedIdeData } from "./ide-data.ts";
 import { pictureData, pictureVariantData } from "./picture-data.ts";
 import { resourceData } from "./resource-data.ts";
+import { styleData } from "./style-data.ts";
 import { handledMembers } from "#src/css/translate/engine/handled-members.js";
 
 // The text of the data set, deterministic: the same sources give the same bytes.
@@ -53,6 +54,7 @@ export function ideDataText() {
     unsupportedProperties: byName(unsupportedPropertyData()),
     materials: materialData(),
     cursors: cursorData(),
+    styles: byName(styleData()),
     lackingCursors: lackingCursorData(),
     pictureProps: pictureData(api).toSorted((left, right) => compareNames({
       left: `${left.owner}.${left.name}`,

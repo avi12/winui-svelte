@@ -78,6 +78,18 @@ const materialSchema = z.strictObject({
   isTranslucent: z.boolean()
 });
 
+export const styleSchema = z.strictObject({
+  name: z.string(),
+  target: z.string(),
+  basedOn: z.string().optional(),
+  background: z.string().optional(),
+  foreground: z.string().optional(),
+  border: z.string().optional(),
+  cornerRadius: z.number().optional(),
+  fontSize: z.number().optional(),
+  fontWeight: z.string().optional()
+});
+
 const cursorSchema = z.strictObject({
   name: z.string(),
   shape: z.string()
@@ -108,6 +120,7 @@ const ideDataSchema = z.strictObject({
   unsupportedProperties: z.array(unsupportedPropertySchema),
   materials: z.array(materialSchema),
   cursors: z.array(cursorSchema),
+  styles: z.array(styleSchema),
   lackingCursors: z.array(
                     z.object({
     name: z.string(),

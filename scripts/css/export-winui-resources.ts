@@ -1,3 +1,4 @@
+import { stylesOf } from "./winui-styles.ts";
 import { themeSwatches } from "./winui-swatches.ts";
 import { ResourceKind } from "#src/css/runtime/sheets/resources.js";
 import { readFileSync, writeFileSync } from "node:fs";
@@ -11,7 +12,8 @@ import { z } from "zod";
 //
 //   node scripts/css/export-winui-resources.ts [path/to/generic.xaml]
 //
-// It also writes scripts/css/winui-swatches.g.json: the light and dark color of each
+// It also writes scripts/css/winui-styles.g.json (what each style key looks like) and
+// scripts/css/winui-swatches.g.json: the light and dark color of each
 // color and brush, which the editors show beside a `var(--name)`.
 //
 // The default is the Windows App SDK WinUI package that .winapp/winmds.lock.json
@@ -20,6 +22,7 @@ import { z } from "zod";
 const SOURCE_FOLDER = import.meta.dirname;
 const OUTPUT_FILE = path.join(SOURCE_FOLDER, "..", "..", "src", "css", "winui-resources.g.json");
 const SWATCHES_FILE = path.join(SOURCE_FOLDER, "winui-swatches.g.json");
+const STYLES_FILE = path.join(SOURCE_FOLDER, "winui-styles.g.json");
 const LOCK_FILE = path.join(SOURCE_FOLDER, "..", "..", ".winapp", "winmds.lock.json");
 const WINUI_PACKAGE = "Microsoft.WindowsAppSDK.WinUI";
 const GENERIC_XAML_IN_PACKAGE = path.join("lib", "native", "Microsoft.UI", "Themes", "generic.xaml");
@@ -176,5 +179,11 @@ writeFileSync(
     )
   )}
 `
+);
+writeFileSync(
+  STYLES_FILE, `[\n${stylesOf(XAML).toSorted((left, right) => compareKeys({
+    left: left.name,
+    right: right.name
+  })).map(style => `  ${JSON.stringify(style)}`).join(",\n")}\n]\n`
 );
 process.stdout.write(`${[...byKind].map(([kind, keys]) => `${kind} ${keys.size}`).join(", ")}\n`);
