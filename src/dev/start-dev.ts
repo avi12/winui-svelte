@@ -1,9 +1,9 @@
 import type { DevWindowChrome, DevWindowData, DevWindowUpdate } from "./dev-window.ts";
+import { applyAllocatorDefaults } from "./allocator-defaults.ts";
 import { swapHostEntry } from "./host-entry.ts";
 import type { Json } from "#src/messaging/json.js";
 import type { Transport } from "#src/state/host.js";
 import { createStdioTransport, reserveStdout } from "#src/state/host.js";
-import { startModuleServer } from "#src/vite/dev/server.js";
 import { initWindowsAppSdk } from "#src/window/bootstrap/bootstrap.js";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
@@ -104,7 +104,9 @@ async function openSession(options: DevOptions) {
   const control = new MessageChannel();
   let current = options;
   // Read through the latest options, so a swapped host's test applies.
-  function serve({ root, configFile }: DevOptions) {
+  async function serve({ root, configFile }: DevOptions) {
+    applyAllocatorDefaults(process.env);
+    const { startModuleServer } = await import("#src/vite/dev/server.js");
     return startModuleServer({
       root,
       ...configFile === undefined ? {} : { configFile },
