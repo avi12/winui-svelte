@@ -3828,6 +3828,10 @@
     {"name":"acrylicThin","light":"#f3f3f3","dark":"#202020","isTranslucent":true}
   ],
   "cursors": [
+    {"name":"-moz-grab","shape":"Hand"},
+    {"name":"-moz-grabbing","shape":"Hand"},
+    {"name":"-webkit-grab","shape":"Hand"},
+    {"name":"-webkit-grabbing","shape":"Hand"},
     {"name":"-winui-app-starting","shape":"AppStarting"},
     {"name":"-winui-person","shape":"Person"},
     {"name":"-winui-pin","shape":"Pin"},
