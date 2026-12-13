@@ -15,11 +15,13 @@ export const webTypesSchema = z.object({
       elements: z.array(
         z.object({
           name: z.string(),
+          "doc-url": z.string().optional(),
           extends: z.string().optional(),
           attributes: z.array(
             z.object({
               name: z.string(),
               description: z.string().optional(),
+              "doc-url": z.string().optional(),
               value: z.strictObject({
                 kind: z.literal("expression").optional(),
                 type: z.union([typeReferenceSchema, z.array(typeReferenceSchema)])
@@ -40,7 +42,8 @@ export const webTypesSchema = z.object({
       events: z.array(
         z.strictObject({
           name: z.string(),
-          description: z.string()
+          description: z.string(),
+          "doc-url": z.string()
         })
       )
     }),

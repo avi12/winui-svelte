@@ -238,6 +238,7 @@ export function handWrittenElements(sets: ReadonlyMap<string, IdeData["enums"][n
       });
       return {
         name: property.name,
+        "doc-url": `${API_DOCUMENT}#${component.anchor}`,
         ...description !== "" && {
           description
         },

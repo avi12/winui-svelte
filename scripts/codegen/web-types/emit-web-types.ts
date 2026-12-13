@@ -146,14 +146,13 @@ function attributeOf({ level, key, kind, winName, inputType, displayType, enumNa
     sets
   });
 
+  // A member the documentation says nothing about has no page of its own, so it links its class's
   const isDocumented = text !== undefined;
-  if (isDocumented) {
-    attribute["doc-url"] = memberDocsUrlOf({
-      type: level.type,
-      kind,
-      name: winName
-    });
-  }
+  attribute["doc-url"] = isDocumented ? memberDocsUrlOf({
+    type: level.type,
+    kind,
+    name: winName
+  }) : docsUrlOf(level.type);
 
   return attribute;
 }
@@ -173,7 +172,14 @@ function attachedAttributeOf({ attached, sets }: {
     inputType,
     displayType
   }).join("\n\n");
-  const attribute: Attribute = { name: attached.key };
+  const attribute: Attribute = {
+    name: attached.key,
+    "doc-url": memberDocsUrlOf({
+      type: attached.owner,
+      kind: MemberDocKind.PROPERTY,
+      name: `${attached.name}Property`
+    })
+  };
   const isDescribed = description !== "";
   if (isDescribed) {
     attribute.description = description;
@@ -244,11 +250,15 @@ function cssPropertiesOf() {
 // set the editors share. The `{@attach}` helpers are not listed as JavaScript
 // symbols: WebStorm reads those as globals, and a global named like a local
 // (`const control`) leaves the local reported as unused.
+// The web events are the HTML drag and drop ones, which MDN documents under HTMLElement
+const WEB_EVENT_DOCS = "https://developer.mozilla.org/docs/Web/API/HTMLElement";
+
 function jsContributionsOf(data: IdeData) {
   return {
     events: data.webEvents.map(event => ({
       name: event.name,
-      description: `The web event, written \`on${event.name}\`; call \`${event.enabledBy}()\` from \`${event.module}\` once at start-up`
+      description: `The web event, written \`on${event.name}\`; call \`${event.enabledBy}()\` from \`${event.module}\` once at start-up`,
+      "doc-url": `${WEB_EVENT_DOCS}/${event.name}_event`
     }))
   };
 }
