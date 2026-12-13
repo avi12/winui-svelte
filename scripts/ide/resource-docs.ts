@@ -130,3 +130,94 @@ export function resourceDocs() {
     return links;
   };
 }
+
+// What a resource name ends with, longest first, and the thing it is
+const PROPERTIES: readonly (readonly [suffix: string, phrase: string])[] = [
+  ["CornerRadius", "corner radius"],
+  ["FontSize", "font size"],
+  ["FontWeight", "font weight"],
+  ["FontFamily", "font family"],
+  ["BorderThemeThickness", "border thickness"],
+  ["ThemeThickness", "thickness"],
+  ["ThemePadding", "padding"],
+  ["BorderBrush", "border brush"],
+  ["Foreground", "text brush"],
+  ["Background", "background brush"],
+  ["FillColor", "fill color"],
+  ["StrokeColor", "stroke color"],
+  ["Padding", "padding"],
+  ["Margin", "margin"],
+  ["Thickness", "thickness"],
+  ["Spacing", "spacing"],
+  ["Height", "height"],
+  ["Width", "width"],
+  ["Opacity", "opacity"],
+  ["Duration", "duration"],
+  ["Radius", "radius"],
+  ["Stroke", "stroke"],
+  ["Fill", "fill"],
+  ["Brush", "brush"],
+  ["Color", "color"],
+  ["Size", "size"],
+  ["Offset", "offset"]
+];
+const STATES: readonly (readonly [suffix: string, phrase: string])[] = [
+  ["PointerOver", "while the pointer is over it"],
+  ["Pressed", "while it is pressed"],
+  ["Disabled", "while it is disabled"],
+  ["Focused", "while it has focus"],
+  ["Selected", "when it is selected"],
+  ["Checked", "when it is checked"],
+  ["Default", "in its normal state"],
+  ["Secondary", "as the secondary shade"],
+  ["Tertiary", "as the tertiary shade"]
+];
+const KIND_NOUNS = new Map([
+  ["Brush", "brush"],
+  ["Color", "color"],
+  ["CornerRadius", "corner radius"],
+  ["Thickness", "thickness"],
+  ["Double", "number"],
+  ["FontFamily", "font family"],
+  ["FontWeight", "font weight"],
+  ["GridLength", "length"],
+  ["String", "text"],
+  ["Boolean", "flag"],
+  ["Alias", "resource"]
+]);
+const CAMEL = /(?<=[a-z\d])(?=[A-Z])/gu;
+
+function wordsOf(text: string) {
+  return text.split(CAMEL).join(" ").toLowerCase();
+}
+
+function stripped({ text, table }: {
+  text: string;
+  table: readonly (readonly [suffix: string, phrase: string])[];
+}) {
+  const found = table.find(([suffix]) => text.endsWith(suffix) && text.length > suffix.length);
+  return found === undefined ? {
+     rest: text,
+     phrase: undefined 
+  } : {
+     rest: text.slice(0, -found[0].length),
+     phrase: found[1] 
+  };
+}
+
+/** One sentence of what a theme resource is for, read from its name: the property, whose it is and the state it is for. */
+export function describeResource({ name, kind }: { name: string; kind: string }) {
+  const state = stripped({
+    text: name,
+    table: STATES
+  });
+  const property = stripped({
+    text: state.rest,
+    table: PROPERTIES
+  });
+  const what = property.phrase ?? KIND_NOUNS.get(kind) ?? "resource";
+  const subject = wordsOf(property.rest);
+  const owner = subject === "" ? "" : ` used by ${subject}`;
+  const when = state.phrase === undefined ? "" : `, ${state.phrase}`;
+  return `The ${what}${owner}${when}.`;
+}

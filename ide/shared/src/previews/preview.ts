@@ -106,17 +106,19 @@ export function resourceMarkdown(resource: {
   kind: string;
   light?: string | undefined;
   dark?: string | undefined;
+  description?: string | undefined;
+  value?: string | undefined;
   docs?: readonly {
      label: string;
      url: string 
   }[] | undefined;
 }) {
-  const heading = `**${resource.name}** ${resource.kind}`;
+  const heading = [`**${resource.name}** ${resource.kind}`, resource.description].filter(part => part !== undefined).join("\n\n");
   const { light, dark } = resource;
   const hasSwatch = light !== undefined || dark !== undefined;
   if (!hasSwatch) {
     return withDocLinks({
-       markdown: heading,
+       markdown: resource.value === undefined ? heading : `${heading}\n\nvalue \`${resource.value}\``,
        docs: resource.docs 
     });
   }

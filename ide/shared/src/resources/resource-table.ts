@@ -5,6 +5,8 @@ const resourceSchema = z.object({
   name: z.string(),
   property: z.string(),
   kind: z.string(),
+  description: z.string(),
+  value: z.string().optional(),
   light: z.string().optional(),
   dark: z.string().optional(),
   chain: z.array(z.string()).optional(),

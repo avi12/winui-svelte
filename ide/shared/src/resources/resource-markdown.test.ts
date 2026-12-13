@@ -1,3 +1,4 @@
+import { winuiResources } from "winui-svelte-ide/resources/resource-table.ts";
 import { resourceMarkdown } from "winui-svelte-ide/previews/preview.ts";
 import assert from "node:assert/strict";
 import { test } from "node:test";
@@ -33,4 +34,11 @@ test("a resource that is no color is only named", () => {
       kind: "CornerRadius"
     }), "**ControlCornerRadius** CornerRadius"
   );
+});
+
+test("a theme resource's popup says what it is for and what its value is", () => {
+  const radius = winuiResources().find(resource => resource.name === "ControlCornerRadius");
+  const markdown = radius === undefined ? "" : resourceMarkdown(radius);
+  assert.equal(markdown.includes("The corner radius"), true);
+  assert.equal(markdown.includes("value `4px`"), true);
 });

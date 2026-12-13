@@ -1,4 +1,5 @@
 import { stylesOf } from "./winui-styles.ts";
+import { typedValuesOf } from "./winui-values.ts";
 import { themeSwatches } from "./winui-swatches.ts";
 import { ResourceKind } from "#src/css/runtime/sheets/resources.js";
 import { readFileSync, writeFileSync } from "node:fs";
@@ -22,6 +23,7 @@ import { z } from "zod";
 const SOURCE_FOLDER = import.meta.dirname;
 const OUTPUT_FILE = path.join(SOURCE_FOLDER, "..", "..", "src", "css", "winui-resources.g.json");
 const SWATCHES_FILE = path.join(SOURCE_FOLDER, "winui-swatches.g.json");
+const VALUES_FILE = path.join(SOURCE_FOLDER, "winui-values.g.json");
 const STYLES_FILE = path.join(SOURCE_FOLDER, "winui-styles.g.json");
 const LOCK_FILE = path.join(SOURCE_FOLDER, "..", "..", ".winapp", "winmds.lock.json");
 const WINUI_PACKAGE = "Microsoft.WindowsAppSDK.WinUI";
@@ -185,5 +187,11 @@ writeFileSync(
     left: left.name,
     right: right.name
   })).map(style => `  ${JSON.stringify(style)}`).join(",\n")}\n]\n`
+);
+writeFileSync(
+  VALUES_FILE, `{\n${[...typedValuesOf(XAML)].toSorted((left, right) => compareKeys({
+    left: left[0],
+    right: right[0]
+  })).map(([name, value]) => `  ${JSON.stringify(name)}: ${JSON.stringify(value)}`).join(",\n")}\n}\n`
 );
 process.stdout.write(`${[...byKind].map(([kind, keys]) => `${kind} ${keys.size}`).join(", ")}\n`);

@@ -10,3 +10,11 @@ test("every resource links to the Microsoft Learn page of its theme resources", 
     assert.ok(urls.some(url => url.endsWith("/xaml-theme-resources")), resource.name);
   }
 });
+
+test("every resource says what it is for and what its value is", () => {
+  const lacking = winuiResources().filter(resource => {
+    const hasValue = resource.value !== undefined || resource.light !== undefined || resource.dark !== undefined;
+    return !hasValue || resource.description === "";
+  });
+  assert.deepEqual(lacking.map(resource => resource.name), []);
+});
