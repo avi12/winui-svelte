@@ -9,7 +9,7 @@ import { swatchDetailsSchema } from "./resource-data.ts";
 
 const PACKAGE_ROOT = path.join(import.meta.dirname, "..", "..");
 
-export const IDE_DATA_FILE = path.join(PACKAGE_ROOT, "ide", "webstorm", "src", "main", "resources", "winui-ide-data.json");
+export const IDE_DATA_FILE = path.join(PACKAGE_ROOT, "ide", "shared", "data", "winui-ide-data.json");
 
 const resourceSchema = z.strictObject({
   name: z.string(),

@@ -1,4 +1,4 @@
-import raw from "../../../webstorm/src/main/resources/winui-ide-data.json" with { type: "json" };
+import raw from "../../data/winui-ide-data.json" with { type: "json" };
 import { z } from "zod";
 
 const resourceSchema = z.object({

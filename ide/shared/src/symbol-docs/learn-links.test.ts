@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
-import raw from "../../../webstorm/src/main/resources/winui-ide-data.json" with { type: "json" };
+import raw from "../../data/winui-ide-data.json" with { type: "json" };
 import { enumLearnLink } from "winui-svelte-ide/symbol-docs/script-docs.ts";
 
 import {
@@ -132,7 +132,7 @@ describe("the short link form", () => {
       learnApiUrl({ type: "Microsoft.UI.Xaml.TextReadingOrder" }),
       learnApiUrl({ type: "Windows.UI.Text.FontStyle" })
     ];
-    const generated = ["../../../webstorm/src/main/resources/winui-ide-data.json", "../../../../web-types.json"]
+    const generated = ["../../data/winui-ide-data.json", "../../../../web-types.json"]
       .map(file => readFileSync(fileURLToPath(new URL(file, import.meta.url)), "utf8"));
     assert.deepEqual([...built, ...generated].filter(text => LONG_FORM.test(text)), []);
   });

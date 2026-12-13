@@ -34,6 +34,13 @@ dependencies {
   testRuntimeOnly("org.junit.platform:junit-platform-launcher")
 }
 
+// The data set both editor plugins read lives with the shared code
+sourceSets {
+  main {
+    resources.srcDir("../shared/data")
+  }
+}
+
 kotlin {
   jvmToolchain(24)
 }

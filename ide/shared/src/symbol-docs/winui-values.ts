@@ -1,5 +1,5 @@
 import { z } from "zod";
-import raw from "../../../webstorm/src/main/resources/winui-ide-data.json" with { type: "json" };
+import raw from "../../data/winui-ide-data.json" with { type: "json" };
 import { discreteTable } from "../../../../src/css/translate/animation/discrete-properties.ts";
 import { cursorShapes } from "winui-svelte-ide/completions/css-ide-data.ts";
 import { INPUT_SYSTEM_CURSOR_SHAPES, learnApiUrl } from "winui-svelte-ide/symbol-docs/learn-links.ts";

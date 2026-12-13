@@ -1,5 +1,5 @@
 import { Theme } from "winui-svelte-ide/css/css-media.ts";
-import raw from "../../../webstorm/src/main/resources/winui-ide-data.json" with { type: "json" };
+import raw from "../../data/winui-ide-data.json" with { type: "json" };
 import { z } from "zod";
 
 // The members the library types as a picture (`PictureSource`), which `pnpm gen:ide-data` finds with the checker:

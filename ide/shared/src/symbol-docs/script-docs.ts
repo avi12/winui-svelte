@@ -1,4 +1,4 @@
-import raw from "../../../webstorm/src/main/resources/winui-ide-data.json" with { type: "json" };
+import raw from "../../data/winui-ide-data.json" with { type: "json" };
 import { FluentGlyph } from "../../../../src/components/fluent-glyph.ts";
 import { SystemFont } from "../../../../src/components/values/font-family-name.ts";
 import { SymbolKind } from "winui-svelte-ide/symbol-docs/doc-shapes.ts";
