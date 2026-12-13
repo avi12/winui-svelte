@@ -5,6 +5,10 @@ import { isWinuiFile } from "winui-svelte-ide/editing/winui-project.ts";
 import { SystemFont } from "../../../../src/components/values/font-family-name.ts";
 
 import { glyphImage } from "#src/inlays/spot-svg.ts";
+import { SpotKind } from "winui-svelte-ide/previews/spots.ts";
+import { spotKindDoc } from "winui-svelte-ide/previews/value-kinds/value-kind-docs.ts";
+
+import { linksHtml } from "#src/completion/row-docs.ts";
 import { markdownToHtml } from "#src/language/markdown-html.ts";
 
 const MEMBER_BEFORE = /\b(?:FluentGlyph|SystemFont)\s*\.\s*([\w$]*)$/u;
@@ -86,7 +90,7 @@ function buildMemberRows({ enumName, foreground }: { enumName: MemberEnumName; f
       {
         label: key,
         detail: preview.detail,
-        documentation: markdownToHtml(preview.markdown),
+        documentation: `${markdownToHtml(preview.markdown)}${linksHtml([spotKindDoc(codePoint === undefined ? SpotKind.FONT : SpotKind.GLYPH)])}`,
         ...(codePoint === undefined
           ? { fontFamily: preview.detail }
           : {

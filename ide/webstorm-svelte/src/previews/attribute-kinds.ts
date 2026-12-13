@@ -70,11 +70,11 @@ export function attributeKindOf({ tag, attribute }: { tag: string; attribute: st
          );
 }
 
-/** The words a prop of an enum type takes (`Left`, `Center`), in the library's order; none for any other prop. */
-export function attributeWordsOf({ tag, attribute }: { tag: string; attribute: string }) {
+/** The values an enum prop takes, each with what it means. */
+export function attributeValuesOf({ tag, attribute }: { tag: string; attribute: string }) {
   return attributeOf({
-     tag,
-     attribute 
-  })?.values?.map(({ name }) => name) ?? [];
+    tag,
+    attribute
+  })?.values ?? [];
 }
 

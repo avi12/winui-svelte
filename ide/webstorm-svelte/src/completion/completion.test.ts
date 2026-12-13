@@ -6,6 +6,7 @@ import type { CompletionItem } from "intellij-svelte/entrypoints";
 import { cursorCompletion } from "#src/completion/cursor-completion.ts";
 import { resourceCompletion } from "#src/completion/resource-completion.ts";
 import { spotCompletion } from "#src/completion/spot-completion.ts";
+import { valueCompletion } from "#src/completion/value-completion.ts";
 import { componentClassCompletion } from "#src/references/component-class-references.ts";
 import { createProjects, withCaret, writeProjectFile } from "#src/testing/projects.ts";
 
@@ -301,4 +302,57 @@ test("a font is offered once, merged into the IDE's own row of its name, and a F
   assert.equal(items.find(item => item.label === "Segoe Fluent Icons")?.priority, 1);
   assert.equal(items.find(item => item.label === "Consolas")?.priority, undefined);
   assert.match(items.find(item => item.label === "Segoe Fluent Icons")?.documentation ?? "", /An icon font/u);
+});
+
+test("every row of every value source carries quick docs with a Learn link", async () => {
+  async function valueRows(marked: string) {
+    const { text, offset } = withCaret(marked);
+    return valueCompletion({
+      text,
+      path: DEPENDENT,
+      offset,
+      foreground: "#d4d4d4"
+    });
+  }
+
+  // One case per source: a new source joins this list, so it cannot ship rows without docs
+  const sources = [
+    {
+      name: "glyphs",
+      rows: await spots({ marked: '<FontIcon glyph="|" />' })
+    },
+    {
+      name: "colors",
+      rows: await spots({ marked: '<Border background="|" />' })
+    },
+    {
+      name: "fonts",
+      rows: await spots({ marked: '<TextBlock fontFamily="|" />' })
+    },
+    {
+      name: "FluentGlyph members",
+      rows: await spots({ marked: "<script>FluentGlyph.|</script>" })
+    },
+    {
+      name: "SystemFont members",
+      rows: await spots({ marked: "<script>SystemFont.|</script>" })
+    },
+    {
+      name: "enum values",
+      rows: await valueRows('<TextBlock textReadingOrder="|" />')
+    },
+    {
+      name: "resources",
+      rows: resources({ marked: "<style>.a { color: var(--|) }</style>" })
+    },
+    {
+      name: "cursors",
+      rows: await cursors({ marked: "<style>.a { cursor: | }</style>" })
+    }
+  ];
+  for (const { name, rows } of sources) {
+    const undocumented = rows.filter(row => !(row.documentation ?? "").includes("<a ")).map(row => row.label);
+    assert.ok(rows.length > 0, `${name} offers nothing in its case`);
+    assert.deepEqual(undocumented.slice(0, 3), [], `${name} rows without a linked doc`);
+  }
 });

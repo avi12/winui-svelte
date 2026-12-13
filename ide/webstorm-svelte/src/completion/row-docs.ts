@@ -37,8 +37,8 @@ function pageOf(url: string) {
   };
 }
 
-// Each link once: the value's own pages, then the prop's
-function linksHtml(links: readonly (DocLink | undefined)[]) {
+/** A row of Learn links under a doc, each once: the value's own pages first, then the prop's. */
+export function linksHtml(links: readonly (DocLink | undefined)[]) {
   const seen = new Set<string>();
   const anchors = links.flatMap(link => {
     const isNew = link !== undefined && !seen.has(link.url);
@@ -94,4 +94,21 @@ export function valueRowDocs({ kind, name, detail, where }: {
   where: ReturnType<typeof valueAttributeAt>;
 }) {
   return `<p><b>${escapeHtml(name)}</b> ${escapeHtml(detail)}</p>${linksHtml([spotKindDoc(kind), propDoc(where)])}`;
+}
+
+/** The quick documentation of an enum value of a prop: its name, what it means, and the enum's and the prop's pages. */
+export function enumRowDocs({ name, description, where }: {
+  name: string;
+  description: string | undefined;
+  where: NonNullable<ReturnType<typeof valueAttributeAt>>;
+}) {
+  const links = propLinks({
+    tag: where.component,
+    name: where.prop
+  });
+  const meaning = description === undefined ? "" : ` ${escapeHtml(description)}`;
+  return `<p><b>${escapeHtml(name)}</b>${meaning}</p>${linksHtml([
+    links.value.url === undefined ? undefined : links.value,
+    links.prop.url === undefined ? undefined : links.prop
+  ])}`;
 }
