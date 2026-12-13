@@ -34,6 +34,7 @@ const enumMemberSchema = z.strictObject({
 
 const enumSchema = z.strictObject({
   name: z.string(),
+  type: z.string().optional(),
   isNumeric: z.boolean(),
   members: z.array(enumMemberSchema)
 });

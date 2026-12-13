@@ -11,6 +11,23 @@ const ENUMS_FILE = path.join(PACKAGE_ROOT, "src", "enums.ts");
 // The theme brushes are completed as the resources a `var(--name)` names.
 const LEFT_OUT = new Set(["ThemeBrush"]);
 const SENTENCE_END = /(?<=[.!?])\s/u;
+// A WinRT enum's binding sits at `bindings/<namespace path>/<Name>`, which names its type
+const BINDING_PATH = /\/bindings\/(?<path>.+?)(?:\.d)?\.[jt]s$/u;
+// The namespaces' own casing, which the binding folders lowercase
+const NAMESPACE_CASING = new Map([["microsoft", "Microsoft"], ["windows", "Windows"], ["ui", "UI"], ["xaml", "Xaml"]]);
+
+function namespacePartOf(part: string) {
+  return NAMESPACE_CASING.get(part) ?? `${part.charAt(0).toUpperCase()}${part.slice(1)}`;
+}
+
+// The full WinRT name of an enum (`Microsoft.UI.Xaml.TextReadingOrder`), from where its binding is declared; a set
+// the package declares itself has none
+function winrtTypeOf(symbol: typescript.Symbol) {
+  const file = symbol.declarations?.[0]?.getSourceFile().fileName ?? "";
+  const parts = BINDING_PATH.exec(file)?.groups?.path?.split("/");
+  const name = parts?.pop();
+  return parts === undefined || name === undefined ? undefined : [...parts.map(namespacePartOf), name].join(".");
+}
 
 function firstSentence(text: string) {
   const oneLine = text.replaceAll(/\s+/gu, " ").trim();
@@ -66,8 +83,12 @@ export function enumData() {
       symbol: member
     }));
     const hasMembers = members.length > 0;
+    const type = winrtTypeOf(symbol);
     return hasMembers ? [{
       name: exported.name,
+      ...type !== undefined && {
+        type
+      },
       isNumeric: typeof members[0]?.value === "number",
       members
     }] : [];
