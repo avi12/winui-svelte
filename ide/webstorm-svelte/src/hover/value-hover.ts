@@ -5,9 +5,9 @@ import { readImage } from "intellij-svelte/ide";
 import { escapeHtml } from "#src/language/markdown-html.ts";
 import { valueKindDoc } from "winui-svelte-ide/previews/value-kinds/value-kind-docs.ts";
 
-import { attributeKindOf } from "#src/previews/attribute-kinds.ts";
+import { attributeKindOf } from "winui-svelte-ide/previews/value-kinds/attribute-kinds.ts";
 import { valueDocsHtml } from "#src/hover/value-docs.ts";
-import { valueSvg } from "#src/previews/value-drawings.ts";
+import { valueSvg } from "winui-svelte-ide/previews/value-kinds/value-drawings.ts";
 
 const PREVIEW_HEIGHT = 48;
 

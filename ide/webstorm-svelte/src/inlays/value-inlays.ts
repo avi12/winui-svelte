@@ -1,8 +1,8 @@
 import { isWinuiFile } from "winui-svelte-ide/editing/winui-project.ts";
 import { scanAttributes } from "winui-svelte-ide/editing/markup-scan.ts";
 
-import { attributeKindOf } from "#src/previews/attribute-kinds.ts";
-import { valueSvg } from "#src/previews/value-drawings.ts";
+import { attributeKindOf } from "winui-svelte-ide/previews/value-kinds/attribute-kinds.ts";
+import { valueSvg } from "winui-svelte-ide/previews/value-kinds/value-drawings.ts";
 
 /**
  * A picture before the value of every prop of the library whose type looks like something (a thickness, a corner

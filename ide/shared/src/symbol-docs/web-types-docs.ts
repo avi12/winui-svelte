@@ -27,7 +27,17 @@ const elementSchema = z.object({
   attributes: z.array(attributeSchema).default([]),
   extends: z.string().optional()
 });
-const webTypesSchema = z.object({ contributions: z.object({ html: z.object({ elements: z.array(elementSchema) }) }) });
+const eventSchema = z.object({
+  name: z.string(),
+  description: z.string().optional(),
+  "doc-url": z.string().optional()
+});
+const webTypesSchema = z.object({
+  contributions: z.object({
+    html: z.object({ elements: z.array(elementSchema) }),
+    js: z.object({ events: z.array(eventSchema) }).optional()
+  })
+});
 type Element = z.infer<typeof elementSchema>;
 type Attribute = z.infer<typeof attributeSchema>;
 
@@ -44,7 +54,18 @@ function parentName(element: Element) {
   return element.extends?.split("/").at(-1);
 }
 
-function attributeOf({ tag, name }: { tag: string; name: string }) {
+/** The web event a markup attribute names (`ondrop`), or undefined. */
+export function webEventOf(attributeName: string) {
+  return webTypesSchema.parse(raw).contributions.js?.events.find(event => `on${event.name}` === attributeName);
+}
+
+/** The element a tag names, or undefined. */
+export function elementOf(tag: string) {
+  return elementsByName().get(tag);
+}
+
+/** A component's prop, own or inherited, with the component that declares it. */
+export function attributeOf({ tag, name }: { tag: string; name: string }) {
   const byName = elementsByName();
   let current = byName.get(tag);
   for (let depth = 0; current !== undefined && depth < MAX_INHERITANCE_DEPTH; depth++) {

@@ -5,7 +5,7 @@ import { LEARN_PAGES, learnLabel } from "winui-svelte-ide/symbol-docs/learn-link
 import { propLinks } from "winui-svelte-ide/symbol-docs/web-types-docs.ts";
 
 import { escapeHtml } from "#src/language/markdown-html.ts";
-import { componentNameOf } from "#src/previews/attribute-kinds.ts";
+import { componentNameOf } from "winui-svelte-ide/previews/value-kinds/attribute-kinds.ts";
 
 interface DocLink {
   label: string;

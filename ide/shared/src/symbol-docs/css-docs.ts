@@ -9,6 +9,7 @@ import { shadowModeMarkdown } from "winui-svelte-ide/previews/shadow-mode-svg.ts
 import { cssPropertyLink, learnApiUrl, learnLink, styleKeyLink } from "winui-svelte-ide/symbol-docs/learn-links.ts";
 import { controlDocUrl } from "winui-svelte-ide/symbol-docs/web-types-docs.ts";
 import { winuiValueOf, winuiValueSentence } from "winui-svelte-ide/symbol-docs/winui-values.ts";
+import { WINUI_ONLY_PROPERTIES } from "../../../../src/css/translate/shorthand/winui-only-properties.ts";
 import { z } from "zod";
 
 const WINUI_PREFIX = "-winui-";
@@ -30,43 +31,66 @@ const cssDataSchema = z.object({
     })
   )
 });
-const styleSchema = z.object({ Style: z.array(z.string()) });
+const styleSchema = z.object({
+  source: z.string(),
+  Style: z.array(z.string())
+});
 
 /**
  * The `-winui-*` properties the library's CSS translation adds, with their grammar and values: from the CSS data it
  * ships, so the standard properties, which VS Code documents itself, are left out.
  */
-export function cssPropertyDocs() {
+export function cssPropertyDocs({ isStandardIncluded = false }: { isStandardIncluded?: boolean } = {}) {
+  const ownByName = new Map(WINUI_ONLY_PROPERTIES.map(property => [property.name, property]));
   return cssDataSchema
     .parse(cssData)
-    .properties.filter(property => property.name.startsWith(WINUI_PREFIX))
-    .map(property => ({
-      kind: SymbolKind.CSS_PROPERTY,
-      name: property.name,
-      description: property.description ?? `A winui-svelte property.`,
-      ...cssPropertyLink(property.name),
-      ...(property.syntax === undefined ? {} : { syntax: property.syntax }),
-      ...(property.values === undefined ? {} : { values: property.values })
-    }) satisfies SymbolDoc);
+    .properties.filter(property => isStandardIncluded || property.name.startsWith(WINUI_PREFIX))
+    .map(property => {
+      const own = ownByName.get(property.name);
+      const values = own?.values ?? property.values;
+      return {
+        kind: SymbolKind.CSS_PROPERTY,
+        name: property.name,
+        description: own?.description ?? property.description ?? `A winui-svelte property.`,
+        ...cssPropertyLink(property.name),
+        ...property.syntax !== undefined && {
+           syntax: property.syntax 
+        },
+        ...values !== undefined && {
+           values 
+        },
+        ...own?.example !== undefined && {
+           example: own.example 
+        }
+      } satisfies SymbolDoc;
+    });
 }
 
-/** The style keys a rule can be based on, such as `BodyTextBlockStyle`, as the values of `-winui-based-on`. */
+/** The style keys a rule can be based on, such as `BodyTextBlockStyle`, as the values of `-winui-based-on`; a word that is none says the build rejects it. */
 export function styleKeyResolver({ kind, name, parent }: DocContext) {
-  const isStyleKey =
-    kind === SymbolKind.CSS_VALUE && parent === BASED_ON && styleSchema.parse(styleKeys).Style.includes(name);
-  return isStyleKey
-    ? {
-        kind: SymbolKind.CSS_VALUE,
-        name,
-        parent: BASED_ON,
-        title: `${BASED_ON}: ${name}`,
-        description: styleKeyDescription(name) ?? "",
-        ...styleKeyLink({
-          key: name,
-          controlUrl: controlDocUrl
-        })
-      }
-    : undefined;
+  const isStyleValue = kind === SymbolKind.CSS_VALUE && parent === BASED_ON;
+  if (!isStyleValue) {
+    return undefined;
+  }
+
+  const { source, Style: known } = styleSchema.parse(styleKeys);
+  const isKnown = known.includes(name);
+  return {
+    kind: SymbolKind.CSS_VALUE,
+    name,
+    parent: BASED_ON,
+    title: isKnown ? `${name} (WinUI style)` : name,
+    description: isKnown
+      ? styleKeyDescription(name) ?? ""
+      : `Not a style ${source} defines; the build rejects it. A key looks like BodyTextBlockStyle.`,
+    ...isKnown && {
+       expands: `the setters of ${name}, then this rule's declarations` 
+    },
+    ...styleKeyLink({
+      key: name,
+      controlUrl: controlDocUrl
+    })
+  } satisfies SymbolDoc;
 }
 
 /**

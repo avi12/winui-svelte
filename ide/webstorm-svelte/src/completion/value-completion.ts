@@ -2,8 +2,8 @@ import { scanAttributes } from "winui-svelte-ide/editing/markup-scan.ts";
 import { isWinuiFile } from "winui-svelte-ide/editing/winui-project.ts";
 
 import { enumRowDocs } from "#src/completion/row-docs.ts";
-import { attributeKindOf, attributeValuesOf, componentNameOf } from "#src/previews/attribute-kinds.ts";
-import { valueSvg } from "#src/previews/value-drawings.ts";
+import { attributeKindOf, attributeValuesOf, componentNameOf } from "winui-svelte-ide/previews/value-kinds/attribute-kinds.ts";
+import { valueSvg } from "winui-svelte-ide/previews/value-kinds/value-drawings.ts";
 
 /**
  * The quick documentation of each word of an enum prop (what it means, the enum's and the prop's Learn pages), and a

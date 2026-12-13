@@ -2,6 +2,7 @@
 export const SymbolKind = {
   CSS_PROPERTY: "css-property",
   CSS_VALUE: "css-value",
+  MARKUP_TAG: "markup-tag",
   MARKUP_ATTRIBUTE: "markup-attribute",
   MARKUP_ATTRIBUTE_VALUE: "markup-attribute-value",
   SCRIPT_MEMBER: "script-member"

@@ -1,6 +1,6 @@
 import { ValueKind } from "winui-svelte-ide/previews/value-kinds/value-kind-table.ts";
 
-import { fontStyleSvg, fontWeightSvg, frameOf, penCapSvg, penJoinSvg, stretchSvg, svgOf, textAlignmentSvg } from "#src/previews/value-svg.ts";
+import { fontStyleSvg, fontWeightSvg, frameOf, penCapSvg, penJoinSvg, stretchSvg, svgOf, textAlignmentSvg } from "winui-svelte-ide/previews/value-kinds/value-svg.ts";
 
 const SIZE = 16;
 const FRAME = 1;

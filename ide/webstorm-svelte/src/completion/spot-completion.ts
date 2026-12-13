@@ -5,7 +5,8 @@ import type { Spot } from "winui-svelte-ide/previews/spots.ts";
 
 import { fontRowDocs, valueAttributeAt, valueRowDocs } from "#src/completion/row-docs.ts";
 import { memberCompletion } from "#src/completion/member-completion.ts";
-import { glyphImage, swatchSvg } from "#src/inlays/spot-svg.ts";
+import { glyphImage } from "#src/inlays/spot-svg.ts";
+import { swatchSvg } from "winui-svelte-ide/previews/inline-svg.ts";
 import { projectSpotAt } from "#src/spots/project-spots.ts";
 
 function glyphItems({ spot, foreground, where }: { spot: Spot; foreground: string; where: Where }) {
