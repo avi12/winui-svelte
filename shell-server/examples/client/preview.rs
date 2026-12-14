@@ -62,7 +62,11 @@ fn text_of(window: HWND) -> Option<String> {
 
 fn shown_text(parent: HWND) -> Outcome<String> {
     let deadline = Instant::now() + WAIT;
-    while Instant::now() < deadline {
+    loop {
+        let is_expired = Instant::now() >= deadline;
+        if is_expired {
+            break;
+        }
         pump();
         if let Some(text) = text_child(parent).and_then(text_of) {
             return Ok(text);
@@ -76,7 +80,11 @@ fn shown_text(parent: HWND) -> Outcome<String> {
 /// still creating its child is destroyed just after, so this waits.
 fn remains(parent: HWND) -> bool {
     let deadline = Instant::now() + UNLOAD_WAIT;
-    while text_child(parent).is_some() && Instant::now() < deadline {
+    loop {
+        let is_waiting = text_child(parent).is_some() && Instant::now() < deadline;
+        if !is_waiting {
+            break;
+        }
         pump();
         thread::sleep(PAUSE);
     }

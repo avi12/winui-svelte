@@ -13,9 +13,9 @@ use windows::Win32::UI::WindowsAndMessaging::{
 };
 use winui_svelte_thumbnail::link::Link;
 
-use super::handler;
-use super::view::Ready;
 use crate::classes::Registrations;
+use crate::preview::handler;
+use crate::preview::view::Ready;
 
 /// How a worker hands its result back to the apartment.
 #[derive(Clone)]
@@ -44,8 +44,12 @@ pub(crate) struct Apartment {
 
 fn pump(results: &Receiver<Ready>) {
     let mut message = MSG::default();
-    // SAFETY: `message` is writable; 0 is `WM_QUIT` and -1 a failure
-    while unsafe { GetMessageW(&raw mut message, None, 0, 0) }.0 > 0 {
+    loop {
+        // SAFETY: `message` is writable; 0 is `WM_QUIT` and -1 a failure
+        let has_message = unsafe { GetMessageW(&raw mut message, None, 0, 0) }.0 > 0;
+        if !has_message {
+            break;
+        }
         let is_result = message.hwnd.is_invalid() && message.message == WM_APP;
         if is_result {
             for ready in results.try_iter() {

@@ -32,8 +32,8 @@ use winui_svelte_thumbnail::link::Link;
 use winui_svelte_thumbnail::live::Hold;
 use winui_svelte_thumbnail::scratch::Scratch;
 
-use super::apartment::Mailbox;
-use super::view::{Content, Ready, View};
+use crate::preview::apartment::Mailbox;
+use crate::preview::view::{Content, Ready, View};
 
 const STREAM_LIMIT_BYTES: u64 = 64 * 1024 * 1024;
 const MAXIMUM_PICTURE_SIDE: u32 = 4096;
@@ -217,7 +217,8 @@ impl IObjectWithSite_Impl for PreviewHandler_Impl {
     }
 
     fn GetSite(&self, iid: *const GUID, object: *mut *mut c_void) -> windows::core::Result<()> {
-        if iid.is_null() || object.is_null() {
+        let is_null = iid.is_null() || object.is_null();
+        if is_null {
             return Err(E_POINTER.into());
         }
 

@@ -8,7 +8,7 @@ macro_rules! named {
     ($carrier:ident, $vtable:ident, $id:literal, $name:literal) => {
         #[derive(Clone)]
         #[repr(transparent)]
-        pub(super) struct $carrier(windows::core::IUnknown);
+        pub(crate) struct $carrier(windows::core::IUnknown);
 
         // SAFETY: a transparent COM pointer whose vtable is `$vtable`
         unsafe impl windows::core::Interface for $carrier {
@@ -22,23 +22,23 @@ macro_rules! named {
 
         /// Nothing but the `IInspectable` slots.
         #[repr(C)]
-        pub(super) struct $vtable {
+        pub(crate) struct $vtable {
             base: windows::core::IInspectable_Vtbl,
         }
 
         impl $vtable {
-            pub(super) const fn new<Identity: windows::core::IUnknownImpl, const OFFSET: isize>(
+            pub(crate) const fn new<Identity: windows::core::IUnknownImpl, const OFFSET: isize>(
             ) -> Self {
                 Self {
                     base: windows::core::IInspectable_Vtbl::new::<Identity, $carrier, OFFSET>(),
                 }
             }
 
-            pub(super) fn matches(iid: &windows::core::GUID) -> bool {
+            pub(crate) fn matches(iid: &windows::core::GUID) -> bool {
                 *iid == <$carrier as windows::core::Interface>::IID
             }
         }
     };
 }
 
-pub(super) use named;
+pub(crate) use named;

@@ -82,9 +82,9 @@ fn invoke_request(items: Option<&IShellItemArray>) -> windows::core::Result<Stri
 
     // SAFETY: `items` is a live interface pointer
     let count = unsafe { items.GetCount() }?;
-    for index in 0..count {
+    for i_item in 0..count {
         // An item with no file system path (a library, a phone) is left out
-        if let Ok(path) = path(items, index) {
+        if let Ok(path) = path(items, i_item) {
             request.push('\t');
             request.push_str(&path);
         }

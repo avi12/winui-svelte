@@ -223,7 +223,8 @@ impl Ready {
     pub(super) fn show(self) {
         let (parent, area) = {
             let state = self.view.state();
-            if state.generation != self.generation {
+            let is_stale = state.generation != self.generation;
+            if is_stale {
                 return;
             }
             (state.parent, state.area)
@@ -234,7 +235,8 @@ impl Ready {
         };
 
         let mut state = self.view.state();
-        if state.generation != self.generation {
+        let is_stale = state.generation != self.generation;
+        if is_stale {
             drop(state);
             destroy(window);
             return;
@@ -251,6 +253,13 @@ impl Ready {
 mod tests {
     use super::*;
 
+    const LEFT: i32 = 10;
+    const TOP: i32 = 20;
+    const RIGHT: i32 = 110;
+    const BOTTOM: i32 = 220;
+    const PICTURE_TOP: i32 = 95;
+    const PICTURE_BOTTOM: i32 = 145;
+
     #[test]
     fn gives_an_edit_control_its_line_ends() {
         assert_eq!(edit_text("\u{feff}a\nb\r\nc\0".as_bytes()), "a\r\nb\r\nc");
@@ -259,17 +268,17 @@ mod tests {
     #[test]
     fn centres_a_picture_and_fills_with_text() {
         let area = RECT {
-            left: 10,
-            top: 20,
-            right: 110,
-            bottom: 220,
+            left: LEFT,
+            top: TOP,
+            right: RIGHT,
+            bottom: BOTTOM,
         };
         assert_eq!(placement(area, None), area);
         let picture = RECT {
-            left: 10,
-            top: 95,
-            right: 110,
-            bottom: 145,
+            left: LEFT,
+            top: PICTURE_TOP,
+            right: RIGHT,
+            bottom: PICTURE_BOTTOM,
         };
         assert_eq!(placement(area, Some((200, 100))), picture);
     }

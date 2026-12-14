@@ -16,6 +16,8 @@ use windows::Win32::Graphics::Imaging::{
 use windows::Win32::System::Com::{CoCreateInstance, CLSCTX_INPROC_SERVER};
 
 const BYTES_PER_PIXEL: u32 = 4;
+const CHANNELS: usize = 4;
+const BITS_PER_PIXEL: u16 = 32;
 
 /// A bitmap deleted when dropped, unless taken with [`Bitmap::into_handle`].
 pub struct Bitmap {
@@ -43,7 +45,8 @@ impl Drop for Bitmap {
 pub fn fit(size: (u32, u32), bounds: (u32, u32)) -> (u32, u32) {
     let (width, height) = (u64::from(size.0.max(1)), u64::from(size.1.max(1)));
     let (most_wide, most_high) = (u64::from(bounds.0.max(1)), u64::from(bounds.1.max(1)));
-    if width <= most_wide && height <= most_high {
+    let is_fitting = width <= most_wide && height <= most_high;
+    if is_fitting {
         return size;
     }
 
@@ -59,7 +62,7 @@ pub fn fit(size: (u32, u32), bounds: (u32, u32)) -> (u32, u32) {
 
 /// Puts premultiplied pixels over white, for a control that ignores alpha.
 fn over_white(pixels: &mut [u8]) {
-    for [blue, green, red, alpha] in pixels.as_chunks_mut::<4>().0 {
+    for [blue, green, red, alpha] in pixels.as_chunks_mut::<CHANNELS>().0 {
         let rest = u8::MAX - *alpha;
         for channel in [blue, green, red] {
             *channel = channel.saturating_add(rest);
@@ -121,7 +124,7 @@ impl Bitmap {
                 // Negative: the first row is the top one, as WIC writes it
                 biHeight: -i32::try_from(height)?,
                 biPlanes: 1,
-                biBitCount: 32,
+                biBitCount: BITS_PER_PIXEL,
                 ..Default::default()
             },
             ..Default::default()
@@ -177,6 +180,11 @@ impl Bitmap {
 mod tests {
     use super::*;
 
+    const RED: u8 = 10;
+    const GREEN: u8 = 20;
+    const BLUE: u8 = 30;
+    const OPAQUE: u8 = 255;
+
     #[test]
     fn fits_without_enlarging_or_distorting() {
         assert_eq!(fit((100, 50), (200, 200)), (100, 50));
@@ -187,8 +195,11 @@ mod tests {
 
     #[test]
     fn flattens_alpha_onto_white() {
-        let mut pixels = [0, 0, 0, 0, 10, 20, 30, 255];
+        let mut pixels = [0, 0, 0, 0, RED, GREEN, BLUE, OPAQUE];
         over_white(&mut pixels);
-        assert_eq!(pixels, [255, 255, 255, 255, 10, 20, 30, 255]);
+        assert_eq!(
+            pixels,
+            [OPAQUE, OPAQUE, OPAQUE, OPAQUE, RED, GREEN, BLUE, OPAQUE]
+        );
     }
 }

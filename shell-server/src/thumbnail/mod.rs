@@ -71,7 +71,8 @@ unsafe extern "system" fn dll_get_class_object(
     let Some(&id) = (unsafe { class_id.as_ref() }) else {
         return E_POINTER;
     };
-    if iid.is_null() || object.is_null() {
+    let is_null = iid.is_null() || object.is_null();
+    if is_null {
         return E_POINTER;
     }
 

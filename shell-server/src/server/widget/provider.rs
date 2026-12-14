@@ -15,7 +15,7 @@ use windows::Win32::System::Com::IClassFactory;
 use winui_svelte_thumbnail::link::Link;
 use winui_svelte_thumbnail::live::Hold;
 
-use super::abi::{
+use crate::widget::abi::{
     IWidgetActionInvokedArgs, IWidgetAnalyticsInfoReportedArgs, IWidgetContext,
     IWidgetContextChangedArgs, IWidgetCustomizationRequestedArgs, IWidgetErrorInfoReportedArgs,
     IWidgetMessageReceivedArgs, IWidgetProvider, IWidgetProvider2, IWidgetProvider2_Impl,
@@ -23,8 +23,8 @@ use super::abi::{
     IWidgetProviderErrors_Impl, IWidgetProviderMessage, IWidgetProviderMessage_Impl,
     IWidgetProvider_Impl,
 };
-use super::name::named;
-use super::request::{line, size_name};
+use crate::widget::name::named;
+use crate::widget::request::{line, size_name};
 
 const DELIVERY_WAIT: Duration = Duration::from_secs(10);
 

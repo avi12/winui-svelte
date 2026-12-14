@@ -35,19 +35,23 @@ fn describe(bitmap: HBITMAP) -> Outcome<String> {
 }
 
 /// The middle pixel as `rrggbb`, of a DIB section (what both callers get).
+const BITS_PER_PIXEL: u16 = 32;
+const BYTES_PER_PIXEL: usize = 4;
+const COLOR_BYTES: usize = 3;
+
 fn pixel(details: &BITMAP) -> Option<String> {
     let width = usize::try_from(details.bmWidth).ok()?;
     let height = usize::try_from(details.bmHeight).ok()?;
     let stride = usize::try_from(details.bmWidthBytes).ok()?;
-    let is_readable = !details.bmBits.is_null() && details.bmBitsPixel == 32;
+    let is_readable = !details.bmBits.is_null() && details.bmBitsPixel == BITS_PER_PIXEL;
     if !is_readable {
         return None;
     }
 
     // SAFETY: a DIB section's bits hold `height` rows of `stride` bytes while it lives
     let bits = unsafe { std::slice::from_raw_parts(details.bmBits.cast::<u8>(), stride * height) };
-    let start = height / 2 * stride + width / 2 * 4;
-    let [blue, green, red] = bits.get(start..start + 3)?.try_into().ok()?;
+    let start = height / 2 * stride + width / 2 * BYTES_PER_PIXEL;
+    let [blue, green, red] = bits.get(start..start + COLOR_BYTES)?.try_into().ok()?;
     Some(format!("{red:02x}{green:02x}{blue:02x}"))
 }
 

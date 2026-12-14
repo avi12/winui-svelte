@@ -84,7 +84,8 @@ fn verify_server(pipe: &File, user: &str) -> io::Result<()> {
     unsafe { GetNamedPipeServerProcessId(handle, &raw mut id) }?;
     // SAFETY: a plain query by process id
     let process = Owned(unsafe { OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, false, id) }?);
-    if user_sid(process.0)? != user {
+    let is_other_user = user_sid(process.0)? != user;
+    if is_other_user {
         return Err(io::ErrorKind::PermissionDenied.into());
     }
     Ok(())

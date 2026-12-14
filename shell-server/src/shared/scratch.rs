@@ -64,12 +64,14 @@ fn copy(stream: &IStream, file: &mut File, limit: u64) -> windows::core::Result<
         let mut read = 0;
         // SAFETY: `chunk` is writable for `capacity` bytes and `read` receives the count
         unsafe { stream.Read(chunk.as_mut_ptr().cast(), capacity, Some(&raw mut read)) }.ok()?;
-        if read == 0 {
+        let is_end = read == 0;
+        if is_end {
             return Ok(());
         }
 
         total += u64::from(read);
-        if total > limit {
+        let is_over_limit = total > limit;
+        if is_over_limit {
             return Err(E_FAIL.into());
         }
 

@@ -9,8 +9,8 @@ use windows::Win32::System::Threading::CREATE_NO_WINDOW;
 
 use windows::core::GUID;
 
-use super::config::App;
-use super::pipe;
+use crate::shared::config::App;
+use crate::shared::pipe;
 
 /// Explorer asks for a title on its own thread: a busy app gets the configured one.
 const QUERY_WAIT: Duration = Duration::from_millis(150);
@@ -63,7 +63,8 @@ impl Link {
         loop {
             let reply = pipe::ask(&self.pipe, &self.user, request, wait);
             let is_absent = matches!(&reply, Err(error) if error.kind() == io::ErrorKind::NotFound);
-            if !is_absent || Instant::now() >= deadline {
+            let should_return = !is_absent || Instant::now() >= deadline;
+            if should_return {
                 return reply;
             }
 

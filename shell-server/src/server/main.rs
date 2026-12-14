@@ -47,7 +47,11 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     let previews = preview::Apartment::start(previews)?;
 
     let mut idle_ticks = 0;
-    while idle_ticks < IDLE_TICKS_BEFORE_EXIT {
+    loop {
+        let is_waiting = idle_ticks < IDLE_TICKS_BEFORE_EXIT;
+        if !is_waiting {
+            break;
+        }
         thread::sleep(IDLE_TICK);
         idle_ticks = if live::is_idle() { idle_ticks + 1 } else { 0 };
     }

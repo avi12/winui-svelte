@@ -60,7 +60,8 @@ impl IThumbnailProvider_Impl for Provider_Impl {
         bitmap: *mut HBITMAP,
         alpha: *mut WTS_ALPHATYPE,
     ) -> windows::core::Result<()> {
-        if bitmap.is_null() || alpha.is_null() {
+        let is_null = bitmap.is_null() || alpha.is_null();
+        if is_null {
             return Err(E_POINTER.into());
         }
 
