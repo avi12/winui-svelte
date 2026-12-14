@@ -1,3 +1,4 @@
+import { PICTURE_FONT } from "winui-svelte-ide/previews/picture-font.ts";
 import { Theme } from "winui-svelte-ide/css/css-media.ts";
 import { labelOf } from "winui-svelte-ide/completions/glyph-table.ts";
 
@@ -85,7 +86,7 @@ function themeSwatch({ label, css, x }: {
   const fill = css === undefined ? "none" : css;
   return `<rect x="${x}" width="${SWATCH_WIDTH}" height="${SWATCH_HEIGHT}" rx="${SWATCH_RADIUS}" fill="${fill}" `
     + `stroke="${SWATCH_OUTLINE}"/><text x="${x + SWATCH_WIDTH / 2}" y="${SWATCH_HEIGHT + LABEL_OFFSET}" `
-    + `font-size="${LABEL_SIZE}" fill="${SWATCH_OUTLINE}" text-anchor="middle">${label}</text>`;
+    + `${PICTURE_FONT} font-size="${LABEL_SIZE}" fill="${SWATCH_OUTLINE}" text-anchor="middle">${label}</text>`;
 }
 
 // The Learn pages of a resource as a line of links under its preview

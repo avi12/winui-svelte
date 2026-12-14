@@ -1,3 +1,4 @@
+import { PICTURE_FONT } from "winui-svelte-ide/previews/picture-font.ts";
 import type { BoxKind } from "winui-svelte-ide/css/css-box.ts";
 import { TrackKind } from "winui-svelte-ide/css/css-box.ts";
 import type { Timing } from "winui-svelte-ide/css/css-easing.ts";
@@ -198,7 +199,7 @@ export function timelineSvg(timings: Timing[]) {
   const rows = timings.map((timing, i) => {
     const y = i * (TIMELINE.row + TIMELINE.gap);
     const delay = timing.delayMs * scale;
-    return `<text x="0" y="${y + TIMELINE.row - TEXT_BASELINE}" font-size="11" fill="${INK}">${escaped(timing.name || "animation")}</text>`
+    return `<text x="0" y="${y + TIMELINE.row - TEXT_BASELINE}" ${PICTURE_FONT} font-size="11" fill="${INK}">${escaped(timing.name || "animation")}</text>`
       + `<rect x="${TIMELINE.label}" y="${y}" width="${Math.max(delay, 0)}" height="${TIMELINE.row}" fill="none" stroke="${INK}" stroke-dasharray="3 2"/>`
       + `<rect x="${TIMELINE.label + delay}" y="${y}" width="${timing.durationMs * scale}" height="${TIMELINE.row}" fill="${ACCENT}"/>`;
   });
@@ -214,7 +215,7 @@ function valueLabel({ text, x, y }: {
   x: number;
   y: number;
 }) {
-  return `<text x="${x}" y="${y}" font-size="12" text-anchor="middle" fill="currentColor">${text}</text>`;
+  return `<text x="${x}" y="${y}" ${PICTURE_FONT} font-size="12" text-anchor="middle" fill="currentColor">${text}</text>`;
 }
 
 /** The box model of a value: the element in the middle, the four values around it, nested one frame inside the next. */
@@ -279,7 +280,7 @@ export function tracksSvg(tracks: {
     const fill = trackFill(track.kind);
     const text = track.kind === TrackKind.AUTO ? "auto" : `${track.amount}${track.kind}`;
     const bar = `<rect x="${x + 1}" y="1" width="${Math.max(span - 2, 1)}" height="${height - 2}" fill="${fill}" stroke="${INK}"/>`
-      + `<text x="${x + span / 2}" y="${height / 2 + LABEL_DROP}" font-size="11" text-anchor="middle" fill="currentColor">${text}</text>`;
+      + `<text x="${x + span / 2}" y="${height / 2 + LABEL_DROP}" ${PICTURE_FONT} font-size="11" text-anchor="middle" fill="currentColor">${text}</text>`;
     x += span;
     return bar;
   });
@@ -301,7 +302,7 @@ export function ladderSvg({ steps, nearest }: {
     const outline = i === nearest ? ACCENT : INK;
     return `<g filter="url(#s${i})"><rect x="${x}" y="${LADDER.pad}" width="${LADDER.cell}" height="${LADDER.cell}" fill="#ffffff" stroke="${outline}" stroke-width="${i === nearest ? 2 : 1}"/></g>`
       + `<defs><filter id="s${i}" x="-50%" y="-50%" width="200%" height="200%"><feDropShadow dx="0" dy="${blur / 2}" stdDeviation="${blur}" flood-opacity="0.45"/></filter></defs>`
-      + `<text x="${x + LADDER.cell / 2}" y="${LADDER.pad * 2 + LADDER.cell + LADDER.label}" font-size="11" text-anchor="middle" fill="currentColor">${step.depth}</text>`;
+      + `<text x="${x + LADDER.cell / 2}" y="${LADDER.pad * 2 + LADDER.cell + LADDER.label}" ${PICTURE_FONT} font-size="11" text-anchor="middle" fill="currentColor">${step.depth}</text>`;
   });
   return svg({
     width: LADDER.pad * 2 + steps.length * (LADDER.cell + LADDER.gap) - LADDER.gap,
@@ -348,6 +349,6 @@ export function contrastSampleSvg({ foreground, background }: {
     width: SAMPLE.width,
     height: SAMPLE.height,
     body: `${checkered(SAMPLE)}<rect width="${SAMPLE.width}" height="${SAMPLE.height}" fill="${opaque(background)}" fill-opacity="${opacityOf(background)}" stroke="${INK}"/>`
-      + `<text x="${SAMPLE.width / 2}" y="${SAMPLE.height / 2 + SAMPLE_BASELINE}" font-size="22" font-weight="600" text-anchor="middle" fill="${opaque(foreground)}" fill-opacity="${opacityOf(foreground)}">Aa Bb</text>`
+      + `<text x="${SAMPLE.width / 2}" y="${SAMPLE.height / 2 + SAMPLE_BASELINE}" ${PICTURE_FONT} font-size="22" font-weight="600" text-anchor="middle" fill="${opaque(foreground)}" fill-opacity="${opacityOf(foreground)}">Aa Bb</text>`
   });
 }
