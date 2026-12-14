@@ -28,7 +28,7 @@ const externalModule = new RegExp(String.raw`^#winui/|dist[\\/]bindings|@microso
 // Measured with one <Button>: the entry chunk today. Lower it when the package
 // gets smaller; never raise it to make a change pass (raised once, by the
 // renderer's structure-sync guard that the ComboBox drag fix needs).
-const BUDGET_BYTES = 121_000;
+const BUDGET_BYTES = 86_000;
 // The bindings of the Button, the enums its properties take and the renderer's
 // own handful. Lower it when an import goes; never raise it.
 const BUDGET_BINDINGS = 29;
