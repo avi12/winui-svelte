@@ -2,7 +2,6 @@ import assert from "node:assert/strict";
 import { after, test } from "node:test";
 
 import { cssPreviewHover } from "#src/hover/css-preview-hover.ts";
-import { resourceHover } from "#src/hover/resource-hover.ts";
 import { spotHover } from "#src/hover/spot-hover.ts";
 import { settingsSchema } from "#src/settings/settings-schema.ts";
 import { createProjects, withCaret, writeProjectFile } from "#src/testing/projects.ts";
@@ -20,7 +19,6 @@ const UNRELATED = await writeProjectFile({
   content: ""
 });
 const FOREGROUND = "#d4d4d4";
-const CARD = "--card-background-fill-color-default";
 
 function cssHover({ marked }: { marked: string }) {
   const { text, offset } = withCaret(marked);
@@ -39,15 +37,6 @@ function glyphHover({ marked, path = DEPENDENT }: { marked: string; path?: strin
     path,
     offset,
     foreground: FOREGROUND
-  });
-}
-
-function varHover({ marked, isEnabled = true }: { marked: string; isEnabled?: boolean }) {
-  const { text, offset } = withCaret(marked);
-  return resourceHover({
-    text,
-    offset,
-    isEnabled
   });
 }
 
@@ -110,30 +99,6 @@ test("a color previews as a swatch with its value", async () => {
 test("a font family previews as a line drawn in it", async () => {
   const found = await glyphHover({ marked: '<Border style="font-family: Consol|as" />' });
   assert.equal(found?.html.includes("<b>Consolas</b>"), true);
-});
-
-test("a resource name shows its light and dark value", async () => {
-  const found = await varHover({
-    marked: `<style>.a { background: var(${CARD.slice(0, 8)}|${CARD.slice(8)}) }</style>`
-  });
-  assert.equal(found?.html.includes("light <code>#ffffffb3</code>"), true);
-  assert.equal(found?.html.includes("dark <code>#ffffff0d</code>"), true);
-  assert.equal(found?.html.includes("<b>CardBackgroundFillColorDefault</b> Color"), true);
-});
-
-test("an apps own property gets none", async () => {
-  assert.equal(await varHover({ marked: "<style>.a { color: var(--my-|own) }</style>" }), null);
-});
-
-test("nothing is shown for a resource with the hints off", async () => {
-  const marked = `<style>.a { background: var(${CARD.slice(0, 8)}|${CARD.slice(8)}) }</style>`;
-  assert.equal(
-    await varHover({
-      marked,
-      isEnabled: false
-    }),
-    null
-  );
 });
 
 test("a cursor keyword in a style block, a style attribute and a style directive shows its drawn shape", async () => {

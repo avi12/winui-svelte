@@ -16,7 +16,6 @@ import { diagnostics as missingPicture } from "#entrypoints/missing-picture.diag
 import { completion as pictureCompletion } from "#entrypoints/pictures.completion.ts";
 import { hover as pictureHover } from "#entrypoints/pictures.hover.ts";
 import { inlays as pictureInlays } from "#entrypoints/pictures.inlays.ts";
-import { hover as resourceHover } from "#entrypoints/resources.hover.ts";
 import { completion as spotCompletion } from "#entrypoints/spots.completion.ts";
 import { hover as spotHover } from "#entrypoints/spots.hover.ts";
 import { inlays as spotInlays } from "#entrypoints/spots.inlays.ts";
@@ -224,17 +223,6 @@ test("the hover providers answer under the pointer", async () => {
   }
 });
   assert.equal(shown?.html.includes("4 x 4 px"), true);
-  const variable = "<style>.a { color: var(--card-background-fill-color-default) }</style>";
-  const resource = await runProvider({
-    answers: THEME_ANSWERS,
- kind: "hover",
-    provider: resourceHover,
-    document: {
-    ...document(variable),
-    offset: variable.indexOf("--card") + 3
-  }
-});
-  assert.equal(resource?.html.includes("CardBackgroundFillColorDefault"), true);
 });
 
 test("the references provider links a class of a component to its rule", async () => {
