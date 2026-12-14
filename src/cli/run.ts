@@ -105,7 +105,7 @@ function init({ root, args }: RunOptions) {
 }
 
 function submit() {
-  throw new Error("submit is a release step and is not run without being asked");
+  return Promise.reject(new Error("submit is a release step and is not run without being asked"));
 }
 
 function dev({ root, args }: RunOptions) {
