@@ -1,4 +1,3 @@
-import { useEditorTypeScript } from "@/utils/editor-typescript.ts";
 import { documentCache } from "@/utils/document-cache.ts";
 import { isEnabled, isRemoteEnabled, lineOf } from "@/utils/previews/picture-previews.ts";
 import { projectRootOf } from "winui-svelte-ide/editing/winui-project.ts";
@@ -7,14 +6,12 @@ import { Variant } from "winui-svelte-ide/picture-sources/picture-spots.ts";
 import { loadPicture } from "winui-svelte-ide/pictures/picture-load.ts";
 import { createRemotePictures } from "winui-svelte-ide/pictures/picture-remote.ts";
 import { resolvedPictures } from "winui-svelte-ide/pictures/picture-resolve.ts";
+import { defineShared } from "vscode-svelte/entrypoint";
 import { EventEmitter } from "vscode";
 import type { ExtensionContext, TextDocument } from "vscode";
 import path from "node:path";
 
-const sessions = new WeakMap<ExtensionContext, ReturnType<typeof createSession>>();
-
 function createSession(context: ExtensionContext) {
-  useEditorTypeScript();
   const settled = new EventEmitter<void>();
   context.subscriptions.push(settled);
   const remote = createRemotePictures({
@@ -73,13 +70,4 @@ function createSession(context: ExtensionContext) {
  * The pictures of the documents and the remote picture loader of one run of the extension, shared by the previews, the
  * hover, the completions and the warnings that read them.
  */
-export function pictureSession(context: ExtensionContext) {
-  const existing = sessions.get(context);
-  if (existing !== undefined) {
-    return existing;
-  }
-
-  const session = createSession(context);
-  sessions.set(context, session);
-  return session;
-}
+export const pictureSession = defineShared(createSession);
