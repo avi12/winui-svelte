@@ -3,14 +3,17 @@
   "displayName": "winui-svelte",
   "description": "Previews and completes winui-svelte's Fluent icons, colors and installed fonts in .svelte files, and turns a component's props into the CSS that sets the same value",
   "version": "0.0.1",
-  "author": "Avi",
+  "author": {
+    "name": "Avi",
+    "url": "https://avi12.com"
+  },
   "publisher": "Avi",
-  "license": "Apache-2.0",
+  "license": "GPL-3.0-only",
   "icon": "assets/icon.png",
   "homepage": "https://github.com/avi12/winui-svelte/tree/main/ide/vscode#readme",
   "repository": {
     "type": "git",
-    "url": "https://github.com/avi12/winui-svelte.git",
+    "url": "git+https://github.com/avi12/winui-svelte.git",
     "directory": "ide/vscode"
   },
   "bugs": {

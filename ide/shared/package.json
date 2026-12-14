@@ -3,9 +3,22 @@
   "version": "0.0.1",
   "private": true,
   "description": "The editor-independent logic the VS Code extension and the WebStorm plugin share: markup scanning, the convert-to-CSS rewriter, the CSS and picture previews and the IDE data tables",
-  "license": "Apache-2.0",
+  "license": "GPL-3.0-only",
   "type": "module",
   "exports": {
     "./*.ts": "./src/*.ts"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/avi12/winui-svelte.git",
+    "directory": "ide/shared"
+  },
+  "homepage": "https://github.com/avi12/winui-svelte/tree/main/ide/shared#readme",
+  "bugs": {
+    "url": "https://github.com/avi12/winui-svelte/issues"
+  },
+  "author": {
+    "name": "Avi",
+    "url": "https://avi12.com"
   }
 }

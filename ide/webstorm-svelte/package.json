@@ -3,7 +3,7 @@
   "version": "0.0.1",
   "private": true,
   "description": "The winui-svelte WebStorm plugin, written in Svelte and TypeScript on intellij-svelte",
-  "license": "Apache-2.0",
+  "license": "GPL-3.0-only",
   "type": "module",
   "imports": {
     "#src/*.ts": "./src/*.ts",
@@ -18,5 +18,18 @@
     "intellij-svelte": "link:../../../intellij-svelte",
     "winui-svelte-ide": "workspace:*",
     "zod": "^4.6.7"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/avi12/winui-svelte.git",
+    "directory": "ide/webstorm-svelte"
+  },
+  "homepage": "https://github.com/avi12/winui-svelte/tree/main/ide/webstorm-svelte#readme",
+  "bugs": {
+    "url": "https://github.com/avi12/winui-svelte/issues"
+  },
+  "author": {
+    "name": "Avi",
+    "url": "https://avi12.com"
   }
 }
