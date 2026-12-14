@@ -5,6 +5,7 @@ import { attachedOwners } from "#src/components/generated/attached/owners.js";
 import * as bindings from "#src/components/generated/bindings.js";
 import { backgroundPlacement, keepInBackground } from "#src/window/events/background.js";
 import { runWindow } from "#src/window/index.js";
+import { enableElementStyling } from "#src/css/element-styling.js";
 import { DispatcherQueue } from "#winui/microsoft/ui/dispatching/DispatcherQueue";
 import { Application } from "#winui/microsoft/ui/xaml/Application";
 import { Window } from "#winui/microsoft/ui/xaml/Window";
@@ -99,6 +100,8 @@ function isUnnamedByFixture(name: string): name is AttachedOwnerName {
 }
 
 export async function run(report: (result: Report) => void) {
+  // The fixtures write class names into Style props from files that write no class of their own.
+  enableElementStyling();
   trace("loading");
   const connectors = await loadConnectors();
   await preloadAttachedOwners(Object.keys(attachedOwners).filter(isUnnamedByFixture));
