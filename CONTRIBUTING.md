@@ -682,3 +682,9 @@ the Rust toolchain
 - `pnpm check:callback` and `pnpm check:direct3d` are part of `pnpm lint`; run
   `cargo deny check` in the crate after changing a dependency
 - `pnpm gen:barcode-notices` rewrites the notices of all three addons
+
+## Licence
+
+By contributing you agree that your work is under the licence of the folder it lands in: the Apache License 2.0
+for the package (everything outside `ide/`), the GNU General Public License 3.0 for the editor plugins
+(`ide/vscode`, `ide/webstorm-svelte`, `ide/shared`)

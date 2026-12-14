@@ -118,3 +118,6 @@ Copyright 2026 [Avi](https://avi12.com)
 Copies and forks
 must keep the `LICENSE` and the `NOTICE` file, which carries this credit
 (Apache-2.0, section 4), so it travels with the code
+
+The editor plugins (`ide/vscode`, `ide/webstorm-svelte` and the `ide/shared` logic they bundle) are
+[GPL-3.0](https://github.com/avi12/winui-svelte/blob/main/ide/vscode/LICENSE); the package an app installs stays Apache-2.0
