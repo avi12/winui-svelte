@@ -3,7 +3,7 @@ import { defineDiagnostics } from "intellij-svelte/entrypoints";
 import { cssCounterpartDiagnostics } from "#src/diagnostics/css-counterpart.ts";
 import { settings } from "#src/settings/settings-store.ts";
 
-export const diagnostics = defineDiagnostics({
+export default defineDiagnostics({
   filePatterns: ["*.svelte"],
   shortName: "WinuiPropCssCounterpart",
   displayName: "winui-svelte attribute with a CSS counterpart",

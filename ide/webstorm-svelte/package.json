@@ -12,7 +12,7 @@
   },
   "scripts": {
     "dev": "intellij-svelte dev",
-    "package": "intellij-svelte build"
+    "package": "intellij-svelte zip"
   },
   "dependencies": {
     "intellij-svelte": "link:../../../intellij-svelte",

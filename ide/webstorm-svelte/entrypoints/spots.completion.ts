@@ -12,7 +12,7 @@ async function listFamilies() {
 // The member rows each carry their glyph image, which takes longer to build than the default wait
 const MEMBER_ROWS_TIMEOUT_MS = 1000;
 
-export const completion = defineCompletion({
+export default defineCompletion({
   filePatterns: ["*.svelte"],
   timeoutMs: MEMBER_ROWS_TIMEOUT_MS,
   triggerCharacters: ["\"", "'", ":", " ", ",", "."],

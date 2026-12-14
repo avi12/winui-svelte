@@ -1,10 +1,10 @@
-import { defineInlays } from "intellij-svelte/entrypoints";
+import { defineInlayHints } from "intellij-svelte/entrypoints";
 
 import { pictureInlays } from "#src/inlays/picture-inlays.ts";
 import { picturesOf } from "#src/pictures/document-pictures.ts";
 import { settings } from "#src/settings/settings-store.ts";
 
-export const inlays = defineInlays({
+export default defineInlayHints({
   filePatterns: ["*.{svelte,ts,js}"],
   async run(document) {
     return pictureInlays(

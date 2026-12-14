@@ -1,7 +1,7 @@
 <script lang="ts" module>
   import { defineSettingsPage, SettingsParent } from "intellij-svelte/entrypoints";
 
-  export const settingsPage = defineSettingsPage({
+  export const entrypoint = defineSettingsPage({
     title: "winui-svelte",
     parent: SettingsParent.EDITOR,
     isProjectLevel: true,

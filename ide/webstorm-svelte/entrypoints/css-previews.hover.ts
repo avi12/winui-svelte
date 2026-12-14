@@ -4,7 +4,7 @@ import { cssPreviewHover } from "#src/hover/css-preview-hover.ts";
 import { themeForeground } from "#src/language/theme-foreground.ts";
 import { settings } from "#src/settings/settings-store.ts";
 
-export const hover = defineHover({
+export default defineHover({
   filePatterns: ["*.{svelte,css,pcss}"],
   async run({ text, path, offset }) {
     return cssPreviewHover({

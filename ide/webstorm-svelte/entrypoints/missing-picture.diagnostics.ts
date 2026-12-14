@@ -4,7 +4,7 @@ import { missingPictureDiagnostics } from "#src/diagnostics/missing-picture.ts";
 import { picturesOf } from "#src/pictures/document-pictures.ts";
 import { settings } from "#src/settings/settings-store.ts";
 
-export const diagnostics = defineDiagnostics({
+export default defineDiagnostics({
   filePatterns: ["*.{svelte,ts,js}"],
   shortName: "WinuiMissingPicture",
   displayName: "winui-svelte picture file not found",

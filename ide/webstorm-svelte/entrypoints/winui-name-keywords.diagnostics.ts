@@ -2,7 +2,7 @@ import { defineDiagnostics } from "intellij-svelte/entrypoints";
 
 import { winuiNameDiagnostics } from "#src/diagnostics/winui-name-keywords.ts";
 
-export const diagnostics = defineDiagnostics({
+export default defineDiagnostics({
   filePatterns: ["*.svelte"],
   shortName: "WinuiNameKeyword",
   displayName: "WinUI name written as a CSS value",

@@ -4,7 +4,7 @@ import { resourceSyntaxOf, winuiResources } from "winui-svelte-ide/resources/res
 
 import { settings } from "#src/settings/settings-store.ts";
 
-export const cssProperties = defineCssProperties({
+export default defineCssProperties({
   filePatterns: ["*.{svelte,css,pcss}"],
   properties: () =>
     winuiResources().map(resource => ({

@@ -1,7 +1,7 @@
 import { cssValuePreviews } from "intellij-svelte/css/previews";
 import { defineCompletion } from "intellij-svelte/entrypoints";
 
-export const completion = defineCompletion({
+export default defineCompletion({
   filePatterns: ["*.svelte", "*.css", "*.pcss"],
   triggerCharacters: [":", " "],
   run: ({ text, path, offset }) =>

@@ -7,7 +7,7 @@ import { propLinks } from "winui-svelte-ide/symbol-docs/web-types-docs.ts";
 // The framework paints a picture in the editor's text color where it says currentColor
 const CURRENT_COLOR = "currentColor";
 
-export const values = defineValuePictures({
+export default defineValuePictures({
   filePatterns: ["*.svelte"],
   picture({ tag, attribute, value }) {
     const kind = attributeKindOf({

@@ -5,21 +5,21 @@ import { after, test } from "node:test";
 
 import { runProvider } from "intellij-svelte/testing";
 
-import { surround as componentsSurround } from "#entrypoints/components.surround.ts";
-import { diagnostics as winuiName } from "#entrypoints/winui-name-keywords.diagnostics.ts";
-import { diagnostics as cssCounterpart } from "#entrypoints/css-counterpart.diagnostics.ts";
-import { completion as classCompletion } from "#entrypoints/component-classes.completion.ts";
-import { references as classReferences } from "#entrypoints/component-classes.references.ts";
-import { hover as cssHover } from "#entrypoints/css-previews.hover.ts";
-import { inlays as cssInlays } from "#entrypoints/css-previews.inlays.ts";
-import { diagnostics as missingPicture } from "#entrypoints/missing-picture.diagnostics.ts";
-import { completion as pictureCompletion } from "#entrypoints/pictures.completion.ts";
-import { hover as pictureHover } from "#entrypoints/pictures.hover.ts";
-import { inlays as pictureInlays } from "#entrypoints/pictures.inlays.ts";
-import { completion as spotCompletion } from "#entrypoints/spots.completion.ts";
-import { hover as spotHover } from "#entrypoints/spots.hover.ts";
-import { inlays as spotInlays } from "#entrypoints/spots.inlays.ts";
-import { values } from "#entrypoints/winui.values.ts";
+import componentsSurround from "#entrypoints/components.surround.ts";
+import winuiName from "#entrypoints/winui-name-keywords.diagnostics.ts";
+import cssCounterpart from "#entrypoints/css-counterpart.diagnostics.ts";
+import classCompletion from "#entrypoints/component-classes.completion.ts";
+import classReferences from "#entrypoints/component-classes.references.ts";
+import cssHover from "#entrypoints/css-previews.hover.ts";
+import cssInlays from "#entrypoints/css-previews.inlay-hints.ts";
+import missingPicture from "#entrypoints/missing-picture.diagnostics.ts";
+import pictureCompletion from "#entrypoints/pictures.completion.ts";
+import pictureHover from "#entrypoints/pictures.hover.ts";
+import pictureInlays from "#entrypoints/pictures.inlay-hints.ts";
+import spotCompletion from "#entrypoints/spots.completion.ts";
+import spotHover from "#entrypoints/spots.hover.ts";
+import spotInlays from "#entrypoints/spots.inlay-hints.ts";
+import values from "#entrypoints/winui.values.ts";
 import { pngBytes } from "#src/testing/png.ts";
 import { createProjects, documentOf, withCaret, writeProjectFile } from "#src/testing/projects.ts";
 

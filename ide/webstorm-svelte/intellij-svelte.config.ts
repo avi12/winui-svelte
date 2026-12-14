@@ -2,7 +2,7 @@ import { ActionGroup, defineConfig } from "intellij-svelte/entrypoints";
 
 import { MenuGroup } from "./src/menu-group.ts";
 
-export const config = defineConfig({
+export default defineConfig({
   activeWhen: {
      dependsOn: "winui-svelte" 
   },

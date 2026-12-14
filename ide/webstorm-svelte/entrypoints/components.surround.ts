@@ -2,7 +2,7 @@ import { libraryComponentsOf } from "winui-svelte-ide/editing/library-components
 import { isWinuiFile } from "winui-svelte-ide/editing/winui-project.ts";
 import { defineSurround } from "intellij-svelte/entrypoints";
 
-export const surround = defineSurround({
+export default defineSurround({
   filePatterns: ["*.svelte"],
   languages: ["SvelteHTML"],
   async components({ path }) {

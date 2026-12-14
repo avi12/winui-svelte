@@ -1,7 +1,7 @@
 import { cssValueInlays } from "intellij-svelte/css/previews";
-import { defineInlays } from "intellij-svelte/entrypoints";
+import { defineInlayHints } from "intellij-svelte/entrypoints";
 
-export const inlays = defineInlays({
+export default defineInlayHints({
   filePatterns: ["*.svelte", "*.css", "*.pcss"],
   run: ({ text, path }) =>
     cssValueInlays({

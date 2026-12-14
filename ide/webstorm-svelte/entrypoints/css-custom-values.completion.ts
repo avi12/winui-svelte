@@ -12,7 +12,7 @@ const STYLE_ICON_SIZE = 16;
 
 // The values of the library's own properties (`-winui-based-on`'s style keys, `-winui-shadow`'s modes) come from the
 // same CSS data the IDE's documentation reads; a style key shows what it looks like
-export const completion = defineCompletion({
+export default defineCompletion({
   filePatterns: ["*.svelte", "*.css", "*.pcss"],
   triggerCharacters: [":", " "],
   async run({ text, path, offset }) {

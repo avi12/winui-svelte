@@ -4,7 +4,7 @@ import { pictureHover } from "#src/hover/picture-hover.ts";
 import { picturesOf } from "#src/pictures/document-pictures.ts";
 import { settings } from "#src/settings/settings-store.ts";
 
-export const hover = defineHover({
+export default defineHover({
   filePatterns: ["*.{svelte,ts,js}"],
   async run(document) {
     return pictureHover({
