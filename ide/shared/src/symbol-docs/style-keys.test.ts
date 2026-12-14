@@ -10,7 +10,7 @@ const GENERIC = /^The WinUI Style/u;
 
 test("every style key has an icon, a description of its own and a page of the control it styles", () => {
   const lacking = winuiStyles().flatMap(style => {
-    const description = styleKeyDescription(style.name) ?? "";
+    const description = styleKeyDescription({ name: style.name }) ?? "";
     const link = styleKeyLink({
       key: style.name,
       controlUrl: controlDocUrl
@@ -28,7 +28,7 @@ test("every style key has an icon, a description of its own and a page of the co
 });
 
 test("no two style keys share a description", () => {
-  const descriptions = winuiStyles().map(style => styleKeyDescription(style.name));
+  const descriptions = winuiStyles().map(style => styleKeyDescription({ name: style.name }));
   const repeated = descriptions.filter((description, index) => descriptions.indexOf(description) !== index);
   assert.deepEqual(repeated, []);
 });
@@ -44,4 +44,12 @@ test("a button style draws its fill and a text style its sample, from the setter
   }) ?? "";
   assert.equal(accent.includes("<rect"), true);
   assert.equal(body.includes(">Aa</text>"), true);
+});
+
+test("a style key description speaks the words a function of the caller gives", () => {
+  const description = styleKeyDescription({
+    name: "AccentButtonStyle",
+    words: name => `<${name}>`
+  });
+  assert.match(description ?? "", /<AccentButton>/u);
 });

@@ -8,7 +8,7 @@ const IDE_FOLDER = path.resolve(import.meta.dirname, "../../..");
 const ADAPTERS = [
   {
     file: "webstorm-svelte/src/documentation/winui-docs.ts",
-    composers: ["cssPropertyDocs", "styleKeyResolver", "markupResolver", "enumMemberResolver", "propTypeDocs"]
+    composers: ["cssPropertyDocs", "styleKeyResolverOf", "markupResolver", "enumMemberResolver", "propTypeDocs"]
   },
   {
     file: "vscode/entrypoints/symbol-docs.ts",

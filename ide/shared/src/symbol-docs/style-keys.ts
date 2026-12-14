@@ -39,7 +39,11 @@ const StyleRole = {
 } as const;
 type StyleRole = typeof StyleRole[keyof typeof StyleRole];
 
-function words(name: string) {
+/** How a name is spoken as words; the plugin that can import `intellij-svelte/language` passes its `nameToWords`. */
+export type NameWords = (name: string) => string;
+
+/** The words of a name where the caller has no `nameToWords`, as the VS Code extension has. */
+export function splitWords(name: string) {
   return name.split(CAMEL_BOUNDARY).join(" ").toLowerCase();
 }
 
@@ -252,7 +256,7 @@ export function styleKeySvg({ name, foreground = NEUTRAL_INK, size }: {
 }
 
 // What the setters say, in words
-function facts(name: string) {
+function facts({ name, words }: { name: string; words: NameWords }) {
   const style = winuiStyleOf(name);
   if (style === undefined) {
     return [];
@@ -272,7 +276,7 @@ function facts(name: string) {
  * What a WinUI style key is: the control it styles, the look its setters give and the style it builds on, in one
  * sentence of its own; undefined for a key WinUI does not have.
  */
-export function styleKeyDescription(name: string) {
+export function styleKeyDescription({ name, words = splitWords }: { name: string; words?: NameWords }) {
   const style = winuiStyleOf(name);
   if (style === undefined) {
     return undefined;
@@ -280,7 +284,10 @@ export function styleKeyDescription(name: string) {
 
   const role = words(name.replace(STYLE_SUFFIX, "")).replace(words(style.target), "").replace(/\s+/gu, " ").trim();
   const lead = role === "" ? `The style of a ${style.target}` : `The ${role} style of a ${style.target}`;
-  const look = facts(name);
+  const look = facts({
+    name,
+    words
+  });
   const base = style.basedOn === undefined ? "" : `, built on ${style.basedOn}`;
   return `${lead}${look.length === 0 ? "" : `: ${look.join(", ")}`}${base}; the rule's declarations are set on top of its setters.`;
 }

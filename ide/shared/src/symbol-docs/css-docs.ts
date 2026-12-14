@@ -4,7 +4,8 @@ import cssData from "../../../../src/css/validate/vscode-css-data.json" with { t
 import styleKeys from "../../../../src/css/winui-resources.g.json" with { type: "json" };
 import { SymbolKind } from "winui-svelte-ide/symbol-docs/doc-shapes.ts";
 import type { DocContext, DocResolver, SymbolDoc } from "winui-svelte-ide/symbol-docs/doc-shapes.ts";
-import { styleKeyDescription } from "winui-svelte-ide/symbol-docs/style-keys.ts";
+import { splitWords, styleKeyDescription } from "winui-svelte-ide/symbol-docs/style-keys.ts";
+import type { NameWords } from "winui-svelte-ide/symbol-docs/style-keys.ts";
 import { shadowModeMarkdown, shadowModeSvg } from "winui-svelte-ide/previews/shadow-mode-svg.ts";
 import { cssPropertyLink, learnApiUrl, learnLink, styleKeyLink } from "winui-svelte-ide/symbol-docs/learn-links.ts";
 import { controlDocUrl } from "winui-svelte-ide/symbol-docs/web-types-docs.ts";
@@ -67,7 +68,19 @@ export function cssPropertyDocs({ isStandardIncluded = false }: { isStandardIncl
 }
 
 /** The style keys a rule can be based on, such as `BodyTextBlockStyle`, as the values of `-winui-based-on`; a word that is none says the build rejects it. */
-export function styleKeyResolver({ kind, name, parent }: DocContext) {
+export function styleKeyResolverOf(words: NameWords) {
+  return ({ kind, name, parent }: DocContext) => styleKeyDoc({
+    kind,
+    name,
+    parent,
+    words
+  });
+}
+
+/** The style key resolver with the words a name splits into where `intellij-svelte/language` is out of reach. */
+export const styleKeyResolver = styleKeyResolverOf(splitWords);
+
+function styleKeyDoc({ kind, name, parent, words }: DocContext & { words: NameWords }) {
   const isStyleValue = kind === SymbolKind.CSS_VALUE && parent === BASED_ON;
   if (!isStyleValue) {
     return undefined;
@@ -81,7 +94,10 @@ export function styleKeyResolver({ kind, name, parent }: DocContext) {
     parent: BASED_ON,
     title: isKnown ? `${name} (WinUI style)` : name,
     description: isKnown
-      ? styleKeyDescription(name) ?? ""
+      ? styleKeyDescription({
+        name,
+        words
+      }) ?? ""
       : `Not a style ${source} defines; the build rejects it. A key looks like BodyTextBlockStyle.`,
     ...isKnown && {
        expands: `the setters of ${name}, then this rule's declarations` 
