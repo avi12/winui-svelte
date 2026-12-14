@@ -1,6 +1,5 @@
-import { readdir } from "node:fs/promises";
 import path from "node:path";
-import { isPictureFile, MOST_PICTURE_FILES, SKIPPED_FOLDERS } from "winui-svelte-ide/project/project-files.ts";
+import { FileKind, findProjectFiles } from "intellij-svelte/ide";
 
 import { isTypedProp } from "winui-svelte-ide/convert/typed-prop.ts";
 import { scanAttributes, scanExpressionAttributes } from "winui-svelte-ide/editing/markup-scan.ts";
@@ -15,27 +14,6 @@ import { pictureHtml } from "#src/hover/picture-html.ts";
 import { remotePictures } from "#src/pictures/remote-pictures.ts";
 
 const ABOVE_PLATFORM = 100;
-
-async function pictureFiles(root: string) {
-  const found: string[] = [];
-  const pending = [root];
-  while (pending.length > 0 && found.length < MOST_PICTURE_FILES) {
-    const folder = pending.shift() ?? root;
-    const entries = await readdir(folder, { withFileTypes: true }).catch(() => []);
-    for (const entry of entries) {
-      const file = path.join(folder, entry.name);
-      const isFolderToEnter = entry.isDirectory() && !SKIPPED_FOLDERS.has(entry.name);
-      const isPicture = entry.isFile() && isPictureFile(entry.name);
-      if (isFolderToEnter) {
-        pending.push(file);
-      } else if (isPicture) {
-        found.push(file);
-      }
-    }
-  }
-
-  return found.slice(0, MOST_PICTURE_FILES);
-}
 
 function relativeFrom({ document, file }: { document: string; file: string }) {
   const relative = path.relative(path.dirname(document), file).replaceAll("\\", "/");
@@ -146,7 +124,10 @@ export async function pictureCompletion({ text, path: document, offset }: { text
   }
 
   const root = await projectRootOf(document);
-  const files = await pictureFiles(root);
+  const files = await findProjectFiles({
+    roots: root,
+    kind: FileKind.PICTURE
+  });
   return Promise.all(
     files.map(async file => {
       const value = relativeFrom({

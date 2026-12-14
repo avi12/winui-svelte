@@ -10,12 +10,6 @@ export const MOST_PICTURE_FILES = 500;
 /** The fonts a FontIcon is drawn in, icon fonts first, then WinUI's default text font. */
 export const ICON_FONTS = ["Segoe Fluent Icons", "Segoe MDL2 Assets", "Segoe UI Symbol", "Symbol", "Segoe UI Variable"] as const;
 
-/** Whether a file name is a picture. */
-export function isPictureFile(name: string) {
-  const extension = name.slice(name.lastIndexOf(".") + 1).toLowerCase();
-  return PICTURE_EXTENSIONS.some(each => each === extension);
-}
-
 /** The glob of picture files, for an editor API that finds files by pattern. */
 export function pictureGlob() {
   return `**/*.{${PICTURE_EXTENSIONS.join(",")}}`;

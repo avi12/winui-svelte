@@ -1,8 +1,8 @@
+import { findProjectFiles } from "intellij-svelte/ide";
 import type { Destination } from "winui-svelte-ide/convert/attribute-rewriter.ts";
 
 import { convertFiles } from "#src/convert/convert-files.ts";
 import type { DocumentHost } from "#src/convert/document-host.ts";
-import { svelteFilesIn } from "#src/convert/svelte-files.ts";
 
 export const Notice = {
   TITLE: "winui-svelte",
@@ -19,7 +19,11 @@ export async function convertSelectedFiles({
   destination: Destination;
   documents: DocumentHost;
 }) {
-  const files = await svelteFilesIn(selectedPaths);
+  const files = await findProjectFiles({
+    roots: selectedPaths,
+    extensions: ["svelte"],
+    limit: Infinity
+  });
   const hasNoFiles = files.length === 0;
   if (hasNoFiles) {
     return Notice.NO_SELECTION;
