@@ -2,6 +2,7 @@ import type { ManifestConfig } from "#src/config/define-config.js";
 import { CONFIG_FILE, loadConfig } from "#src/config/load-config.js";
 import { buildApp } from "#src/vite/build.js";
 import { discoverEntrypoints } from "#src/vite/entrypoints/discover.js";
+import { packageSchema } from "#src/vite/msix/options.js";
 import { packageApp } from "#src/vite/msix/package.js";
 import { spawn } from "node:child_process";
 import { cpSync, existsSync } from "node:fs";
@@ -82,12 +83,14 @@ function manifestFields(manifest: ManifestConfig | undefined) {
 async function zip({ root }: RunOptions) {
   const { manifest, package: options = {} } = await loadConfig(root);
   const packagePath = path.join(root, `${manifest?.name ?? "app"}.msix`);
-  await packageApp({
+  await packageApp(
+          packageSchema.parse({
     ...manifestFields(manifest),
     ...options,
     appDirectory: path.join(root, DEFAULT_OUTPUT),
     packagePath
-  });
+  })
+        );
   return `wrote ${packagePath}`;
 }
 

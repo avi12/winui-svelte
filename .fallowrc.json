@@ -402,6 +402,11 @@
     "runExternalModule"
   ],
   "ignoreExports": [
+    // Named in the declaration of startModuleServer's handle, which TypeScript cannot emit unless it is exported.
+    {
+      "file": "src/vite/dev/swap/state/reload-tracker.ts",
+      "exports": ["ReloadState"]
+    },
     // Mirrored byte for byte from intellij-svelte (scripts/mirror/gen.ts): its whole surface is kept, used or not.
     {
       "file": "src/downloads/transfer/filename-rules.ts",

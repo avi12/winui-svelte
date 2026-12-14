@@ -4,7 +4,7 @@ import type { SwapEvent, SwapState } from "./swap-state.ts";
 import { INITIAL_SWAP_STATE, nextSwapState, SwapEventKind, SwapPhase } from "./swap-state.ts";
 
 /** What the dev server exposes for tests and editors; one object whose fields follow the swaps. */
-interface ReloadState {
+export interface ReloadState {
   readonly phase: SwapPhase;
   /** The reason of the last failed swap, until a swap applies. */
   readonly lastError: string | undefined;

@@ -5,12 +5,12 @@ import { z } from "zod";
 
 /** What the app is called and who ships it; every field defaults to the same field of `package.json`. */
 export interface ManifestConfig {
-  readonly id?: string;
-  readonly name?: string;
-  readonly version?: string;
-  readonly publisher?: string;
-  readonly description?: string;
-  readonly logo?: string;
+  readonly id?: string | undefined;
+  readonly name?: string | undefined;
+  readonly version?: string | undefined;
+  readonly publisher?: string | undefined;
+  readonly description?: string | undefined;
+  readonly logo?: string | undefined;
 }
 
 /** The window's first look. */
