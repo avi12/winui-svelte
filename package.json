@@ -981,7 +981,7 @@
     "fallow": "2.104.0",
     "globals": "^17.13.0",
     "intellij-svelte": "link:../intellij-svelte",
-    "lint-config": "github:avi12/lint-config#v0.15.1",
+    "lint-config": "github:avi12/lint-config#v0.15.2",
     "lint-staged": "^17.7.0",
     "oxlint": "1.97.0",
     "postcss": "^8.5.34",

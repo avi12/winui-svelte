@@ -75,16 +75,16 @@ public sealed partial class ScriptElement : ContentControl
 
     protected override AutomationPeer OnCreateAutomationPeer() => new ScriptElementPeer(this);
 
-    protected override void OnKeyDown(KeyRoutedEventArgs args)
+    protected override void OnKeyDown(KeyRoutedEventArgs e)
     {
-        var isInvoke = IsInvokable && args.Key is VirtualKey.Enter or VirtualKey.Space;
+        var isInvoke = IsInvokable && e.Key is VirtualKey.Enter or VirtualKey.Space;
         if (isInvoke)
         {
-            args.Handled = true;
+            e.Handled = true;
             Invoke();
         }
 
-        base.OnKeyDown(args);
+        base.OnKeyDown(e);
     }
 
     private void Announce(AutomationProperty property, string old, string current) =>

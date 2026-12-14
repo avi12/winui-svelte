@@ -71,8 +71,8 @@ importers:
         specifier: link:../intellij-svelte
         version: link:../intellij-svelte
       lint-config:
-        specifier: github:avi12/lint-config#v0.15.1
-        version: https://codeload.github.com/avi12/lint-config/tar.gz/9b5ca6546f2c50078c0681d9cd1895d88bf6243b(@typescript-eslint/eslint-plugin@8.72.1(@typescript-eslint/parser@8.72.1(eslint@10.16.0(supports-color@10.2.2))(supports-color@10.2.2)(typescript@6.0.3))(eslint@10.16.0(supports-color@10.2.2))(supports-color@10.2.2)(typescript@6.0.3))(eslint-plugin-svelte@3.24.1(eslint@10.16.0(supports-color@10.2.2))(svelte@5.58.0(@typescript-eslint/types@8.72.1)))(eslint@10.16.0(supports-color@10.2.2))(fallow@2.104.0)(globals@17.13.0)(oxlint@1.97.0)(postcss-html@1.8.1)(stylelint-config-ccb@3.32.0(stylelint@17.16.0(supports-color@10.2.2)(typescript@6.0.3))(supports-color@10.2.2)(typescript@6.0.3))(stylelint@17.16.0(supports-color@10.2.2)(typescript@6.0.3))(supports-color@10.2.2)(svelte-eslint-parser@1.13.0(svelte@5.58.0(@typescript-eslint/types@8.72.1)))(typescript-eslint@8.72.1(eslint@10.16.0(supports-color@10.2.2))(supports-color@10.2.2)(typescript@6.0.3))(typescript@6.0.3)
+        specifier: github:avi12/lint-config#v0.15.2
+        version: https://codeload.github.com/avi12/lint-config/tar.gz/ed953256bf5bb347993a04afe8a0a0b91818fb41(@typescript-eslint/eslint-plugin@8.72.1(@typescript-eslint/parser@8.72.1(eslint@10.16.0(supports-color@10.2.2))(supports-color@10.2.2)(typescript@6.0.3))(eslint@10.16.0(supports-color@10.2.2))(supports-color@10.2.2)(typescript@6.0.3))(eslint-plugin-svelte@3.24.1(eslint@10.16.0(supports-color@10.2.2))(svelte@5.58.0(@typescript-eslint/types@8.72.1)))(eslint@10.16.0(supports-color@10.2.2))(fallow@2.104.0)(globals@17.13.0)(oxlint@1.97.0)(postcss-html@1.8.1)(stylelint-config-ccb@3.32.0(stylelint@17.16.0(supports-color@10.2.2)(typescript@6.0.3))(supports-color@10.2.2)(typescript@6.0.3))(stylelint@17.16.0(supports-color@10.2.2)(typescript@6.0.3))(supports-color@10.2.2)(svelte-eslint-parser@1.13.0(svelte@5.58.0(@typescript-eslint/types@8.72.1)))(typescript-eslint@8.72.1(eslint@10.16.0(supports-color@10.2.2))(supports-color@10.2.2)(typescript@6.0.3))(typescript@6.0.3)
       lint-staged:
         specifier: ^17.7.0
         version: 17.7.0
@@ -2481,9 +2481,9 @@ packages:
   lines-and-columns@1.2.4:
     resolution: {integrity: sha512-7ylylesZQ/PV29jhEDl3Ufjo6ZX7gCqJr5F7PKrqc93v7fzSymt1BpwEU8nAUXs8qzzvqhbjhK5QZg6Mt/HkBg==}
 
-  lint-config@https://codeload.github.com/avi12/lint-config/tar.gz/9b5ca6546f2c50078c0681d9cd1895d88bf6243b:
-    resolution: {gitHosted: true, integrity: sha512-Y/HRB4ps8FjshaYvSKbTtnNiAVma2JObDTWjhJGhuWsWwJE0GUoXdvv3ijW/Ga12Q5bGXA1O+BL8nR81HMBU1A==, tarball: https://codeload.github.com/avi12/lint-config/tar.gz/9b5ca6546f2c50078c0681d9cd1895d88bf6243b}
-    version: 0.15.1
+  lint-config@https://codeload.github.com/avi12/lint-config/tar.gz/ed953256bf5bb347993a04afe8a0a0b91818fb41:
+    resolution: {gitHosted: true, integrity: sha512-E55Mio1F7tyzGxlbSJsJ1fTMxORjQ3ymCArcUnHLVAjtpgTTjSuW2LO38Ksk2cp6LYOQRSNtxByUpDuRgiRcGw==, tarball: https://codeload.github.com/avi12/lint-config/tar.gz/ed953256bf5bb347993a04afe8a0a0b91818fb41}
+    version: 0.15.2
     hasBin: true
     peerDependencies:
       '@biomejs/biome': '>=2.0.0'
@@ -5398,7 +5398,7 @@ snapshots:
 
   lines-and-columns@1.2.4: {}
 
-  lint-config@https://codeload.github.com/avi12/lint-config/tar.gz/9b5ca6546f2c50078c0681d9cd1895d88bf6243b(@typescript-eslint/eslint-plugin@8.72.1(@typescript-eslint/parser@8.72.1(eslint@10.16.0(supports-color@10.2.2))(supports-color@10.2.2)(typescript@6.0.3))(eslint@10.16.0(supports-color@10.2.2))(supports-color@10.2.2)(typescript@6.0.3))(eslint-plugin-svelte@3.24.1(eslint@10.16.0(supports-color@10.2.2))(svelte@5.58.0(@typescript-eslint/types@8.72.1)))(eslint@10.16.0(supports-color@10.2.2))(fallow@2.104.0)(globals@17.13.0)(oxlint@1.97.0)(postcss-html@1.8.1)(stylelint-config-ccb@3.32.0(stylelint@17.16.0(supports-color@10.2.2)(typescript@6.0.3))(supports-color@10.2.2)(typescript@6.0.3))(stylelint@17.16.0(supports-color@10.2.2)(typescript@6.0.3))(supports-color@10.2.2)(svelte-eslint-parser@1.13.0(svelte@5.58.0(@typescript-eslint/types@8.72.1)))(typescript-eslint@8.72.1(eslint@10.16.0(supports-color@10.2.2))(supports-color@10.2.2)(typescript@6.0.3))(typescript@6.0.3):
+  lint-config@https://codeload.github.com/avi12/lint-config/tar.gz/ed953256bf5bb347993a04afe8a0a0b91818fb41(@typescript-eslint/eslint-plugin@8.72.1(@typescript-eslint/parser@8.72.1(eslint@10.16.0(supports-color@10.2.2))(supports-color@10.2.2)(typescript@6.0.3))(eslint@10.16.0(supports-color@10.2.2))(supports-color@10.2.2)(typescript@6.0.3))(eslint-plugin-svelte@3.24.1(eslint@10.16.0(supports-color@10.2.2))(svelte@5.58.0(@typescript-eslint/types@8.72.1)))(eslint@10.16.0(supports-color@10.2.2))(fallow@2.104.0)(globals@17.13.0)(oxlint@1.97.0)(postcss-html@1.8.1)(stylelint-config-ccb@3.32.0(stylelint@17.16.0(supports-color@10.2.2)(typescript@6.0.3))(supports-color@10.2.2)(typescript@6.0.3))(stylelint@17.16.0(supports-color@10.2.2)(typescript@6.0.3))(supports-color@10.2.2)(svelte-eslint-parser@1.13.0(svelte@5.58.0(@typescript-eslint/types@8.72.1)))(typescript-eslint@8.72.1(eslint@10.16.0(supports-color@10.2.2))(supports-color@10.2.2)(typescript@6.0.3))(typescript@6.0.3):
     dependencies:
       '@stylistic/eslint-plugin': 5.10.0(eslint@10.16.0(supports-color@10.2.2))
       eslint-plugin-jsdoc: 65.4.2(eslint@10.16.0(supports-color@10.2.2))(supports-color@10.2.2)(typescript@6.0.3)
