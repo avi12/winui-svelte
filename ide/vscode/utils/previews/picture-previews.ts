@@ -155,13 +155,15 @@ export function registerPictureViews(context: ExtensionContext) {
     cacheFolder,
     onSettled: refreshAll
   });
-  const pictureCache = documentCache(async document => isEnabled() ? resolvedPictures({
-    text: document.getText(),
-    file: document.uri.fsPath,
-    isRemoteEnabled: isRemoteEnabled(),
-    remote,
-    isMarkup: true
-  }) : []);
+  const pictureCache = documentCache({
+    compute: async document => isEnabled() ? resolvedPictures({
+      text: document.getText(),
+      file: document.uri.fsPath,
+      isRemoteEnabled: isRemoteEnabled(),
+      remote,
+      isMarkup: true
+    }) : []
+  });
   const { refresh, refreshVisible } = scopedRefresh({
     context,
     compute: pictureCache.get,

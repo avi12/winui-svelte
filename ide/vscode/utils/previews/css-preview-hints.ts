@@ -7,25 +7,27 @@ import type { CssPreview } from "winui-svelte-ide/previews/css-previews.ts";
 import { themeForeground } from "./attribute-previews.ts";
 import { documentCache } from "@/utils/document-cache.ts";
 import { imageUri } from "./image-uri.ts";
-import { Setting, SVELTE_LANGUAGE } from "@/utils/ids.ts";
-import { editorsOf, scopedRefresh } from "@/utils/scoped-refresh.ts";
+import { Setting } from "@/utils/ids.ts";
 import { isWinuiFile } from "winui-svelte-ide/editing/winui-project.ts";
 import {
-  EventEmitter,
   Hover,
   InlayHint,
-  languages,
   Range,
-  window,
   workspace
 } from "vscode";
-import type { ExtensionContext, Position, TextDocument } from "vscode";
+import type { Position, TextDocument } from "vscode";
 
-const SVELTE = { language: SVELTE_LANGUAGE };
-const INLINE_GAP = "0 3px 0 0";
 const DEFAULT_WIDTH = 1024;
 const DEFAULT_HEIGHT = 768;
 const tables = previewTables();
+
+const previewCache = documentCache({
+  compute: previewsOf,
+  stamp: () => JSON.stringify([[...enabledFeatures()], assumedEnvironment(), themeForeground()])
+});
+
+/** The previews of a document, kept until its next edit or a change of the settings or the theme. */
+export const cachedPreviewsOf = previewCache.get;
 
 function configuration() {
   return workspace.getConfiguration(Setting.SECTION);
@@ -57,7 +59,7 @@ async function previewsOf(document: TextDocument) {
   }) : [];
 }
 
-function hover({ document, position, previews }: {
+export function hover({ document, position, previews }: {
   document: TextDocument;
   position: Position;
   previews: CssPreview[];
@@ -74,7 +76,7 @@ function hover({ document, position, previews }: {
   return new Hover(markdown, new Range(document.positionAt(first.start), document.positionAt(first.end)));
 }
 
-function hints({ document, previews }: {
+export function hints({ document, previews }: {
   document: TextDocument;
   previews: CssPreview[];
 }) {
@@ -92,10 +94,9 @@ function hints({ document, previews }: {
   });
 }
 
-function inlineDecorations({ document, previews }: {
-  document: TextDocument;
-  previews: CssPreview[];
-}) {
+/** The gradient bars, easing curves and other drawings the CSS previews put before their values. */
+export async function cssInlinePreviews(document: TextDocument) {
+  const previews = await cachedPreviewsOf(document);
   return previews.flatMap(preview => {
     const { inline } = preview;
     const hasNoInline = inline === undefined;
@@ -106,67 +107,7 @@ function inlineDecorations({ document, previews }: {
     const position = document.positionAt(inline.offset);
     return [{
       range: new Range(position, position),
-      renderOptions: {
-        before: {
-          contentIconPath: imageUri(inline.svg),
-          margin: INLINE_GAP
-        }
-      }
+      image: imageUri(inline.svg)
     }];
   });
-}
-
-/**
- * The CSS and layout previews: a gradient bar and an easing curve beside their values, the contrast ratio and the
- * `@media` answer as inlay hints, and in the hover the box model, grid tracks, shadow depth, window material and
- * what a declaration becomes in WinUI. Each is a setting, and the `@media` answer reads an assumed environment from
- * the settings, never the OS.
- */
-export function registerCssPreviews(context: ExtensionContext) {
-  const type = window.createTextEditorDecorationType({});
-  const changed = new EventEmitter<void>();
-  const previewCache = documentCache(previewsOf);
-  const { refresh, refreshVisible } = scopedRefresh({
-    context,
-    compute: previewCache.get,
-    apply({ document, result }) {
-      const options = inlineDecorations({
-        document,
-        previews: result
-      });
-      for (const editor of editorsOf(document)) {
-        editor.setDecorations(type, options);
-      }
-    }
-  });
-
-  function refreshAll() {
-    previewCache.clear();
-    changed.fire();
-    refreshVisible();
-  }
-
-  refreshAll();
-  context.subscriptions.push(
-    type,
-    changed,
-    window.onDidChangeVisibleTextEditors(refreshAll),
-    window.onDidChangeActiveColorTheme(refreshAll),
-    workspace.onDidChangeTextDocument(change => refresh(change.document)),
-    workspace.onDidChangeConfiguration(event => event.affectsConfiguration(Setting.SECTION) && refreshAll()),
-    languages.registerHoverProvider(SVELTE, {
-      provideHover: async (document, position) => hover({
-        document,
-        position,
-        previews: await previewCache.get(document)
-      })
-    }),
-    languages.registerInlayHintsProvider(SVELTE, {
-      onDidChangeInlayHints: changed.event,
-      provideInlayHints: async document => hints({
-        document,
-        previews: await previewCache.get(document)
-      })
-    })
-  );
 }
