@@ -39,10 +39,6 @@ const GROUPS = [
   }
 ] as const;
 
-function pascal(name: string) {
-  return name.split("_").map(word => word.charAt(0) + word.slice(1).toLowerCase()).join("");
-}
-
 function emitTypeScript() {
   const blocks = GROUPS.map(group => {
     const lines = Object.entries(contract[group.key]).map(([name, value]) => `  ${name}: "${value}"`);
@@ -61,11 +57,11 @@ function emitRust() {
 function emitCSharp() {
   const blocks = GROUPS.map(group => {
     const lines = Object.entries(contract[group.key]).map(([name, value]) => (
-      `    /// <summary>The ${group.doc} <c>${value}</c>.</summary>\n    public const string ${pascal(name)} = "${value}";`
+      `    /// <summary>The ${group.doc} <c>${value}</c>.</summary>\n    public const string ${name} = "${value}";`
     ));
-    return `  /// <summary>The ${group.doc} names.</summary>\n  public static class ${group.cs}\n  {\n${lines.join("\n")}\n  }`;
+    return `  /// <summary>The ${group.doc} names.</summary>\n  public static class ${group.cs} {\n${lines.join("\n")}\n  }`;
   });
-  return `// ${NOTICE}\nnamespace WinuiSvelte.Dotnet\n{\n  /// <summary>The names the dev server, the window and the launcher agree on.</summary>\n  public static class Protocol\n  {\n${blocks.join("\n\n")}\n  }\n}\n`;
+  return `// ${NOTICE}\nnamespace WinuiSvelte.Dotnet;\n\n/// <summary>The names the dev server, the window and the launcher agree on.</summary>\ninternal static class Protocol {\n${blocks.join("\n\n")}\n}\n`;
 }
 
 const OUTPUTS = [

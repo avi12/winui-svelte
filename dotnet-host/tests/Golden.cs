@@ -28,9 +28,9 @@ namespace WinuiSvelte.Dotnet.Tests {
       var root = RepositoryRoot();
       var contract = Required(JsonNode.Parse(File.ReadAllText(Path.Combine(root, "protocol", "contract.json"))), "the contract");
       var listed = Required(contract["liveEvents"], "liveEvents").AsObject().Select(pair => Required(pair.Value, pair.Key).GetValue<string>()).OrderBy(name => name).ToArray();
-      var generated = new[] { Protocol.LiveEvent.Revalidate, Protocol.LiveEvent.Asset, Protocol.LiveEvent.Dotnet, Protocol.LiveEvent.SwapResult }.OrderBy(name => name).ToArray();
+      var generated = new[] { Protocol.LiveEvent.REVALIDATE, Protocol.LiveEvent.ASSET, Protocol.LiveEvent.DOTNET, Protocol.LiveEvent.SWAP_RESULT }.OrderBy(name => name).ToArray();
       check(listed.SequenceEqual(generated), "the generated C# live events are the contract's");
-      check(Required(Required(contract["launcherSwitches"], "launcherSwitches")["APPLY"], "APPLY").GetValue<string>() == Protocol.LauncherSwitch.Apply, "the apply switch is the contract's");
+      check(Required(Required(contract["launcherSwitches"], "launcherSwitches")["APPLY"], "APPLY").GetValue<string>() == Protocol.LauncherSwitch.APPLY, "the apply switch is the contract's");
 
       var files = Directory.GetFiles(Path.Combine(root, "test", "golden"), "*.json");
       check(files.Length == GOLDEN_FIXTURE_COUNT, "all the golden fixtures are found");
