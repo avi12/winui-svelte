@@ -1,6 +1,6 @@
 import { SVELTE_LANGUAGE } from "@/utils/ids.ts";
 import { cachedPreviewsOf, hints } from "@/utils/previews/css-preview-hints.ts";
-import { defineInlayHintsProvider } from "vscode-svelte/entrypoint";
+import { defineInlayHintsProvider } from "vscode-svelte/entrypoints";
 import { EventEmitter, window, workspace } from "vscode";
 
 // The contrast ratio and the `@media` answer as inlay hints; the `@media` answer reads an assumed environment from the

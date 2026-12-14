@@ -1,12 +1,12 @@
 import { runConvertSelection } from "@/utils/convert/convert-commands.ts";
 import { Command } from "@/utils/ids.ts";
-import { defineCommand, Menu } from "vscode-svelte/entrypoint";
+import { defineCommand, Menu } from "vscode-svelte/entrypoints";
 
 export default defineCommand({
-  command: Command.CONVERT_SELECTION,
+  id: Command.CONVERT_SELECTION,
   title: "Convert winui-svelte Attributes to CSS",
-  keybinding: {
-    key: "ctrl+alt+shift+x",
+  shortcut: {
+    key: "Ctrl+Alt+Shift+X",
     when: "filesExplorerFocus && !inputFocus"
   },
   menus: {
@@ -15,5 +15,5 @@ export default defineCommand({
       group: "winuiSvelte"
     }
   },
-  callback: runConvertSelection
+  run: runConvertSelection
 });

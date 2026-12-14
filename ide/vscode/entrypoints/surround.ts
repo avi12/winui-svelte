@@ -1,7 +1,7 @@
 import { libraryComponentsOf } from "winui-svelte-ide/editing/library-components.ts";
 import { importInsertOf } from "winui-svelte-ide/editing/script-import.ts";
 import { isWinuiFile } from "winui-svelte-ide/editing/winui-project.ts";
-import { defineSurround } from "vscode-svelte/entrypoint";
+import { defineSurround } from "vscode-svelte/entrypoints";
 
 const WINDOWS_EOL = 2;
 

@@ -1,5 +1,5 @@
 import { hover, STYLE_LANGUAGES } from "@/utils/previews/css-value-hover.ts";
-import { defineHoverProvider } from "vscode-svelte/entrypoint";
+import { defineHoverProvider } from "vscode-svelte/entrypoints";
 
 // The drawing of a CSS value in the hover: gradients, `box-shadow` and `text-shadow`, `transform`, `filter`,
 // `clip-path`, easings, and the `font` shorthand and font families set in their own font, in `.css`, `.scss`, `.less`,

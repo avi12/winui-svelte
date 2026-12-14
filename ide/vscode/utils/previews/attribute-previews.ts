@@ -1,4 +1,4 @@
-import type { EditorPreview } from "vscode-svelte/entrypoint";
+import type { EditorPreview } from "vscode-svelte/entrypoints";
 import type { InlineDecoration } from "winui-svelte-ide/previews/spots/spot-decorations.ts";
 import { previewMarkdown } from "vscode-svelte/markdown";
 import { entriesOf } from "winui-svelte-ide/completions/completions.ts";

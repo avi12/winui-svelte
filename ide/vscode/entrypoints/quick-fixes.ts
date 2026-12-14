@@ -1,6 +1,6 @@
 import { FIX_ALL_KIND, provideCodeActions } from "@/utils/convert/quick-actions.ts";
 import { SVELTE_LANGUAGE } from "@/utils/ids.ts";
-import { defineCodeActionsProvider } from "vscode-svelte/entrypoint";
+import { defineCodeActionsProvider } from "vscode-svelte/entrypoints";
 import { CodeActionKind } from "vscode";
 
 export default defineCodeActionsProvider({

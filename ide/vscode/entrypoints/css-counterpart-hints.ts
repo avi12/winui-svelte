@@ -1,6 +1,6 @@
 import { counterpartHints, DIAGNOSTIC_SOURCE } from "@/utils/convert/quick-actions.ts";
 import { scopedRefresh } from "@/utils/scoped-refresh.ts";
-import { defineDiagnosticCollection } from "vscode-svelte/entrypoint";
+import { defineDiagnosticCollection } from "vscode-svelte/entrypoints";
 import { workspace } from "vscode";
 
 // The hints that mark each prop that has a CSS counterpart, kept up to date as documents open, change and close

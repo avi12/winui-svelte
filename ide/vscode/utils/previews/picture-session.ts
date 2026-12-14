@@ -6,7 +6,7 @@ import { Variant } from "winui-svelte-ide/picture-sources/picture-spots.ts";
 import { loadPicture } from "winui-svelte-ide/pictures/picture-load.ts";
 import { createRemotePictures } from "winui-svelte-ide/pictures/picture-remote.ts";
 import { resolvedPictures } from "winui-svelte-ide/pictures/picture-resolve.ts";
-import { defineShared } from "vscode-svelte/entrypoint";
+import { defineShared } from "vscode-svelte/entrypoints";
 import { EventEmitter } from "vscode";
 import type { ExtensionContext, TextDocument } from "vscode";
 import path from "node:path";

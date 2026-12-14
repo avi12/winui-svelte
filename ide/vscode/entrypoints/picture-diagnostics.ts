@@ -1,7 +1,7 @@
 import { missingWarnings } from "@/utils/previews/picture-previews.ts";
 import { pictureSession } from "@/utils/previews/picture-session.ts";
 import { scopedRefresh } from "@/utils/scoped-refresh.ts";
-import { defineDiagnosticCollection } from "vscode-svelte/entrypoint";
+import { defineDiagnosticCollection } from "vscode-svelte/entrypoints";
 import { window, workspace } from "vscode";
 
 // A warning for a picture file that is not there
