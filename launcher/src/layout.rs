@@ -17,7 +17,7 @@ pub fn app_folder(root: &Path, version: Version) -> PathBuf {
 }
 
 fn version_of_folder(name: &str) -> Option<Version> {
-    name.strip_prefix(APP_PREFIX)?.parse().ok()
+    Version::parse(name.strip_prefix(APP_PREFIX)?).ok()
 }
 
 /// The install root, when `directory` is one version's folder

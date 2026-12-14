@@ -1,5 +1,4 @@
 use std::fmt;
-use std::str::FromStr;
 
 /// `major.minor.patch`, ordered numerically; the same grammar and order as
 /// `parseVersion` and `compareVersions` in `src/updater/version.ts`: exactly
@@ -57,14 +56,6 @@ impl Version {
             return Err(error());
         }
         Ok(Self::new(major, minor, patch))
-    }
-}
-
-impl FromStr for Version {
-    type Err = VersionError;
-
-    fn from_str(text: &str) -> Result<Self, Self::Err> {
-        Self::parse(text)
     }
 }
 
