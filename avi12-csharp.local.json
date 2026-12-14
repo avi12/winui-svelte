@@ -1,0 +1,16 @@
+{
+  "files": {
+    "dotnet-host/Interop.cs": {
+      "CA1515": {
+        "severity": "none",
+        "reason": "Host is the class node-api-dotnet exposes to JavaScript, so it must be public"
+      }
+    },
+    "dotnet-host/controls/{ScriptElement,ScriptPanel,InvokedArguments,ValueRequestedArguments}.cs": {
+      "CA1515": {
+        "severity": "none",
+        "reason": "Types.Find only accepts public types, and the host creates these by name"
+      }
+    }
+  }
+}

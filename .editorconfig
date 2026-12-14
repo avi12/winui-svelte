@@ -221,6 +221,14 @@ dotnet_diagnostic.MA0046.severity = none
 # MA0016: it targets a library surface; a concrete array or list in an application type is a choice, not an API leak, and WinUI forces those types public
 dotnet_diagnostic.MA0016.severity = none
 
+[dotnet-host/Interop.cs]
+# CA1515: Host is the class node-api-dotnet exposes to JavaScript, so it must be public
+dotnet_diagnostic.CA1515.severity = none
+
+[dotnet-host/controls/{ScriptElement,ScriptPanel,InvokedArguments,ValueRequestedArguments}.cs]
+# CA1515: Types.Find only accepts public types, and the host creates these by name
+dotnet_diagnostic.CA1515.severity = none
+
 # Generated code (the XAML compiler, source generators) answers to nobody; the banned API analyzer does not skip it
 [**/obj/**.cs]
 generated_code = true
