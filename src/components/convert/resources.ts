@@ -5,7 +5,7 @@ import { mediaSeam } from "#src/components/elements/media-seam.js";
 import { isResourceRecord, isSvgBytes, isSvgUri, pathMarkup } from "#src/components/values/values.js";
 import { write } from "#src/renderer/host/values/reflect.js";
 import { xamlSeam } from "#src/components/xaml/xaml-seam.js";
-import { styleOfClasses } from "#src/css/index.js";
+import { styleOfClassNames } from "#src/components/convert/style-classes.js";
 import { styleTarget } from "#src/components/elements/style-targets.js";
 import { IMAGE_MADE_HOOK } from "#src/vite/dev/live/events.js";
 import type { MadeImage } from "#src/vite/dev/live/events.js";
@@ -150,7 +150,7 @@ export function styleOf({ input, owner, property }: {
   }
 
   const classNames = `${written} ${scope}`;
-  const style = styleOfClasses({
+  const style = styleOfClassNames({
     elementType: styleTarget({
       property,
       owner: classNameOf(owner)

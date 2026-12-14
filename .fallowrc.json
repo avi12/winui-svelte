@@ -164,6 +164,7 @@
     "test/types/choice-props.types.ts",
     "test/types/tray-menu-props.types.ts",
     "test/types/tray-menu-editor-props.types.ts",
+    "scripts/pack/treeshake-app/dialog-main.ts",
     "scripts/pack/treeshake-app/enum-main.ts",
     "scripts/pack/treeshake-app/five-main.ts",
     "src/forms/index.ts",

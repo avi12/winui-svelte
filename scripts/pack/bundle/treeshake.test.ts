@@ -151,3 +151,14 @@ test("an app with one Button bundles no Web API code", {
   const webApiFiles = bundle.sourceFiles.filter(file => /[/]web-apis[/]/u.test(file));
   assert.deepEqual(webApiFiles, []);
 });
+
+// A control with a Style prop (a dialog's buttons, a navigation view's items) reaches the CSS engine only when the
+// app writes a class, a style or a <style> block: the converter takes the engine through a seam.
+test("an app with a ContentDialog and a NavigationView that styles nothing does not bundle the CSS engine", {
+  skip: !IS_BUILT,
+  timeout: BUNDLE_TIMEOUT_MILLISECONDS
+}, async () => {
+  const bundle = await bundleOf("dialog-main.ts");
+  const engine = bundle.sourceFiles.filter(file => /[/]css[/](parse|runtime[/]engine|translate[/](properties|layout|cascade))/u.test(file));
+  assert.deepEqual(engine, []);
+});

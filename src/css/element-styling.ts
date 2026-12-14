@@ -1,5 +1,7 @@
 import { installStyling } from "#src/renderer/host/core/attributes.js";
 import { styledElement } from "#src/css/runtime/runtime.js";
+import { styleOfClasses } from "#src/css/runtime/engine/element-style.js";
+import { installStyleClasses } from "#src/components/convert/style-classes.js";
 
 /**
  * Turns on CSS for elements: classes, inline styles and the component sheets that match them. The compiler imports
@@ -11,4 +13,5 @@ import { styledElement } from "#src/css/runtime/runtime.js";
  */
 export function enableElementStyling() {
   installStyling(styledElement);
+  installStyleClasses(styleOfClasses);
 }
