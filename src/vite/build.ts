@@ -46,7 +46,8 @@ export interface BuildAppOptions {
 // inside the worker.
 const BACKGROUND_ID = "\0winui-background";
 
-// A built `main.js` has no `winui dev` to call the background entrypoint's `main`, so its bundle calls it itself
+// A built `main.js` has no `winui dev` to call the background entrypoint's `main`, so its bundle calls it itself;
+// no top-level await, so a single-executable stub that `require()`s it can load it
 function backgroundPlugin(file: string) {
   return {
     name: "winui-background",
@@ -57,7 +58,10 @@ function backgroundPlugin(file: string) {
       const isBackground = id === BACKGROUND_ID;
       return isBackground
         ? `import entry from ${JSON.stringify(file)};
-await entry.main({ args: process.argv.slice(2), isDev: false });
+Promise.resolve(entry.main({ args: process.argv.slice(2), isDev: false })).catch(error => {
+  console.error(error);
+  process.exit(1);
+});
 `
         : undefined;
     }
