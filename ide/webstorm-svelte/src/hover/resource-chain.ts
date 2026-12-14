@@ -1,4 +1,6 @@
+import { varValueHint } from "intellij-svelte/css/previews";
 import { resourceMarkdown } from "winui-svelte-ide/previews/preview.ts";
+import { resourceSyntaxOf } from "winui-svelte-ide/resources/resource-table.ts";
 import type { winuiResources } from "winui-svelte-ide/resources/resource-table.ts";
 
 import { markdownToHtml } from "#src/language/markdown-html.ts";
@@ -32,18 +34,25 @@ export function resourceChainMarkdown(resource: Resource) {
   return [...chain, ...notesOf(resource)].join("\n\n");
 }
 
-/** The same as plain text on one line per part, for a tooltip: the name, its light and dark values, the chain and the notes. */
-export function resourceChainText(resource: Resource) {
-  const steps = stepsOf(resource);
-  const chain = steps.length === 0 ? [] : [steps.join(" → ")];
-  return [
-    `${resource.name}: light ${resource.light ?? "none"}, dark ${resource.dark ?? "none"}`,
-    ...chain,
-    ...notesOf(resource)
-  ].join("\n");
+// The inline hint and the gutter already say a non-color resource's value, so its page does not repeat it
+function withoutHintedValue(resource: Resource) {
+  const hint = varValueHint({
+    syntax: resourceSyntaxOf(resource),
+    light: resource.light ?? resource.value,
+    dark: resource.dark === resource.light ? undefined : resource.dark
+  });
+  if (hint === undefined) {
+    return resource;
+  }
+
+  return {
+    ...resource,
+    value: undefined
+  };
 }
 
-/** The whole documentation of a resource as HTML, the same in its hover, its completion row and its gutter popup. */
+/** The whole documentation of a resource as HTML, the same in its hover and its custom property page. */
 export function resourceDocumentationHtml(resource: Resource) {
-  return markdownToHtml([resourceMarkdown(resource), resourceChainMarkdown(resource)].filter(part => part !== "").join("\n\n"));
+  const parts = [resourceMarkdown(withoutHintedValue(resource)), resourceChainMarkdown(resource)];
+  return markdownToHtml(parts.filter(part => part !== "").join("\n\n"));
 }

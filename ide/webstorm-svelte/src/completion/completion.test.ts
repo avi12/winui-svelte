@@ -4,7 +4,6 @@ import { after, test } from "node:test";
 import type { CompletionItem } from "intellij-svelte/entrypoints";
 
 import { cursorCompletion } from "#src/completion/cursor-completion.ts";
-import { resourceCompletion } from "#src/completion/resource-completion.ts";
 import { spotCompletion } from "#src/completion/spot-completion.ts";
 import { valueCompletion } from "#src/completion/value-completion.ts";
 import { componentClassCompletion } from "#src/references/component-class-references.ts";
@@ -34,15 +33,6 @@ async function spots({ marked, path = DEPENDENT }: { marked: string; path?: stri
     listFamilies: async () => FAMILIES
   });
   return items;
-}
-
-function resources({ marked, isEnabled = true }: { marked: string; isEnabled?: boolean }) {
-  const { text, offset } = withCaret(marked);
-  return resourceCompletion({
-    text,
-    offset,
-    isEnabled
-  });
 }
 
 test("a string in an expression is completed with the icon names only", async () => {
@@ -117,33 +107,6 @@ test("another prop is not a font family", async () => {
   assert.equal(
     (await spots({ marked: '<Border style="width: |" />' })).some(item => item.fontFamily !== undefined),
     false
-  );
-});
-
-test("a var call is completed with the resources, and a color has a swatch", async () => {
-  const items = await resources({ marked: "<style>.a { color: var(--|) }</style>" });
-  const card = items.find(item => item.label === "--card-background-fill-color-default");
-  assert.equal(card?.detail, "Color");
-  assert.equal(card !== undefined && "image" in card && card.image.svg.includes("<rect"), true);
-  assert.equal(card?.documentation.includes("<b>CardBackgroundFillColorDefault</b> Color"), true);
-});
-
-test("a corner radius row draws its rounded corner, a string row nothing", async () => {
-  const items = await resources({ marked: "<style>.a { color: var(--|) }</style>" });
-  const radius = items.find(item => item.label === "--control-corner-radius");
-  assert.equal(radius !== undefined && "image" in radius, true);
-  const strings = items.filter(item => item.detail === "String");
-  assert.equal(strings.some(item => "image" in item), false);
-});
-
-test("nothing is offered outside a var call or with the setting off", async () => {
-  assert.deepEqual(await resources({ marked: "<style>.a { color: red| }</style>" }), []);
-  assert.deepEqual(
-    await resources({
-      marked: "<style>.a { color: var(--|) }</style>",
-      isEnabled: false
-    }),
-    []
   );
 });
 
@@ -342,10 +305,6 @@ test("every row of every value source carries quick docs with a Learn link", asy
     {
       name: "enum values",
       rows: await valueRows('<TextBlock textReadingOrder="|" />')
-    },
-    {
-      name: "resources",
-      rows: resources({ marked: "<style>.a { color: var(--|) }</style>" })
     },
     {
       name: "cursors",
