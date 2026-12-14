@@ -35,6 +35,8 @@ export interface SymbolDoc {
   example?: string | undefined;
   url?: string | undefined;
   label?: string | undefined;
+  /** The picture of the symbol as SVG, for a host that draws one above the text. */
+  picture?: string | undefined;
 }
 
 /** The text of a document and its file, for a resolver that reads what surrounds a symbol. */

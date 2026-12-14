@@ -263,8 +263,18 @@ test("a font is offered once, merged into the IDE's own row of its name, and a F
   });
   assert.deepEqual(items.map(item => item.label), ["Consolas", "Segoe Fluent Icons"]);
   assert.equal(items.every(item => item.enrich === true), true);
-  assert.equal(items.find(item => item.label === "Segoe Fluent Icons")?.priority, 1);
-  assert.equal(items.find(item => item.label === "Consolas")?.priority, undefined);
+  function priorityOf(label: string) {
+    for (const item of items) {
+      const isRanked = item.label === label && "priority" in item;
+      if (isRanked) {
+        return item.priority;
+      }
+    }
+
+    return undefined;
+  }
+  assert.equal(priorityOf("Segoe Fluent Icons"), 1);
+  assert.equal(priorityOf("Consolas"), undefined);
   assert.match(items.find(item => item.label === "Segoe Fluent Icons")?.documentation ?? "", /An icon font/u);
 });
 

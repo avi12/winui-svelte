@@ -57,7 +57,7 @@ type Where = ReturnType<typeof valueAttributeAt>;
 
 function fontItems({ spot, families, where }: { spot: Spot; families: readonly string[]; where: Where }) {
   // The fonts that come first for the element the value is given to: the icon fonts for a FontIcon
-  const ranked = new Set(where?.component === "FontIcon" ? ICON_FONTS : []);
+  const ranked = new Set<string>(where?.component === "FontIcon" ? ICON_FONTS : []);
   return [...new Set(families)].map(family => ({
     label: family,
     detail: "installed font",
@@ -68,9 +68,7 @@ function fontItems({ spot, families, where }: { spot: Spot; families: readonly s
     }),
     // One row per font: the IDE's own row of a SystemFont name takes this one's sample and tail
     enrich: true,
-    ...ranked.has(family) && {
-      priority: RANKED_FIRST
-    },
+    priority: ranked.has(family) ? RANKED_FIRST : undefined,
     insertText: family.includes(" ") ? `'${family}'` : family,
     replaceStart: spot.start,
     replaceEnd: spot.end

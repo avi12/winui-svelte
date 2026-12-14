@@ -86,7 +86,10 @@ function build() {
 /** Every web value that has a WinUI 3 name, as `[property, keyword, value]`, for the link audit. */
 export function winuiValueEntries() {
   table ??= build();
-  return [...table].map(([key, value]) => [...key.split("\0"), value] as const);
+  return [...table].map(([key, value]) => {
+    const [property = "", keyword = ""] = key.split("\0");
+    return [property, keyword, value] as const;
+  });
 }
 
 /**

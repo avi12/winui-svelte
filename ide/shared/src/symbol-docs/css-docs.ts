@@ -146,11 +146,19 @@ const MDN_CURSOR = "https://developer.mozilla.org/docs/Web/CSS/cursor";
 export function cursorValueResolver({ kind, name, parent }: DocContext) {
   const isCursorValue = kind === SymbolKind.CSS_VALUE && parent === CURSOR;
   const shape = isCursorValue ? offeredCursorShapes().get(name) : undefined;
-  const markdown = shape === undefined ? undefined : cursorMarkdown({
+  if (shape === undefined) {
+    return undefined;
+  }
+
+  const markdown = cursorMarkdown({
     keyword: name,
     shape
   });
-  if (markdown === undefined) {
+  const picture = cursorBigSvg({
+    keyword: name,
+    shape
+  });
+  if (markdown === undefined || picture === undefined) {
     return undefined;
   }
 
@@ -164,10 +172,7 @@ export function cursorValueResolver({ kind, name, parent }: DocContext) {
     parent: CURSOR,
     title: `${CURSOR}: ${name}`,
     description: markdown,
-    picture: cursorBigSvg({
-      keyword: name,
-      shape
-    }),
+    picture,
     url: winui?.url ?? MDN_CURSOR,
     label: winui?.label ?? "MDN: cursor"
   } satisfies SymbolDoc;
@@ -184,17 +189,18 @@ const SHADOW_PAGES = new Map([
 export function shadowModeResolver({ kind, name, parent }: DocContext) {
   const isShadowMode = kind === SymbolKind.CSS_VALUE && parent === SHADOW;
   const markdown = isShadowMode ? shadowModeMarkdown(name) : undefined;
-  const hasNoPicture = markdown === undefined;
+  const picture = shadowModeSvg({
+    mode: name,
+    size: SHADOW_PICTURE_SIZE
+  });
+  const hasNoPicture = markdown === undefined || picture === undefined;
   return hasNoPicture ? undefined : {
     kind: SymbolKind.CSS_VALUE,
     name,
     parent: SHADOW,
     title: `${SHADOW}: ${name}`,
     description: markdown,
-    picture: shadowModeSvg({
-      mode: name,
-      size: SHADOW_PICTURE_SIZE
-    }),
+    picture,
     ...learnLink(SHADOW_PAGES.get(name))
   } satisfies SymbolDoc;
 }
