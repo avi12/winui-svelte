@@ -4,26 +4,23 @@ using WinuiSvelte.Dotnet;
 var failures = 0;
 var checks = 0;
 
-void Check(bool isTrue, string name)
-{
-    checks++;
-    if (isTrue)
-    {
-        return;
-    }
+void Check(bool isTrue, string name) {
+  checks++;
+  if (isTrue) {
+    return;
+  }
 
-    failures++;
-    Console.Error.WriteLine($"FAIL: {name}");
+  failures++;
+  Console.Error.WriteLine($"FAIL: {name}");
 }
 
 var state = "old";
 var isCommitted = false;
 var isApplied = TwoPhaseApply.Run<string>(
     () => throw new InvalidOperationException("phase one"),
-    _ =>
-    {
-        isCommitted = true;
-        state = "new";
+    _ => {
+      isCommitted = true;
+      state = "new";
     });
 Check(!isApplied, "a phase one failure reports not applied");
 Check(!isCommitted, "a phase one failure leaves phase two unrun");
