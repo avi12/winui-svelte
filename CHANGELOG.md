@@ -40,6 +40,13 @@ and the version follows [Semantic Versioning](https://semver.org)
 - A build resolves the `production` condition, and `__WINUI_DEV__` drops
   development-only branches from bundles
 
+### Security
+
+- The Vite peer range starts at 8.4.2, past the remote code execution through
+  `__vite-browser-external` (CVE-2026-140097, fixed in 8.3.7); `cross-spawn` 7.1.2
+  and `minimatch` 11.0.11 replace the releases with command injection and glob
+  amplification flaws
+
 ### Licence
 
 - The package stays Apache-2.0; the editor plugins are GPL-3.0
