@@ -29,8 +29,8 @@ test("each command id the code names is declared by one command entrypoint, whic
   const entrypoints = path.join(import.meta.dirname, "../entrypoints");
   const declared = readdirSync(entrypoints)
     .map(file => readFileSync(path.join(entrypoints, file), "utf8"))
-    .flatMap(source => [...source.matchAll(/command: Command\.(\w+)/gu)].map(match => match[1]));
-  assert.deepEqual(declared.toSorted(), Object.keys(Command).toSorted());
+    .flatMap(source => [...source.matchAll(/command: Command\.(\w+)/gu)].flatMap(match => match[1] ?? []));
+  assert.deepEqual(declared.toSorted((first, second) => first.localeCompare(second)), Object.keys(Command).toSorted((first, second) => first.localeCompare(second)));
 });
 
 test("the destination setting offers the destinations the code understands", () => {

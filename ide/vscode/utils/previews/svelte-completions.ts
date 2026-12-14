@@ -110,10 +110,8 @@ function withoutLabels({ result, labels }: {
     return kept;
   }
 
-  return {
-    ...result,
-    items: kept
-  };
+  result.items = kept;
+  return result;
 }
 
 /**
