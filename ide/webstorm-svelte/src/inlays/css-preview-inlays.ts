@@ -1,6 +1,6 @@
 import { previewTables } from "winui-svelte-ide/previews/css-preview-tables.ts";
 import { asStyleBlock, isStyleFile } from "winui-svelte-ide/css/style-file.ts";
-import { HINT_HEIGHT, labelSvg, labelWidth } from "winui-svelte-ide/previews/inline-svg.ts";
+import { HINT_HEIGHT, labelSvg, labelWidth } from "intellij-svelte/language";
 import { cssPreviewsOf } from "winui-svelte-ide/previews/css-previews.ts";
 import type { CssPreview } from "winui-svelte-ide/previews/css-previews.ts";
 

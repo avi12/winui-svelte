@@ -7,7 +7,7 @@ import { ICON_FONTS } from "winui-svelte-ide/project/project-files.ts";
 import { fontRowDocs, valueAttributeAt, valueRowDocs } from "#src/completion/row-docs.ts";
 import { memberCompletion } from "#src/completion/member-completion.ts";
 import { glyphImage } from "#src/inlays/spot-svg.ts";
-import { swatchSvg } from "winui-svelte-ide/previews/inline-svg.ts";
+import { swatchSvg } from "intellij-svelte/language";
 import { projectSpotAt } from "#src/spots/project-spots.ts";
 
 function glyphItems({ spot, foreground, where }: { spot: Spot; foreground: string; where: Where }) {
