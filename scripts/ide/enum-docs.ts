@@ -1,5 +1,7 @@
 // What Learn does not say about a closed set: the page that documents it, and a sentence for each member
 // whose binding carries none. The editors show these beside the member, so a value always has both.
+import { nameToWords } from "intellij-svelte/language";
+
 
 const LEARN = "https://learn.microsoft.com";
 const API = `${LEARN}/windows/windows-app-sdk/api/winrt`;
@@ -13,11 +15,6 @@ interface SetDocs {
 }
 
 const KEY_PREFIX = /^key/u;
-const CAMEL_BOUNDARY = /(?<=[a-z\d])(?=[A-Z])/gu;
-
-function words(name: string) {
-  return name.split(CAMEL_BOUNDARY).join(" ").toLowerCase();
-}
 
 // The sets with hundreds of members take their sentence from the member's own name
 const DERIVED: Readonly<Record<string, {
@@ -26,19 +23,19 @@ const DERIVED: Readonly<Record<string, {
 }>> = {
   KeyCode: {
     url: `${WIN32}/inputdev/virtual-key-codes`,
-    sentence: ({ name, value }) => `The ${words(name.replace(KEY_PREFIX, ""))} key, virtual key code ${value}.`
+    sentence: ({ name, value }) => `The ${nameToWords(name.replace(KEY_PREFIX, ""))} key, virtual key code ${value}.`
   },
   VirtualKey: {
     url: `${UWP}/windows.system.virtualkey`,
-    sentence: ({ name, value }) => `The ${words(name)} key, virtual key code ${value}.`
+    sentence: ({ name, value }) => `The ${nameToWords(name)} key, virtual key code ${value}.`
   },
   UiaControlType: {
     url: `${WIN32}/winauto/uiauto-controltype-ids`,
-    sentence: ({ name, value }) => `The ${words(name)} control type, UI Automation id ${value}.`
+    sentence: ({ name, value }) => `The ${nameToWords(name)} control type, UI Automation id ${value}.`
   },
   UiaPropertyId: {
     url: `${WIN32}/winauto/uiauto-automation-element-propids`,
-    sentence: ({ name, value }) => `The ${words(name)} property of a UI Automation element, id ${value}.`
+    sentence: ({ name, value }) => `The ${nameToWords(name)} property of a UI Automation element, id ${value}.`
   }
 };
 

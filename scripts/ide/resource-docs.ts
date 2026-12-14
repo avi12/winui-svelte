@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { z } from "zod";
+import { nameToWords } from "intellij-svelte/language";
 
 // The Microsoft Learn pages a WinUI resource's popup links to: the control it styles (from web-types.json, whose
 // elements carry their Learn page), the accent color page when it follows the accent, the API page of its value type
@@ -185,12 +186,6 @@ const KIND_NOUNS = new Map([
   ["Boolean", "flag"],
   ["Alias", "resource"]
 ]);
-const CAMEL = /(?<=[a-z\d])(?=[A-Z])/gu;
-
-function wordsOf(text: string) {
-  return text.split(CAMEL).join(" ").toLowerCase();
-}
-
 function stripped({ text, table }: {
   text: string;
   table: readonly (readonly [suffix: string, phrase: string])[];
@@ -216,7 +211,7 @@ export function describeResource({ name, kind }: { name: string; kind: string })
     table: PROPERTIES
   });
   const what = property.phrase ?? KIND_NOUNS.get(kind) ?? "resource";
-  const subject = wordsOf(property.rest);
+  const subject = nameToWords(property.rest);
   const owner = subject === "" ? "" : ` used by ${subject}`;
   const when = state.phrase === undefined ? "" : `, ${state.phrase}`;
   return `The ${what}${owner}${when}.`;
