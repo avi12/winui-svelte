@@ -6,8 +6,8 @@ import { attributeKindOf, attributeValuesOf, componentNameOf } from "winui-svelt
 import { valueSvg } from "winui-svelte-ide/previews/value-kinds/value-drawings.ts";
 
 /**
- * The quick documentation of each word of an enum prop (what it means, the enum's and the prop's Learn pages), and a
- * picture where the type looks like something, added to the row the IDE already offers.
+ * The quick documentation of each word of an enum prop whose type draws nothing (what it means, the enum's and the
+ * prop's Learn pages), added to the row the IDE already offers; the words that are drawn are the value pictures'.
  */
 export async function valueCompletion({ text, path, offset, foreground }: { text: string; path: string; offset: number; foreground: string }) {
   if (!await isWinuiFile(path)) {
@@ -30,19 +30,14 @@ export async function valueCompletion({ text, path, offset, foreground }: { text
   return attributeValuesOf({
     tag: found.tag,
     attribute: found.attribute
-  }).map(({ name: word, description }) => {
-    const svg = valueSvg({
+  }).flatMap(({ name: word, description }) => {
+    const isDrawn = valueSvg({
       kind,
       value: word,
       color: foreground
-    });
-    return {
+    }) !== undefined;
+    return isDrawn ? [] : [{
       label: word,
-      ...svg !== undefined && {
-        image: {
-          svg
-        }
-      },
       documentation: enumRowDocs({
         name: word,
         description,
@@ -52,6 +47,6 @@ export async function valueCompletion({ text, path, offset, foreground }: { text
       insertText: word,
       replaceStart: found.valueStart,
       replaceEnd: found.valueEnd
-    };
+    }];
   });
 }

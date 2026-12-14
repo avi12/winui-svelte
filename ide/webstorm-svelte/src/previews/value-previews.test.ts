@@ -1,26 +1,12 @@
 import assert from "node:assert/strict";
-import { after, test } from "node:test";
+import { test } from "node:test";
 
 import { ValueKind } from "winui-svelte-ide/previews/value-kinds/value-kind-table.ts";
 
-import { valueInlays } from "#src/inlays/value-inlays.ts";
 import { attributeKindOf } from "winui-svelte-ide/previews/value-kinds/attribute-kinds.ts";
 import { valueSvg } from "winui-svelte-ide/previews/value-kinds/value-drawings.ts";
-import { createProjects, writeProjectFile } from "#src/testing/projects.ts";
 
-const projects = await createProjects();
-after(() => projects.remove());
 const COLOR = "#d4d4d4";
-const DEPENDENT = await writeProjectFile({
-  project: projects.dependent,
-  name: "A.svelte",
-  content: ""
-});
-const UNRELATED = await writeProjectFile({
-  project: projects.unrelated,
-  name: "A.svelte",
-  content: ""
-});
 
 test("a prop's kind comes from its type, through the elements it inherits from", () => {
   assert.equal(
@@ -122,27 +108,6 @@ test("a thicker side draws a smaller inner box", () => {
      color: COLOR 
   });
   assert.notEqual(thin, thick);
-});
-
-test("a file of a project that uses the library gets a picture before each value that looks like something", async () => {
-  const markup = '<Border margin="8" cornerRadius="4" isEnabled="true" horizontalAlignment="Left" />';
-  const inlays = await valueInlays({
-     text: markup,
-     path: DEPENDENT,
-     foreground: COLOR 
-  });
-  assert.deepEqual(inlays.map(inlay => inlay.offset), [
-    markup.indexOf('"8"') + 1,
-    markup.indexOf('"4"') + 1,
-    markup.indexOf('"Left"') + 1
-  ]);
-  assert.deepEqual(
-    await valueInlays({
-     text: markup,
-     path: UNRELATED,
-     foreground: COLOR 
-  }), []
-  );
 });
 
 test("every kind the table names has a drawing, or is on the list of those that have none", () => {

@@ -20,9 +20,7 @@ import { hover as resourceHover } from "#entrypoints/resources.hover.ts";
 import { completion as spotCompletion } from "#entrypoints/spots.completion.ts";
 import { hover as spotHover } from "#entrypoints/spots.hover.ts";
 import { inlays as spotInlays } from "#entrypoints/spots.inlays.ts";
-import { completion as valueCompletion } from "#entrypoints/values.completion.ts";
-import { hover as valueHover } from "#entrypoints/values.hover.ts";
-import { inlays as valueInlays } from "#entrypoints/values.inlays.ts";
+import { values } from "#entrypoints/winui.values.ts";
 import { pngBytes } from "#src/testing/png.ts";
 import { createProjects, documentOf, withCaret, writeProjectFile } from "#src/testing/projects.ts";
 
@@ -298,36 +296,23 @@ test("surround offers the components the installed library exports, only in a pr
   assert.deepEqual(componentsSurround.languages, ["SvelteHTML"]);
 });
 
-test("a prop whose type looks like something gets its picture in an inlay, a popup and the completion rows", async () => {
+test("a prop whose type looks like something gets its picture in a gutter icon, a popup and the completion rows", () => {
   const markup = '<Border horizontalAlignment="Left" />';
-  const inlays = await runProvider({
-    answers: THEME_ANSWERS,
-    kind: "inlays",
-    provider: valueInlays,
-    document: document(markup)
+  const [marker] = values.markers.run({ text: markup });
+  assert.equal(marker?.offset, markup.indexOf("Left"));
+  assert.equal(marker?.icon.svg.startsWith("<svg "), true);
+  const popup = values.hover.run({
+    text: markup,
+    offset: markup.indexOf("Left") + 1
   });
-  assert.equal(inlays.length, 1);
-  const popup = await runProvider({
-    answers: THEME_ANSWERS,
-    kind: "hover",
-    provider: valueHover,
-    document: {
-      ...document(markup),
-      offset: markup.indexOf("Left") + 1
-    }
-  });
-  assert.equal(popup?.html.includes(`<img src="data:image/png;base64,${GLYPH_PNG}"`), true);
   assert.match(popup?.html ?? "", /<a href="https:\/\/learn\.microsoft\.com\/[^"]*horizontalalignment">HorizontalAlignment<\/a>/u);
-  // The prop's page belongs to the prop section of the same popup, so the value section leaves it out
-  assert.equal(popup?.html.includes("frameworkelement.horizontalalignment"), false);
-  const rows = await runProvider({
-    answers: THEME_ANSWERS,
-    kind: "completion",
-    provider: valueCompletion,
-    document: caretDocument('<Border horizontalAlignment="|" />')
+  const text = '<Border horizontalAlignment="" />';
+  const rows = values.completion.run({
+    text,
+    offset: text.indexOf('""') + 1
   });
-  assert.deepEqual(rows.items.map(item => item.label), ["Left", "Center", "Right", "Stretch"]);
-  assert.equal(rows.items.every(item => item.enrich === true && (item.image !== undefined || item.imageId !== undefined)), true);
+  assert.deepEqual(rows.map(item => item.label), ["Left", "Center", "Right", "Stretch"]);
+  assert.equal(rows.every(item => item.enrich === true && item.image !== undefined), true);
 });
 
 test("a cursor keyword in a style block of a Svelte file gets its cursor picture with the default settings", async () => {
@@ -347,7 +332,7 @@ test("a cursor keyword in a style block of a Svelte file gets its cursor picture
 test("a WinUI color resource in a style block gets no inline picture", async () => {
   const markup = "<style>\n  .badge {\n    color: var(--text-fill-color-primary);\n    gap: var(--app-own-gap);\n  }\n</style>\n";
   const inlays = await Promise.all(
-    [cssInlays, spotInlays, valueInlays].map(provider =>
+    [cssInlays, spotInlays].map(provider =>
       runProvider({
         answers: THEME_ANSWERS,
         kind: "inlays",

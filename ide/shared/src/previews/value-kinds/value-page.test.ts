@@ -28,9 +28,9 @@ test("an alignment, stretch, pen and weight value gets its picture and page for 
   }
 });
 
-test("both editors' value hovers call the shared value page", () => {
+test("the VS Code value hover calls the shared value page", () => {
   const ide = path.resolve(import.meta.dirname, "../../../..");
-  for (const file of ["webstorm-svelte/src/hover/value-hover.ts", "vscode/utils/previews/attribute-previews.ts"]) {
+  for (const file of ["vscode/utils/previews/attribute-previews.ts"]) {
     assert.ok(readFileSync(path.join(ide, file), "utf8").includes("valuePageAt("), file);
   }
 });
