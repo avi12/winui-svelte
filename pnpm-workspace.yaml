@@ -4,6 +4,8 @@ packages:
   - ide/vscode
   - ide/webstorm-svelte
 allowBuilds:
+  # Its postinstall installs the platform binary that avi12-lint runs for Rust, C# and Kotlin.
+  "@ast-grep/cli": true
   # Its postinstall only prints a greeting.
   "@microsoft/winappcli": false
   # Installs its platform binary, which the tree-shaking test's bundler needs.
