@@ -1,5 +1,4 @@
 using System;
-using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
 using System.Text.Json;
@@ -8,65 +7,6 @@ using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Markup;
 
 namespace WinuiSvelte.Dotnet;
-
-// The shapes of dotnetDescriptionSchema in src/dotnet/contract.ts.
-internal sealed record LibraryDescription(string Assembly, IReadOnlyList<ControlDescription> Controls);
-
-internal sealed record ControlDescription {
-  public required string Type {
-    get; init;
-  }
-
-  public required string Name {
-    get; init;
-  }
-
-  public required string BaseType {
-    get; init;
-  }
-
-  public required string? ContentProperty {
-    get; init;
-  }
-
-  public required IReadOnlyList<PropertyDescription> Properties {
-    get; init;
-  }
-
-  public required IReadOnlyList<EventDescription> Events {
-    get; init;
-  }
-}
-
-internal sealed record PropertyDescription {
-  public required string Name {
-    get; init;
-  }
-
-  public required string Type {
-    get; init;
-  }
-
-  public required bool IsNullable {
-    get; init;
-  }
-
-  public required PropertyKind Kind {
-    get; init;
-  }
-
-  [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
-  public required IReadOnlyList<string>? Values {
-    get; init;
-  }
-
-  [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
-  public required bool? IsFlags {
-    get; init;
-  }
-}
-
-internal sealed record EventDescription(string Name, string ArgumentsType);
 
 /// <summary>Reads a library's controls by reflection alone: no XAML thread, no Windows App Runtime.</summary>
 internal static class Description {
@@ -95,13 +35,13 @@ internal static class Description {
     var chain = Members.Chain(type, typeof(FrameworkElement)).ToList();
     var properties = chain
         .SelectMany(Members.SettableProperties)
-        .DistinctBy(property => property.Name)
+        .DistinctBy(property => property.Name, StringComparer.Ordinal)
         .Select(Property)
         .OfType<PropertyDescription>()
         .ToList();
     var events = chain
         .SelectMany(Members.Events)
-        .DistinctBy(@event => @event.Name)
+        .DistinctBy(@event => @event.Name, StringComparer.Ordinal)
         .Select(@event => Members.ArgumentsType(@event) is { } arguments
             ? new EventDescription(@event.Name, arguments.ToString())
             : null)
