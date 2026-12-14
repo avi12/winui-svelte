@@ -27,3 +27,5 @@ patchedDependencies:
 overrides:
   "svelte-language-server>svelte": "$svelte"
   "prettier-plugin-svelte>svelte": "$svelte"
+  # cross-spawn below 7.1.1 has Windows command and argument injection (GHSA alerts 12, 14, 15); eslint and others reach it
+  "cross-spawn": "^7.1.1"
