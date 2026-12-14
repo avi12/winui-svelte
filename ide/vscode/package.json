@@ -233,5 +233,11 @@
     "customEditors": [],
     "notebooks": [],
     "activationEvents": []
-  }
+  },
+  "files": [
+    "dist",
+    "assets",
+    "README.md",
+    "LICENSE"
+  ]
 }

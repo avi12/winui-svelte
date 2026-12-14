@@ -840,6 +840,8 @@
     "src/**/*.ts",
     "!src/**/*.test.ts",
     "!src/**/test-support",
+    "!src/**/*-test-support.*",
+    "!dist/**/*-test-support.*",
     "shell-server/winui-svelte-shell-server.x64.exe",
     "shell-server/winui-svelte-shell-server.arm64.exe",
     "shell-server/winui-svelte-thumbnail.x64.dll",
