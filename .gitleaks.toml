@@ -1,0 +1,6 @@
+title = "winui-svelte"
+
+# The shared rules of gitleaks, with no allowlist: the history (1831 commits) and the tracked files have no finding
+# `gitleaks git . --redact` scans tracked history only; never `gitleaks dir .`, which reads node_modules, target and dist
+[extend]
+useDefault = true
