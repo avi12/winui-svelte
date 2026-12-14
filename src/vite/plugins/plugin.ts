@@ -44,9 +44,10 @@ export function winuiPluginOptions() {
 /** The Vite settings the window's modules need. */
 export function windowConfig() {
   const config: UserConfig = {
-    // Svelte's browser build is the one that mounts components.
+    // Svelte's browser build is the one that mounts components; `production` makes esm-env's DEV a constant false, so
+    // a build drops Svelte's dev-only code (these conditions replace Vite's defaults, which name it)
     resolve: {
-      conditions: [...BROWSER_CONDITIONS, SVELTE_CONDITION],
+      conditions: [...BROWSER_CONDITIONS, SVELTE_CONDITION, "production"],
       dedupe: DEDUPED_PACKAGES
     },
     build: {

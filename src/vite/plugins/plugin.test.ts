@@ -26,7 +26,7 @@ test("the plugin brings Svelte's own with its environment", () => {
 test("the window's module environment resolves Svelte's browser build", () => {
   const { resolve, environments } = windowConfig();
   assert.deepEqual(resolve, {
-    conditions: ["browser", "svelte"],
+    conditions: ["browser", "svelte", "production"],
     dedupe: ["svelte"]
   });
   assert.deepEqual(environments, {
