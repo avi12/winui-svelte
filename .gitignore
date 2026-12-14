@@ -22,3 +22,8 @@ barcode-native/*.node
 ide/webstorm-svelte/.intellij-svelte/
 direct3d-native/target/
 direct3d-native/*.node
+
+# The dev server's own state, which names paths of this machine
+.intellij-svelte/
+# Agent sessions' local state
+.claude/
