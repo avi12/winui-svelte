@@ -9216,12 +9216,12 @@
                 },
                 {
                   "name": "XButton1",
-                  "description": "The xbutton1 key, virtual key code 5.",
+                  "description": "The x button 1 key, virtual key code 5.",
                   "doc-url": "https://learn.microsoft.com/uwp/api/windows.system.virtualkey"
                 },
                 {
                   "name": "XButton2",
-                  "description": "The xbutton2 key, virtual key code 6.",
+                  "description": "The x button 2 key, virtual key code 6.",
                   "doc-url": "https://learn.microsoft.com/uwp/api/windows.system.virtualkey"
                 },
                 {
@@ -9416,52 +9416,52 @@
                 },
                 {
                   "name": "Number0",
-                  "description": "The number0 key, virtual key code 48.",
+                  "description": "The number 0 key, virtual key code 48.",
                   "doc-url": "https://learn.microsoft.com/uwp/api/windows.system.virtualkey"
                 },
                 {
                   "name": "Number1",
-                  "description": "The number1 key, virtual key code 49.",
+                  "description": "The number 1 key, virtual key code 49.",
                   "doc-url": "https://learn.microsoft.com/uwp/api/windows.system.virtualkey"
                 },
                 {
                   "name": "Number2",
-                  "description": "The number2 key, virtual key code 50.",
+                  "description": "The number 2 key, virtual key code 50.",
                   "doc-url": "https://learn.microsoft.com/uwp/api/windows.system.virtualkey"
                 },
                 {
                   "name": "Number3",
-                  "description": "The number3 key, virtual key code 51.",
+                  "description": "The number 3 key, virtual key code 51.",
                   "doc-url": "https://learn.microsoft.com/uwp/api/windows.system.virtualkey"
                 },
                 {
                   "name": "Number4",
-                  "description": "The number4 key, virtual key code 52.",
+                  "description": "The number 4 key, virtual key code 52.",
                   "doc-url": "https://learn.microsoft.com/uwp/api/windows.system.virtualkey"
                 },
                 {
                   "name": "Number5",
-                  "description": "The number5 key, virtual key code 53.",
+                  "description": "The number 5 key, virtual key code 53.",
                   "doc-url": "https://learn.microsoft.com/uwp/api/windows.system.virtualkey"
                 },
                 {
                   "name": "Number6",
-                  "description": "The number6 key, virtual key code 54.",
+                  "description": "The number 6 key, virtual key code 54.",
                   "doc-url": "https://learn.microsoft.com/uwp/api/windows.system.virtualkey"
                 },
                 {
                   "name": "Number7",
-                  "description": "The number7 key, virtual key code 55.",
+                  "description": "The number 7 key, virtual key code 55.",
                   "doc-url": "https://learn.microsoft.com/uwp/api/windows.system.virtualkey"
                 },
                 {
                   "name": "Number8",
-                  "description": "The number8 key, virtual key code 56.",
+                  "description": "The number 8 key, virtual key code 56.",
                   "doc-url": "https://learn.microsoft.com/uwp/api/windows.system.virtualkey"
                 },
                 {
                   "name": "Number9",
-                  "description": "The number9 key, virtual key code 57.",
+                  "description": "The number 9 key, virtual key code 57.",
                   "doc-url": "https://learn.microsoft.com/uwp/api/windows.system.virtualkey"
                 },
                 {
@@ -9616,52 +9616,52 @@
                 },
                 {
                   "name": "NumberPad0",
-                  "description": "The number pad0 key, virtual key code 96.",
+                  "description": "The number pad 0 key, virtual key code 96.",
                   "doc-url": "https://learn.microsoft.com/uwp/api/windows.system.virtualkey"
                 },
                 {
                   "name": "NumberPad1",
-                  "description": "The number pad1 key, virtual key code 97.",
+                  "description": "The number pad 1 key, virtual key code 97.",
                   "doc-url": "https://learn.microsoft.com/uwp/api/windows.system.virtualkey"
                 },
                 {
                   "name": "NumberPad2",
-                  "description": "The number pad2 key, virtual key code 98.",
+                  "description": "The number pad 2 key, virtual key code 98.",
                   "doc-url": "https://learn.microsoft.com/uwp/api/windows.system.virtualkey"
                 },
                 {
                   "name": "NumberPad3",
-                  "description": "The number pad3 key, virtual key code 99.",
+                  "description": "The number pad 3 key, virtual key code 99.",
                   "doc-url": "https://learn.microsoft.com/uwp/api/windows.system.virtualkey"
                 },
                 {
                   "name": "NumberPad4",
-                  "description": "The number pad4 key, virtual key code 100.",
+                  "description": "The number pad 4 key, virtual key code 100.",
                   "doc-url": "https://learn.microsoft.com/uwp/api/windows.system.virtualkey"
                 },
                 {
                   "name": "NumberPad5",
-                  "description": "The number pad5 key, virtual key code 101.",
+                  "description": "The number pad 5 key, virtual key code 101.",
                   "doc-url": "https://learn.microsoft.com/uwp/api/windows.system.virtualkey"
                 },
                 {
                   "name": "NumberPad6",
-                  "description": "The number pad6 key, virtual key code 102.",
+                  "description": "The number pad 6 key, virtual key code 102.",
                   "doc-url": "https://learn.microsoft.com/uwp/api/windows.system.virtualkey"
                 },
                 {
                   "name": "NumberPad7",
-                  "description": "The number pad7 key, virtual key code 103.",
+                  "description": "The number pad 7 key, virtual key code 103.",
                   "doc-url": "https://learn.microsoft.com/uwp/api/windows.system.virtualkey"
                 },
                 {
                   "name": "NumberPad8",
-                  "description": "The number pad8 key, virtual key code 104.",
+                  "description": "The number pad 8 key, virtual key code 104.",
                   "doc-url": "https://learn.microsoft.com/uwp/api/windows.system.virtualkey"
                 },
                 {
                   "name": "NumberPad9",
-                  "description": "The number pad9 key, virtual key code 105.",
+                  "description": "The number pad 9 key, virtual key code 105.",
                   "doc-url": "https://learn.microsoft.com/uwp/api/windows.system.virtualkey"
                 },
                 {
@@ -9696,122 +9696,122 @@
                 },
                 {
                   "name": "F1",
-                  "description": "The f1 key, virtual key code 112.",
+                  "description": "The f 1 key, virtual key code 112.",
                   "doc-url": "https://learn.microsoft.com/uwp/api/windows.system.virtualkey"
                 },
                 {
                   "name": "F2",
-                  "description": "The f2 key, virtual key code 113.",
+                  "description": "The f 2 key, virtual key code 113.",
                   "doc-url": "https://learn.microsoft.com/uwp/api/windows.system.virtualkey"
                 },
                 {
                   "name": "F3",
-                  "description": "The f3 key, virtual key code 114.",
+                  "description": "The f 3 key, virtual key code 114.",
                   "doc-url": "https://learn.microsoft.com/uwp/api/windows.system.virtualkey"
                 },
                 {
                   "name": "F4",
-                  "description": "The f4 key, virtual key code 115.",
+                  "description": "The f 4 key, virtual key code 115.",
                   "doc-url": "https://learn.microsoft.com/uwp/api/windows.system.virtualkey"
                 },
                 {
                   "name": "F5",
-                  "description": "The f5 key, virtual key code 116.",
+                  "description": "The f 5 key, virtual key code 116.",
                   "doc-url": "https://learn.microsoft.com/uwp/api/windows.system.virtualkey"
                 },
                 {
                   "name": "F6",
-                  "description": "The f6 key, virtual key code 117.",
+                  "description": "The f 6 key, virtual key code 117.",
                   "doc-url": "https://learn.microsoft.com/uwp/api/windows.system.virtualkey"
                 },
                 {
                   "name": "F7",
-                  "description": "The f7 key, virtual key code 118.",
+                  "description": "The f 7 key, virtual key code 118.",
                   "doc-url": "https://learn.microsoft.com/uwp/api/windows.system.virtualkey"
                 },
                 {
                   "name": "F8",
-                  "description": "The f8 key, virtual key code 119.",
+                  "description": "The f 8 key, virtual key code 119.",
                   "doc-url": "https://learn.microsoft.com/uwp/api/windows.system.virtualkey"
                 },
                 {
                   "name": "F9",
-                  "description": "The f9 key, virtual key code 120.",
+                  "description": "The f 9 key, virtual key code 120.",
                   "doc-url": "https://learn.microsoft.com/uwp/api/windows.system.virtualkey"
                 },
                 {
                   "name": "F10",
-                  "description": "The f10 key, virtual key code 121.",
+                  "description": "The f 10 key, virtual key code 121.",
                   "doc-url": "https://learn.microsoft.com/uwp/api/windows.system.virtualkey"
                 },
                 {
                   "name": "F11",
-                  "description": "The f11 key, virtual key code 122.",
+                  "description": "The f 11 key, virtual key code 122.",
                   "doc-url": "https://learn.microsoft.com/uwp/api/windows.system.virtualkey"
                 },
                 {
                   "name": "F12",
-                  "description": "The f12 key, virtual key code 123.",
+                  "description": "The f 12 key, virtual key code 123.",
                   "doc-url": "https://learn.microsoft.com/uwp/api/windows.system.virtualkey"
                 },
                 {
                   "name": "F13",
-                  "description": "The f13 key, virtual key code 124.",
+                  "description": "The f 13 key, virtual key code 124.",
                   "doc-url": "https://learn.microsoft.com/uwp/api/windows.system.virtualkey"
                 },
                 {
                   "name": "F14",
-                  "description": "The f14 key, virtual key code 125.",
+                  "description": "The f 14 key, virtual key code 125.",
                   "doc-url": "https://learn.microsoft.com/uwp/api/windows.system.virtualkey"
                 },
                 {
                   "name": "F15",
-                  "description": "The f15 key, virtual key code 126.",
+                  "description": "The f 15 key, virtual key code 126.",
                   "doc-url": "https://learn.microsoft.com/uwp/api/windows.system.virtualkey"
                 },
                 {
                   "name": "F16",
-                  "description": "The f16 key, virtual key code 127.",
+                  "description": "The f 16 key, virtual key code 127.",
                   "doc-url": "https://learn.microsoft.com/uwp/api/windows.system.virtualkey"
                 },
                 {
                   "name": "F17",
-                  "description": "The f17 key, virtual key code 128.",
+                  "description": "The f 17 key, virtual key code 128.",
                   "doc-url": "https://learn.microsoft.com/uwp/api/windows.system.virtualkey"
                 },
                 {
                   "name": "F18",
-                  "description": "The f18 key, virtual key code 129.",
+                  "description": "The f 18 key, virtual key code 129.",
                   "doc-url": "https://learn.microsoft.com/uwp/api/windows.system.virtualkey"
                 },
                 {
                   "name": "F19",
-                  "description": "The f19 key, virtual key code 130.",
+                  "description": "The f 19 key, virtual key code 130.",
                   "doc-url": "https://learn.microsoft.com/uwp/api/windows.system.virtualkey"
                 },
                 {
                   "name": "F20",
-                  "description": "The f20 key, virtual key code 131.",
+                  "description": "The f 20 key, virtual key code 131.",
                   "doc-url": "https://learn.microsoft.com/uwp/api/windows.system.virtualkey"
                 },
                 {
                   "name": "F21",
-                  "description": "The f21 key, virtual key code 132.",
+                  "description": "The f 21 key, virtual key code 132.",
                   "doc-url": "https://learn.microsoft.com/uwp/api/windows.system.virtualkey"
                 },
                 {
                   "name": "F22",
-                  "description": "The f22 key, virtual key code 133.",
+                  "description": "The f 22 key, virtual key code 133.",
                   "doc-url": "https://learn.microsoft.com/uwp/api/windows.system.virtualkey"
                 },
                 {
                   "name": "F23",
-                  "description": "The f23 key, virtual key code 134.",
+                  "description": "The f 23 key, virtual key code 134.",
                   "doc-url": "https://learn.microsoft.com/uwp/api/windows.system.virtualkey"
                 },
                 {
                   "name": "F24",
-                  "description": "The f24 key, virtual key code 135.",
+                  "description": "The f 24 key, virtual key code 135.",
                   "doc-url": "https://learn.microsoft.com/uwp/api/windows.system.virtualkey"
                 },
                 {
@@ -9971,22 +9971,22 @@
                 },
                 {
                   "name": "GamepadDPadUp",
-                  "description": "The gamepad dpad up key, virtual key code 203.",
+                  "description": "The gamepad d pad up key, virtual key code 203.",
                   "doc-url": "https://learn.microsoft.com/uwp/api/windows.system.virtualkey"
                 },
                 {
                   "name": "GamepadDPadDown",
-                  "description": "The gamepad dpad down key, virtual key code 204.",
+                  "description": "The gamepad d pad down key, virtual key code 204.",
                   "doc-url": "https://learn.microsoft.com/uwp/api/windows.system.virtualkey"
                 },
                 {
                   "name": "GamepadDPadLeft",
-                  "description": "The gamepad dpad left key, virtual key code 205.",
+                  "description": "The gamepad d pad left key, virtual key code 205.",
                   "doc-url": "https://learn.microsoft.com/uwp/api/windows.system.virtualkey"
                 },
                 {
                   "name": "GamepadDPadRight",
-                  "description": "The gamepad dpad right key, virtual key code 206.",
+                  "description": "The gamepad d pad right key, virtual key code 206.",
                   "doc-url": "https://learn.microsoft.com/uwp/api/windows.system.virtualkey"
                 },
                 {
