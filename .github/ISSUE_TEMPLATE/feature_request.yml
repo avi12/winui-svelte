@@ -1,0 +1,15 @@
+name: Feature request
+description: A control, a property or a behavior that is missing
+labels: [enhancement]
+body:
+  - type: textarea
+    id: need
+    attributes:
+      label: What you are trying to build
+    validations:
+      required: true
+  - type: textarea
+    id: winui
+    attributes:
+      label: The WinUI API it maps to
+      description: The control, property or event, with a link to its documentation if you have one

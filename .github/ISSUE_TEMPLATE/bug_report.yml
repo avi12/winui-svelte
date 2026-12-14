@@ -1,0 +1,36 @@
+name: Bug report
+description: Something does not work as documented
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Report a vulnerability privately through the security advisories instead of here
+  - type: input
+    id: version
+    attributes:
+      label: winui-svelte version
+      placeholder: 0.1.0
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: Windows build, Node or Bun version
+      placeholder: Windows 11 24H2, Node 24
+    validations:
+      required: true
+  - type: textarea
+    id: reproduction
+    attributes:
+      label: Smallest component that shows it
+      description: A `.svelte` file or a repository that reproduces it
+      render: svelte
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What you expected and what happened
+    validations:
+      required: true
