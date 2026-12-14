@@ -27,20 +27,17 @@ extern "system" fn trampoline<const SLOT: usize>(
     registry::invoke(SLOT, &arguments)
 }
 
-macro_rules! row {
-    ($base:literal: $($offset:literal)*) => {
-        [$(trampoline::<{ $base + $offset }>),*]
-    };
-}
-
+// Each `_` doubles the list of slots: from [0] to [0, 1], then [0, 1, 2, 3], and so on
 macro_rules! table {
-    ($($base:literal)*) => {
-        [$(row!($base: 0 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15)),*]
+    ([]; $step:expr; $($slot:expr),*) => {
+        [$(trampoline::<{ $slot }>),*]
+    };
+    ([$_level:tt $($levels:tt)*]; $step:expr; $($slot:expr),*) => {
+        table!([$($levels)*]; $step + $step; $($slot,)* $($slot + $step),*)
     };
 }
 
-static TABLE: [[Trampoline; 16]; 16] =
-    table!(0 16 32 48 64 80 96 112 128 144 160 176 192 208 224 240);
+static TABLE: [Trampoline; SLOTS] = table!([_ _ _ _ _ _ _ _]; 1; 0);
 
 /// How many callbacks can be alive at once.
 pub(crate) const SLOTS: usize = 256;
@@ -55,13 +52,12 @@ fn address(function: Trampoline) -> usize {
 
 /// The address Windows is given for `slot`.
 pub(crate) fn address_of(slot: usize) -> Option<usize> {
-    TABLE.as_flattened().get(slot).copied().map(address)
+    TABLE.get(slot).copied().map(address)
 }
 
 /// The slot whose trampoline is at `target`.
 pub(crate) fn slot_of(target: usize) -> Option<usize> {
     TABLE
-        .as_flattened()
         .iter()
         .position(|&function| address(function) == target)
 }

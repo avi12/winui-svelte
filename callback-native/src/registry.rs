@@ -134,7 +134,8 @@ pub(crate) fn invoke(slot: usize, arguments: &[usize]) -> isize {
         return 0;
     };
 
-    if holder.thread != THREAD.with(|thread| *thread) {
+    let is_other_thread = holder.thread != THREAD.with(|thread| *thread);
+    if is_other_thread {
         holder.queued.call(
             registers(arguments),
             ThreadsafeFunctionCallMode::NonBlocking,
