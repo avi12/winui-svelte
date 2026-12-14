@@ -10,11 +10,27 @@ updates:
           - minor
           - patch
     ignore:
+      # 5.61 adds a native custom renderer, and its internals moved; the runtime patch, its anchors and the Svelte matrix are rewritten for it first
       - dependency-name: svelte
-      # Fallow 3 reports new findings and rejects the stale suppression comments the repo still carries; held until the audit is migrated
+      # Fallow 3 flags the value half of type-only re-exports (an API decision per export); held until the audit is migrated
       - dependency-name: fallow
         update-types:
           - version-update:semver-major
+      # The stylelint plugins of lint-config peer on ^17, and its postcss-html on ^1
+      - dependency-name: stylelint
+        update-types:
+          - version-update:semver-major
+      - dependency-name: postcss-html
+        update-types:
+          - version-update:semver-major
+      # TypeScript 7 is the tsrs port the repo already runs; the TypeScript 6 package stays for svelte-check
+      - dependency-name: typescript
+        update-types:
+          - version-update:semver-major
+      # Must equal the lowest VS Code the extension supports (engines.vscode)
+      - dependency-name: "@types/vscode"
+      # Pinned to the DOM types that leave out navigator.serial, which src/web-apis/ports/serial.ts declares
+      - dependency-name: "@types/web"
       # engines.node is 24, so @types/node stays on 24
       - dependency-name: "@types/node"
         update-types:
