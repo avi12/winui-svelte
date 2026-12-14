@@ -879,7 +879,8 @@
   ],
   "sideEffects": false,
   "publishConfig": {
-    "access": "public"
+    "access": "public",
+    "provenance": true
   },
   "scripts": {
     "restore": "winapp restore && pnpm bindings:after-winapp",
