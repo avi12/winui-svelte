@@ -1,0 +1,5 @@
+# Exemptions of this crate from the house lint levels (lint-config rust-config), each with its reason
+
+[rust]
+# The napi export macros expand to unsafe code
+unsafe_code = "allow"
