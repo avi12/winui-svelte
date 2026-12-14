@@ -1,11 +1,9 @@
 import { previewMarkdown } from "vscode-svelte/markdown";
 import { cursorRows } from "winui-svelte-ide/completions/cursor-rows.ts";
-import { CompletionItem, CompletionItemKind, languages, Range } from "vscode";
-import type { ExtensionContext, Position, TextDocument } from "vscode";
+import { CompletionItem, CompletionItemKind, Range } from "vscode";
+import type { Position, TextDocument } from "vscode";
 
-import { SVELTE_LANGUAGE } from "@/utils/ids.ts";
-
-const TRIGGER_CHARACTERS = [":", " "];
+export const TRIGGER_CHARACTERS = [":", " "];
 // The light list shows the dark drawing and the dark list the light one equally well: a mid grey reads on both
 const FOREGROUND = "#888888";
 // Ahead of the CSS service's own keywords, so the drawn rows come first
@@ -24,7 +22,7 @@ export function cursorRowsAt({ document, position }: {
   });
 }
 
-async function completionItems({ document, position }: {
+export async function completionItems({ document, position }: {
   document: TextDocument;
   position: Position;
 }) {
@@ -41,20 +39,4 @@ async function completionItems({ document, position }: {
     item.range = new Range(document.positionAt(replaceStart), document.positionAt(replaceEnd));
     return item;
   });
-}
-
-/**
- * The `cursor` keywords after `cursor:`, each with the cursor drawn in its documentation, what WinUI shows (or that
- * WinUI lacks it) and the MDN and Learn links. Svelte files only: in a stylesheet VS Code's own CSS rows stand, and the
- * symbol docs put the same drawing and links in their hover.
- */
-export function registerCursorCompletions(context: ExtensionContext) {
-  context.subscriptions.push(
-    languages.registerCompletionItemProvider(SVELTE_LANGUAGE, {
-    provideCompletionItems: (document, position) => completionItems({
-      document,
-      position
-    })
-  }, ...TRIGGER_CHARACTERS)
-  );
 }
