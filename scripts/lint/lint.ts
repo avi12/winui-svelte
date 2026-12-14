@@ -152,7 +152,8 @@ const ALL_STEPS: Step[] = [
     needs: [BUILD]
   },
   {
-    name: "gen:mirror:check"
+    name: "gen:mirror:check",
+    needs: []
   }
 ];
 
