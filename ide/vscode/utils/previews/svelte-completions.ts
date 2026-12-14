@@ -4,9 +4,8 @@ import { memberEnumOf } from "winui-svelte-ide/completions/member-context.ts";
 import type { MemberEnumName } from "winui-svelte-ide/completions/member-context.ts";
 import { spotAt, spotsOf } from "winui-svelte-ide/previews/spots.ts";
 import { cursorRowsAt } from "@/utils/previews/cursor-completions.ts";
-import { hookSvelteCompletions } from "vscode-svelte/svelte-completions";
 import type { SvelteCompletions } from "vscode-svelte/svelte-completions";
-import type { CompletionItem, ExtensionContext, Position, TextDocument } from "vscode";
+import type { CompletionItem, Position, TextDocument } from "vscode";
 
 type CompletionResult = SvelteCompletions;
 const FOREGROUND = "#ffffff";
@@ -120,44 +119,45 @@ function withoutLabels({ result, labels }: {
 /**
  * Takes out of the Svelte extension's own completions the names winui-svelte offers, with a preview, in the same
  * place: the Svelte language server lists a glyph, a font or a color by name too, and each would show twice. A member
- * of a library enum keeps its preview after the server resolves it. Joined through vscode-svelte's hook.
+ * of a library enum keeps its preview after the server resolves it.
  */
-export async function registerSvelteCompletionDedupe(context: ExtensionContext) {
-  const joined = await hookSvelteCompletions({
-    async provide({ document, position, result }) {
-      const enumName = memberEnumAt({
-        document,
-        position
-      });
-      if (enumName !== undefined) {
-        withMemberPreviews({
-          result,
-          enumName
-        });
-        return result;
-      }
-
-      const labels = await ownLabels({
-        document,
-        position
-      });
-      return labels === undefined ? result : withoutLabels({
-        result,
-        labels
-      });
-    },
-    // The language client answers with a new object, so the enum is read from the row that was asked about
-    resolve({ asked, resolved }) {
-      const enumName = enumOfItem(asked);
-      if (enumName !== undefined) {
-        enrichMember({
-          item: resolved,
-          enumName
-        });
-      }
-    }
+export async function dedupeCompletions({ document, position, result }: {
+  document: TextDocument;
+  position: Position;
+  result: CompletionResult;
+}) {
+  const enumName = memberEnumAt({
+    document,
+    position
   });
-  if (joined !== undefined) {
-    context.subscriptions.push(joined);
+  if (enumName !== undefined) {
+    withMemberPreviews({
+      result,
+      enumName
+    });
+    return result;
+  }
+
+  const labels = await ownLabels({
+    document,
+    position
+  });
+  return labels === undefined ? result : withoutLabels({
+    result,
+    labels
+  });
+}
+
+/** The language client answers with a new object, so the enum is read from the row that was asked about. */
+export function resolveMember({ asked, resolved }: {
+  asked: CompletionItem;
+  resolved: CompletionItem;
+}) {
+  const enumName = enumOfItem(asked);
+  if (enumName !== undefined) {
+    enrichMember({
+      item: resolved,
+      enumName
+    });
   }
 }
