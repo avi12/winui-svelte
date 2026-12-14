@@ -100,7 +100,7 @@ function stylingOf({ element, control }: {
   control: UIElement;
 }) {
   if (createStyled === null) {
-    throw new Error("A class or style reached an element, but winui-svelte/element-styling was not imported; the compiler adds it to a component that writes one");
+    throw new Error(`A class or style reached <${element.name}> from a component that never writes one: write \`class\` or \`style\` in that component's file, or call enableElementStyling() from "winui-svelte/element-styling" yourself`);
   }
 
   element.native.styled ??= createStyled({

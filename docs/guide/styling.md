@@ -8,6 +8,9 @@ Layout
 properties map onto WinUI's panels
 A declaration with no WinUI meaning is a
 build error with its file and line; nothing is silently ignored
+The CSS engine is bundled only by an app that styles something: the compiler turns it on in each component whose file writes `class`, `style` or a `<style>` block
+A class or style that reaches an element only through a spread (`{...attributes}`) from a file that never writes either word stops with an error naming the element; write `class` or `style` in that file, or call `enableElementStyling()` from `winui-svelte/element-styling` once at startup
+
 [`src/css/API.md`](https://github.com/avi12/winui-svelte/blob/main/src/css/API.md) is the interface; what maps is in the table below:
 
 <details>
