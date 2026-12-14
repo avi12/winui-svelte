@@ -2,7 +2,9 @@
 
 <img src="https://raw.githubusercontent.com/avi12/winui-svelte/main/ide/icon.svg" alt="The winui-svelte logo" width="96" height="96">
 
-[![npm version](https://img.shields.io/npm/v/winui-svelte)](https://www.npmjs.com/package/winui-svelte)
+[![npm](https://img.shields.io/npm/v/winui-svelte?logo=npm)](https://www.npmjs.com/package/winui-svelte)
+[![CI](https://img.shields.io/github/actions/workflow/status/avi12/winui-svelte/ci.yml?branch=main&logo=github&label=CI)](https://github.com/avi12/winui-svelte/actions/workflows/ci.yml)
+[![license](https://img.shields.io/github/license/avi12/winui-svelte)](LICENSE)
 
 WinUI 3 controls as Svelte components: native Windows apps written in Svelte,
 the way React Native writes native apps in React
