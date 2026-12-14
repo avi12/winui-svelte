@@ -46,10 +46,11 @@
     "naming/convention": [
       "error",
       {
+        "presets": ["hook-names"],
         "allowedNames": [
           {
-            "reason": "The hook names of winui.config.ts are WXT's, with a colon",
-            "names": ["build:done"]
+            "reason": "The build-time dev flag is a global that a build replaces with a literal, named like Vite's own defines",
+            "names": ["__WINUI_DEV__"]
           },
           {
             "reason": "Chrome extension manifest and native-messaging keys are snake_case",

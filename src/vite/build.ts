@@ -98,6 +98,9 @@ function configOf({ root, name, file, outDirectory, isMinified, isFirst, isBackg
         conditions
       }
     },
+    define: {
+      __WINUI_DEV__: "false"
+    },
     build: {
       ssr: true,
       outDir: outDirectory,

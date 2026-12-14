@@ -1,5 +1,13 @@
 import type { WindowConfig } from "#src/config/define-config.js";
 
+declare global {
+  /**
+   * True under `winui dev`, and replaced by `false` in a build, so a branch on it (a dynamic import of
+   * `winui-svelte/vite`, a dev-only module) is dropped from the bundle.
+   */
+  var __WINUI_DEV__: boolean;
+}
+
 /** What the background entrypoint receives when the host process starts. */
 export interface BackgroundContext {
   /** The command-line arguments after the host's own. */
