@@ -1,7 +1,7 @@
 # Config and entrypoints
 
 The shape of `winui.config.ts`, the entrypoint files and the CLI
-This is a design for review; nothing here is built yet
+`winui-svelte/config` and `winui-svelte/entrypoints` export what this page names
 
 ## winui.config.ts
 
@@ -28,8 +28,8 @@ export default defineConfig({
   // passthrough to Vite, merged over the plugin's own settings
   vite: { resolve: { alias: {} } },
 
-  // reserved: lifecycle hooks, not read yet
-  hooks: {}
+  // lifecycle hooks, named as WXT names them
+  hooks: { "build:done": ({ root, outDirectory }) => {} }
 });
 ```
 
@@ -37,10 +37,19 @@ export default defineConfig({
 - `package` takes what `packageApp` takes today (`PackageAppOptions`), minus the fields `manifest` already supplies
 - `build` takes what `buildApp` takes, minus `root`; `entries` names extra bundles (such as a sidecar) beside the folder layout
 - An unknown key fails the config at load (the schema is strict)
+- `loadConfig(root)` reads `CONFIG_FILE` (`winui.config.ts`) through Vite, so it may import packages; `isWinuiConfig` is the guard it applies
 
 ## entrypoints
 
 One file per kind in `entrypoints/`, each with `export default`
+
+```ts
+import { defineBackground } from "winui-svelte/entrypoints";
+
+export default defineBackground({
+  main({ args, isDev }) {}
+});
+```
 
 | File | Kind | Declares |
 |---|---|---|
