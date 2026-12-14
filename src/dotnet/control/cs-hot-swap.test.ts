@@ -30,8 +30,10 @@ function findMissing() {
 function controlSource(version: string) {
   return `namespace Swapped;
 
+/// <summary>A control the test swaps while it runs.</summary>
 public sealed partial class Greeting : Microsoft.UI.Xaml.Controls.ContentControl
 {
+    /// <summary>Prints the version the build holds.</summary>
     public Greeting()
     {
         System.Console.WriteLine("control ${version}");
