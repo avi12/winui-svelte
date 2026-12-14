@@ -3,7 +3,7 @@ import { cursorBigSvg, cursorMarkdown } from "winui-svelte-ide/previews/css-prev
 import cssData from "../../../../src/css/validate/vscode-css-data.json" with { type: "json" };
 import styleKeys from "../../../../src/css/winui-resources.g.json" with { type: "json" };
 import { SymbolKind } from "winui-svelte-ide/symbol-docs/doc-shapes.ts";
-import type { DocContext, DocResolver, SymbolDoc } from "winui-svelte-ide/symbol-docs/doc-shapes.ts";
+import type { DocContext, SymbolDoc } from "winui-svelte-ide/symbol-docs/doc-shapes.ts";
 import { splitWords, styleKeyDescription } from "winui-svelte-ide/symbol-docs/style-keys.ts";
 import type { NameWords } from "winui-svelte-ide/symbol-docs/style-keys.ts";
 import { shadowModeMarkdown, shadowModeSvg } from "winui-svelte-ide/previews/shadow-mode-svg.ts";
@@ -197,21 +197,4 @@ export function shadowModeResolver({ kind, name, parent }: DocContext) {
     }),
     ...learnLink(SHADOW_PAGES.get(name))
   } satisfies SymbolDoc;
-}
-
-const LEADING_IMAGE = /^!\[[^\]]*\]\(data:[^)]+\)\s*(?:\*\*[^*]+\*\*\s*)?/u;
-
-/**
- * The same resolver for a host that draws `picture` itself: the markdown image the description starts with is left out,
- * so the picture shows once.
- */
-export function withPictureApart(resolve: DocResolver) {
-  return (context: DocContext) => {
-    const doc = resolve(context);
-    const hasPicture = doc?.picture !== undefined;
-    return doc === undefined || !hasPicture ? doc : {
-      ...doc,
-      description: doc.description.replace(LEADING_IMAGE, "")
-    };
-  };
 }
