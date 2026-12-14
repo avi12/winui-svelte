@@ -10,7 +10,7 @@ publish = false
 [lib]
 path = "src/lib.rs"
 
-# avi12-lint:begin rust-config (generated from rust-config-avi12; edit avi12-rust.local.toml)
+# avi12-lint:begin rust-config (generated from lint-config rust-config; edit avi12-rust.local.toml)
 [lints.rust]
 # The process helpers call Win32 (OpenProcess, WaitForSingleObject, TerminateProcess); each block has a SAFETY comment
 unsafe_code = "allow"
@@ -69,7 +69,6 @@ let_underscore_future = "deny"
 disallowed_methods = "deny"
 disallowed_types = "deny"
 disallowed_macros = "deny"
-
 # avi12-lint:end
 
 [dev-dependencies]

@@ -27,10 +27,10 @@ strip = true
 
 [workspace]
 
-# avi12-lint:begin rust-config (generated from rust-config-avi12; edit avi12-rust.local.toml)
-[lints.rust]
-# the napi export macros expand to unsafe code
-unsafe_code = "allow"
+# avi12-lint:begin rust-config (generated from lint-config rust-config; edit avi12-rust.local.toml)
+[workspace.lints.rust]
+# warnings-are-errors, no-suppression, naming-case, no-unused, no-dead-code
+unsafe_code = "forbid"
 unsafe_op_in_unsafe_fn = "deny"
 unused_qualifications = "warn"
 unused_mut = "deny"
@@ -45,7 +45,7 @@ non_upper_case_globals = "deny"
 unreachable_pub = "deny"
 # public-api-docs
 missing_docs = "deny"
-[lints.clippy]
+[workspace.lints.clippy]
 all = { level = "warn", priority = -1 }
 pedantic = { level = "warn", priority = -1 }
 # Documentation of Result and panics is public-API prose; missing_docs covers the rest
@@ -86,4 +86,7 @@ let_underscore_future = "deny"
 disallowed_methods = "deny"
 disallowed_types = "deny"
 disallowed_macros = "deny"
+
+[lints]
+workspace = true
 # avi12-lint:end
