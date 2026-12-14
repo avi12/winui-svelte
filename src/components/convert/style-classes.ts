@@ -1,4 +1,3 @@
-import type { Style } from "#src/components/generated/bindings.js";
 
 /** The element type and the class names a Style is made for. */
 export interface StyleClassInput {
@@ -7,7 +6,7 @@ export interface StyleClassInput {
 }
 
 /** What turns the class names written for a Style prop into the Style their rules make. */
-export type StyleClassResolver = (input: StyleClassInput) => Style | null;
+export type StyleClassResolver = (input: StyleClassInput) => object | null;
 
 // Set by `enableElementStyling`: a Style prop given class names needs the CSS engine, and an app that styles nothing
 // does not bundle it
