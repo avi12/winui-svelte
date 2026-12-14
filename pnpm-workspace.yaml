@@ -29,3 +29,5 @@ overrides:
   "prettier-plugin-svelte>svelte": "$svelte"
   # cross-spawn below 7.1.1 has Windows command and argument injection (GHSA alerts 12, 14, 15); eslint and others reach it
   "cross-spawn": "^7.1.1"
+  # minimatch 7.4.0 to 11.0.7 has escape() and glob-amplification flaws (alerts 11, 13); typescript-estree asked for ^10
+  "@typescript-eslint/typescript-estree>minimatch": "^11.0.8"
