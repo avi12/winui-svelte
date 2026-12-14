@@ -55,7 +55,8 @@ pub fn terminate(pid: u32) -> bool {
 fn wait_until_gone(pid: u32, limit: Duration) -> bool {
     let started = Instant::now();
     while is_alive(pid) {
-        if started.elapsed() >= limit {
+        let is_expired = started.elapsed() >= limit;
+        if is_expired {
             return false;
         }
         sleep(POLL_INTERVAL);
@@ -122,6 +123,9 @@ mod tests {
     use std::process::{Child, Command, Stdio};
 
     const SHORT: Duration = Duration::from_millis(200);
+    const LONG_WAIT_SECONDS: u64 = 10;
+    const SLEEP_SECONDS: u32 = 30;
+    const ASK_GRACE_SECONDS: u64 = 5;
 
     fn sleeper(seconds: u32) -> Child {
         Command::new("ping")
@@ -141,7 +145,7 @@ mod tests {
     fn a_process_that_ends_by_itself_is_not_asked() {
         let mut child = sleeper(1);
         let policy = ExitPolicy {
-            wait: Duration::from_secs(10),
+            wait: Duration::from_secs(LONG_WAIT_SECONDS),
             grace: SHORT,
         };
         let outcome = ensure_exited(child.id(), policy, || panic!("not asked"));
@@ -151,7 +155,7 @@ mod tests {
 
     #[test]
     fn a_process_that_ignores_the_timeout_is_asked_then_killed() {
-        let mut child = sleeper(30);
+        let mut child = sleeper(SLEEP_SECONDS);
         let policy = ExitPolicy {
             wait: SHORT,
             grace: SHORT,
@@ -165,11 +169,11 @@ mod tests {
 
     #[test]
     fn a_process_that_ends_when_asked_is_not_killed() {
-        let mut child = sleeper(30);
+        let mut child = sleeper(SLEEP_SECONDS);
         let pid = child.id();
         let policy = ExitPolicy {
             wait: SHORT,
-            grace: Duration::from_secs(5),
+            grace: Duration::from_secs(ASK_GRACE_SECONDS),
         };
         let outcome = ensure_exited(pid, policy, || {
             terminate(pid);

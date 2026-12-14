@@ -53,7 +53,7 @@ fn main() {
 | Stub | `Launcher::forward` starts the newest folder's executable with the arguments passed through |
 | Update | `Launcher::apply` waits for the parent, then asks, then kills; starts the newest version; on a failed start marks it bad (`BAD_MARKER`) and starts the previous one |
 | Switch | `ApplyRequest::parse` reads `--apply <pid> [arguments]`, which `Updater.restart` sends when it has a `launcher`; `APPLY_SWITCH` names it |
-| Staging | `Launcher::promote_staging`, built on `retry`, `rename_with_retry`, `remove_dir_all_with_retry` |
+| Staging | `Launcher::promote_staging`, built on `retry`, `rename_with_retry`, `remove_directory_all_with_retry` |
 | Lock | `InstallLock`, a lock file that names its process and is taken over when that process has exited |
 | Hooks | `LifecycleEvent` (`--install`, `--updated`, `--obsolete`, `--uninstall`), `dispatch`, `run_hook` |
 | Flags | `LaunchFlags`, the environment variables `WINUI_SVELTE_FIRST_RUN` and `WINUI_SVELTE_RESTARTED`, and `WINUI_SVELTE_INSTALL_ROOT` and `WINUI_SVELTE_APP_DIR` on every child |

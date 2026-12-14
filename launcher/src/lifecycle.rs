@@ -125,7 +125,11 @@ pub fn run_hook(
         .stderr(Stdio::null())
         .spawn()?;
     let started = Instant::now();
-    while started.elapsed() < timeout {
+    loop {
+        let is_expired = started.elapsed() >= timeout;
+        if is_expired {
+            break;
+        }
         if let Some(status) = child.try_wait()? {
             return Ok(Some(status));
         }
@@ -159,6 +163,7 @@ mod tests {
         list.iter().map(ToString::to_string).collect()
     }
 
+    const HOOK_SECONDS: u64 = 20;
     const FALLBACK: Version = Version::new(1, 0, 0);
 
     #[test]
@@ -228,7 +233,7 @@ mod tests {
             &executable,
             LifecycleEvent::Install,
             &FALLBACK,
-            Duration::from_secs(20),
+            Duration::from_secs(HOOK_SECONDS),
         );
         assert!(finished.unwrap().is_some());
         let killed = run_hook(

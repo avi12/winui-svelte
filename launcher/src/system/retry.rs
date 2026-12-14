@@ -57,7 +57,8 @@ pub fn retry<T>(backoff: Backoff, mut operation: impl FnMut() -> io::Result<T>) 
             Err(error) => error,
         };
         let is_out_of_attempts = retry_number + 1 >= backoff.attempts;
-        if is_out_of_attempts || !is_locked(&error) {
+        let should_stop = is_out_of_attempts || !is_locked(&error);
+        if should_stop {
             return Err(error);
         }
         sleep(backoff.delay_before(retry_number));
@@ -71,7 +72,7 @@ pub fn rename_with_retry(backoff: Backoff, from: &Path, to: &Path) -> io::Result
 }
 
 /// A folder that is already gone counts as removed
-pub fn remove_dir_all_with_retry(backoff: Backoff, folder: &Path) -> io::Result<()> {
+pub fn remove_directory_all_with_retry(backoff: Backoff, folder: &Path) -> io::Result<()> {
     let result = retry(backoff, || std::fs::remove_dir_all(folder));
     match result {
         Err(error) if error.kind() == io::ErrorKind::NotFound => Ok(()),
@@ -90,6 +91,12 @@ mod tests {
         maximum_delay: Duration::from_millis(4),
     };
 
+    const CAPPED_ATTEMPTS: u32 = 9;
+    const CAPPED_FIRST_MILLIS: u64 = 50;
+    const CAPPED_MAXIMUM_MILLIS: u64 = 300;
+    const CAPPED_SAMPLES: u32 = 5;
+    const LOCKED_CALLS: u32 = 3;
+
     fn locked() -> io::Error {
         io::Error::from_raw_os_error(ERROR_SHARING_VIOLATION)
     }
@@ -97,11 +104,11 @@ mod tests {
     #[test]
     fn the_delay_doubles_up_to_the_cap() {
         let backoff = Backoff {
-            attempts: 9,
-            first_delay: Duration::from_millis(50),
-            maximum_delay: Duration::from_millis(300),
+            attempts: CAPPED_ATTEMPTS,
+            first_delay: Duration::from_millis(CAPPED_FIRST_MILLIS),
+            maximum_delay: Duration::from_millis(CAPPED_MAXIMUM_MILLIS),
         };
-        let delays: Vec<u128> = (0..5)
+        let delays: Vec<u128> = (0..CAPPED_SAMPLES)
             .map(|number| backoff.delay_before(number).as_millis())
             .collect();
         assert_eq!(delays, [50, 100, 200, 300, 300]);
@@ -112,7 +119,8 @@ mod tests {
         let mut calls = 0;
         let result = retry(FAST, || {
             calls += 1;
-            if calls < 3 {
+            let is_still_locked = calls < LOCKED_CALLS;
+            if is_still_locked {
                 return Err(locked());
             }
             Ok(calls)
@@ -150,8 +158,8 @@ mod tests {
         std::fs::create_dir(&from).unwrap();
         rename_with_retry(FAST, &from, &to).unwrap();
         assert!(to.is_dir() && !from.exists());
-        remove_dir_all_with_retry(FAST, &to).unwrap();
+        remove_directory_all_with_retry(FAST, &to).unwrap();
         assert!(!to.exists());
-        remove_dir_all_with_retry(FAST, &to).unwrap();
+        remove_directory_all_with_retry(FAST, &to).unwrap();
     }
 }

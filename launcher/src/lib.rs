@@ -26,7 +26,9 @@ pub use lifecycle::{
 };
 pub use system::lock::{InstallLock, LockError, LOCK_FILE};
 pub use system::process::{ensure_exited, is_alive, terminate, ExitOutcome, ExitPolicy};
-pub use system::retry::{is_locked, remove_dir_all_with_retry, rename_with_retry, retry, Backoff};
+pub use system::retry::{
+    is_locked, remove_directory_all_with_retry, rename_with_retry, retry, Backoff,
+};
 pub use version::{Version, VersionError};
 
 /// Set on every child the launcher starts: the install root

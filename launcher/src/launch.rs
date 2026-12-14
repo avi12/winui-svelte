@@ -2,13 +2,16 @@ use crate::application::Application;
 use crate::layout::{app_folder, install_root_of, newest_runnable, STAGING_SUFFIX};
 use crate::lifecycle::LaunchFlags;
 use crate::system::process::ExitPolicy;
-use crate::system::retry::{remove_dir_all_with_retry, rename_with_retry, Backoff};
+use crate::system::retry::{remove_directory_all_with_retry, rename_with_retry, Backoff};
 use crate::version::Version;
 use crate::{APP_DIRECTORY_ENV, INSTALL_ROOT_ENV};
 use std::io;
 use std::path::{Path, PathBuf};
 use std::process::{Child, Command};
 use std::time::Duration;
+
+const STARTUP_TIMEOUT_SECONDS: u64 = 10;
+const HOOK_TIMEOUT_SECONDS: u64 = 15;
 
 /// An install root and the app that lives in it. The root's own copy of the
 /// launcher calls [`Launcher::forward`]; an update calls
@@ -32,8 +35,8 @@ impl<A: Application> Launcher<A> {
         Self {
             application,
             root,
-            startup_timeout: Duration::from_secs(10),
-            hook_timeout: Duration::from_secs(15),
+            startup_timeout: Duration::from_secs(STARTUP_TIMEOUT_SECONDS),
+            hook_timeout: Duration::from_secs(HOOK_TIMEOUT_SECONDS),
             exit_policy: ExitPolicy::DEFAULT,
             backoff: Backoff::DEFAULT,
         }
@@ -97,7 +100,7 @@ impl<A: Application> Launcher<A> {
     pub fn promote_staging(&self, version: Version) -> io::Result<()> {
         let destination = app_folder(&self.root, version);
         let staging = PathBuf::from(format!("{}{STAGING_SUFFIX}", destination.display()));
-        remove_dir_all_with_retry(self.backoff, &destination)?;
+        remove_directory_all_with_retry(self.backoff, &destination)?;
         rename_with_retry(self.backoff, &staging, &destination)
     }
 }

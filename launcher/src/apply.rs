@@ -37,7 +37,8 @@ impl<'a> ApplyRequest<'a> {
         let [switch, pid, rest @ ..] = arguments else {
             return None;
         };
-        if switch != APPLY_SWITCH {
+        let is_other_switch = switch != APPLY_SWITCH;
+        if is_other_switch {
             return None;
         }
         Some(Self {
@@ -76,7 +77,11 @@ pub enum ApplyOutcome {
 /// with success (a hand-over stub ends at once)
 fn has_started(child: &mut Child, timeout: Duration) -> io::Result<bool> {
     let started = Instant::now();
-    while started.elapsed() < timeout {
+    loop {
+        let is_expired = started.elapsed() >= timeout;
+        if is_expired {
+            break;
+        }
         if let Some(status) = child.try_wait()? {
             return Ok(status.success());
         }
@@ -151,6 +156,10 @@ impl<A: Application> Launcher<A> {
 mod tests {
     use super::*;
     use crate::layout::is_bad;
+
+    const FAST_STARTUP_SECONDS: u64 = 20;
+    const SHORT_STARTUP_MILLIS: u64 = 300;
+    const PING_COUNT: &str = "4";
     use crate::test_support::{version_folder, TempDir};
 
     struct Plain;
@@ -177,7 +186,7 @@ mod tests {
 
     fn fast(temp: &TempDir) -> Launcher<Plain> {
         let mut launcher = Launcher::new(Plain, temp.path().to_path_buf());
-        launcher.startup_timeout = Duration::from_secs(20);
+        launcher.startup_timeout = Duration::from_secs(FAST_STARTUP_SECONDS);
         launcher
     }
 
@@ -254,8 +263,8 @@ mod tests {
         let temp = TempDir::new();
         version_folder(temp.path(), "1.0.0", "app.exe");
         let mut launcher = Launcher::new(Plain, temp.path().to_path_buf());
-        launcher.startup_timeout = Duration::from_millis(300);
-        let arguments = ["/c", "ping", "-n", "4", "127.0.0.1"].map(ToString::to_string);
+        launcher.startup_timeout = Duration::from_millis(SHORT_STARTUP_MILLIS);
+        let arguments = ["/c", "ping", "-n", PING_COUNT, "127.0.0.1"].map(ToString::to_string);
         let request = ApplyRequest {
             arguments: &arguments,
             ..ApplyRequest::default()
