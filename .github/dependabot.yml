@@ -11,7 +11,12 @@ updates:
           - patch
     ignore:
       - dependency-name: svelte
+      # Fallow 3 reports new findings and rejects the stale suppression comments the repo still carries; held until the audit is migrated
       - dependency-name: fallow
+        update-types:
+          - version-update:semver-major
+      # engines.node is 24, so @types/node stays on 24
+      - dependency-name: "@types/node"
         update-types:
           - version-update:semver-major
   - package-ecosystem: github-actions
