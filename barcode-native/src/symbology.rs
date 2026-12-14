@@ -2,6 +2,10 @@
 
 use napi_derive::napi;
 
+const EAN_8_BIT: u8 = 4;
+const UPC_A_BIT: u8 = 8;
+const CODE_128_BIT: u8 = 16;
+
 /// One symbology, named as the Shape Detection API names it.
 #[napi(string_enum)]
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -36,9 +40,9 @@ impl Symbology {
         match self {
             Self::QrCode => 1,
             Self::Ean13 => 2,
-            Self::Ean8 => 4,
-            Self::UpcA => 8,
-            Self::Code128 => 16,
+            Self::Ean8 => EAN_8_BIT,
+            Self::UpcA => UPC_A_BIT,
+            Self::Code128 => CODE_128_BIT,
         }
     }
 }

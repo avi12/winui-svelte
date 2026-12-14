@@ -75,7 +75,8 @@ impl<'pixels> TryFrom<(&'pixels [u8], ImageSize)> for Frame<'pixels> {
         let expected = offset(size.width.get())
             .saturating_mul(offset(size.height.get()))
             .saturating_mul(BYTES_PER_PIXEL);
-        if pixels.len() != expected {
+        let is_length_wrong = pixels.len() != expected;
+        if is_length_wrong {
             return Err(InputError::PixelLength {
                 expected,
                 actual: pixels.len(),

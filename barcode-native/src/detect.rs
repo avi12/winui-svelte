@@ -61,9 +61,14 @@ impl Code {
 fn whole(value: f64, limit: u32) -> u32 {
     let mut low = 0;
     let mut high = limit;
-    while low < high {
+    loop {
+        let is_converged = low >= high;
+        if is_converged {
+            break;
+        }
         let middle = low + (high - low).div_ceil(2);
-        if f64::from(middle) <= value {
+        let is_within = f64::from(middle) <= value;
+        if is_within {
             low = middle;
         } else {
             high = middle - 1;

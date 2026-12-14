@@ -312,12 +312,13 @@ impl Line<'_> {
     fn scan(&self, formats: Formats, hits: &mut Vec<Hit>) {
         let runs = runs_of(self.bits);
         let mut covered = 0;
-        for (first, run) in runs.iter().enumerate() {
-            if !run.is_black || run.start < covered {
+        for (i_first, run) in runs.iter().enumerate() {
+            let is_skipped = !run.is_black || run.start < covered;
+            if is_skipped {
                 continue;
             }
 
-            let read = |kind| self.decode(&runs, first, kind, formats);
+            let read = |kind| self.decode(&runs, i_first, kind, formats);
             let ean = formats.has_ean().then(|| read(Kind::Ean)).flatten();
             let hit = ean.or_else(|| {
                 formats
@@ -375,7 +376,8 @@ pub(super) fn read_span(
         index,
         is_reversed: seed.is_reversed,
     };
-    let kind = if seed.format == Symbology::Code128 {
+    let is_code_128 = seed.format == Symbology::Code128;
+    let kind = if is_code_128 {
         Kind::Code128
     } else {
         Kind::Ean

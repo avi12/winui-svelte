@@ -76,13 +76,15 @@ impl Luminance {
             count_below += count;
             sum_below += f64::from(level) * count;
             let count_above = total_count - count_below;
-            if count_below <= 0.0 || count_above <= 0.0 {
+            let is_one_sided = count_below <= 0.0 || count_above <= 0.0;
+            if is_one_sided {
                 continue;
             }
 
             let difference = sum_below / count_below - (total_sum - sum_below) / count_above;
             let variance = count_below * count_above * difference * difference;
-            if variance > best_variance {
+            let is_better = variance > best_variance;
+            if is_better {
                 best_variance = variance;
                 best_level = level;
             }
@@ -110,9 +112,9 @@ impl Luminance {
             let above = integral.len() - columns;
             integral.push(0);
             let mut row_sum = 0_u32;
-            for (x, &value) in row.iter().enumerate() {
+            for (i_x, &value) in row.iter().enumerate() {
                 row_sum = row_sum.wrapping_add(u32::from(value));
-                let upper = integral.get(above + x + 1).copied().unwrap_or_default();
+                let upper = integral.get(above + i_x + 1).copied().unwrap_or_default();
                 integral.push(upper.wrapping_add(row_sum));
             }
         }
@@ -128,18 +130,18 @@ impl Luminance {
         let columns = width + 1;
         let integral = self.integral();
         let mut bits = Vec::with_capacity(self.values.len());
-        for (y, row) in self.values.chunks_exact(width).enumerate() {
-            let top = y.saturating_sub(radius);
-            let bottom = (y + radius + 1).min(height);
+        for (i_y, row) in self.values.chunks_exact(width).enumerate() {
+            let top = i_y.saturating_sub(radius);
+            let bottom = (i_y + radius + 1).min(height);
             let total_at = |line: usize, x: usize| {
                 integral
                     .get(line * columns + x)
                     .copied()
                     .unwrap_or_default()
             };
-            for (x, &value) in row.iter().enumerate() {
-                let left = x.saturating_sub(radius);
-                let right = (x + radius + 1).min(width);
+            for (i_x, &value) in row.iter().enumerate() {
+                let left = i_x.saturating_sub(radius);
+                let right = (i_x + radius + 1).min(width);
                 let sum = total_at(bottom, right)
                     .wrapping_sub(total_at(top, right))
                     .wrapping_sub(total_at(bottom, left))

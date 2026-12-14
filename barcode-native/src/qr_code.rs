@@ -33,7 +33,8 @@ fn scan(matrix: &BitMatrix) -> Vec<QrCode> {
     let mut used = Vec::new();
     let mut found = Vec::new();
     for set in GenerateFinderPatternSets(&mut patterns) {
-        if used.contains(&set.bl) || used.contains(&set.tl) || used.contains(&set.tr) {
+        let is_used = used.contains(&set.bl) || used.contains(&set.tl) || used.contains(&set.tr);
+        if is_used {
             continue;
         }
 

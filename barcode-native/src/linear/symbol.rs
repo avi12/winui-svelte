@@ -2,7 +2,7 @@
 
 use crate::symbology::Symbology;
 
-use super::line::{Axis, Hit};
+use crate::linear::line::{Axis, Hit};
 
 // Lines a symbol may fail to read in a row (noise, a scratch) before it counts as ended
 const MAXIMUM_LINE_GAP: usize = 4;
@@ -67,7 +67,8 @@ impl Symbol {
             }
 
             misses += 1;
-            if misses > MAXIMUM_LINE_GAP {
+            let has_gap_ended = misses > MAXIMUM_LINE_GAP;
+            if has_gap_ended {
                 return;
             }
         }
