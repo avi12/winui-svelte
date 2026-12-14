@@ -44,10 +44,10 @@ struct State {
     reason = "Node-API hands arguments over by value"
 )]
 impl Surface {
-    /// Makes a device (WARP when `software`, or when there is no hardware one) and a swap chain.
+    /// Makes a device (WARP when `is_software`, or when there is no hardware one) and a swap chain.
     #[napi(constructor)]
-    pub fn new(width: u32, height: u32, software: bool) -> napi::Result<Self> {
-        let gpu = Gpu::new(width, height, software)?;
+    pub fn new(width: u32, height: u32, is_software: bool) -> napi::Result<Self> {
+        let gpu = Gpu::new(width, height, is_software)?;
         Ok(Self {
             state: Some(State {
                 gpu,

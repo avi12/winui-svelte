@@ -34,7 +34,8 @@ impl PanelLink {
     pub(crate) fn new(address: &BigInt, chain: &IDXGISwapChain1) -> napi::Result<Self> {
         let (is_negative, value, is_lossless) = address.get_u64();
         let address = usize::try_from(value).map_err(failed)?;
-        if is_negative || !is_lossless || address == 0 {
+        let is_invalid = is_negative || !is_lossless || address == 0;
+        if is_invalid {
             return Err(invalid("not a COM pointer"));
         }
         let pointer = ptr::with_exposed_provenance_mut::<c_void>(address);

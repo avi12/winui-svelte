@@ -41,8 +41,8 @@ pub(crate) struct Gpu {
     uniforms: Upload,
 }
 
-fn create_device(software: bool) -> windows::core::Result<(ID3D11Device, ID3D11DeviceContext)> {
-    let driver = if software {
+fn create_device(is_software: bool) -> windows::core::Result<(ID3D11Device, ID3D11DeviceContext)> {
+    let driver = if is_software {
         D3D_DRIVER_TYPE_WARP
     } else {
         D3D_DRIVER_TYPE_HARDWARE
@@ -82,8 +82,8 @@ fn no_culling(device: &ID3D11Device) -> napi::Result<ID3D11RasterizerState> {
 }
 
 impl Gpu {
-    pub(crate) fn new(width: u32, height: u32, software: bool) -> napi::Result<Self> {
-        let (device, context) = create_device(software)
+    pub(crate) fn new(width: u32, height: u32, is_software: bool) -> napi::Result<Self> {
+        let (device, context) = create_device(is_software)
             .or_else(|_| create_device(true))
             .map_err(failed)?;
         let target = Target::new(&device, width, height)?;
@@ -136,7 +136,8 @@ impl Gpu {
     }
 
     pub(crate) fn draw(&mut self, pipeline: &Pipeline, draw: &DrawCall) -> napi::Result<()> {
-        if pipeline.stride > 0 {
+        let has_vertices = pipeline.stride > 0;
+        if has_vertices {
             self.bind_vertices(pipeline.stride, draw)?;
         }
         if let Some(uniforms) = draw.uniforms.as_deref() {
@@ -162,7 +163,8 @@ impl Gpu {
             .as_deref()
             .ok_or_else(|| invalid("the pipeline takes vertices"))?;
         let needed = u64::from(draw.vertex_count) * u64::from(stride);
-        if u64::try_from(size_of_val(vertices)).map_err(failed)? < needed {
+        let is_too_short = u64::try_from(size_of_val(vertices)).map_err(failed)? < needed;
+        if is_too_short {
             return Err(invalid("fewer vertices than vertexCount asks for"));
         }
         let buffer = self.vertices.write(&self.device, &self.context, vertices)?;

@@ -55,7 +55,8 @@ pub struct PipelineOptions {
     /// How many numbers each vertex attribute has, in `ATTRIB0`, `ATTRIB1` order.
     pub attributes: Vec<u32>,
     /// Whether premultiplied colors are blended over what is already drawn.
-    pub blend: bool,
+    #[napi(js_name = "blend")]
+    pub is_blend: bool,
 }
 
 pub(crate) struct Pipeline {
@@ -109,14 +110,22 @@ fn compile(code: &str, entry_point: &str, profile: PCSTR) -> napi::Result<ID3DBl
     blob.ok_or_else(|| failed("no shader"))
 }
 
+// Indexed by how many numbers an attribute has, less one
+const FLOAT_FORMATS: &[DXGI_FORMAT] = &[
+    DXGI_FORMAT_R32_FLOAT,
+    DXGI_FORMAT_R32G32_FLOAT,
+    DXGI_FORMAT_R32G32B32_FLOAT,
+    DXGI_FORMAT_R32G32B32A32_FLOAT,
+];
+
 fn format_of(numbers: u32) -> napi::Result<DXGI_FORMAT> {
-    match numbers {
-        1 => Ok(DXGI_FORMAT_R32_FLOAT),
-        2 => Ok(DXGI_FORMAT_R32G32_FLOAT),
-        3 => Ok(DXGI_FORMAT_R32G32B32_FLOAT),
-        4 => Ok(DXGI_FORMAT_R32G32B32A32_FLOAT),
-        _ => Err(invalid("a vertex attribute has one to four numbers")),
-    }
+    let index = numbers
+        .checked_sub(1)
+        .and_then(|zero_based| usize::try_from(zero_based).ok());
+    index
+        .and_then(|found| FLOAT_FORMATS.get(found))
+        .copied()
+        .ok_or_else(|| invalid("a vertex attribute has one to four numbers"))
 }
 
 fn input_layout(
@@ -199,7 +208,7 @@ impl Pipeline {
             Topology::TriangleList => D3D_PRIMITIVE_TOPOLOGY_TRIANGLELIST,
             Topology::TriangleStrip => D3D_PRIMITIVE_TOPOLOGY_TRIANGLESTRIP,
         };
-        let blend = if options.blend {
+        let blend = if options.is_blend {
             premultiplied_blend(device)?
         } else {
             None

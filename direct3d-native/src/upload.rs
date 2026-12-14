@@ -34,10 +34,12 @@ impl Upload {
         values: &[f32],
     ) -> napi::Result<Option<ID3D11Buffer>> {
         let length = size_of_val(values);
-        if length == 0 {
+        let is_empty = length == 0;
+        if is_empty {
             return Err(invalid("an empty array has nothing to upload"));
         }
-        if length > self.capacity {
+        let is_larger = length > self.capacity;
+        if is_larger {
             let capacity = length.next_multiple_of(ALIGNMENT);
             self.buffer = Some(self.create(device, capacity)?);
             self.capacity = capacity;
