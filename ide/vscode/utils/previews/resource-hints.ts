@@ -1,5 +1,4 @@
 import { imageUri } from "@/utils/previews/image-uri.ts";
-import { editorsOf, scopedRefresh } from "@/utils/scoped-refresh.ts";
 import { previewMarkdown } from "vscode-svelte/markdown";
 import { drawnResourcesIn } from "winui-svelte-ide/resources/resource-swatch.ts";
 import { Setting, SVELTE_LANGUAGE } from "@/utils/ids.ts";
@@ -10,17 +9,13 @@ import {
   CompletionItem,
   CompletionItemKind,
   Hover,
-  languages,
   Range,
-  window,
   workspace
 } from "vscode";
-import type { ExtensionContext, Position, TextDocument } from "vscode";
+import type { Position, TextDocument } from "vscode";
 
-const SVELTE = { language: SVELTE_LANGUAGE };
-const TRIGGER_CHARACTERS = ["(", "-"];
+export const TRIGGER_CHARACTERS = ["(", "-"];
 const COLOR_KIND = "Color";
-const SWATCH_GAP = "0 4px 0 0";
 
 function isEnabled() {
   return workspace.getConfiguration(Setting.SECTION).get<boolean>(Setting.RESOURCE_HINTS, true);
@@ -36,7 +31,7 @@ function referenceAtPosition({ document, position }: {
   });
 }
 
-function completionItems({ document, position }: {
+export function completionItems({ document, position }: {
   document: TextDocument;
   position: Position;
 }) {
@@ -61,7 +56,7 @@ function completionItems({ document, position }: {
   });
 }
 
-function hover({ document, position }: {
+export function hover({ document, position }: {
   document: TextDocument;
   position: Position;
 }) {
@@ -74,56 +69,18 @@ function hover({ document, position }: {
   return isWinuiResource ? new Hover(previewMarkdown(resourceMarkdown(resource))) : undefined;
 }
 
-function swatchDecorations(document: TextDocument) {
+/** The swatch before each `var(--name)` that names a drawn color. */
+export function resourceSwatches(document: TextDocument) {
+  const isShown = document.languageId === SVELTE_LANGUAGE && isEnabled();
+  if (!isShown) {
+    return [];
+  }
+
   return drawnResourcesIn(document.getText()).map(({ offset, svg }) => {
     const position = document.positionAt(offset);
     return {
       range: new Range(position, position),
-      renderOptions: {
-        before: {
-          contentIconPath: imageUri(svg),
-          margin: SWATCH_GAP
-        }
-      }
+      image: imageUri(svg)
     };
   });
-}
-
-/**
- * Completes and explains the WinUI resource names written as `var(--name)`: the list of names with a light and dark
- * swatch beside each color, the same swatches in the hover, and the swatch drawn before each `var(--name)` in the
- * editor.
- */
-export function registerResourceHints(context: ExtensionContext) {
-  const swatchType = window.createTextEditorDecorationType({});
-  const { refresh, refreshVisible } = scopedRefresh({
-    context,
-    async compute(document) {
-      const isShown = document.languageId === SVELTE_LANGUAGE && isEnabled();
-      return isShown ? document : undefined;
-    },
-    apply({ document }) {
-      for (const editor of editorsOf(document)) {
-        editor.setDecorations(swatchType, swatchDecorations(document));
-      }
-    }
-  });
-  refreshVisible();
-  context.subscriptions.push(
-    swatchType,
-    window.onDidChangeVisibleTextEditors(refreshVisible),
-    workspace.onDidChangeTextDocument(change => refresh(change.document)),
-    languages.registerHoverProvider(SVELTE, {
-      provideHover: (document, position) => hover({
-        document,
-        position
-      })
-    }),
-    languages.registerCompletionItemProvider(SVELTE, {
-      provideCompletionItems: (document, position) => completionItems({
-        document,
-        position
-      })
-    }, ...TRIGGER_CHARACTERS)
-  );
 }
