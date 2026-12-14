@@ -4,7 +4,7 @@ namespace WinuiSvelte.Dotnet;
 /// <summary>The names the dev server, the window and the launcher agree on.</summary>
 internal static class Protocol {
   /// <summary>The live event names.</summary>
-  public static class LiveEvent {
+  internal static class LiveEvent {
     /// <summary>The live event <c>winui:revalidate</c>.</summary>
     public const string REVALIDATE = "winui:revalidate";
     /// <summary>The live event <c>winui:asset</c>.</summary>
@@ -16,7 +16,7 @@ internal static class Protocol {
   }
 
   /// <summary>The launcher switch names.</summary>
-  public static class LauncherSwitch {
+  internal static class LauncherSwitch {
     /// <summary>The launcher switch <c>--apply</c>.</summary>
     public const string APPLY = "--apply";
     /// <summary>The launcher switch <c>--install</c>.</summary>
@@ -30,7 +30,7 @@ internal static class Protocol {
   }
 
   /// <summary>The environment variable names.</summary>
-  public static class Environment {
+  internal static class Environment {
     /// <summary>The environment variable <c>WINUI_SVELTE_INSTALL_ROOT</c>.</summary>
     public const string INSTALL_ROOT = "WINUI_SVELTE_INSTALL_ROOT";
     /// <summary>The environment variable <c>WINUI_SVELTE_APP_DIR</c>.</summary>
