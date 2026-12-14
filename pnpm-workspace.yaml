@@ -22,3 +22,6 @@ minimumReleaseAgeExclude:
   - tsrs@0.24.0-ts7.1.0-beta
 patchedDependencies:
   svelte-language-server@0.18.8: patches/svelte-language-server@0.18.8.patch
+overrides:
+  "svelte-language-server>svelte": "$svelte"
+  "prettier-plugin-svelte>svelte": "$svelte"
