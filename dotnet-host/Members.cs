@@ -21,7 +21,7 @@ internal enum PropertyKind {
 /// <summary>One rule for what a type's members are, shared by Describe and the setters.</summary>
 internal static class Members {
   private const int HANDLER_PARAMETER_COUNT = 2;
-  private const BindingFlags Declared = BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly;
+  private const BindingFlags DECLARED = BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly;
 
   private static readonly FrozenSet<Type> Numbers = new[]
   {
@@ -58,7 +58,7 @@ internal static class Members {
   }
 
   internal static IEnumerable<PropertyInfo> SettableProperties(Type declaring) {
-    foreach (var property in declaring.GetProperties(Declared)) {
+    foreach (var property in declaring.GetProperties(DECLARED)) {
       var isSettable = property.SetMethod is { IsPublic: true } && property.GetIndexParameters().Length == 0;
       if (isSettable) {
         yield return property;
@@ -66,7 +66,7 @@ internal static class Members {
     }
   }
 
-  internal static IEnumerable<EventInfo> Events(Type declaring) => declaring.GetEvents(Declared);
+  internal static IEnumerable<EventInfo> Events(Type declaring) => declaring.GetEvents(DECLARED);
 
   /// <summary>The type of the event arguments, for a handler shaped as (sender, arguments).</summary>
   internal static Type? ArgumentsType(EventInfo @event) {

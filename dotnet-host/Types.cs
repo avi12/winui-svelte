@@ -30,7 +30,7 @@ internal static class Types {
         .Append(typeof(FrameworkElement).Assembly)
         .Select(assembly => assembly.GetType(fullName))
         .FirstOrDefault(candidate => candidate is { IsPublic: true, IsAbstract: false })
-        ?? throw new ArgumentException($"No control type {fullName}; is its library loaded?");
+        ?? throw new ArgumentException($"No control type {fullName}; is its library loaded?", nameof(fullName));
     Found.Add(fullName, type);
     return type;
   }

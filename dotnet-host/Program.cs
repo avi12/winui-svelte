@@ -5,14 +5,14 @@ namespace WinuiSvelte.Dotnet;
 
 /// <summary>The command line: "describe &lt;assemblyPath&gt;" prints the library's description as JSON.</summary>
 internal static class Program {
-  private const string DescribeVerb = "describe";
-  private const int FailureExitCode = 1;
-  private const int UsageExitCode = 2;
+  private const string DESCRIBE_VERB = "describe";
+  private const int FAILURE_EXIT_CODE = 1;
+  private const int USAGE_EXIT_CODE = 2;
 
   private static int Main(string[] arguments) {
-    if (arguments is not [DescribeVerb, var assemblyPath]) {
-      Console.Error.WriteLine($"Usage: WinuiSvelte.Host {DescribeVerb} <assemblyPath>");
-      return UsageExitCode;
+    if (arguments is not [DESCRIBE_VERB, var assemblyPath]) {
+      Console.Error.WriteLine($"Usage: WinuiSvelte.Host {DESCRIBE_VERB} <assemblyPath>");
+      return USAGE_EXIT_CODE;
     }
 
     try {
@@ -25,8 +25,12 @@ internal static class Program {
     }
     // The process boundary: whatever failed is reported, with no crash dialog.
     catch (Exception error) {
+      if (error is OutOfMemoryException) {
+        throw;
+      }
+
       Console.Error.WriteLine(error);
-      return FailureExitCode;
+      return FAILURE_EXIT_CODE;
     }
   }
 }

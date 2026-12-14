@@ -71,7 +71,7 @@ public static partial class Host {
 
     var child = FromPointer(element);
     if (!target.Type.IsInstanceOfType(child)) {
-      throw new ArgumentException($"{property} takes {target.Type}, not {child.GetType()}");
+      throw new ArgumentException($"{property} takes {target.Type}, not {child.GetType()}", nameof(element));
     }
 
     Write(owner, target, child);
@@ -92,7 +92,7 @@ public static partial class Host {
   private static object FromPointer(string pointer) {
     var address = Parse(pointer);
     return address == 0
-        ? throw new ArgumentException("The null pointer stands for no element")
+        ? throw new ArgumentException("The null pointer stands for no element", nameof(pointer))
         : MarshalInspectable<object>.FromAbi(address);
   }
 
@@ -104,7 +104,7 @@ public static partial class Host {
     var property = Members.Chain(owner, end: null)
         .SelectMany(Members.SettableProperties)
         .FirstOrDefault(candidate => candidate.Name == name)
-        ?? throw new ArgumentException($"{owner} has no settable property {name}");
+        ?? throw new ArgumentException($"{owner} has no settable property {name}", nameof(name));
     var type = Nullable.GetUnderlyingType(property.PropertyType) ?? property.PropertyType;
     var target = new Target(property, type, Members.KindOf(type), DependencyPropertyOf(owner, name));
     Targets.Add((owner, name), target);
@@ -112,10 +112,10 @@ public static partial class Host {
   }
 
   private static DependencyProperty? DependencyPropertyOf(Type owner, string name) {
-    const BindingFlags Statics = BindingFlags.Public | BindingFlags.Static | BindingFlags.FlattenHierarchy;
+    const BindingFlags STATICS = BindingFlags.Public | BindingFlags.Static | BindingFlags.FlattenHierarchy;
     var field = name + "Property";
-    return owner.GetProperty(field, Statics)?.GetValue(null) as DependencyProperty
-        ?? owner.GetField(field, Statics)?.GetValue(null) as DependencyProperty;
+    return owner.GetProperty(field, STATICS)?.GetValue(null) as DependencyProperty
+        ?? owner.GetField(field, STATICS)?.GetValue(null) as DependencyProperty;
   }
 
   private static object? Read(Target target, JsonElement value) => target.Kind switch {
@@ -125,14 +125,14 @@ public static partial class Host {
     PropertyKind.Enum => Enum.Parse(target.Type, value.GetString() ?? throw new InvalidOperationException($"{target.Property.Name} takes text")),
     PropertyKind.Converted => XamlBindingHelper.ConvertValue(target.Type, value.GetString()),
     PropertyKind.Object => Scalar(value),
-    _ => throw new ArgumentException($"{target.Property.Name} ({target.Type}) takes no value, only an element"),
+    _ => throw new ArgumentException($"{target.Property.Name} ({target.Type}) takes no value, only an element", nameof(target)),
   };
 
   private static object? Scalar(JsonElement value) => value.ValueKind switch {
     JsonValueKind.True or JsonValueKind.False => value.GetBoolean(),
     JsonValueKind.Number => value.GetDouble(),
     JsonValueKind.String => value.GetString(),
-    _ => throw new ArgumentException($"Not a scalar: {value.ValueKind}"),
+    _ => throw new ArgumentException($"Not a scalar: {value.ValueKind}", nameof(value)),
   };
 
   // Clearing a dependency property restores the style's or the default value.
@@ -145,7 +145,7 @@ public static partial class Host {
     var isRequired = target.Property.PropertyType.IsValueType
         && Nullable.GetUnderlyingType(target.Property.PropertyType) is null;
     if (isRequired) {
-      throw new ArgumentException($"{target.Property.Name} cannot be cleared");
+      throw new ArgumentException($"{target.Property.Name} cannot be cleared", nameof(target));
     }
 
     Write(owner, target, value: null);

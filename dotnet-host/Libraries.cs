@@ -30,7 +30,7 @@ internal static class Libraries {
       return;
     }
 
-    var folder = Path.GetDirectoryName(path) ?? throw new ArgumentException($"No folder in {path}");
+    var folder = Path.GetDirectoryName(path) ?? throw new ArgumentException($"No folder in {path}", nameof(assemblyPath));
     Folders.Add(folder);
     var library = Context.LoadFromAssemblyPath(path);
     MetadataRegistry.Add(WithDependencies(library, folder));
@@ -68,7 +68,7 @@ internal static class Libraries {
   private static string Normalize(string assemblyPath) =>
       Path.IsPathFullyQualified(assemblyPath)
           ? Path.GetFullPath(assemblyPath)
-          : throw new ArgumentException($"Not an absolute path: {assemblyPath}");
+          : throw new ArgumentException($"Not an absolute path: {assemblyPath}", nameof(assemblyPath));
 
   // A library's metadata provider covers its own types only, so the libraries it brings need theirs too.
   private static List<Assembly> WithDependencies(Assembly library, string folder) {

@@ -12,7 +12,11 @@ internal static class TwoPhaseApply {
     T prepared;
     try {
       prepared = prepare();
-    } catch (Exception) {
+    } catch (Exception error) {
+      if (error is OutOfMemoryException) {
+        throw;
+      }
+
       return false;
     }
 
