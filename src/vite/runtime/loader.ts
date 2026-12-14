@@ -5,6 +5,7 @@ import { resolveSvelte } from "./svelte-resolve.ts";
 import { isBun } from "#src/runtime/runtime-engine.js";
 import { readFileSync } from "node:fs";
 import type { RegisterHooksOptions } from "node:module";
+import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 /**
@@ -83,10 +84,15 @@ function registerBunPlugin(options: CompileOptions) {
  * @param options - What each component is compiled with (for a test, the module that turns on transitions).
  */
 export function registerSvelte(options: CompileOptions = {}) {
+  // The styling module of this same tree (source or built), so it installs into the renderer the process runs
+  const withStyling = {
+    stylingRuntime: new URL(`../../css/element-styling${path.extname(import.meta.filename)}`, import.meta.url).href,
+    ...options
+  };
   if (isBun()) {
-    registerBunPlugin(options);
+    registerBunPlugin(withStyling);
     return;
   }
 
-  process.getBuiltinModule("node:module").registerHooks(svelteHooks(options));
+  process.getBuiltinModule("node:module").registerHooks(svelteHooks(withStyling));
 }

@@ -1,5 +1,5 @@
 import { withAttachedOwners } from "#src/vite/compile/attached-owners.js";
-import { withElementAnimation } from "#src/vite/compile/compile.js";
+import { withElementAnimation, withElementStyling } from "#src/vite/compile/compile.js";
 import { isPatchedRuntime, patchSvelteRuntime } from "#src/vite/runtime/runtime-patch.js";
 import { scopedMarkup } from "#src/css/runtime/sheets/sheet-module.js";
 import { winuiDiagnostics } from "#src/css/validate/preprocess.js";
@@ -175,10 +175,14 @@ export function svelteCompiler(options: CompileOptions) {
         return {
           code: withAttachedOwners({
             source: code,
-            code: withElementAnimation({
+            code: withElementStyling({
+              filename,
               source: code,
-              code: js.code,
-              isComponent: true
+              code: withElementAnimation({
+                source: code,
+                code: js.code,
+                isComponent: true
+              })
             })
           }),
           map: plainSourceMap(js.map)

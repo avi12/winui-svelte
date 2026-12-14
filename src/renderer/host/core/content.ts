@@ -1,6 +1,6 @@
 import { htmlWhitespaceRun } from "./registry.ts";
 import type { ChildSlotHandler, ElementAttributeTarget, WinuiElement, WinuiNative } from "./host-types.ts";
-import { textTransforms } from "#src/css/index.js";
+import { textTransforms } from "#src/css/runtime/sheets/text-transforms.js";
 import { NodeType } from "#src/renderer/tree/tree.js";
 import type { NativeValue } from "#src/winrt/native-value.js";
 import { duringStructureSync, runningFlush } from "#src/renderer/host/structure-sync.js";

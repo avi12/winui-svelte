@@ -5,7 +5,7 @@ import { call, read, write } from "#src/renderer/host/values/reflect.js";
 import type { AttributeHandler, AttributeTarget, ElementAttributeTarget, TextConverter, TextToConvert, WinuiElement } from "./host-types.ts";
 import type { UIElement } from "#src/winui.js";
 import type { NativeValue } from "#src/winrt/native-value.js";
-import { styledElement } from "#src/css/index.js";
+import type { StyledElement, StyledElementInput } from "#src/css/runtime/engine/runtime-types.js";
 import { sync } from "./sync.ts";
 
 function nativeLength(text: string) {
@@ -82,11 +82,28 @@ function elementType({ element, control }: {
   return isHost ? kebabCase(control.constructor.name) : element.name;
 }
 
+// The CSS engine, set by `winui-svelte/element-styling`, which the compiler imports into every module that writes a
+// class or a style: an app that never styles an element does not bundle the CSS parser
+let createStyled: ((input: StyledElementInput) => StyledElement) | null = null;
+
+/**
+ * Plugs the CSS engine into the renderer; `enableElementStyling` calls it.
+ *
+ * @param factory - What makes an element's style from its control and type.
+ */
+export function installStyling(factory: (input: StyledElementInput) => StyledElement) {
+  createStyled = factory;
+}
+
 function stylingOf({ element, control }: {
   element: WinuiElement;
   control: UIElement;
 }) {
-  element.native.styled ??= styledElement({
+  if (createStyled === null) {
+    throw new Error("A class or style reached an element, but winui-svelte/element-styling was not imported; the compiler adds it to a component that writes one");
+  }
+
+  element.native.styled ??= createStyled({
     control,
     elementType: elementType({
       element,

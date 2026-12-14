@@ -91,6 +91,15 @@ test("an app with one Button stays within the bundle budget", {
   assert.ok(bundle.bytes <= BUDGET_BYTES, `${bundle.bytes} bytes is over the ${BUDGET_BYTES} budget`);
 });
 
+test("an app with one Button that styles nothing does not bundle the CSS parser", {
+  skip: !IS_BUILT,
+  timeout: BUNDLE_TIMEOUT_MILLISECONDS
+}, async () => {
+  const bundle = await bundleOfOneButton();
+  const parser = bundle.sourceFiles.filter(file => /[\\/]css[\\/]parse[\\/]/u.test(file));
+  assert.deepEqual(parser, []);
+});
+
 test("an app with one Button imports only the bindings it uses", {
   skip: !IS_BUILT,
   timeout: BUNDLE_TIMEOUT_MILLISECONDS

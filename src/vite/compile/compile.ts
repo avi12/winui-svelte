@@ -43,6 +43,8 @@ export interface CompileOptions {
   animationRuntime?: string;
   /** The module that exports enableElementEffects, as a component that uses the blur or draw transition imports it. */
   effectsRuntime?: string;
+  /** The module that exports enableElementStyling, as a module that writes a class or a style imports it. */
+  stylingRuntime?: string;
 }
 
 const ELEMENT_ANIMATION_DIRECTIVES = ["TransitionDirective", "AnimateDirective"] as const;
@@ -116,6 +118,42 @@ export function withElementAnimation({
   const isBlurOrDraw = ELEMENT_EFFECTS_IMPORT.test(source);
   const effects = isBlurOrDraw ? `\nimport { enableElementEffects as ${ELEMENT_EFFECTS_BINDING} } from ${JSON.stringify(effectsRuntime)};\n${ELEMENT_EFFECTS_BINDING}();` : "";
   return `${code}\n${registration}${effects}\n`;
+}
+
+// A source that writes none of these never styles an element, so it does not need the CSS engine; a word in a string
+// or a prop name counts too, which errs towards importing it
+const STYLING_TEXT = /\b(?:class|style)\b/u;
+// A generated component only forwards the class and style it is given, so the module that gives them imports the engine
+const GENERATED_COMPONENT = /[\\/]components[\\/]generated[\\/]/u;
+const ELEMENT_STYLING_RUNTIME = "winui-svelte/element-styling";
+// The function Svelte compiles a component to, whose body runs when it renders
+const COMPONENT_FUNCTION = /export default function [\w$]+\([^)]*\)\s*\{/u;
+const ELEMENT_STYLING_BINDING = "winuiEnableElementStyling";
+
+/**
+ * Appends the import and call of `enableElementStyling` to a compiled module whose source writes a `class`, a `style`
+ * or a `<style>` block, so the CSS engine is bundled only by an app that styles something, and is installed before
+ * the module renders, with no unstyled first paint.
+ *
+ * @param options - The module's source, what it compiled to, and the module that exports `enableElementStyling`.
+ * @returns The compiled module, with the registration appended when it needs one.
+ */
+export function withElementStyling({ filename, source, code, runtime = ELEMENT_STYLING_RUNTIME }: {
+  filename: string;
+  source: string;
+  code: string;
+  runtime?: string;
+}) {
+  // Only a component's markup gives an element a class or a style; a runes module's `class` is JavaScript's
+  const isNeeded = filename.endsWith(COMPONENT_EXTENSION) && STYLING_TEXT.test(source) && !GENERATED_COMPONENT.test(filename) && COMPONENT_FUNCTION.test(code);
+  if (!isNeeded) {
+    return code;
+  }
+
+  // The call runs as the component renders, before its elements get their class or style: a library component an app
+  // never renders is then dropped whole by tree shaking, which a call at the top of the module would prevent
+  const call = `${ELEMENT_STYLING_BINDING}();`;
+  return `${code.replace(COMPONENT_FUNCTION, header => `${header}\n${call}`)}\nimport { enableElementStyling as ${ELEMENT_STYLING_BINDING} } from ${JSON.stringify(runtime)};\n`;
 }
 
 /** Whether a file is a component or a runes module. */
@@ -195,7 +233,14 @@ function compileSource({ filename, source, options }: {
   return withInlineSourceMap({
     code: withAttachedOwners({
       source,
-      code: animated
+      code: withElementStyling({
+        filename,
+        source,
+        code: animated,
+        ...options.stylingRuntime && {
+          runtime: options.stylingRuntime
+        }
+      })
     }),
     map: js.map
   });

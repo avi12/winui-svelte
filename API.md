@@ -19,6 +19,7 @@ monorepo needs no build step (the repository is a pnpm workspace, see
 | `winui-svelte/scroll-timeline` | `src/web-apis/animation/scroll-timeline.ts` | `installScrollTimeline()`: `ScrollTimeline`, `ViewTimeline` and `element.animate(keyframes, { timeline })` over Composition (the CSS side is `winui-svelte/css/scroll-timeline`, which a sheet that uses `animation-timeline` imports) |
 | `winui-svelte/view-transitions` | `src/web-apis/animation/view-transitions.ts` | `installViewTransitions()`: `document.startViewTransition` and `ViewTransition` over WinUI's connected animations (the CSS side is `winui-svelte/css/view-transition`, which a sheet or style attribute that sets `view-transition-name` imports) |
 | `winui-svelte/dialogs` | `src/web-apis/dialogs/dialogs.ts` | `installDialogs()`, `showDialog()`, `useDialogWindow()`, `DialogResult`, `DialogButton`: `alert`, `confirm` and `prompt` over `ContentDialog`, as promises (opt-in; see Dialogs) |
+| `winui-svelte/element-styling` | `src/css/element-styling.ts` | `enableElementStyling()`: classes, inline styles and component sheets on elements (the Vite plugin calls it as a component that writes a `class`, a `style` or a `<style>` block renders; an app that styles nothing does not bundle the CSS parser) |
 | `winui-svelte/element-animation` | `src/renderer/host/animation/element-animation.ts` | `enableElementAnimation()`: what Svelte's `transition:`, `in:`, `out:`, `animate:` and `svelte/motion` ask of an element, on WinUI controls (the Vite plugin calls it from a component that uses them; otherwise not bundled) |
 | `winui-svelte/native-callback` | `src/native-callback` | `createNativeCallback`: see Native callbacks below |
 | `winui-svelte/direct3d` | `src/direct3d` | `createDirect3DContext`: see Direct3D below |
@@ -36,7 +37,7 @@ monorepo needs no build step (the repository is a pnpm workspace, see
 | `winui-svelte/vite` | `src/vite/index.ts` | `winuiSvelte()` Vite plugin, `startModuleServer()`, `buildApp()` (the production bundle), `packageApp()`, `registerAppIdentity()`, `appxManifest()`, compile-error formatting |
 | `winui-svelte/dev` | `src/dev/index.ts` | `startDev()`, the dev loop in one call: Windows App SDK, dev server and the window's thread |
 | `winui-svelte/runner` | `src/vite/dev/runner.ts` | `createWindowModuleRunner()`, the window thread's side of the module server |
-| `winui-svelte/compile` | `src/vite/compile/compile.ts` | `compileSvelte()` for bundlers (esbuild) and tests, `WINUI_COMPILE_OPTIONS`, `withElementAnimation()` |
+| `winui-svelte/compile` | `src/vite/compile/compile.ts` | `compileSvelte()` for bundlers (esbuild) and tests, `WINUI_COMPILE_OPTIONS`, `withElementAnimation()`, `withElementStyling()` |
 | `winui-svelte/testing` | `src/vite/runtime/loader.ts` | `registerSvelte()`: lets Node.js or Bun (started with `--conditions=browser`) run `.svelte` files, with Svelte's runtime read through the package's edits (pure tests); `svelteHooks()` is the Node.js module hooks alone |
 | `winui-svelte/bootstrap` | `src/window/bootstrap/bootstrap.ts` | `initWindowsAppSdk()`, `hasPackageIdentity()`, `processDpiAwareness()`, `BootstrapMode`, `DpiAwareness`; imports nothing of WinRT, safe on the host's main thread |
 | `winui-svelte/thread` | `src/window/bootstrap/thread.ts` | `runOnUiThread()`; imports only dynwinrt, so the apartment comes first |
@@ -9249,7 +9250,7 @@ entry point is named nowhere in the docs
 | `rule`, `ruleName` | `winui-svelte/stylelint` | the stylelint rule `winui-svelte/no-unsupported-css`, over the same validator |
 | `WINDOW_ENVIRONMENT` | `winui-svelte/vite` | the Vite environment the window's modules load in |
 | `LOG_EVENT` | `winui-svelte/runner` | the event the window thread's log lines are sent under |
-| `WINUI_COMPILE_OPTIONS`, `isSvelteFile`, `withElementAnimation` | `winui-svelte/compile` | what every component is compiled with, whether a file is a component, and the registration appended to a module that uses a transition |
+| `WINUI_COMPILE_OPTIONS`, `isSvelteFile`, `withElementAnimation`, `withElementStyling` | `winui-svelte/compile` | what every component is compiled with, whether a file is a component, the registration appended to a module that uses a transition, and the styling call put in a component that writes a class or a style |
 | `TitleBarHeight`, `WindowPresentation`, `WindowTheme` | `winui-svelte/window` | the title bar height, presentation and theme choices of a window |
 
 ## Timers and I/O

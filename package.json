@@ -132,6 +132,11 @@
       "svelte": "./dist/renderer/list/keyed-list.js",
       "default": "./dist/renderer/list/keyed-list.js"
     },
+    "./element-styling": {
+      "types": "./dist/css/element-styling.d.ts",
+      "svelte": "./dist/css/element-styling.js",
+      "default": "./dist/css/element-styling.js"
+    },
     "./element-animation": {
       "types": "./dist/renderer/host/animation/element-animation.d.ts",
       "svelte": "./dist/renderer/host/animation/element-animation.js",
