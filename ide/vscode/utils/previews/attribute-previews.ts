@@ -3,7 +3,6 @@ import type { InlineDecoration } from "winui-svelte-ide/previews/spots/spot-deco
 import { previewMarkdown } from "vscode-svelte/markdown";
 import { entriesOf } from "winui-svelte-ide/completions/completions.ts";
 import { memberEnumOf } from "winui-svelte-ide/completions/member-context.ts";
-import { useEditorTypeScript } from "@/utils/editor-typescript.ts";
 import { GLYPH_FONT_STYLE } from "winui-svelte-ide/previews/preview.ts";
 import { inlineDecorationsOf } from "winui-svelte-ide/previews/spots/spot-decorations.ts";
 import { valuePageAt } from "winui-svelte-ide/previews/value-kinds/value-page.ts";
@@ -60,7 +59,6 @@ export async function completionItems({ document, position }: {
   document: TextDocument;
   position: Position;
 }) {
-  useEditorTypeScript();
   const spot = await spotAtPosition({
     document,
     position
@@ -118,7 +116,6 @@ const PREVIEW_OF_KIND = {
 
 /** The icon and color beside their values: the glyphs and swatches the editor draws before them. */
 export async function attributePreviews(document: TextDocument) {
-  useEditorTypeScript();
   const spots = await spotsOf({
     text: document.getText(),
     file: document.uri.fsPath
@@ -137,7 +134,6 @@ export async function attributeHover({ document, position }: {
   document: TextDocument;
   position: Position;
 }) {
-  useEditorTypeScript();
   const spot = await spotAtPosition({
     document,
     position

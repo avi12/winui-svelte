@@ -1,3 +1,4 @@
+import { useEditorTypeScript } from "@/utils/editor-typescript.ts";
 import { SVELTE_LANGUAGE } from "@/utils/ids.ts";
 import { pictureDecorations } from "@/utils/previews/picture-previews.ts";
 import { pictureSession } from "@/utils/previews/picture-session.ts";
@@ -8,6 +9,7 @@ import { defineEditorPreviews } from "vscode-svelte/entrypoint";
 export default defineEditorPreviews({
   selector: SVELTE_LANGUAGE,
   hasHover: false,
+  setup: useEditorTypeScript,
   async find(document, { context }) {
     const session = pictureSession(context);
     return pictureDecorations({
