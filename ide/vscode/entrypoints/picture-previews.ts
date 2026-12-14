@@ -1,4 +1,21 @@
-import { registerPictureViews } from "@/utils/previews/picture-previews.ts";
-import { defineExtension } from "vscode-svelte/entrypoint";
+import { SVELTE_LANGUAGE } from "@/utils/ids.ts";
+import { pictureDecorations } from "@/utils/previews/picture-previews.ts";
+import { pictureSession } from "@/utils/previews/picture-session.ts";
+import { defineEditorPreviews } from "vscode-svelte/entrypoint";
 
-export default defineExtension({ activate: registerPictureViews });
+// The picture beside the path of every prop, option and object key the library types as a picture. Remote pictures
+// are fetched only with winuiSvelte.previews.remotePictures on, with a timeout, a size cap and an on-disk cache
+export default defineEditorPreviews({
+  selector: SVELTE_LANGUAGE,
+  hasHover: false,
+  async find(document, { context }) {
+    const session = pictureSession(context);
+    return pictureDecorations({
+      document,
+      resolved: await session.pictures(document)
+    });
+  },
+  onPreviews({ refresh }, context) {
+    context.subscriptions.push(pictureSession(context).onSettled(() => refresh()));
+  }
+});

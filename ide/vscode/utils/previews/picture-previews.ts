@@ -1,32 +1,20 @@
 import { inlinePictureSvg, pictureCaption, PLACEHOLDER_SVG } from "winui-svelte-ide/pictures/picture-image.ts";
-import { useEditorTypeScript } from "@/utils/editor-typescript.ts";
 import { PictureState } from "winui-svelte-ide/pictures/picture-load.ts";
-import { createRemotePictures } from "winui-svelte-ide/pictures/picture-remote.ts";
-import { backgroundOf, hoverGroup, resolvedPictures } from "winui-svelte-ide/pictures/picture-resolve.ts";
+import { backgroundOf, hoverGroup } from "winui-svelte-ide/pictures/picture-resolve.ts";
 import type { ResolvedPicture } from "winui-svelte-ide/pictures/picture-resolve.ts";
 import { pictureTables } from "winui-svelte-ide/picture-sources/picture-spec.ts";
-import { documentCache } from "@/utils/document-cache.ts";
-import { projectRootOf } from "winui-svelte-ide/editing/winui-project.ts";
-import { Variant } from "winui-svelte-ide/picture-sources/picture-spots.ts";
-import { loadPicture } from "winui-svelte-ide/pictures/picture-load.ts";
-import { registerPictureCompletions } from "./picture-completions.ts";
 import { imageUri } from "./image-uri.ts";
-import { Setting, SVELTE_LANGUAGE } from "@/utils/ids.ts";
-import { editorsOf, scopedRefresh } from "@/utils/scoped-refresh.ts";
-import path from "node:path";
+import { Setting } from "@/utils/ids.ts";
 import {
   Diagnostic,
   DiagnosticSeverity,
   Hover,
-  languages,
   MarkdownString,
   Range,
-  window,
   workspace
 } from "vscode";
-import type { ExtensionContext, TextDocument, ThemableDecorationAttachmentRenderOptions } from "vscode";
+import type { Position, TextDocument, ThemableDecorationAttachmentRenderOptions } from "vscode";
 
-const SVELTE = { language: SVELTE_LANGUAGE };
 const PICTURES = "picture";
 const REMOTE_PICTURES = "remotePictures";
 const INLINE_GAP = "0 3px 0 0";
@@ -38,11 +26,11 @@ function configuration() {
   return workspace.getConfiguration(Setting.SECTION);
 }
 
-function isEnabled() {
+export function isEnabled() {
   return configuration().get<boolean>(`${Setting.PREVIEWS}.${PICTURES}`, true);
 }
 
-function isRemoteEnabled() {
+export function isRemoteEnabled() {
   return configuration().get<boolean>(`${Setting.PREVIEWS}.${REMOTE_PICTURES}`, true) && workspace.isTrusted;
 }
 
@@ -57,7 +45,7 @@ function widthOf(size: PictureSize | undefined) {
   return isKnown ? ` width="${Math.round(size.width * pictureTables.limits.hoverSize / size.height)}"` : "";
 }
 
-function lineOf({ resolved, theme }: {
+export function lineOf({ resolved, theme }: {
   resolved: ResolvedPicture;
   theme: string;
 }) {
@@ -79,7 +67,7 @@ function lineOf({ resolved, theme }: {
 }
 
 // The hover of one picture; a light or dark taskbar picture shows with its partner of the same object.
-function hoverMarkdown({ resolved, target }: {
+export function hoverMarkdown({ resolved, target }: {
   resolved: Resolved;
   target: ResolvedPicture;
 }) {
@@ -112,7 +100,7 @@ function beforeOf(resolved: ResolvedPicture) {
   } satisfies ThemableDecorationAttachmentRenderOptions;
 }
 
-function pictureDecorations({ document, resolved }: {
+export function pictureDecorations({ document, resolved }: {
   document: TextDocument;
   resolved: Resolved;
 }) {
@@ -127,7 +115,7 @@ function pictureDecorations({ document, resolved }: {
   });
 }
 
-function missingWarnings({ document, resolved }: {
+export function missingWarnings({ document, resolved }: {
   document: TextDocument;
   resolved: Resolved;
 }) {
@@ -139,109 +127,23 @@ function missingWarnings({ document, resolved }: {
   });
 }
 
-/**
- * The picture previews: the picture beside the path of every prop, option and object key the library types as a
- * picture (found in the shared IDE data), a larger hover with the name, size and, for an .ico, its frames, the light
- * and dark taskbar pictures side by side on their backgrounds, and a warning for a file that is not there.
- * Remote pictures are fetched only with winuiSvelte.previews.remotePictures on, with a timeout, a size cap and an
- * on-disk cache.
- */
-export function registerPictureViews(context: ExtensionContext) {
-  useEditorTypeScript();
-  const type = window.createTextEditorDecorationType({});
-  const diagnostics = languages.createDiagnosticCollection("winui-svelte-pictures");
-  const cacheFolder = path.join(context.globalStorageUri.fsPath, pictureTables.remote.cacheFolder);
-  const remote = createRemotePictures({
-    cacheFolder,
-    onSettled: refreshAll
-  });
-  const pictureCache = documentCache({
-    compute: async document => isEnabled() ? resolvedPictures({
-      text: document.getText(),
-      file: document.uri.fsPath,
-      isRemoteEnabled: isRemoteEnabled(),
-      remote,
-      isMarkup: true
-    }) : []
-  });
-  const { refresh, refreshVisible } = scopedRefresh({
-    context,
-    compute: pictureCache.get,
-    apply({ document, result }) {
-      const decorations = pictureDecorations({
-        document,
-        resolved: result
-      });
-      for (const editor of editorsOf(document)) {
-        editor.setDecorations(type, decorations);
-      }
-
-      diagnostics.set(
-        document.uri, missingWarnings({
-          document,
-          resolved: result
-        })
-      );
-    }
-  });
-
-  registerPictureCompletions({
-    context,
-    pictures: pictureCache.get,
-    async describe(document, value) {
-      const picture = await loadPicture({
-        value,
-        file: document.uri.fsPath,
-        root: await projectRootOf(document.uri.fsPath),
-        isRemoteEnabled: false,
-        remote
-      });
-      return lineOf({
-        resolved: {
-          picture,
-          spot: {
-             value,
-             start: 0,
-             end: 0,
-             variant: Variant.ANY,
-             group: 0
-          }
-        },
-        theme: ""
-      });
-    }
-  });
-
-  function refreshAll() {
-    pictureCache.clear();
-    refreshVisible();
+/** The hover of the picture value at a position: its image, name and size, and the partner of a taskbar picture. */
+export function pictureHover({ document, position, resolved }: {
+  document: TextDocument;
+  position: Position;
+  resolved: Resolved;
+}) {
+  const offset = document.offsetAt(position);
+  const found = resolved.find(entry => entry.spot.start <= offset && offset <= entry.spot.end);
+  const hasNoPicture = found === undefined;
+  if (hasNoPicture) {
+    return undefined;
   }
 
-  refreshAll();
-  context.subscriptions.push(
-    type,
-    diagnostics,
-    window.onDidChangeVisibleTextEditors(refreshAll),
-    workspace.onDidChangeTextDocument(change => refresh(change.document)),
-    workspace.onDidChangeConfiguration(event => event.affectsConfiguration(Setting.SECTION) && refreshAll()),
-    languages.registerHoverProvider(SVELTE, {
-      async provideHover(document, position) {
-        const resolved = await pictureCache.get(document);
-        const offset = document.offsetAt(position);
-        const found = resolved.find(entry => entry.spot.start <= offset && offset <= entry.spot.end);
-        const hasNoPicture = found === undefined;
-        if (hasNoPicture) {
-          return undefined;
-        }
-
-        const markdown = new MarkdownString(hoverMarkdown({
-          resolved,
-          target: found
-        }));
-        markdown.supportHtml = true;
-        const range = new Range(document.positionAt(found.spot.start), document.positionAt(found.spot.end));
-        return new Hover(markdown, range);
-      }
-    })
-  );
+  const markdown = new MarkdownString(hoverMarkdown({
+    resolved,
+    target: found
+  }));
+  markdown.supportHtml = true;
+  return new Hover(markdown, new Range(document.positionAt(found.spot.start), document.positionAt(found.spot.end)));
 }

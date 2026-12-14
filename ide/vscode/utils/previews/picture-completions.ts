@@ -1,11 +1,9 @@
-import { CompletionItem, CompletionItemKind, languages, MarkdownString, Range, workspace } from "vscode";
-import type { ExtensionContext, TextDocument } from "vscode";
+import { CompletionItem, CompletionItemKind, MarkdownString, Range, workspace } from "vscode";
+import type { CompletionItemProvider, TextDocument } from "vscode";
 import type { ResolvedPicture } from "winui-svelte-ide/pictures/picture-resolve.ts";
-import { SVELTE_LANGUAGE } from "@/utils/ids.ts";
 import path from "node:path";
 import { MOST_PICTURE_FILES, pictureGlob, skippedGlob } from "winui-svelte-ide/project/project-files.ts";
 
-const SVELTE = { language: SVELTE_LANGUAGE };
 const documents = new WeakMap<CompletionItem, TextDocument>();
 const QUOTES = ["\"", "'", "`"];
 
@@ -13,7 +11,7 @@ interface Source {
   /** The pictures of a document the library types as a picture: where the previews are drawn. */
   pictures: (document: TextDocument) => Promise<ResolvedPicture[]>;
   /** The hover text of one picture value, with its image. */
-  describe: (document: TextDocument, value: string) => Promise<string>;
+  describe: (request: { document: TextDocument; value: string }) => Promise<string>;
 }
 
 function relativeFrom({ document, file }: {
@@ -24,15 +22,15 @@ function relativeFrom({ document, file }: {
   return relative.startsWith(".") ? relative : `./${relative}`;
 }
 
+/** The characters that open the list inside a quoted picture value. */
+export const TRIGGER_CHARACTERS = ["\"", "'", "/"];
+
 /**
  * Offers the picture files of the project in a value the library types as a picture, each with its image in the
  * details pane. Only where the type says it is a picture: a plain string, or any other prop, is left alone.
  */
-export function registerPictureCompletions({ context, pictures, describe }: Source & {
-  context: ExtensionContext;
-}) {
-  context.subscriptions.push(
-    languages.registerCompletionItemProvider(SVELTE, {
+export function pictureCompletionProvider({ pictures, describe }: Source) {
+  return {
       async provideCompletionItems(document, position) {
         const offset = document.offsetAt(position);
         const found = (await pictures(document)).find(({ spot }) => spot.start <= offset && offset <= spot.end);
@@ -69,11 +67,13 @@ export function registerPictureCompletions({ context, pictures, describe }: Sour
           return item;
         }
 
-        const markdown = new MarkdownString(await describe(document, value));
+        const markdown = new MarkdownString(await describe({
+          document,
+          value
+        }));
         markdown.supportHtml = true;
         item.documentation = markdown;
         return item;
       }
-    }, "\"", "'", "/")
-  );
+  } satisfies CompletionItemProvider;
 }
