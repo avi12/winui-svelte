@@ -1,0 +1,11 @@
+{
+  "textCheck": {
+    "exemptions": [
+      {
+        "files": ["src/vite/runtime/runtime-patch.ts"],
+        "rules": ["no-suppress-comment"],
+        "reason": "The comment is a line of Svelte's own source that the patch matches, held in a string, not a suppression in this file"
+      }
+    ]
+  }
+}

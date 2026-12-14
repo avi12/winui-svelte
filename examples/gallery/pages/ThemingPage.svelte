@@ -59,7 +59,6 @@
 
   .theme-elevated {
     padding: 16px;
-    /* stylelint-disable-next-line winui-svelte/no-unsupported-css -- accepted ThemeShadow caveat */
     -winui-elevation: 16px;
   }
 

@@ -1,3 +1,4 @@
+import { ValidationCode } from "./diagnostic.ts";
 import { validateComponent } from "./validate.ts";
 import type { ResourceCatalogue } from "#src/css/runtime/sheets/resources.js";
 import { loadWinuiCatalogue } from "#src/css/translate/engine/catalogue.js";
@@ -27,6 +28,9 @@ function checkSheets(primary: unknown, secondary: unknown) {
   return (root: Root, result: PostcssResult) => {
     const isEnabled = stylelint.utils.validateOptions(result, RULE_NAME, { actual: primary }, {
       actual: secondary,
+      possible: {
+         ignore: Object.values(ValidationCode) 
+      },
       optional: true
     });
     const input = result.root?.source?.input;

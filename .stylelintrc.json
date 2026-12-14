@@ -5,5 +5,13 @@
   "rules": {
     "winui-svelte/no-unsupported-css": true,
     "declaration-no-important": null
-  }
+  },
+  "overrides": [
+    {
+      "files": ["examples/gallery/pages/ThemingPage.svelte"],
+      "rules": {
+        "winui-svelte/no-unsupported-css": [true, { "ignore": ["invalid-css"] }]
+      }
+    }
+  ]
 }
