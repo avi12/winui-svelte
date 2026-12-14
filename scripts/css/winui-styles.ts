@@ -35,8 +35,8 @@ function numbersOf({ xaml, pattern }: {
 }) {
   const numbers = new Map<string, number>();
   for (const match of xaml.matchAll(pattern)) {
-    const key = match.groups?.key;
-    const first = Number.parseFloat(match.groups?.value ?? "");
+    const key = match.groups?.["key"];
+    const first = Number.parseFloat(match.groups?.["value"] ?? "");
     const isUnseen = key !== undefined && !numbers.has(key) && !Number.isNaN(first);
     if (isUnseen) {
       numbers.set(key, first);
@@ -46,7 +46,7 @@ function numbersOf({ xaml, pattern }: {
 }
 
 function referenceOf(value: string) {
-  return REFERENCE.exec(value)?.groups?.name ?? value;
+  return REFERENCE.exec(value)?.groups?.["name"] ?? value;
 }
 
 function ownLook({ settings, doubles, radii }: {
@@ -98,9 +98,11 @@ function settingsAfter({ lines, iStart, end }: {
   const settings = new Map<string, string>();
   for (let iBody = iStart + 1; iBody < lines.length && !(lines[iBody] ?? "").startsWith(end); iBody += 1) {
     const setter = SETTER.exec(lines[iBody] ?? "")?.groups;
-    const isFirst = setter?.property !== undefined && setter.value !== undefined && !settings.has(setter.property);
+    const property = setter?.["property"];
+    const value = setter?.["value"];
+    const isFirst = property !== undefined && value !== undefined && !settings.has(property);
     if (isFirst) {
-      settings.set(setter.property, setter.value);
+      settings.set(property, value);
     }
   }
   return settings;
@@ -141,19 +143,19 @@ export function stylesOf(xaml: string) {
   const lines = xaml.split("\n");
   for (let iLine = 0; iLine < lines.length; iLine += 1) {
     const start = STYLE_START.exec(lines[iLine] ?? "");
-    const key = start?.groups?.key;
-    const attributes = start?.groups?.attributes ?? "";
-    const target = TARGET_TYPE.exec(attributes)?.groups?.value?.replace(XML_PREFIX, "");
+    const key = start?.groups?.["key"];
+    const attributes = start?.groups?.["attributes"] ?? "";
+    const target = TARGET_TYPE.exec(attributes)?.groups?.["value"]?.replace(XML_PREFIX, "");
     const isNewStyle = start !== null && key !== undefined && target !== undefined && !own.has(key);
     if (isNewStyle) {
       own.set(key, {
         target,
-        basedOn: BASED_ON.exec(attributes)?.groups?.value,
+        basedOn: BASED_ON.exec(attributes)?.groups?.["value"],
         look: ownLook({
           settings: settingsAfter({
             lines,
             iStart: iLine,
-            end: `${start.groups?.indent ?? ""}</Style>`
+            end: `${start.groups?.["indent"] ?? ""}</Style>`
           }),
           doubles,
           radii

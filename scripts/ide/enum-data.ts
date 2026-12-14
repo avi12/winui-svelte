@@ -25,7 +25,7 @@ function namespacePartOf(part: string) {
 // the package declares itself has none
 function winrtTypeOf(symbol: typescript.Symbol) {
   const file = symbol.declarations?.[0]?.getSourceFile().fileName ?? "";
-  const parts = BINDING_PATH.exec(file)?.groups?.path?.split("/");
+  const parts = BINDING_PATH.exec(file)?.groups?.["path"]?.split("/");
   const name = parts?.pop();
   return parts === undefined || name === undefined ? undefined : [...parts.map(namespacePartOf), name].join(".");
 }

@@ -46,7 +46,7 @@ function namesOfKinds() {
 function valueReader() {
   const values = z.record(z.string(), z.string()).parse(JSON.parse(readFileSync(VALUES_FILE, "utf8")));
   const catalogue: Record<string, unknown> = JSON.parse(readFileSync(RESOURCES_FILE, "utf8"));
-  const aliases = z.record(z.string(), z.string()).parse(catalogue.aliases);
+  const aliases = z.record(z.string(), z.string()).parse(catalogue["aliases"]);
   // The value a typed resource has, or the one of the resource an alias stands for
   return (name: string) => {
     let current: string | undefined = name;
