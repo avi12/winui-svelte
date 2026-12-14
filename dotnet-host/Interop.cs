@@ -40,8 +40,10 @@ public static partial class Host
     public static string Create(string typeName)
     {
         var type = Types.Find(typeName);
-        return ToPointer(Activator.CreateInstance(type, BindingFlags.DoNotWrapExceptions | BindingFlags.Public
-            | BindingFlags.Instance, binder: null, args: null, culture: null)!);
+        var instance = Activator.CreateInstance(type, BindingFlags.DoNotWrapExceptions | BindingFlags.Public
+            | BindingFlags.Instance, binder: null, args: null, culture: null)
+            ?? throw new InvalidOperationException($"{type} could not be created");
+        return ToPointer(instance);
     }
 
     /// <summary>Sets a scalar, enum or XAML-text property; JSON null clears it.</summary>
@@ -51,7 +53,8 @@ public static partial class Host
         var target = Find(element.GetType(), property);
         using var document = JsonDocument.Parse(valueJson);
         var value = document.RootElement;
-        if (value.ValueKind == JsonValueKind.Null)
+        var isNull = value.ValueKind == JsonValueKind.Null;
+        if (isNull)
         {
             Clear(element, target);
             return;
@@ -131,7 +134,7 @@ public static partial class Host
         PropertyKind.Boolean => value.GetBoolean(),
         PropertyKind.Number => value.Deserialize(target.Type),
         PropertyKind.String => value.GetString(),
-        PropertyKind.Enum => Enum.Parse(target.Type, value.GetString()!),
+        PropertyKind.Enum => Enum.Parse(target.Type, value.GetString() ?? throw new InvalidOperationException($"{target.Property.Name} takes text")),
         PropertyKind.Converted => XamlBindingHelper.ConvertValue(target.Type, value.GetString()),
         PropertyKind.Object => Scalar(value),
         _ => throw new ArgumentException($"{target.Property.Name} ({target.Type}) takes no value, only an element"),
@@ -148,9 +151,9 @@ public static partial class Host
     // Clearing a dependency property restores the style's or the default value.
     private static void Clear(object owner, Target target)
     {
-        if (owner is DependencyObject element && target.Dependency is not null)
+        if ((owner, target.Dependency) is (DependencyObject element, { } dependency))
         {
-            element.ClearValue(target.Dependency);
+            element.ClearValue(dependency);
             return;
         }
 

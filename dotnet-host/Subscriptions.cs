@@ -18,9 +18,11 @@ internal static class Subscriptions
     internal static int Add(object control, string eventName, Action<string> handler)
     {
         var (@event, relayType) = Find(control.GetType(), eventName);
-        var relay = Activator.CreateInstance(relayType, handler)!;
-        var invoke = relayType.GetMethod(nameof(Relay<object, object>.Handle))!;
-        var @delegate = Delegate.CreateDelegate(@event.EventHandlerType!, relay, invoke);
+        var relay = Activator.CreateInstance(relayType, handler)
+            ?? throw new InvalidOperationException($"{relayType} could not be created");
+        var invoke = relayType.GetMethod(nameof(Relay<object, object>.Handle))
+            ?? throw new InvalidOperationException($"{relayType} has no Handle");
+        var @delegate = Delegate.CreateDelegate(HandlerType(@event), relay, invoke);
         @event.AddEventHandler(control, @delegate);
         var token = ++lastToken;
         Removals.Add(token, () => @event.RemoveEventHandler(control, @delegate));
@@ -35,6 +37,9 @@ internal static class Subscriptions
         }
     }
 
+    private static Type HandlerType(EventInfo @event) =>
+        @event.EventHandlerType ?? throw new InvalidOperationException($"{@event.Name} has no handler type");
+
     private static (EventInfo Event, Type Relay) Find(Type owner, string name)
     {
         if (Events.TryGetValue((owner, name), out var cached))
@@ -46,7 +51,8 @@ internal static class Subscriptions
             .SelectMany(Members.Events)
             .FirstOrDefault(candidate => candidate.Name == name && Members.ArgumentsType(candidate) is not null)
             ?? throw new ArgumentException($"{owner} has no event {name}");
-        var parameters = @event.EventHandlerType!.GetMethod(nameof(Action.Invoke))!.GetParameters();
+        var parameters = (HandlerType(@event).GetMethod(nameof(Action.Invoke))
+            ?? throw new InvalidOperationException($"{@event.Name} has no Invoke")).GetParameters();
         var relay = typeof(Relay<,>).MakeGenericType(parameters[0].ParameterType, parameters[1].ParameterType);
         Events.Add((owner, name), (@event, relay));
         return (@event, relay);
@@ -67,7 +73,8 @@ internal static class EventArgumentsJson
     internal static string Write(object? arguments)
     {
         var properties = arguments is null ? [] : ScalarsOf(arguments.GetType());
-        if (properties.Length == 0)
+        var isEmpty = properties.Length == 0;
+        if (isEmpty)
         {
             return Empty;
         }

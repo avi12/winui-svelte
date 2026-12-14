@@ -49,7 +49,8 @@ internal static class Libraries
         var replaced = ByPath.Keys
             .Where(key => string.Equals(Path.GetFileName(key), Path.GetFileName(path), StringComparison.OrdinalIgnoreCase))
             .ToList();
-        if (replaced.Count == 0)
+        var isUnknown = replaced.Count == 0;
+        if (isUnknown)
         {
             return false;
         }

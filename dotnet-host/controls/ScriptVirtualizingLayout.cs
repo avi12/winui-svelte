@@ -12,6 +12,11 @@ namespace WinuiSvelte.Dotnet;
 /// </summary>
 internal sealed partial class ScriptVirtualizingLayout(Func<string, string> measuring) : VirtualizingLayout
 {
+    private const int ITEM_X = 1;
+    private const int ITEM_Y = 2;
+    private const int ITEM_WIDTH = 3;
+    private const int ITEM_HEIGHT = 4;
+
     private double[][] placed = [];
 
     protected override Size MeasureOverride(VirtualizingLayoutContext context, Size availableSize)
@@ -23,7 +28,7 @@ internal sealed partial class ScriptVirtualizingLayout(Func<string, string> meas
         for (var i = 0; i < placed.Length; i++)
         {
             var item = LayoutText.Read(parts[i + 1]);
-            context.GetOrCreateElementAt((int)item[0]).Measure(new Size(item[3], item[4]));
+            context.GetOrCreateElementAt((int)item[0]).Measure(new Size(item[ITEM_WIDTH], item[ITEM_HEIGHT]));
             placed[i] = item;
         }
 
@@ -34,7 +39,7 @@ internal sealed partial class ScriptVirtualizingLayout(Func<string, string> meas
     {
         foreach (var item in placed)
         {
-            context.GetOrCreateElementAt((int)item[0]).Arrange(new Rect(item[1], item[2], item[3], item[4]));
+            context.GetOrCreateElementAt((int)item[0]).Arrange(new Rect(item[ITEM_X], item[ITEM_Y], item[ITEM_WIDTH], item[ITEM_HEIGHT]));
         }
 
         return finalSize;

@@ -22,6 +22,7 @@ internal enum PropertyKind
 /// <summary>One rule for what a type's members are, shared by Describe and the setters.</summary>
 internal static class Members
 {
+    private const int HANDLER_PARAMETER_COUNT = 2;
     private const BindingFlags Declared = BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly;
 
     private static readonly FrozenSet<Type> Numbers = new[]
@@ -55,9 +56,9 @@ internal static class Members
     /// <summary>The type and its bases, most derived first, stopping before <paramref name="end"/>.</summary>
     internal static IEnumerable<Type> Chain(Type type, Type? end)
     {
-        for (var current = type; current is not null && current != end; current = current.BaseType)
+        for (var iType = type; iType is not null && iType != end; iType = iType.BaseType)
         {
-            yield return current;
+            yield return iType;
         }
     }
 
@@ -80,7 +81,7 @@ internal static class Members
     {
         var invoke = @event.EventHandlerType?.GetMethod(nameof(Action.Invoke));
         var parameters = invoke?.GetParameters();
-        var isHandler = invoke?.ReturnType == typeof(void) && parameters is { Length: 2 };
-        return isHandler ? parameters![1].ParameterType : null;
+        var isHandler = invoke?.ReturnType == typeof(void) && parameters is { Length: HANDLER_PARAMETER_COUNT };
+        return isHandler ? parameters?[1].ParameterType : null;
     }
 }

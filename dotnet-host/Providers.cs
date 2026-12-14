@@ -29,29 +29,30 @@ internal static class MetadataRegistry
     // A rebuilt library's types have the old names, so its providers answer first.
     internal static void Replace(Assembly library)
     {
-        var count = Providers.Count;
+        var all = Loaded();
+        var count = all.Count;
         Add([library]);
-        _ = Providers;
-        var added = providers!.GetRange(count, providers.Count - count);
-        providers.RemoveRange(count, added.Count);
-        providers.InsertRange(0, added);
+        _ = Loaded();
+        var added = all.GetRange(count, all.Count - count);
+        all.RemoveRange(count, added.Count);
+        all.InsertRange(0, added);
         Revision++;
     }
 
     // Created on first use, which is on the XAML thread; "describe" loads libraries and never gets here.
-    internal static IReadOnlyList<IXamlMetadataProvider> Providers
-    {
-        get
-        {
-            providers ??= [new XamlControlsXamlMetaDataProvider()];
-            foreach (var type in Pending)
-            {
-                providers.Add((IXamlMetadataProvider)Activator.CreateInstance(type)!);
-            }
+    internal static IReadOnlyList<IXamlMetadataProvider> Providers => Loaded();
 
-            Pending.Clear();
-            return providers;
+    private static List<IXamlMetadataProvider> Loaded()
+    {
+        providers ??= [new XamlControlsXamlMetaDataProvider()];
+        foreach (var type in Pending)
+        {
+            providers.Add(Activator.CreateInstance(type) as IXamlMetadataProvider
+                ?? throw new InvalidOperationException($"{type} could not be created"));
         }
+
+        Pending.Clear();
+        return providers;
     }
 }
 
@@ -62,13 +63,14 @@ internal sealed partial class MergedMetadataProvider : IXamlMetadataProvider
     private readonly Dictionary<Type, IXamlType> byType = [];
     private readonly Dictionary<string, IXamlType> byName = new(StringComparer.Ordinal);
 
-    public IXamlType GetXamlType(Type type) => Find(byType, type, static (provider, key) => provider.GetXamlType(key));
+    public IXamlType? GetXamlType(Type type) => Find(byType, type, static (provider, key) => provider.GetXamlType(key));
 
     private int revision;
 
-    public IXamlType GetXamlType(string fullName)
+    public IXamlType? GetXamlType(string fullName)
     {
-        if (revision != MetadataRegistry.Revision)
+        var isStale = revision != MetadataRegistry.Revision;
+        if (isStale)
         {
             revision = MetadataRegistry.Revision;
             byName.Clear();
@@ -80,7 +82,7 @@ internal sealed partial class MergedMetadataProvider : IXamlMetadataProvider
     public XmlnsDefinition[] GetXmlnsDefinitions() =>
         MetadataRegistry.Providers.SelectMany(provider => provider.GetXmlnsDefinitions() ?? []).ToArray();
 
-    private static IXamlType Find<TKey>(
+    private static IXamlType? Find<TKey>(
         Dictionary<TKey, IXamlType> cache, TKey key, Func<IXamlMetadataProvider, TKey, IXamlType?> lookup)
         where TKey : notnull
     {
@@ -100,6 +102,6 @@ internal sealed partial class MergedMetadataProvider : IXamlMetadataProvider
         }
 
         // XAML's contract for "not mine" is null.
-        return null!;
+        return null;
     }
 }
