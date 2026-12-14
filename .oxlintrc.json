@@ -234,12 +234,6 @@
       }
     },
     {
-      "files": ["ide/vscode/entrypoints/*.ts", "ide/webstorm-svelte/entrypoints/*.ts"],
-      "rules": {
-        "no-restricted-exports": "off"
-      }
-    },
-    {
       "files": [
         "**/*.test.ts",
         "test/**/*.ts"
