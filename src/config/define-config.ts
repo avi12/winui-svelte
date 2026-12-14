@@ -64,6 +64,16 @@ const KEYS = z.strictObject({
 });
 
 /**
+ * Whether a loaded value is a valid `winui.config.ts` export.
+ *
+ * @param value - What the config file exported.
+ * @returns True when every top-level key is one of the groups.
+ */
+export function isWinuiConfig(value: unknown): value is WinuiConfig {
+  return KEYS.safeParse(value).success;
+}
+
+/**
  * Declares an app's settings in `winui.config.ts`, the one file the CLI reads.
  *
  * @example

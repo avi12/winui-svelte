@@ -1,5 +1,4 @@
-import { defineConfig } from "./define-config.ts";
-import type { WinuiConfig } from "./define-config.ts";
+import { defineConfig, isWinuiConfig } from "./define-config.ts";
 import { existsSync } from "node:fs";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
@@ -29,7 +28,12 @@ export async function loadConfig(root: string) {
      command: "build",
      mode: "production" 
   }, file, root) : undefined;
-  const loaded: WinuiConfig = result?.config ?? {};
+  const exported = result?.config ?? {};
+  if (!isWinuiConfig(exported)) {
+    throw new Error(`${CONFIG_FILE} must export defineConfig({ manifest, window, build, package, submit, vite, hooks })`);
+  }
+
+  const loaded = exported;
   const packageFile = path.join(root, "package.json");
   const fields = existsSync(packageFile)
     ? packageSchema.parse(
