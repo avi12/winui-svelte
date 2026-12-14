@@ -1,3 +1,4 @@
+import type { CssDataProperty } from "intellij-svelte/doc-links";
 import { FONT_FAMILY_NAMES } from "#src/components/values/font-family-name.js";
 import { LENGTH_UNITS, LengthUnitKind } from "#src/css/parse/math/units.js";
 import {
@@ -118,9 +119,7 @@ export function vscodeCssData() {
     `Native, as written: ${unitsOf(LengthUnitKind.NATIVE).join(", ")}.`,
     `No WinUI equivalent (an error that says what to write): ${unitsOf(LengthUnitKind.UNSUPPORTED).join(", ")}.`
   ].join(" ");
-  return {
-    version: CUSTOM_DATA_VERSION,
-    properties: [
+  const properties: readonly CssDataProperty[] = [
       ...WINUI_ONLY_PROPERTIES.map(property => ({
         name: property.name,
         syntax: property.syntax,
@@ -173,6 +172,9 @@ export function vscodeCssData() {
         name,
         description: TRACK_DESCRIPTION
       }))
-    ]
+  ];
+  return {
+    version: CUSTOM_DATA_VERSION,
+    properties
   };
 }

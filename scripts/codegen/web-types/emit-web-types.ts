@@ -236,12 +236,12 @@ function cssPropertiesOf() {
   return withWinuiReferences(vscodeCssData()).properties.map(property => ({
     name: property.name,
     description: property.description,
-    ...("references" in property && {
+    ...property.references !== undefined && {
       "doc-url": property.references[0]?.url
-    }),
-    ...("values" in property && {
+    },
+    ...property.values !== undefined && {
       values: property.values.map(value => value.name)
-    })
+    }
   }));
 }
 
