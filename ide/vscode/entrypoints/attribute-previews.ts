@@ -1,4 +1,14 @@
-import { registerAttributePreviews } from "@/utils/previews/attribute-previews.ts";
-import { defineExtension } from "vscode-svelte/entrypoint";
+import { SVELTE_LANGUAGE } from "@/utils/ids.ts";
+import { attributePreviews } from "@/utils/previews/attribute-previews.ts";
+import { defineEditorPreviews } from "vscode-svelte/entrypoint";
 
-export default defineExtension({ activate: registerAttributePreviews });
+// The icon and color beside their values
+export default defineEditorPreviews({
+  selector: SVELTE_LANGUAGE,
+  types: {
+    glyph: {},
+    color: {}
+  },
+  hasHover: false,
+  find: attributePreviews
+});
