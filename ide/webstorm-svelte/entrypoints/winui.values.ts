@@ -2,6 +2,7 @@ import { defineValuePictures } from "intellij-svelte/entrypoints";
 import { attributeKindOf, attributeValuesOf } from "winui-svelte-ide/previews/value-kinds/attribute-kinds.ts";
 import { valueSvg } from "winui-svelte-ide/previews/value-kinds/value-drawings.ts";
 import { valueKindDoc } from "winui-svelte-ide/previews/value-kinds/value-kind-docs.ts";
+import { propLinks } from "winui-svelte-ide/symbol-docs/web-types-docs.ts";
 
 // The framework paints a picture in the editor's text color where it says currentColor
 const CURRENT_COLOR = "currentColor";
@@ -18,21 +19,21 @@ export const values = defineValuePictures({
       value,
       color: CURRENT_COLOR
     });
-    if (svg === undefined) {
-      return undefined;
-    }
-
-    const doc = valueKindDoc(kind);
+    const links = propLinks({
+      tag,
+      name: attribute
+    });
+    const doc = [valueKindDoc(kind), links.value, links.prop].find(link => link?.url !== undefined);
     const description = attributeValuesOf({
       tag,
       attribute
     }).find(({ name }) => name === value)?.description;
     return {
-      svg,
+      ...(svg === undefined ? {} : { svg }),
       ...(description === undefined ? {} : { description }),
       ...(doc === undefined ? {} : {
-         url: doc.url,
-         label: doc.label 
+        url: doc.url,
+        label: doc.label
       })
     };
   },

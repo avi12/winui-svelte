@@ -95,20 +95,3 @@ export function valueRowDocs({ kind, name, detail, where }: {
 }) {
   return `<p><b>${escapeHtml(name)}</b> ${escapeHtml(detail)}</p>${linksHtml([spotKindDoc(kind), propDoc(where)])}`;
 }
-
-/** The quick documentation of an enum value of a prop: its name, what it means, and the enum's and the prop's pages. */
-export function enumRowDocs({ name, description, where }: {
-  name: string;
-  description: string | undefined;
-  where: NonNullable<ReturnType<typeof valueAttributeAt>>;
-}) {
-  const links = propLinks({
-    tag: where.component,
-    name: where.prop
-  });
-  const meaning = description === undefined ? "" : ` ${escapeHtml(description)}`;
-  return `<p><b>${escapeHtml(name)}</b>${meaning}</p>${linksHtml([
-    links.value.url === undefined ? undefined : links.value,
-    links.prop.url === undefined ? undefined : links.prop
-  ])}`;
-}

@@ -303,6 +303,23 @@ test("a prop whose type looks like something gets its picture in a gutter icon, 
   assert.equal(rows.every(item => item.enrich === true && item.image !== undefined), true);
 });
 
+test("an enum word that draws nothing still gets its description and Learn page, with no picture", () => {
+  const text = '<TextBlock textReadingOrder="" />';
+  const rows = values.completion.run({
+    text,
+    offset: text.indexOf('""') + 1
+  });
+  assert.ok(rows.length > 0);
+  assert.equal(rows.every(item => item.enrich === true && item.image === undefined), true);
+  const markup = '<TextBlock textReadingOrder="UseFlowDirection" />';
+  assert.equal(values.markers.run({ text: markup }).length, 0);
+  const popup = values.hover.run({
+    text: markup,
+    offset: markup.indexOf("UseFlowDirection") + 1
+  });
+  assert.match(popup?.html ?? "", /<a href="https:\/\/learn\.microsoft\.com\//u);
+});
+
 test("a cursor keyword in a style block of a Svelte file gets its cursor picture with the default settings", async () => {
   const markup = "<style>\n  .theme-row-grip {\n    cursor: move;\n  }\n</style>\n";
   const inlays = await runProvider({

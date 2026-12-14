@@ -5,7 +5,6 @@ import type { CompletionItem } from "intellij-svelte/entrypoints";
 
 import { cursorCompletion } from "#src/completion/cursor-completion.ts";
 import { spotCompletion } from "#src/completion/spot-completion.ts";
-import { valueCompletion } from "#src/completion/value-completion.ts";
 import { componentClassCompletion } from "#src/references/component-class-references.ts";
 import { createProjects, withCaret, writeProjectFile } from "#src/testing/projects.ts";
 
@@ -270,16 +269,6 @@ test("a font is offered once, merged into the IDE's own row of its name, and a F
 });
 
 test("every row of every value source carries quick docs with a Learn link", async () => {
-  async function valueRows(marked: string) {
-    const { text, offset } = withCaret(marked);
-    return valueCompletion({
-      text,
-      path: DEPENDENT,
-      offset,
-      foreground: "#d4d4d4"
-    });
-  }
-
   // One case per source: a new source joins this list, so it cannot ship rows without docs
   const sources = [
     {
@@ -301,10 +290,6 @@ test("every row of every value source carries quick docs with a Learn link", asy
     {
       name: "SystemFont members",
       rows: await spots({ marked: "<script>SystemFont.|</script>" })
-    },
-    {
-      name: "enum values",
-      rows: await valueRows('<TextBlock textReadingOrder="|" />')
     },
     {
       name: "cursors",
