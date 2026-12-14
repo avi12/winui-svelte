@@ -1,15 +1,14 @@
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
 import { test } from "node:test";
 
 import { mappingEntries, MappingKind } from "winui-svelte-ide/convert/conversion-table.ts";
 
 import { ValueKind, valueKindOf } from "./value-kind-table.ts";
+import { webTypesAttributes } from "./web-types-attributes.ts";
 
-const webTypes = JSON.parse(readFileSync(new URL("../../../../../web-types.json", import.meta.url), "utf8"));
-const attributes = webTypes.contributions.html.elements.flatMap(element => element.attributes ?? []);
+const attributes = webTypesAttributes();
 
-const KINDS_OF_MAPPING = new Map([
+const KINDS_OF_MAPPING = new Map<string, ValueKind[]>([
   [MappingKind.COLOR, [ValueKind.COLOR, ValueKind.BRUSH]],
   [MappingKind.THICKNESS, [ValueKind.THICKNESS]],
   [MappingKind.CORNER_RADIUS, [ValueKind.CORNER_RADIUS]]
@@ -27,7 +26,7 @@ test("the conversion table and the type table agree on what a prop that converts
     }
 
     return attributes
-      .filter(attribute => attribute.name === name && !PLAIN_TYPES.has(attribute.value?.type))
+      .filter(attribute => attribute.name === name && !PLAIN_TYPES.has(String(attribute.value?.type)))
       .map(attribute => ({
          name,
          kind: valueKindOf(attribute.value?.type),

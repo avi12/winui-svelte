@@ -1,13 +1,12 @@
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
 import { test } from "node:test";
 
 import { isKnownType, typeKeyOf, ValueKind, valueKindOf } from "./value-kind-table.ts";
+import { webTypesAttributes } from "./web-types-attributes.ts";
 
-const webTypes = JSON.parse(readFileSync(new URL("../../../../../web-types.json", import.meta.url), "utf8"));
-const attributes = webTypes.contributions.html.elements.flatMap(element => element.attributes ?? []);
+const attributes = webTypesAttributes();
 
-function kindOf(name) {
+function kindOf(name: string) {
   return valueKindOf(attributes.find(attribute => attribute.name === name)?.value?.type);
 }
 

@@ -12,7 +12,7 @@ const CASES = [
   ["Image", "stretch", "UniformToFill"],
   ["Path", "strokeStartLineCap", "Round"],
   ["Path", "strokeLineJoin", "Bevel"]
-];
+] as const;
 
 test("an alignment, stretch, pen and weight value gets its picture and page for either editor", () => {
   for (const [tag, attribute, value] of CASES) {
@@ -22,7 +22,8 @@ test("an alignment, stretch, pen and weight value gets its picture and page for 
       offset: text.indexOf(value) + 1,
       foreground: "#333333"
     });
-    assert.ok(page?.svg.startsWith("<svg"), `${tag}.${attribute} is drawn`);
+    assert.ok(page !== undefined, `${tag}.${attribute} has a page`);
+    assert.ok(page.svg.startsWith("<svg"), `${tag}.${attribute} is drawn`);
     assert.match(page.markdown, /data:image\/svg\+xml/u);
     assert.equal(text.slice(page.start, page.end), value);
   }
