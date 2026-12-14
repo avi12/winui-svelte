@@ -872,6 +872,7 @@
     "!src/renderer/testing/tree-probe.ts",
     "web-types.json",
     "README.md",
+    "CHANGELOG.md",
     "docs/guide",
     "API.md",
     "LICENSE",
