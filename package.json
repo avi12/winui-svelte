@@ -954,7 +954,6 @@
   },
   "dependencies": {
     "@microsoft/dynwinrt": "0.1.0-preview.24",
-    "magic-string": "^1.4.5",
     "zod": "^4.6.7"
   },
   "peerDependencies": {

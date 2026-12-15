@@ -1,7 +1,7 @@
+import { EditBuffer } from "./edit-buffer.ts";
 import { quoted } from "./emit.ts";
 import { childrenOf, isSyntaxNode } from "./syntax.ts";
 import type { SyntaxNode } from "./syntax.ts";
-import MagicString from "magic-string";
 import type { ESTree } from "vite";
 
 /**
@@ -36,7 +36,7 @@ function privateNameOf(node: SyntaxNode | null | undefined) {
 }
 
 class Lowering {
-  private readonly output: MagicString;
+  private readonly output: EditBuffer;
   private readonly keys: string[] = [];
   private readonly labels = new Map<string, number>();
   private readonly code: string;
@@ -48,7 +48,7 @@ class Lowering {
   }) {
     this.code = code;
     this.id = id;
-    this.output = new MagicString(code);
+    this.output = new EditBuffer(code);
   }
 
   run(program: ESTree.Program) {
@@ -63,14 +63,7 @@ class Lowering {
     }
 
     this.output.prepend(`${this.keys.join("\n")}\n`);
-    return {
-      code: this.output.toString(),
-      map: this.output.generateMap({
-        source: this.id,
-        includeContent: true,
-        hires: true
-      })
-    };
+    return this.output.result(this.id);
   }
 
   // `label` is the name of the binding an anonymous class is assigned to.
@@ -146,7 +139,11 @@ class Lowering {
     if (property !== undefined && propertyLocal !== undefined) {
       const dot = this.code.lastIndexOf(".", property.start);
       const isOptional = this.code[dot - 1] === "?";
-      this.output.overwrite(dot, property.end, isOptional ? `.[${propertyLocal}]` : `[${propertyLocal}]`);
+      this.output.overwrite({
+        start: dot,
+        end: property.end,
+        text: isOptional ? `.[${propertyLocal}]` : `[${propertyLocal}]`
+      });
       return;
     }
 
@@ -159,8 +156,15 @@ class Lowering {
     const keyName = privateNameOf(key);
     const keyLocal = keyName === undefined ? undefined : localOf(keyName);
     if (key !== undefined && keyLocal !== undefined) {
-      this.output.appendLeft(node.start, ";");
-      this.output.overwrite(key.start, key.end, `[${keyLocal}]`);
+      this.output.appendLeft({
+        position: node.start,
+        text: ";"
+      });
+      this.output.overwrite({
+        start: key.start,
+        end: key.end,
+        text: `[${keyLocal}]`
+      });
       return;
     }
 
@@ -172,7 +176,11 @@ class Lowering {
     const leftName = privateNameOf(left);
     const leftLocal = leftName === undefined ? undefined : localOf(leftName);
     if (left !== undefined && leftLocal !== undefined) {
-      this.output.overwrite(left.start, left.end, leftLocal);
+      this.output.overwrite({
+        start: left.start,
+        end: left.end,
+        text: leftLocal
+      });
     }
   }
 }

@@ -4,6 +4,13 @@ All notable changes to `winui-svelte`, newest first
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and the version follows [Semantic Versioning](https://semver.org)
 
+## Unreleased
+
+### Changed
+
+- One dependency fewer: the hot-swap rewrite edits and maps its modules with a
+  small built-in buffer instead of `magic-string`
+
 ## 0.1.0 (2026-12-15)
 
 ### Breaking

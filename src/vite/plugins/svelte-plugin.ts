@@ -30,7 +30,7 @@ interface CompiledSourceMap {
   mappings: string;
 }
 
-// Svelte types its map with magic-string's class, which the emitted .d.ts
+// Svelte types its map with its own magic-string class, which the emitted .d.ts
 // could not name; the plain fields are all Vite reads.
 function plainSourceMap({ version, file, sources, sourcesContent, names, mappings }: CompiledSourceMap) {
   return {

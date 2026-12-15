@@ -1,9 +1,9 @@
 import { disposedNames } from "./disposal.ts";
+import { EditBuffer } from "./edit-buffer.ts";
 import { BEGIN_SWAP, DEFAULT_KEY, DEFAULT_LOCAL, forwardCall, heldValue, keptCall, namedValue, PATTERN_KEY_PREFIX, quoted, SWAP } from "./emit.ts";
 import type { Declarator, SyntaxNode } from "./syntax.ts";
 import { createSigner } from "./signatures.ts";
 import { identifierNames, isFunctionLike, isMadeByCall } from "./syntax.ts";
-import MagicString from "magic-string";
 import type { ESTree } from "vite";
 
 /**
@@ -44,7 +44,7 @@ const DeclarationKind = {
 } as const;
 
 class ModuleRewrite {
-  private readonly output: MagicString;
+  private readonly output: EditBuffer;
   private readonly hoisted: string[] = [];
   private readonly readers: string[] = [];
   private readonly trailer: string[] = [];
@@ -54,7 +54,7 @@ class ModuleRewrite {
 
   constructor(source: HotSwapSource) {
     this.source = source;
-    this.output = new MagicString(source.code);
+    this.output = new EditBuffer(source.code);
     this.disposed = disposedNames(source);
     this.signatureOf = createSigner(source);
   }
@@ -79,14 +79,7 @@ class ModuleRewrite {
     }
 
     this.output.append(`\n${ending.join("\n")}\n`);
-    return {
-      code: this.output.toString(),
-      map: this.output.generateMap({
-        source: this.source.id,
-        includeContent: true,
-        hires: true
-      })
-    };
+    return this.output.result(this.source.id);
   }
 
   private text(node: SyntaxNode) {
@@ -157,7 +150,10 @@ class ModuleRewrite {
       value: name,
       isClass: true
     });
-    this.output.appendLeft(this.statementEnd(node), `\n${name} = ${forward};`);
+    this.output.appendLeft({
+      position: this.statementEnd(node),
+      text: `\n${name} = ${forward};`
+    });
   }
 
   // A declaration under `export` ends with its statement.
@@ -238,7 +234,11 @@ class ModuleRewrite {
       value,
       isClass: init.type === "ClassExpression"
     });
-    this.output.overwrite(init.start, init.end, forward);
+    this.output.overwrite({
+      start: init.start,
+      end: init.end,
+      text: forward
+    });
   }
 
   private keepConstant({ name, init }: {
@@ -284,7 +284,11 @@ class ModuleRewrite {
       signature: this.signatureOf(init),
       value
     });
-    this.output.overwrite(init.start, init.end, kept);
+    this.output.overwrite({
+      start: init.start,
+      end: init.end,
+      text: kept
+    });
   }
 
   // A `let` keeps the value it has when the next evaluation starts, read
@@ -301,9 +305,16 @@ class ModuleRewrite {
       value: init === null ? "undefined" : `(${this.text(init)})`
     });
     if (init === null) {
-      this.output.appendLeft(declarator.id.end, ` = ${kept}`);
+      this.output.appendLeft({
+        position: declarator.id.end,
+        text: ` = ${kept}`
+      });
     } else {
-      this.output.overwrite(init.start, init.end, kept);
+      this.output.overwrite({
+        start: init.start,
+        end: init.end,
+        text: kept
+      });
     }
 
     this.readers.push(`[${quoted(name)}, () => ${name}]`);
@@ -316,7 +327,10 @@ class ModuleRewrite {
     if (isNamedDeclaration && declaration.id !== null) {
       // `export default function f` binds `f`: it becomes a plain declaration,
       // forwarded like any other, exported under its name.
-      this.output.remove(statement.start, declaration.start);
+      this.output.remove({
+        start: statement.start,
+        end: declaration.start
+      });
       this.rewriteDeclaration(declaration);
       this.trailer.push(`export { ${declaration.id.name} as default };`);
       return;
@@ -362,7 +376,11 @@ class ModuleRewrite {
     statement: ESTree.ExportDefaultDeclaration;
     value: string;
   }) {
-    this.output.overwrite(statement.start, statement.end, `const ${DEFAULT_LOCAL} = ${value};`);
+    this.output.overwrite({
+      start: statement.start,
+      end: statement.end,
+      text: `const ${DEFAULT_LOCAL} = ${value};`
+    });
     this.trailer.push(`export { ${DEFAULT_LOCAL} as default };`);
   }
 }
