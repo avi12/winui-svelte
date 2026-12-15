@@ -92,6 +92,24 @@ Examples and tests resolve `winui-svelte` the way a consumer does, through
 `package.json`'s `exports`, which point at `dist/`: run `pnpm build` after
 changing `src/` and before running an example
 
+## Develop locally
+
+Each editor plugin runs in a sandbox IDE that its framework starts, with hot
+swap, and never in your own IDE window
+
+| Command | What it does |
+|---|---|
+| `pnpm dev:webstorm` | `intellij-svelte dev` for `ide/webstorm-svelte` |
+| `pnpm dev:vscode` | `vscode-svelte dev` for `ide/vscode` |
+| `pnpm dev:frameworks` | says whether each framework is the npm release or a sibling checkout |
+| `pnpm dev:local-frameworks` | links `../intellij-svelte` and `../vscode-svelte` into the root and `ide/*`, to test a change not yet released |
+| `pnpm dev:npm-frameworks` | removes those links and restores the lockfile's releases |
+
+The links replace folders in `node_modules` only; `package.json` and the
+lockfile stay as committed
+Each dev command prints which build it runs
+Run one sandbox IDE at a time, and stop only the process you started
+
 ## Tests that need a desktop session
 
 Every test window runs in the background, so you can keep working on the same
