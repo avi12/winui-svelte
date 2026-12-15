@@ -72,13 +72,13 @@ updates:
           - minor
           - patch
     ignore:
-      # 0.101 is a migration: its COM types lose Send and Sync, which the shell server relies on
+      # 0.63 and later (0.100, 0.101) are a migration: its COM types lose Send and Sync, which the shell server relies on
       - dependency-name: windows
         versions:
-          - ">=0.101"
+          - ">=0.63"
       - dependency-name: windows-core
         versions:
-          - ">=0.101"
+          - ">=0.63"
   - package-ecosystem: cargo
     directory: /launcher
     schedule:
@@ -98,13 +98,13 @@ updates:
           - minor
           - patch
     ignore:
-      # 0.101 is a migration: its COM types lose Send and Sync, which the shell server relies on
+      # 0.63 and later (0.100, 0.101) are a migration: its COM types lose Send and Sync, which the shell server relies on
       - dependency-name: windows
         versions:
-          - ">=0.101"
+          - ">=0.63"
       - dependency-name: windows-core
         versions:
-          - ">=0.101"
+          - ">=0.63"
   - package-ecosystem: nuget
     directory: /dotnet-host/test-app
     schedule:
