@@ -13,7 +13,7 @@ crate-type = ["cdylib"]
 [dependencies]
 napi = { version = "=3.17.0", default-features = false, features = ["napi8"] }
 napi-derive = "=3.8.0"
-windows-core = "=0.62.2"
+windows-core = "=0.101.0"
 
 [dependencies.windows]
 version = "=0.62.2"
