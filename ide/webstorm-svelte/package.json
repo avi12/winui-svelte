@@ -15,7 +15,7 @@
     "package": "intellij-svelte zip"
   },
   "dependencies": {
-    "intellij-svelte": "link:../../../intellij-svelte",
+    "intellij-svelte": "^0.0.2",
     "winui-svelte-ide": "workspace:*",
     "zod": "^4.6.7"
   },
