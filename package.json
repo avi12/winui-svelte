@@ -872,7 +872,6 @@
     "!dist/renderer/testing/**",
     "web-types.json",
     "README.md",
-    "CHANGELOG.md",
     "docs/guide",
     "API.md",
     "LICENSE",
