@@ -22,6 +22,8 @@ minimumReleaseAgeExclude:
   - '@tsrs/linux-x64-musl@0.24.0-ts7.1.0-beta'
   - '@tsrs/win32-x64@0.24.0-ts7.1.0-beta'
   - tsrs@0.24.0-ts7.1.0-beta
+  # Published the day it was adopted; the age gate would reject it until tomorrow
+  - intellij-svelte@0.0.2
 patchedDependencies:
   svelte-language-server@0.18.8: patches/svelte-language-server@0.18.8.patch
 overrides:
