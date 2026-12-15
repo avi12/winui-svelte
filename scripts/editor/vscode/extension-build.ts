@@ -2,7 +2,6 @@ import { spawnSync } from "node:child_process";
 import path from "node:path";
 
 const EXTENSION_ROOT = path.resolve(import.meta.dirname, "../../../ide/vscode");
-const CLI = path.join(EXTENSION_ROOT, "node_modules/vscode-svelte/src/cli.ts");
 export const VERSION_FILE = path.join(EXTENSION_ROOT, "package.json");
 
 export function builtVsix(version: string) {
@@ -10,9 +9,10 @@ export function builtVsix(version: string) {
 }
 
 export function buildExtension() {
-  const built = spawnSync(process.execPath, [CLI, "build"], {
+  const built = spawnSync("pnpm exec vscode-svelte build", {
     cwd: EXTENSION_ROOT,
-    stdio: "inherit"
+    stdio: "inherit",
+    shell: true
   });
   if (built.status !== 0) {
     return false;

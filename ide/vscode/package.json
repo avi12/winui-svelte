@@ -206,11 +206,11 @@
   },
   "scripts": {
     "dev": "node scripts/copy-css-data.ts && vscode-svelte dev",
-    "build": "node scripts/copy-css-data.ts && node node_modules/vscode-svelte/src/cli.ts build",
-    "install:dev": "node scripts/copy-css-data.ts && node node_modules/vscode-svelte/src/cli.ts install"
+    "build": "node scripts/copy-css-data.ts && vscode-svelte build",
+    "install:dev": "node scripts/copy-css-data.ts && vscode-svelte install"
   },
   "devDependencies": {
-    "vscode-svelte": "link:../../../vscode-svelte",
+    "vscode-svelte": "^0.0.3",
     "winui-svelte-ide": "workspace:*"
   },
   "vscodeSvelte": {
