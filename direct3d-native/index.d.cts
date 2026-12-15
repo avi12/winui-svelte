@@ -1,7 +1,7 @@
 /** A device, its swap chain and the pipelines made on it. */
 export declare class Surface {
-  /** Makes a device (WARP when `software`, or when there is no hardware one) and a swap chain. */
-  constructor(width: number, height: number, software: boolean)
+  /** Makes a device (WARP when `is_software`, or when there is no hardware one) and a swap chain. */
+  constructor(width: number, height: number, isSoftware: boolean)
   /** Shows the swap chain in the panel whose COM pointer this is. */
   attach(panel: bigint): void
   /** Resizes the buffers, in physical pixels, and undoes the panel's composition scale. */
