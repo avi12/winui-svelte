@@ -987,7 +987,7 @@
     "esbuild": "~0.28.2",
     "eslint": "^10.17.0",
     "eslint-plugin-svelte": "^3.24.1",
-    "fallow": "2.104.0",
+    "fallow": "3.34.0",
     "globals": "^17.15.0",
     "intellij-svelte": "^0.0.2",
     "lint-config": "github:avi12/lint-config#v0.15.2",
