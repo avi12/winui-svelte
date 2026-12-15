@@ -1,3 +1,4 @@
+#!/usr/bin/env node
 import { run, Verb } from "./run.ts";
 
 const [verb, ...args] = process.argv.slice(2);
