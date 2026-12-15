@@ -17,7 +17,7 @@ name = "winui-svelte-shell-server"
 path = "src/server/main.rs"
 
 [dependencies]
-windows = { version = "=0.62.2", features = [
+windows = { version = "=0.101.0", features = [
   "ApplicationModel_Background",
   "Data_Json",
   "Foundation_Collections",
