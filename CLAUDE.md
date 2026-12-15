@@ -121,7 +121,7 @@ After anything that removes or rewires code, run the dead-code audit (`pnpm fall
   `svelte-check` still reads TypeScript 6
 - Type-aware oxlint rules run through `tsrs-lint` (tsrs, a Rust port of TypeScript 7), never Go's tsgolint: `scripts/lint/type-aware-environment.ts` is the one place that points oxlint at it, and `pnpm lint:oxlint`, `pnpm lint:fix` and `pnpm lint:summary` all go through it; run `oxlint --type-aware` by hand only with that environment
 - `pnpm lint:fix` runs the fixers over the whole tree (ESLint `--fix`, which also removes unused imports, then oxlint `--fix`)
-  The pre-commit hook (simple-git-hooks, installed by `pnpm install`, config in `lint-staged.config.js`) runs the same fixers and `pnpm fallow:audit` on the staged files; never skip it
+  The pre-commit hook (`scripts/hooks`, installed by `pnpm install`) runs the same fixers and `pnpm fallow:audit` on the staged files; never skip it
 - `pnpm lint:summary [eslint|oxlint|tsc|svelte-check ...] [--folder src/css]` counts the violations per rule and per top-level folder (and lists the files of one folder)
   Use it to pick an area and watch its count fall
 - `pnpm build` fails only when tsc emitted nothing; type errors are `pnpm check`'s to report

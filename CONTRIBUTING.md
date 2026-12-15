@@ -17,10 +17,10 @@ pnpm restore      # downloads the Windows App SDK and its metadata
 pnpm bindings     # generates the WinUI bindings, then WebView2's
 ```
 
-`pnpm install` also installs the pre-commit hook (simple-git-hooks, into the
+`pnpm install` also installs the pre-commit hook (`scripts/hooks`, into the
 repository's shared hooks folder, so every worktree has it): on the staged files
 it runs oxlint `--fix`, ESLint `--fix` and oxlint, then `pnpm fallow:audit`
-(`lint-staged.config.js`); a commit with a finding is refused, and the hook is
+and re-stages what they fixed; a commit with a finding is refused, and the hook is
 never skipped
 
 `pnpm restore` reads `winapp.yaml` and writes `.winapp/`, which is not

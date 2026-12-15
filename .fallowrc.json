@@ -11,6 +11,8 @@
     // What `winui init` copies into a new app, and the command's own entry
     "templates/**/*.ts",
     "src/cli/bin.ts",
+    // The script git runs as the pre-commit hook, which scripts/hooks/install.ts writes
+    "scripts/hooks/pre-commit.ts",
     "src/cli/run-background.ts",
     // Classes split out of the modules above: their members are the public Web
     // API surface, or are reached through an instance another module is handed.
