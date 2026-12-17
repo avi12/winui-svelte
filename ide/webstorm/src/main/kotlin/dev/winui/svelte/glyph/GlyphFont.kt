@@ -16,7 +16,8 @@ internal object GlyphFont {
   fun font(size: Float): Font? {
     val name = family ?: return null
     val last = cached
-    if (last != null && last.size2D == size) {
+    val isCachedSize = last != null && last.size2D == size
+    if (isCachedSize) {
       return last
     }
 

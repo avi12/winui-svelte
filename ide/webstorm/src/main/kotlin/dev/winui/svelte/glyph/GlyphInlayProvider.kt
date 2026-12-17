@@ -36,7 +36,8 @@ class GlyphInlayProvider : InlayHintsProvider<NoSettings> {
     settings: NoSettings,
     sink: InlayHintsSink
   ): InlayHintsCollector? {
-    if (GlyphFont.family == null) {
+    val isFontMissing = GlyphFont.family == null
+    if (isFontMissing) {
       return null
     }
 

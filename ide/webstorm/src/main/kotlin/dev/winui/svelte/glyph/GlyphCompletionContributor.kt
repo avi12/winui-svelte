@@ -14,7 +14,8 @@ class GlyphCompletionContributor : CompletionContributor() {
   ) {
     val isBasic = parameters.completionType == CompletionType.BASIC
     val value = GlyphValues.valueAt(parameters.position)
-    if (!isBasic || value == null || GlyphFont.family == null) {
+    val isUnavailable = !isBasic || value == null || GlyphFont.family == null
+    if (isUnavailable) {
       return
     }
 
@@ -34,7 +35,8 @@ class GlyphCompletionContributor : CompletionContributor() {
       offered += 1
       result.passResult(offering.withLookupElement(GlyphLookup.decorate(offering.lookupElement)))
     }
-    if (offered == 0) {
+    val isNothingOffered = offered == 0
+    if (isNothingOffered) {
       offerEvery(result)
     }
   }

@@ -17,8 +17,9 @@ internal class WinuiProjectService(
   fun isWinuiFile(file: PsiFile): Boolean = isWinuiLocation(file.virtualFile ?: file.originalFile.virtualFile)
 
   fun isWinuiLocation(location: VirtualFile?): Boolean {
+    val isDirectory = location?.isDirectory == true
     val start =
-      if (location?.isDirectory == true) {
+      if (isDirectory) {
         location
       } else {
         location?.parent

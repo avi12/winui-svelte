@@ -18,7 +18,8 @@ internal object ColorSpots {
     table: ConversionTable
   ): List<ColorSpot> {
     val mapping = table.mappingOf(attributeName)
-    if (mapping?.kind == ConversionKind.COLOR) {
+    val isColorMapping = mapping?.kind == ConversionKind.COLOR
+    if (isColorMapping) {
       return listOfNotNull(spotOf(value, 0))
     }
 
@@ -30,7 +31,8 @@ internal object ColorSpots {
       }
     }
 
-    if (attributeName != STYLE) {
+    val isStyle = attributeName == STYLE
+    if (!isStyle) {
       return emptyList()
     }
 
@@ -45,7 +47,8 @@ internal object ColorSpots {
       val declarationStart = start
       start += declaration.length + 1
       val colon = declaration.indexOf(':')
-      if (colon == -1) {
+      val hasColon = colon != -1
+      if (!hasColon) {
         return@mapNotNull null
       }
 

@@ -23,7 +23,8 @@ internal class ComponentClassReference(
 
   override fun handleElementRename(newElementName: String): PsiElement {
     val key = element.firstChild
-    if (element is JSProperty && key is LeafElement) {
+    val isPropertyKey = element is JSProperty && key is LeafElement
+    if (isPropertyKey) {
       key.replaceWithText(key.text.replaceRange(rangeInElement.startOffset, rangeInElement.endOffset, newElementName))
       return element
     }

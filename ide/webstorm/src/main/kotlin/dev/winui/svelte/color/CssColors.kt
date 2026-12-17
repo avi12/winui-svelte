@@ -44,7 +44,8 @@ internal object CssColors {
         in SHORT_HEX..SHORT_ALPHA_HEX -> digits.map { "$it$it" }.joinToString("")
         else -> digits
       }
-    if (expanded.length != LONG_HEX && expanded.length != LONG_ALPHA_HEX) {
+    val isLongHex = expanded.length == LONG_HEX || expanded.length == LONG_ALPHA_HEX
+    if (!isLongHex) {
       return null
     }
 
@@ -57,7 +58,8 @@ internal object CssColors {
     arguments: String
   ): Color? {
     val numbers = numberPattern.findAll(arguments).map { it.value }.toList()
-    if (numbers.size < ALPHA_INDEX) {
+    val hasAllChannels = numbers.size >= ALPHA_INDEX
+    if (!hasAllChannels) {
       return null
     }
 

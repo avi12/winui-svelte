@@ -14,7 +14,8 @@ class FontFamilyCompletionContributor : CompletionContributor() {
   ) {
     val isFontFamily = FontFamilyContext.isFontFamily(parameters.position, parameters.offset)
     val isWinui = WinuiProjectService.of(parameters.position.project).isWinuiFile(parameters.originalFile)
-    if (parameters.completionType != CompletionType.BASIC || !isFontFamily || !isWinui) {
+    val isApplicable = parameters.completionType == CompletionType.BASIC && isFontFamily && isWinui
+    if (!isApplicable) {
       return
     }
 

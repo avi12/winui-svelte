@@ -19,7 +19,8 @@ internal object FontFamilyContext {
     caretOffset: Int
   ): Boolean {
     val declaration = PsiTreeUtil.getParentOfType(position, CssDeclaration::class.java)
-    if (declaration != null) {
+    val hasDeclaration = declaration != null
+    if (hasDeclaration) {
       return declaration.propertyName.equals(FONT_FAMILY, ignoreCase = true)
     }
 

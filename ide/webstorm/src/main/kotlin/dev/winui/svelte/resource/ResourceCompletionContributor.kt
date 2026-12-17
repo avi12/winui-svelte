@@ -19,7 +19,8 @@ class ResourceCompletionContributor : CompletionContributor() {
     val project = file.project
     val reference = ResourceReferences.at(file.text, parameters.offset)
     val isBasic = parameters.completionType == CompletionType.BASIC
-    if (!isBasic || reference == null || !Settings.of(project).isResourceHintsEnabled) {
+    val isSkipped = !isBasic || reference == null || !Settings.of(project).isResourceHintsEnabled
+    if (isSkipped) {
       return
     }
 
