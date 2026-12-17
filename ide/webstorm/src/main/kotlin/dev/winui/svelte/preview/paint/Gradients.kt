@@ -41,10 +41,9 @@ internal object Gradients {
         val items = CssSplit.commas(value.substring(open + 1, end - 1))
         val first = CssSplit.words(items.firstOrNull().orEmpty()).firstOrNull().orEmpty()
         val hasDirection = CssColors.parse(first) == null
+        val isRadial = match.groupValues[1].lowercase() == GradientKind.RADIAL.label
         val kind =
-          if (match.groupValues[1].lowercase() ==
-            GradientKind.RADIAL.label
-          ) {
+          if (isRadial) {
             GradientKind.RADIAL
           } else {
             GradientKind.LINEAR
@@ -67,8 +66,9 @@ internal object Gradients {
     brush
       .findAll(text)
       .mapNotNull { match ->
+        val isRadial = match.groupValues[1] == "Radial"
         val kind =
-          if (match.groupValues[1] == "Radial") {
+          if (isRadial) {
             GradientKind.RADIAL
           } else {
             GradientKind.LINEAR
@@ -85,8 +85,9 @@ internal object Gradients {
     val next = stops.getOrNull(after) ?: return stops.last().color
     val previous = stops.getOrNull(after - 1) ?: return next.color
     val span = next.position - previous.position
+    val isEmptySpan = span <= 0
     val share =
-      if (span <= 0) {
+      if (isEmptySpan) {
         1.0
       } else {
         (progress - previous.position) / span
@@ -111,11 +112,13 @@ internal object Gradients {
         ?.groupValues
         ?.get(1)
         ?.toDouble()
-    if (number != null) {
+    val hasNumber = number != null
+    if (hasNumber) {
       return number / PERCENT_DIVISOR
     }
 
-    return if (word == "0") {
+    val isZero = word == "0"
+    return if (isZero) {
       0.0
     } else {
       null
@@ -189,7 +192,8 @@ internal object Gradients {
     var ceiling = 0.0
     val positions = mutableListOf<Double>()
     for ((i, position) in anchored.withIndex()) {
-      if (position == null) {
+      val isPositionMissing = position == null
+      if (isPositionMissing) {
         val next = anchored.indices.first { it > i && anchored[it] != null }
         val gap = next - (positions.size - 1)
         val target = max(anchored[next] ?: 1.0, ceiling)

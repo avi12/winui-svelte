@@ -27,14 +27,16 @@ internal object LayoutPreviewHtml {
     val cells =
       tracks.joinToString("") { track ->
         val percent = (track.share * PERCENT).roundToInt()
+        val isPixels = track.kind == TrackKind.PIXELS
         val color =
-          if (track.kind == TrackKind.PIXELS) {
+          if (isPixels) {
             " bgcolor=\"$ACCENT\""
           } else {
             ""
           }
+        val isAuto = track.kind == TrackKind.AUTO
         val text =
-          if (track.kind == TrackKind.AUTO) {
+          if (isAuto) {
             "auto"
           } else {
             "${PreviewText.number(track.amount)}${track.kind.id}"
@@ -50,8 +52,9 @@ internal object LayoutPreviewHtml {
   ): String {
     val cells =
       steps.withIndex().joinToString("") { (i, step) ->
+        val isNearest = i == nearest
         val text =
-          if (i == nearest) {
+          if (isNearest) {
             "<b>${step.depth}</b>"
           } else {
             "${step.depth}"

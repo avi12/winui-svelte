@@ -38,10 +38,9 @@ internal object LayoutPreviews {
     }
 
   private fun boxHtml(box: Box): String {
+    val isCorners = box.kind == BoxKind.CORNERS
     val order =
-      if (box.kind ==
-        BoxKind.CORNERS
-      ) {
+      if (isCorners) {
         "top left, top right, bottom right, bottom left"
       } else {
         "top, right, bottom, left"

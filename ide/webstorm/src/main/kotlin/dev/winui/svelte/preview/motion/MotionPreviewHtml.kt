@@ -18,8 +18,9 @@ internal object MotionPreviewHtml {
         val cells =
           samples.joinToString("") { sample ->
             val level = (sample.coerceIn(0.0, 1.0) * (PLOT_ROWS - 1)).roundToInt()
+            val isCurrent = level == row
             val color =
-              if (level == row) {
+              if (isCurrent) {
                 " bgcolor=\"$ACCENT\""
               } else {
                 ""
@@ -37,8 +38,9 @@ internal object MotionPreviewHtml {
       timings.joinToString("") { timing ->
         val delay = (timing.delayMs / total * TIMELINE_WIDTH).roundToInt()
         val duration = (timing.durationMs / total * TIMELINE_WIDTH).roundToInt().coerceAtLeast(1)
+        val isDelayed = delay > 0
         val wait =
-          if (delay > 0) {
+          if (isDelayed) {
             "<td width=\"$delay\" bgcolor=\"$DELAY\"></td>"
           } else {
             ""

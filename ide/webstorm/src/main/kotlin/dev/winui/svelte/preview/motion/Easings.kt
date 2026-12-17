@@ -29,7 +29,8 @@ internal object Easings {
     named: List<NamedEasing>
   ): EasingCurve? {
     val match = function.find(value)
-    if (match != null) {
+    val hasMatch = match != null
+    if (hasMatch) {
       val open = match.range.last
       val end = CssSplit.closingIndex(value, open)
       val name =

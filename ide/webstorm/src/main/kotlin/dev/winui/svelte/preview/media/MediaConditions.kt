@@ -131,7 +131,8 @@ internal object MediaConditions {
     val first = RangeOperator.of(groups["first"]?.value.orEmpty())
     val middle = groups["middle"]?.value.orEmpty()
     val leftFeature = SizeFeature.named(left)
-    if (leftFeature != null) {
+    val hasLeftFeature = leftFeature != null
+    if (hasLeftFeature) {
       return listOf(Comparison(leftFeature, first, lengthOf(middle)))
     }
 
@@ -159,9 +160,11 @@ internal object MediaConditions {
           .trim()
       )
     val bound = limit.matchEntire(name)?.groups
-    if (bound != null) {
+    val hasBound = bound != null
+    if (hasBound) {
+      val isMin = bound["limit"]?.value == "min"
       val operator =
-        if (bound["limit"]?.value == "min") {
+        if (isMin) {
           RangeOperator.AT_LEAST
         } else {
           RangeOperator.AT_MOST
@@ -208,11 +211,13 @@ internal object MediaConditions {
         ?.value
         ?.trim()
         ?.lowercase()
-    if (name == "prefers-color-scheme") {
+    val isColorScheme = name == "prefers-color-scheme"
+    if (isColorScheme) {
       return MediaPart(text, value == environment.theme.id, "the theme is ${environment.theme.id}")
     }
 
-    if (name == "prefers-reduced-motion") {
+    val isReducedMotion = name == "prefers-reduced-motion"
+    if (isReducedMotion) {
       val state =
         if (environment.isReducedMotion) {
           "on"

@@ -26,12 +26,14 @@ internal object DeclarationInfo {
     isHandled: (String) -> Boolean
   ): DeclarationMeaning? {
     val property = declaration.property
-    if (declaration.source == DeclarationSource.ATTRIBUTE) {
+    val isAttribute = declaration.source == DeclarationSource.ATTRIBUTE
+    if (isAttribute) {
       return null
     }
 
     val reason = unsupported[property]
-    if (reason != null) {
+    val hasReason = reason != null
+    if (hasReason) {
       return DeclarationMeaning(property, false, emptyList(), reason, "")
     }
 
@@ -41,8 +43,9 @@ internal object DeclarationInfo {
       return null
     }
 
+    val isRule = declaration.source == DeclarationSource.RULE
     val where =
-      if (declaration.source == DeclarationSource.RULE) {
+      if (isRule) {
         RULE_SCOPE.format(declaration.selector)
       } else {
         TAG_SCOPE

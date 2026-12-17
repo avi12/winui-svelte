@@ -128,7 +128,8 @@ internal object CssPreviews {
           Easings.of(declaration.value, named)?.samples
         }
       val isEasing = isKeySpline || Easings.isEasingProperty(declaration.property)
-      if (samples == null || !isEasing) {
+      val hasCurve = samples != null && isEasing
+      if (!hasCurve) {
         return@mapNotNull null
       }
 

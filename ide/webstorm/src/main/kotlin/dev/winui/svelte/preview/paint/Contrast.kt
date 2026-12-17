@@ -112,9 +112,8 @@ internal object Contrast {
 
   private fun linear(channel: Double): Double {
     val unit = channel / BYTE
-    return if (unit <=
-      LINEAR_THRESHOLD
-    ) {
+    val isLinearRange = unit <= LINEAR_THRESHOLD
+    return if (isLinearRange) {
       unit / LINEAR_DIVISOR
     } else {
       ((unit + GAMMA_OFFSET) / GAMMA_DIVISOR).pow(GAMMA_EXPONENT)

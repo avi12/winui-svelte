@@ -142,7 +142,8 @@ internal object CssDeclarations {
 
       val statement = text.substring(statementStart, i)
       val parent = stack.lastOrNull()
-      if (char == '{') {
+      val isOpening = char == '{'
+      if (isOpening) {
         stack.add(blockOf(statement.trim(), parent, "$base:$statementStart"))
       }
 
@@ -151,7 +152,8 @@ internal object CssDeclarations {
         declarationOf(statement, base + statementStart, parent, groups)?.let { found.add(it) }
       }
 
-      if (char == '}') {
+      val isClosing = char == '}'
+      if (isClosing) {
         stack.removeLastOrNull()
       }
 

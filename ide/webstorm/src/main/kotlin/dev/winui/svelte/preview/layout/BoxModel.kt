@@ -85,8 +85,9 @@ internal object BoxModel {
     val read = tracks.filterNotNull()
     val fixed = read.filter { it.first == TrackKind.PIXELS }.sumOf { it.second }
     val fractions = read.filter { it.first == TrackKind.FRACTION }.sumOf { it.second }
+    val isOverLimit = fixed > FIXED_LIMIT
     val scale =
-      if (fixed > FIXED_LIMIT) {
+      if (isOverLimit) {
         FIXED_LIMIT / fixed
       } else {
         1.0
@@ -116,11 +117,12 @@ internal object BoxModel {
     val second = values.getOrElse(1) { first }
     val third = values.getOrElse(2) { first }
     val fourth = values.getOrElse(THREE) { second }
+    val hasThreeValues = values.size == THREE
     return listOf(
       first,
       second,
       third,
-      if (values.size == THREE) {
+      if (hasThreeValues) {
         second
       } else {
         fourth

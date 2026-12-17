@@ -6,14 +6,14 @@ import java.util.Locale
 internal object PreviewText {
   private const val PERCENT = 100.0
 
-  fun number(value: Double) =
-    if (value ==
-      value.toLong().toDouble()
-    ) {
+  fun number(value: Double): String {
+    val isWhole = value == value.toLong().toDouble()
+    return if (isWhole) {
       "${value.toLong()}"
     } else {
       "%.1f".format(Locale.ROOT, value)
     }
+  }
 
   fun millis(value: Double) = "${number(value)}ms"
 

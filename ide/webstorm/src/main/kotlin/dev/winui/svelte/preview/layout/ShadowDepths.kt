@@ -25,11 +25,13 @@ internal object ShadowDepths {
     property: String,
     value: String
   ): Double? {
-    if (property == ELEVATION) {
+    val isElevation = property == ELEVATION
+    if (isElevation) {
       return CssSplit.pixelsOf(value)
     }
 
-    if (property != BOX_SHADOW) {
+    val isBoxShadow = property == BOX_SHADOW
+    if (!isBoxShadow) {
       return null
     }
 
@@ -38,7 +40,8 @@ internal object ShadowDepths {
     val across = lengths.getOrNull(0) ?: return null
     val down = lengths.getOrNull(1) ?: return null
     val blur = lengths.getOrElse(BLUR_INDEX) { 0.0 }
-    return if (blur > 0) {
+    val isBlurred = blur > 0
+    return if (isBlurred) {
       blur
     } else {
       max(abs(across), abs(down))
@@ -71,7 +74,8 @@ internal object ShadowDepths {
     materials: List<WindowMaterial>
   ): WindowMaterial? {
     val name = value.trim().trim('"', '\'')
-    return if (property == BACKDROP) {
+    val isBackdrop = property == BACKDROP
+    return if (isBackdrop) {
       materials.firstOrNull { it.name == name }
     } else {
       null
