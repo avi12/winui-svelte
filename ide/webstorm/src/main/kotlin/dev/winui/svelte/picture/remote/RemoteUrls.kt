@@ -16,7 +16,8 @@ internal object RemoteUrls {
   fun isFetchable(value: String): Boolean {
     val uri = parsed(value)
     val isTooLong = value.length > PictureSpec.remote.maxUrlLength
-    if (uri == null || isTooLong) {
+    val isRejected = uri == null || isTooLong
+    if (isRejected) {
       return false
     }
 

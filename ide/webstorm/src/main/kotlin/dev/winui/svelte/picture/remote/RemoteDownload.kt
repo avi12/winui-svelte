@@ -112,7 +112,8 @@ internal object RemoteDownload {
     val maxBytes = PictureSpec.remote.maxBytes
     val length = response.headers().firstValueAsLong("content-length").orElse(0)
     val isOverCap = length > maxBytes
-    if (response.statusCode() != HTTP_OK || isOverCap) {
+    val isRejected = response.statusCode() != HTTP_OK || isOverCap
+    if (isRejected) {
       response.body().close()
       val failure =
         when {
@@ -176,12 +177,14 @@ internal object RemoteDownload {
     val chunk = ByteArray(CHUNK_BYTES)
     while (true) {
       val count = stream.read(chunk)
-      if (count < 0) {
+      val isEnd = count < 0
+      if (isEnd) {
         return out.toByteArray()
       }
 
       out.write(chunk, 0, count)
-      if (out.size() > maxBytes) {
+      val isOverLimit = out.size() > maxBytes
+      if (isOverLimit) {
         return null
       }
     }

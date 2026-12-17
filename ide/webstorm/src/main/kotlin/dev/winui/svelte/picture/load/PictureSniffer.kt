@@ -22,7 +22,8 @@ internal object PictureSniffer {
     urlExtension: String
   ): String {
     val signed = PictureSpec.signatures.firstOrNull { hasSignature(bytes, it) }
-    if (signed != null) {
+    val isSigned = signed != null
+    if (isSigned) {
       return signed.extension
     }
 

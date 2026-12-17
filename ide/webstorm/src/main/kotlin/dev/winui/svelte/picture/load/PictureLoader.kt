@@ -96,17 +96,20 @@ internal object PictureLoader {
     project: Project
   ): Picture {
     val isTrusted = TrustedProjects.isProjectTrusted(project)
-    if (!isTrusted || !Settings.of(project).isRemotePicturesEnabled) {
+    val isAllowed = isTrusted && Settings.of(project).isRemotePicturesEnabled
+    if (!isAllowed) {
       return Picture.RemoteOff(url, !isTrusted)
     }
 
     val cached = RemotePictures.cached(url)
-    if (cached != null) {
+    val hasCached = cached != null
+    if (hasCached) {
       return shown(url, cached.extension, cached.file.readBytes(), cached.file)
     }
 
     val failure = RemotePictures.failureOf(url)
-    if (failure != null) {
+    val hasFailure = failure != null
+    if (hasFailure) {
       return Picture.RemoteFailed(url, failure)
     }
 

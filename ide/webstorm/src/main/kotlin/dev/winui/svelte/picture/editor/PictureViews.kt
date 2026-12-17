@@ -17,7 +17,8 @@ internal object PictureViews {
     val isWanted = Settings.of(file.project).isPreviewEnabled(PreviewFeature.PICTURE)
     val isWinui = isWanted && WinuiProjectService.of(file.project).isWinuiFile(file)
     val virtualFile = file.virtualFile ?: file.originalFile.virtualFile
-    if (!isWinui || virtualFile == null) {
+    val isSkipped = !isWinui || virtualFile == null
+    if (isSkipped) {
       return emptyList()
     }
 

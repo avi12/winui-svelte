@@ -63,7 +63,8 @@ internal object PictureHtml {
   private fun shown(picture: Picture.Shown): String {
     val caption = esc(PictureImages.caption(picture.name, picture.size, picture.byteSize))
     val url = picture.image?.let { thumbnailUrl(it) }
-    if (url == null) {
+    val isUrlMissing = url == null
+    if (isUrlMissing) {
       return "[${esc(picture.extension)} picture the IDE cannot draw]<br>$caption"
     }
 

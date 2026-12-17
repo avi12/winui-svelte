@@ -160,7 +160,8 @@ internal object PictureSpots {
     var depth = 0
     for (i in offset - 1 downTo 0) {
       val char = text[i]
-      if (char == CLOSING) {
+      val isClosing = char == CLOSING
+      if (isClosing) {
         depth++
       }
 
@@ -169,7 +170,8 @@ internal object PictureSpots {
         return i
       }
 
-      if (char == OPENING) {
+      val isOpening = char == OPENING
+      if (isOpening) {
         depth--
       }
     }

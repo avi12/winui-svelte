@@ -121,12 +121,15 @@ internal object PictureImages {
 
   private fun jpegSize(bytes: ByteArray): ImageSize {
     val data = ByteBuffer.wrap(bytes).order(ByteOrder.BIG_ENDIAN)
-    if (hexAt(bytes, 0, 2) != JPEG_SIGNATURE) {
+    val isJpeg = hexAt(bytes, 0, 2) == JPEG_SIGNATURE
+    if (!isJpeg) {
       return none
     }
 
     var at = 2
-    while (at + JPEG_TAIL < bytes.size) {
+
+    fun hasSegment() = at + JPEG_TAIL < bytes.size
+    while (hasSegment()) {
       val marker = hexAt(bytes, at, 2)
       val isFrame = marker.startsWith("ff") && marker.substring(2) in jpegFrames
       if (isFrame) {

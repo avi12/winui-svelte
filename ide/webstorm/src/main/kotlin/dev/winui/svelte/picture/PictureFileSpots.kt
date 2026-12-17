@@ -35,7 +35,8 @@ internal object PictureFileSpots {
     val tag = attribute.parent ?: return emptyList()
     val isPicture = WinuiIdeData.isPictureProp(tag.name, attribute.name) || declaresPicture(attribute)
     val valueElement = attribute.valueElement
-    if (!isPicture || valueElement == null) {
+    val isSkipped = !isPicture || valueElement == null
+    if (isSkipped) {
       return emptyList()
     }
 

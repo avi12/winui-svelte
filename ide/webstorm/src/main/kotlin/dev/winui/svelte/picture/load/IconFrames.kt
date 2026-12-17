@@ -53,7 +53,8 @@ internal object IconFrames {
       val area = frame.width * frame.height
       val currentArea = current.width * current.height
       val isDeeper = area == currentArea && frame.bitCount > current.bitCount
-      if (area > currentArea || isDeeper) {
+      val isBetter = area > currentArea || isDeeper
+      if (isBetter) {
         best = i
       }
     }
