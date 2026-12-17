@@ -336,3 +336,10 @@ test("an animation-range that is not a range fails the build", () => {
   const { errors } = translate(`${FADE_FRAMES}\n.a { animation: fade linear view(); animation-range: middle 10% }`);
   assert.match(errors.join("\n"), /animation-range-start: expected normal, a range name/u);
 });
+
+test("a transform keyframe with no end returns to the neutral value, and one with no start leaves it", () => {
+  const [translateX] = tracksFor("@keyframes from-only { from { translate: 288px 0 } }");
+  assert.deepEqual(translateX?.frames.map(frame => [frame.offset, frame.value]), [[0, 288], [1, 0]]);
+  const [scaleX] = tracksFor("@keyframes to-only { to { scale: 2 } }");
+  assert.deepEqual(scaleX?.frames.map(frame => [frame.offset, frame.value]), [[0, 1], [1, 2]]);
+});

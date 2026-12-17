@@ -1,6 +1,6 @@
 import { TrackKind } from "#src/css/translate/animation/tracks/track-values.js";
 import type { Declaration, Keyframes, KeyframeStep, SourcePosition } from "#src/css/translate/types.js";
-import { NO_POSITION, VALUES } from "#src/css/translate/animation/tracks/track-values.js";
+import { identityOf, NO_POSITION, VALUES } from "#src/css/translate/animation/tracks/track-values.js";
 import { parseEasing } from "./easing.ts";
 import { VISIBILITY_PROPERTY, VISIBLE } from "./discrete-properties.ts";
 
@@ -146,6 +146,32 @@ function flipAtMidpoint(track: Track) {
   });
 }
 
+// A transform track that starts after 0% or ends before 100% returns to, or starts from, the neutral value.
+function completeEnds(track: Track) {
+  const neutral = identityOf(track.target);
+  const first = track.frames[0];
+  const last = track.frames.at(-1);
+  if (neutral === undefined || first === undefined || last === undefined) {
+    return;
+  }
+
+  if (first.offset > 0) {
+    track.frames.unshift({
+      offset: 0,
+      value: neutral,
+      easing: null
+    });
+  }
+
+  if (last.offset < 1) {
+    track.frames.push({
+      offset: 1,
+      value: neutral,
+      easing: null
+    });
+  }
+}
+
 /**
  * The WinUI properties an `@keyframes` rule drives, each with its values at the
  * offsets that set it. Every keyframe property WinUI cannot animate is reported
@@ -164,6 +190,7 @@ export function tracksOf({ keyframes, report }: {
   }));
   for (const track of tracks.values()) {
     track.frames.sort((first, second) => first.offset - second.offset);
+    completeEnds(track);
     const isVisibility = track.target === VISIBILITY_PROPERTY;
     if (isVisibility) {
       showBeforeAppearing(track);

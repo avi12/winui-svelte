@@ -34,6 +34,12 @@ const IDENTITY = new Map<string, number>([
   ["SkewY", 0]
 ]);
 
+/** What a property of the element's transform is when nothing sets it, or undefined for any other target. */
+export function identityOf(target: string) {
+  const isTransform = target.startsWith(TRANSFORM_PREFIX);
+  return isTransform ? IDENTITY.get(target.slice(TRANSFORM_PREFIX.length, -1)) : undefined;
+}
+
 const COLOR_TARGETS = new Map([
   ["background-color", {
     target: "Background",
