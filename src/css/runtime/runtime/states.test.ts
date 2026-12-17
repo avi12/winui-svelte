@@ -426,3 +426,35 @@ test("an animation on a scroll timeline links with its host and unlinks when the
   assert.deepEqual(calls.slice(-2), ["undefine --page", "undefine --card"]);
   unregisterStyleSheet("scrolled.svelte");
 });
+
+test("a width transition starts a storyboard on a change, from a rule or from the style attribute alike", () => {
+  registerPropertyGroups(transformGroups());
+  registerStyleSheet(
+    sheet({
+      id: "width-transition.svelte",
+      css: ".glide { width: 10px; transition: width 500ms ease-out }"
+    })
+  );
+  const inline = control();
+  const inlineElement = styledFakeElement({
+    control: inline,
+    elementType: "grid"
+  });
+  inlineElement.setInlineStyle("width: 468px; transition: width 300ms ease-out");
+  assert.deepEqual(inline.animations, []);
+  inlineElement.setInlineStyle("width: 76px; transition: width 300ms ease-out");
+  assert.equal(inline.animations.length, 1);
+  assert.match(inline.animations[0] ?? "", /Storyboard\.TargetProperty="Width" EnableDependentAnimation="True"/u);
+  const ruled = control();
+  const ruledElement = styledFakeElement({
+    control: ruled,
+    elementType: "grid"
+  });
+  ruledElement.setClasses("glide");
+  ruledElement.setInlineStyle("width: 468px");
+  ruledElement.setInlineStyle("width: 76px");
+  assert.equal(ruled.animations.length, 1);
+  assert.match(ruled.animations[0] ?? "", /Storyboard\.TargetProperty="Width" EnableDependentAnimation="True"/u);
+  inlineElement.dispose();
+  ruledElement.dispose();
+});
