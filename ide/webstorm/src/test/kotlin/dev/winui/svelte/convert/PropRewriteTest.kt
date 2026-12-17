@@ -18,7 +18,8 @@ class PropRewriteTest : BasePlatformTestCase() {
     text: String,
     manifest: String? = TestManifests.DEPENDENT
   ): List<String> {
-    if (manifest != null) {
+    val hasManifest = manifest != null
+    if (hasManifest) {
       myFixture.addFileToProject("package.json", manifest)
     }
 

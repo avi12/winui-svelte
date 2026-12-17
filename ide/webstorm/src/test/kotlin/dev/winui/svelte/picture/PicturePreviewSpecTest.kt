@@ -31,7 +31,8 @@ class PicturePreviewSpecTest {
 
   private fun bytesOf(header: JsonObject): ByteArray {
     val text = header.get("text")
-    if (text != null) {
+    val hasText = text != null
+    if (hasText) {
       return text.asString.toByteArray()
     }
 
@@ -60,7 +61,8 @@ class PicturePreviewSpecTest {
       val frames = expected.getAsJsonArray("frames").map { listOf(it.asJsonArray[0].asInt, it.asJsonArray[1].asInt) }
       assertEquals(frames, size.frames.map { listOf(it.width, it.height) }, case.text("name"))
       val best = expected.get("best")
-      if (best != null) {
+      val hasBest = best != null
+      if (hasBest) {
         assertEquals(best.asInt, IconFrames.bestIndex(size.frames), case.text("name"))
       }
     }

@@ -17,7 +17,7 @@ class StyleBlockTest {
   private fun contextOf(source: String): TagContext {
     val attribute = source.indexOf("visibility=")
     val end = source.indexOf("\"", source.indexOf("\"", attribute) + 1) + 1
-    val tagName = Regex("""<([A-Za-z.]+)""").find(source)!!.groupValues[1]
+    val tagName = checkNotNull(Regex("""<([A-Za-z.]+)""").find(source)).groupValues[1]
     val classMatch = Regex("""class="([^"]*)"""").find(source)
     return TagContext(
       tagName = tagName,
@@ -27,8 +27,8 @@ class StyleBlockTest {
       classAttribute =
         classMatch?.let {
           ClassAttribute(
-            valueStart = it.groups[1]!!.range.first,
-            valueEnd = it.groups[1]!!.range.last + 1,
+            valueStart = checkNotNull(it.groups[1]).range.first,
+            valueEnd = checkNotNull(it.groups[1]).range.last + 1,
             value = it.groupValues[1]
           )
         }
@@ -161,7 +161,7 @@ class StyleBlockTest {
   private fun togglesOf(
     attribute: String,
     value: CssValue
-  ) = ConditionLeaves.togglesOf(table.mappingOf(attribute)!!, value)
+  ) = ConditionLeaves.togglesOf(checkNotNull(table.mappingOf(attribute)), value)
 
   @Test
   fun `a leaf that is the default of the property is left out`() {
@@ -258,7 +258,7 @@ class StyleBlockTest {
   @Test
   fun `two leaves of one modifier share a directive and join their conditions`() {
     val same = listOf(Leaf("a", "none", "collapsed"), Leaf("!a && b", "none", "collapsed"))
-    val text = toggled("<A visibility=\"x\" />", same)!!
+    val text = checkNotNull(toggled("<A visibility=\"x\" />", same))
     assertEquals(true, text.contains("class:a--collapsed={(a) || (!a && b)}"))
   }
 

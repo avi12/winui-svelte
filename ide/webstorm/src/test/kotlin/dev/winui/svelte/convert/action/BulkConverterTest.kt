@@ -99,7 +99,7 @@ class BulkConverterTest : BasePlatformTestCase() {
     val untouched = myFixture.addFileToProject("pages/plain.svelte", "<Border text=\"x\" />")
     val notes = myFixture.addFileToProject("pages/readme.md", "# notes")
     val other = myFixture.addFileToProject("other/d.svelte", "<Border width={1} />")
-    val roots = listOf(page.parent!!.virtualFile, notes.virtualFile, other.virtualFile)
+    val roots = listOf(checkNotNull(page.parent).virtualFile, notes.virtualFile, other.virtualFile)
     val files = SvelteFiles.collect(project, roots)
     assertEquals(
       listOf(page.name, "b.svelte", "plain.svelte", "readme.md", "d.svelte"),
@@ -179,7 +179,8 @@ class BulkConverterTest : BasePlatformTestCase() {
       true,
       isVisible(ConvertSelectionAction(), listOf(notes.virtualFile, page.virtualFile), hasEditor = false)
     )
-    assertEquals(true, isVisible(ConvertSelectionAction(), listOf(page.parent!!.virtualFile), hasEditor = false))
+    val pages = checkNotNull(page.parent).virtualFile
+    assertEquals(true, isVisible(ConvertSelectionAction(), listOf(pages), hasEditor = false))
     assertEquals(false, isVisible(ConvertSelectionAction(), listOf(notes.virtualFile), hasEditor = false))
   }
 
@@ -187,7 +188,8 @@ class BulkConverterTest : BasePlatformTestCase() {
     myFixture.addFileToProject("package.json", """{"peerDependencies":{"svelte":"^5"}}""")
     val page = myFixture.addFileToProject("pages/a.svelte", "<Border width={1} />")
     assertEquals(false, isVisible(ConvertSelectionAction(), listOf(page.virtualFile), hasEditor = false))
-    assertEquals(false, isVisible(ConvertSelectionAction(), listOf(page.parent!!.virtualFile), hasEditor = false))
+    val pages = checkNotNull(page.parent).virtualFile
+    assertEquals(false, isVisible(ConvertSelectionAction(), listOf(pages), hasEditor = false))
   }
 
   fun testEveryDependencyFieldMakesTheActionsVisible() {
