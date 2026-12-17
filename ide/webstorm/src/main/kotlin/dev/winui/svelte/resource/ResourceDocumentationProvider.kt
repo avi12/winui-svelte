@@ -37,10 +37,10 @@ class ResourceDocumentationProvider : AbstractDocumentationProvider() {
 
   override fun getDocumentationElementForLookupItem(
     psiManager: PsiManager,
-    obj: Any?,
+    item: Any?,
     element: PsiElement?
   ): PsiElement? {
-    val resource = obj as? WinuiResource ?: return null
+    val resource = item as? WinuiResource ?: return null
     val parent = element ?: return null
     return ResourceDocumentationElement(parent, resource)
   }
