@@ -6,7 +6,7 @@ import dev.winui.svelte.preview.media.Theme
 internal class SettingsState {
   var destination: Destination = Destination.STYLE_BLOCK
   var isResourceHintsEnabled: Boolean = true
-  var disabledPreviews: MutableList<String> = mutableListOf()
+  var disabledPreviews: List<String> = emptyList()
   var mediaTheme: String = Theme.DARK.id
   var isRemotePicturesEnabled: Boolean = true
   var isMediaReducedMotion: Boolean = false

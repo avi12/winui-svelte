@@ -40,7 +40,7 @@ class SettingsStateTest {
   @Test
   fun `every preview is on by default and a turned off one survives being written and read`() {
     assertEquals(emptyList<String>(), SettingsState().disabledPreviews)
-    val state = SettingsState().apply { disabledPreviews = mutableListOf(PreviewFeature.MEDIA.id) }
+    val state = SettingsState().apply { disabledPreviews = listOf(PreviewFeature.MEDIA.id) }
     val element = XmlSerializer.serialize(state)
     assertEquals(listOf("media"), XmlSerializer.deserialize(element, SettingsState::class.java).disabledPreviews)
   }

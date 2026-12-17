@@ -67,10 +67,13 @@ internal class Settings : PersistentStateComponent<SettingsState> {
     feature: PreviewFeature,
     isEnabled: Boolean
   ) {
-    current.disabledPreviews = (current.disabledPreviews - feature.id).toMutableList()
-    if (!isEnabled) {
-      current.disabledPreviews.add(feature.id)
-    }
+    val others = current.disabledPreviews - feature.id
+    current.disabledPreviews =
+      if (isEnabled) {
+        others
+      } else {
+        others + feature.id
+      }
   }
 
   val enabledPreviews get() = PreviewFeature.entries.filter { isPreviewEnabled(it) }.toSet()
