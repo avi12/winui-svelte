@@ -24,7 +24,8 @@ internal object AttributeRewriter {
   ): Rewrite? {
     val tag = attribute.parent ?: return null
     val mapping = table.mappingOf(attribute.name) ?: return null
-    if (!SvelteSyntax.isComponent(tag.name) || hasDirectiveFor(tag, mapping, destination)) {
+    val isConvertible = SvelteSyntax.isComponent(tag.name) && !hasDirectiveFor(tag, mapping, destination)
+    if (!isConvertible) {
       return null
     }
 

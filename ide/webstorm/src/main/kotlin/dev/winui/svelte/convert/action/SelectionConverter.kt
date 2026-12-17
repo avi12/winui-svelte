@@ -48,7 +48,8 @@ internal object SelectionConverter {
         !WinuiProjectService.of(project).isWinuiFile(psi) -> SkipReason.NO_DEPENDENCY
         else -> null
       }
-    if (reason != null || psi == null) {
+    val isBlocked = reason != null || psi == null
+    if (isBlocked) {
       return Outcome(0, 0, reason)
     }
 

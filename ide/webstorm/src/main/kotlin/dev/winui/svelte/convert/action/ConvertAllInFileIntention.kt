@@ -26,7 +26,8 @@ class ConvertAllInFileIntention : IntentionAction {
     editor: Editor?,
     file: PsiFile?
   ) {
-    if (file != null) {
+    val hasFile = file != null
+    if (hasFile) {
       FileConverter.convertFile(project, file)
     }
   }

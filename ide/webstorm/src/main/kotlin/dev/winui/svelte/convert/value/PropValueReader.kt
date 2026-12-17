@@ -22,7 +22,8 @@ internal object PropValueReader {
 
     val valueElement = attribute.valueElement ?: return PropValue.Flag(true)
     val text = valueElement.text
-    if (text.startsWith(SvelteSyntax.MUSTACHE_START) && text.endsWith(MUSTACHE_END)) {
+    val isMustache = text.startsWith(SvelteSyntax.MUSTACHE_START) && text.endsWith(MUSTACHE_END)
+    if (isMustache) {
       val expression = PsiTreeUtil.findChildOfType(valueElement, JSExpression::class.java)
       return expression?.let { read(it) }
     }
@@ -69,7 +70,8 @@ internal object PropValueReader {
     val isPlainQualifier = qualifier.qualifier == null
     val qualifierName = qualifier.referenceName
     val name = expression.referenceName
-    return if (isPlainQualifier && qualifierName != null && name != null) {
+    val isMember = isPlainQualifier && qualifierName != null && name != null
+    return if (isMember) {
       PropValue.Member(qualifierName, name)
     } else {
       null

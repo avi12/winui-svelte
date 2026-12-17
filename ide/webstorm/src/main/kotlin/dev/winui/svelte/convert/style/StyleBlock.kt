@@ -24,7 +24,8 @@ internal object StyleBlock {
 
     val className = existing ?: ClassNaming.unusedClass(ClassNaming.kebab(tag.tagName), ClassNaming.classesIn(fileText))
     val edits = mutableListOf(removal(fileText, tag))
-    if (existing == null) {
+    val isClassMissing = existing == null
+    if (isClassMissing) {
       edits += classEdit(tag, className)
     }
 
@@ -39,7 +40,8 @@ internal object StyleBlock {
     leaves: List<Leaf>
   ): List<TextEdit>? {
     val style = StyleLocation.of(fileText)
-    if (style == StyleLocation.Unsupported || leaves.isEmpty()) {
+    val isUnconvertible = style == StyleLocation.Unsupported || leaves.isEmpty()
+    if (isUnconvertible) {
       return null
     }
 

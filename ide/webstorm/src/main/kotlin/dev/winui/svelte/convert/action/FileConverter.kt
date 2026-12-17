@@ -30,12 +30,15 @@ internal object FileConverter {
     val destination = Settings.of(project).destination
     var count = 0
     var isProgressing = true
-    while (isProgressing && count < MAX_STEPS) {
+
+    fun canStep() = isProgressing && count < MAX_STEPS
+    while (canStep()) {
       manager.commitDocument(document)
       val before = document.text
       val step = AttributeRewriter.firstConvertible(file, destination)
       val edits = step?.let { AttributeRewriter.editsOf(it.first, it.second) }
-      if (edits != null) {
+      val hasEdits = edits != null
+      if (hasEdits) {
         DocumentEdits.apply(project, file, edits)
       }
 
