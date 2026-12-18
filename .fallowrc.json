@@ -162,6 +162,7 @@
     "scripts/pack/treeshake-app/tray-two-main.ts",
     "scripts/pack/treeshake-app/menu-model-main.ts",
     "scripts/pack/treeshake-app/security-main.ts",
+    "scripts/pack/treeshake-app/kept-main.ts",
     "src/enums.ts",
     "test/types/choice-props.types.ts",
     "test/types/tray-menu-props.types.ts",
