@@ -71,6 +71,11 @@ const ANCHOR_SIDES = {
   isBottom: boolean;
 }>;
 
+/** Which edges of the window `anchor` pins: the right or the left, the bottom or the top. */
+export function anchorSidesOf(anchor: WindowAnchor) {
+  return ANCHOR_SIDES[anchor];
+}
+
 /**
  * The window `bounds` at `size` with its `anchor` corner where it was: a
  * window anchored bottom-right that grows taller grows upward.

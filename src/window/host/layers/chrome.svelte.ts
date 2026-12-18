@@ -4,7 +4,7 @@ import type { WindowSize } from "#src/window/placement/anchor.js";
 import { Window } from "#src/winui.js";
 import { SizeUnit as SizeUnitKind } from "#src/window/display/css-pixels.js";
 import { joinAppUserModel } from "#src/window/native.js";
-import { SizeToContent as SizeToContentKind } from "#src/window/placement/anchor.js";
+import { anchorSidesOf, SizeToContent as SizeToContentKind, WindowAnchor as WindowAnchorKind } from "#src/window/placement/anchor.js";
 import { applyCaptionButtonColors, applyIconShowOptions, applyRegions, applyTheme, applyTitleBarHeight } from "#src/window/appearance/apply-chrome.js";
 import type { Backdrop } from "#src/window/appearance/backdrop.js";
 import { applyBackdrop, Backdrop as BackdropKind } from "#src/window/appearance/backdrop.js";
@@ -13,7 +13,7 @@ import type { CaptionButtonProperty, IconShowOptions, TitleBarHeight, WindowRegi
 import { IconShowOptions as IconShowOptionsKind, TitleBarHeight as TitleBarHeightKind, WindowPresentation, WindowTheme } from "#src/window/appearance/chrome.js";
 import { WindowHandle } from "#src/window/host/window-handle.js";
 import type { FrameworkElement } from "#src/winui.js";
-import { Grid, NonClientRegionKind, ScrollBarVisibility, ScrollMode, ScrollViewer } from "#src/winui.js";
+import { Grid, HorizontalAlignment, NonClientRegionKind, ScrollBarVisibility, ScrollMode, ScrollViewer, VerticalAlignment } from "#src/winui.js";
 import type { AttachOptions, WindowProps } from "#src/window/host/layers/props.js";
 import { isGiven } from "#src/window/host/layers/sides.js";
 
@@ -100,6 +100,7 @@ export class WindowChrome {
     scroller.horizontalScrollMode = isWidthFitted ? ScrollMode.Enabled : ScrollMode.Disabled;
     scroller.verticalScrollBarVisibility = isHeightFitted ? ScrollBarVisibility.Hidden : ScrollBarVisibility.Disabled;
     scroller.verticalScrollMode = isHeightFitted ? ScrollMode.Enabled : ScrollMode.Disabled;
+    this.alignToAnchor(scroller);
     const isContained = this.scroller !== null;
     if (isContained) {
       return;
@@ -109,6 +110,22 @@ export class WindowChrome {
     scroller.content = this.content;
     window.content = scroller;
     this.scroller = scroller;
+  }
+
+  // Content that has grown or shrunk is laid out a frame or more before the
+  // window follows it, and it is laid out from the anchored corner, as the
+  // window then grows or shrinks: from the top it would spill past the bottom
+  // of a bottom-anchored window, which shakes the bottom of it. The anchor
+  // ratio keeps a scroller whose content outgrew it scrolled to that edge.
+  private alignToAnchor(scroller: ScrollViewer) {
+    const { isRight, isBottom } = anchorSidesOf(this.props.anchor ?? WindowAnchorKind.topLeft);
+    const { isWidthFitted, isHeightFitted } = this.fittedSides;
+    const isRightAligned = isRight && isWidthFitted;
+    const isBottomAligned = isBottom && isHeightFitted;
+    this.content.horizontalAlignment = isRightAligned ? HorizontalAlignment.Right : HorizontalAlignment.Stretch;
+    this.content.verticalAlignment = isBottomAligned ? VerticalAlignment.Bottom : VerticalAlignment.Stretch;
+    scroller.horizontalAnchorRatio = isRightAligned ? 1 : 0;
+    scroller.verticalAnchorRatio = isBottomAligned ? 1 : 0;
   }
 
   private uncontain() {
@@ -121,6 +138,8 @@ export class WindowChrome {
     const { window } = this.handle;
     window.content = new Grid();
     scroller.content = null;
+    this.content.horizontalAlignment = HorizontalAlignment.Stretch;
+    this.content.verticalAlignment = VerticalAlignment.Stretch;
     window.content = this.content;
     this.scroller = null;
   }

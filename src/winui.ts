@@ -11,6 +11,8 @@ export { RowDefinition } from "#winui/microsoft/ui/xaml/controls/RowDefinition";
 export { ScrollBarVisibility } from "#winui/microsoft/ui/xaml/controls/ScrollBarVisibility";
 export { ScrollMode } from "#winui/microsoft/ui/xaml/controls/ScrollMode";
 export { ScrollViewer } from "#winui/microsoft/ui/xaml/controls/ScrollViewer";
+export { HorizontalAlignment } from "#winui/microsoft/ui/xaml/HorizontalAlignment";
+export { VerticalAlignment } from "#winui/microsoft/ui/xaml/VerticalAlignment";
 export { Run } from "#winui/microsoft/ui/xaml/documents/Run";
 export { DispatcherQueue } from "#winui/microsoft/ui/dispatching/DispatcherQueue";
 export { DesktopAcrylicBackdrop } from "#winui/microsoft/ui/xaml/media/DesktopAcrylicBackdrop";
