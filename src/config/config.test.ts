@@ -56,3 +56,22 @@ test("defineConfig accepts dev.pageScripts and refuses an unknown dev key", () =
   } 
   } as never));
 });
+
+test("defineConfig accepts dev.extension", () => {
+  const config = defineConfig({
+     dev: {
+     extension: {
+     buildDir: "ext/.output",
+     installDir: "ext/install" 
+  } 
+  } 
+  });
+  assert.equal(config.dev?.extension?.installDir, "ext/install");
+  assert.throws(() => defineConfig({
+     dev: {
+     extension: {
+     buildDir: "only" 
+  } 
+  } 
+  } as never));
+});

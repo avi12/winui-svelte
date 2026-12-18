@@ -7,3 +7,5 @@ export type { DevSwapReport, DevSwapRollback, DevUnswappable } from "./swap-repo
 export { noteUnswappable, onDevSwap, onDevSwapRolledBack } from "./swap-report.ts";
 export type { AttachPageScriptOptions, PageScriptHandle } from "#src/dev/page-scripts/host.js";
 export { attachPageScript, devParts } from "#src/dev/page-scripts/host.js";
+export type { AttachExtensionOptions, ExtensionHandle } from "#src/dev/extension/attach.js";
+export { attachExtension } from "#src/dev/extension/attach.js";

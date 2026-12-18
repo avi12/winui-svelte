@@ -1,6 +1,6 @@
 import { loadConfig } from "#src/config/load-config.js";
 import path from "node:path";
-import { DEV_ENTRIES_ENV, DEV_PAGE_SCRIPTS_ENV } from "./dev-entries.ts";
+import { DEV_ENTRIES_ENV, DEV_EXTENSION_ENV, DEV_PAGE_SCRIPTS_ENV } from "./dev-entries.ts";
 
 function absolute({ root, files }: {
   readonly root: string;
@@ -14,7 +14,7 @@ function absolute({ root, files }: {
  * through the environment, so every worker thread and child process the run
  * starts finds it: the entries (`build.entries`), whose source a dev worker
  * runs, and the page scripts (`dev.pageScripts`), whose built file the dev run
- * watches.
+ * watches, and the extension folders (`dev.extension`).
  *
  * @param root - The app's folder.
  * @param environment - Where to publish; this process's by default.
@@ -32,4 +32,11 @@ export async function publishDevConfig({ root, environment = process.env }: {
     root,
     files: (dev?.pageScripts ?? []).map(({ name, file }) => [name, file])
   });
+  const { extension } = dev ?? {};
+  if (extension !== undefined) {
+    environment[DEV_EXTENSION_ENV] = JSON.stringify({
+      buildDir: path.resolve(root, extension.buildDir),
+      installDir: path.resolve(root, extension.installDir)
+    });
+  }
 }

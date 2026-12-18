@@ -52,9 +52,18 @@ export interface PageScriptConfig {
   readonly file: string;
 }
 
+/** The folders of a browser extension: where its build writes, and where the browser loads it from. */
+export interface ExtensionConfig {
+  readonly buildDir: string;
+  readonly installDir: string;
+}
+
 /** The `dev` group of `winui.config.ts`. */
 export interface DevConfig {
   readonly pageScripts?: readonly PageScriptConfig[];
+
+  /** The browser extension a dev run keeps in step with its build (`attachExtension`). */
+  readonly extension?: ExtensionConfig;
 }
 
 /** What a hook is given: the app's folder and where the build wrote. */
@@ -82,8 +91,12 @@ const KEYS = z.strictObject({
      name: z.string(),
      file: z.string() 
   })
-                                     ).optional() 
-}).optional(),
+                                     ).optional(),
+    extension: z.strictObject({
+       buildDir: z.string(),
+       installDir: z.string() 
+    }).optional()
+  }).optional(),
   hooks: z.strictObject({ "build:done": z.custom<unknown>(value => typeof value === "function").optional() }).optional()
 });
 

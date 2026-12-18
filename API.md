@@ -668,7 +668,7 @@ What an app declares so that no saved file reloads a window or restarts the
 app; every piece is plain in a production bundle
 
 ```ts
-import { attachPageScript, devParts, kept, onDevSwap, onDevSwapRolledBack, spawnEntryProcess, spawnWorker } from "winui-svelte/dev/runtime";
+import { attachExtension, attachPageScript, devParts, kept, onDevSwap, onDevSwapRolledBack, spawnEntryProcess, spawnWorker } from "winui-svelte/dev/runtime";
 
 // One object per name for as long as the app runs under `winui dev`: a swap
 // that evaluates this module again gets the object the earlier evaluation
@@ -735,6 +735,27 @@ registers its own listeners, a version that throws is undone, and the outcome
 (swapped, parts rebuilt, error) goes to the dev log and to `onDevSwap` as
 `pageScripts` (`onDevSwapRolledBack` for an error); `devParts.pageScript(name)`
 and `devParts.entry(name)` return what the app declared
+
+A browser extension is kept in step the same way: the app declares
+`dev: { extension: { buildDir, installDir } }` in winui.config.ts (where the
+extension's build writes, and where the browser loads it from) and the host
+calls `attachExtension({ requestReload })` (or passes the two folders itself);
+`requestReload` asks the extension to call `chrome.runtime.reload()` over the
+app's native-messaging link
+
+```ts
+const extension = await attachExtension({
+  requestReload: () => nativeHost.send({ type: "reload" })
+});
+```
+
+The first pass copies the whole build; after that, once a build settles
+(300 ms of quiet), the files that changed are copied to `installDir` (each
+atomically, `manifest.json` last), files the build dropped are removed,
+and `requestReload` is called once; the outcome (files copied and reloaded,
+or the failure) goes to the dev log and to `onDevSwap` as `extension`
+(`onDevSwapRolledBack` for a failure); a build that changed nothing does not
+reload, no page of the user's is ever reloaded, and in a bundle it does nothing
 
 `spawnWorker` takes `preload` (module specifiers a dev run imports before the
 entry, for an app's path-alias hooks) and the `Worker` options; the entry runs

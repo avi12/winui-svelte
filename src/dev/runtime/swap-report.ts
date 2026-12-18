@@ -27,6 +27,12 @@ export interface DevSwapReport {
   /** The page scripts the swap handed over, with the parts each rebuilt. */
   readonly pageScripts?: readonly PageScriptResult[];
 
+  /** What the extension sync copied, when the swap is one (`attachExtension`). */
+  readonly extension?: {
+    readonly copied: number;
+    readonly removed: number;
+  };
+
   /** What could not swap, and why. */
   readonly unswappable: readonly DevUnswappable[];
 
@@ -117,7 +123,8 @@ export function markWorkerStale(entry: string) {
  * @param options - The files that evaluated again (`modules`) and the closure counts of the swap (`closures`).
  * @returns The report, for the dev log.
  */
-export function commitSwap({ modules, closures, pageScripts }: {
+export function commitSwap({ modules, closures, pageScripts, extension }: {
+  readonly extension?: DevSwapReport["extension"];
   readonly modules: readonly string[];
   readonly pageScripts?: readonly PageScriptResult[];
   readonly closures?: DevSwapReport["closures"];
@@ -130,6 +137,9 @@ export function commitSwap({ modules, closures, pageScripts }: {
     },
     ...pageScripts !== undefined && {
        pageScripts 
+    },
+    ...extension !== undefined && {
+       extension 
     },
     kept: registry.keptOutcomes.splice(0),
     workers: [...registry.staleWorkers],
@@ -208,6 +218,11 @@ export function formatSwapReport(report: DevSwapReport) {
   for (const { name, rebuilt } of report.pageScripts ?? []) {
     const rebuiltNote = rebuilt.length === 0 ? "" : `, rebuilt ${rebuilt.join(", ")}`;
     parts.push(`page script ${name} swapped${rebuiltNote}`);
+  }
+
+  if (report.extension !== undefined) {
+    const removedNote = report.extension.removed === 0 ? "" : `, ${report.extension.removed} removed`;
+    parts.push(`extension reloaded (${report.extension.copied} copied${removedNote})`);
   }
 
   if (report.workers.length > 0) {
