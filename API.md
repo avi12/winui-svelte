@@ -955,6 +955,10 @@ export default defineConfig({
 });
 ```
 
+The types of the `dev` group (`DevConfig`, `DevThreadsConfig`,
+`DevBuildConfig`, `PageScriptConfig`, `ExtensionConfig`) and of the hooks
+(`HooksConfig`, `BuildContext`) are exported from `winui-svelte/config`
+
 Each thread loads its code with `loadThreadModule`
 
 ```ts
