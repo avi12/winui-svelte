@@ -867,6 +867,69 @@ or made again, and what could not swap; `noteUnswappable({ subject, reason })` a
 and `noteMigrated({ subject, how })` names a kept value a swap carried over (the old
 object kept, or made again when its identity could not be kept)
 
+#### Attaching an app the OS started
+
+`winui dev` and `startDev` hand the processes they start the dev run through
+environment variables (`WINUI_DEV_ENTRIES`, `WINUI_DEV_PAGE_SCRIPTS`,
+`WINUI_DEV_EXTENSION`); an app the OS starts (an installed app a hotkey
+opens) gets none, so the dev run is also published to a file per app:
+`%LOCALAPPDATA%\winui-svelte\dev\<app id>.json`, where the app id is
+`manifest.id` of winui.config.ts (by default the `package.json` name, with
+every character outside letters, digits, `_`, `.` and `-` written as `_`)
+
+```json
+{
+  "version": 1,
+  "pid": 12345,
+  "entries": { "audio-worker": "C:\\app\\src\\audio-worker.ts" },
+  "pageScripts": { "overlay": "C:\\app\\dist\\overlay.js" },
+  "extension": { "buildDir": "C:\\app\\extension\\dist", "installDir": "C:\\app\\.extension" },
+  "moduleServer": "\\\\.\\pipe\\winui-svelte-dev-<uuid>"
+}
+```
+
+The dev server writes it atomically when it starts and removes it when it
+exits (unless a later dev run replaced it); `moduleServer` is the named pipe
+on which `startDev`'s module server serves dev workers, and `winui dev` alone
+leaves it out; the pipe takes a named pipe's default security, so only the
+user's own processes can write to it
+
+An app that `winui build` bundled has its id written in, and looks for the
+file once, on the first call of `isDevRun`, `spawnWorker`,
+`spawnEntryProcess`, `attachPageScript`, `attachExtension` or `devParts`: one
+`existsSync`, never at import and never while idle; when the file is there,
+of this version, and the process that wrote it still runs, the app behaves
+as if the variables were set (it sets them, so the threads and processes it
+starts inherit them), and its dev workers reach the module server over the
+pipe (`WINUI_DEV_MODULE_SERVER`) instead of an owner's port; a file whose
+writer has ended is ignored, and variables the process was started with win
+over the file
+
+The check is not limited to a dev build on purpose: the installed app is a
+production bundle, so a build that dropped it could never attach; it costs
+one `existsSync` per process, and nothing in a bundle built without an app id
+
+An app bundled some other way, or one that would rather say so, passes the
+run itself
+
+```ts
+import { attachDevRun, findDevRun, isDevRun } from "winui-svelte/dev/runtime";
+
+// Before the first worker, page script or extension: the file of this app's id, if a dev server runs
+const run = findDevRun({ appId: "any-stt" });
+if (run !== undefined) {
+  attachDevRun(run);
+}
+
+isDevRun(); // true while the dev server runs
+```
+
+`attachDevRun(config)` takes a `DevRunConfig` (`entries`, `pageScripts`,
+`extension`, `moduleServer`, all optional) and returns false, changing
+nothing, when the environment already carries a dev run; the window of an
+app the OS started runs its own bundle, since the window's module runner is
+the one `startDev` starts in its own process
+
 ### Inspector (`winui-svelte/dev/inspector`)
 
 `startDev({ ..., inspector: true })` lets a local tool read the running app;
