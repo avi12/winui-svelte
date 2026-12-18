@@ -7,6 +7,8 @@ import { CanvasDevice } from "#winui/microsoft/graphics/canvas/CanvasDevice";
 import { CanvasImageInterpolation } from "#winui/microsoft/graphics/canvas/CanvasImageInterpolation";
 import type { GraphicsCaptureItem } from "#winui/windows/graphics/capture/GraphicsCaptureItem";
 
+const MILLISECONDS_PER_SECOND = 1000;
+
 /** What `openFrameSource` is given. */
 export interface FrameSourceOptions {
   /** The monitor or window to capture. */
@@ -39,17 +41,31 @@ export function openFrameSource({ item, targetFramesPerSecond, isCursorCaptured 
   // Windows delivers a frame only when the screen changes: the newest one is kept.
   let held: GrabbedFrame | undefined = undefined;
 
+  function takeNewest() {
+    const fresh = source.nextFrame();
+    const isFresh = fresh !== undefined;
+    if (isFresh) {
+      held?.close();
+      held = fresh;
+    }
+  }
+
+  // The pool is drained at the stream's own rate, not only when a frame is read: once its buffers
+  // fill, Windows drops every newer frame until one is taken, so a source read once a second would
+  // hand back a frame from just after the last read and never the screen as it is now
+  function drainEvery(framesPerSecond: number) {
+    const timer = setInterval(takeNewest, MILLISECONDS_PER_SECOND / Math.max(framesPerSecond, 1));
+    timer.unref();
+    return timer;
+  }
+
+  let drain = drainEvery(targetFramesPerSecond);
+
   return {
     surfaceSize: source.size,
     whenFirstFrame: source.whenFirstFrame,
     readFrame({ region, size }: FrameRequest) {
-      const fresh = source.nextFrame();
-      const isFresh = fresh !== undefined;
-      if (isFresh) {
-        held?.close();
-        held = fresh;
-      }
-
+      takeNewest();
       const current = held;
       const isMissing = current === undefined;
       if (isMissing) {
@@ -72,8 +88,13 @@ export function openFrameSource({ item, targetFramesPerSecond, isCursorCaptured 
         pixels
       } satisfies CaptureFrame;
     },
-    setTargetFramesPerSecond: source.setTargetFramesPerSecond,
+    setTargetFramesPerSecond(framesPerSecond: number) {
+      source.setTargetFramesPerSecond(framesPerSecond);
+      clearInterval(drain);
+      drain = drainEvery(framesPerSecond);
+    },
     close() {
+      clearInterval(drain);
       held?.close();
       held = undefined;
       renderer.close();
