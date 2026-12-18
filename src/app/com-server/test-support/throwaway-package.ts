@@ -96,10 +96,12 @@ export function throwawayPackage() {
 
       const classes = "HKCU:\\Software\\Classes";
       const policies = `${classes}\\Local Settings\\Software\\Microsoft\\Windows\\CurrentVersion\\AppModel\\PolicyCache`;
+      // Registering a background task adds the package to the background apps list
+      const backgroundAccess = "HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\BackgroundAccessApplications";
       const keys = fileTypes.map(fileType => `'${classes}\\${fileType}'`);
       const removal = [
         `Get-AppxPackage -Name '${name}*' | Remove-AppxPackage`,
-        `Get-ChildItem '${policies}' -ErrorAction Ignore | Where-Object PSChildName -like '${name}*_*' | Remove-Item -Recurse`,
+        ...[policies, backgroundAccess].map(parent => `Get-ChildItem '${parent}' -ErrorAction Ignore | Where-Object PSChildName -like '${name}*_*' | Remove-Item -Recurse`),
         ...keys.map(key => `if (Test-Path ${key}) { Remove-Item ${key} -Recurse }`),
         `@(Get-AppxPackage -Name '${name}*').Count`
       ];
