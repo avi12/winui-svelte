@@ -902,6 +902,7 @@
     "build:barcode:all": "pnpm build:barcode --target x86_64-pc-windows-msvc && pnpm build:barcode --target aarch64-pc-windows-msvc",
     "build:callback:all": "pnpm build:callback --target x86_64-pc-windows-msvc && pnpm build:callback --target aarch64-pc-windows-msvc",
     "build:direct3d:all": "pnpm build:direct3d --target x86_64-pc-windows-msvc && pnpm build:direct3d --target aarch64-pc-windows-msvc",
+    "build:native:x64": "pnpm build:barcode --target x86_64-pc-windows-msvc && pnpm build:callback --target x86_64-pc-windows-msvc && pnpm build:direct3d --target x86_64-pc-windows-msvc && pnpm build:shell-server",
     "check:barcode": "cd barcode-native && cargo fmt --check && cargo clippy --all-targets --locked -- -D warnings",
     "check:callback": "cd callback-native && cargo fmt --check && cargo clippy --all-targets --locked -- -D warnings",
     "check:direct3d": "cd direct3d-native && cargo fmt --check && cargo clippy --all-targets --locked -- -D warnings",

@@ -697,6 +697,8 @@ the Rust toolchain
   before `pnpm test` on a fresh checkout, and commit the `index.d.cts` they write
 - `pnpm build:callback:all` and `pnpm build:direct3d:all` build both
   architectures, as CI and the publish workflow do
+- `pnpm build:native:x64` builds the barcode, callback and direct3d addons and
+  the shell server for x64 only, for a consumer that links a checkout
 - `pnpm check:callback` and `pnpm check:direct3d` are part of `pnpm lint`; run
   `cargo deny check` in the crate after changing a dependency
 - `pnpm gen:barcode-notices` rewrites the notices of all three addons
