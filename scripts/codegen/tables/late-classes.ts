@@ -288,7 +288,13 @@ export const lateClasses = [
   {
     winmd: DEVICES_WINMD,
     namespace: "Windows.Graphics.Capture",
-    classes: ["GraphicsCapturePicker", "GraphicsCaptureSession", "GraphicsCaptureItem", "Direct3D11CaptureFramePool"]
+    classes: [
+      "GraphicsCapturePicker",
+      "GraphicsCaptureSession",
+      "GraphicsCaptureItem",
+      "Direct3D11CaptureFramePool",
+      "GraphicsCaptureAccess"
+    ]
   },
   {
     winmd: DEVICES_WINMD,

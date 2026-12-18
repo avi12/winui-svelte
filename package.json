@@ -77,6 +77,10 @@
       "types": "./dist/automation/index.d.ts",
       "default": "./dist/automation/index.js"
     },
+    "./capture": {
+      "types": "./dist/capture/index.d.ts",
+      "default": "./dist/capture/index.js"
+    },
     "./accessibility/rules.json": "./dist/accessibility/audit/accessibility-rules.json",
     "./enums": {
       "types": "./dist/enums.d.ts",
