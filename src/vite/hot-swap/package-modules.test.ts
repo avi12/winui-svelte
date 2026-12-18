@@ -176,6 +176,30 @@ test("a changed initialiser of a primitive let is re-initialised, seen through t
   assert.equal(primitive.level, 10);
 });
 
+test("installed state in a let with no initialiser is kept when its module swaps, as the animations context is", async () => {
+  const code = ({ message }: { message: string }) => `export let context;
+export function setContext(value) { context = value; }
+export function requireContext() { if (!context) { throw new Error("${message}"); } return context; }
+`;
+  const file = active().write({
+    name: "installed.js",
+    code: code({ message: "not installed" })
+  });
+  const installed = await active().runner.import<{
+    setContext: (value: object) => void;
+    requireContext: () => object;
+  }>(file);
+  const context = { installed: true };
+  installed.setContext(context);
+
+  await active().edit({
+    file,
+    code: code({ message: "Animations are not installed" })
+  });
+
+  assert.equal(installed.requireContext(), context);
+});
+
 test("a changed weak collection keeps the old object", async () => {
   const file = active().write({
     name: "weak.js",
