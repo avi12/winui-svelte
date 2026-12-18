@@ -132,7 +132,7 @@ test("a grid's templates are written to its definitions", () => {
   element.dispose();
 });
 
-test("a scaled element pivots about its centre and follows its size", () => {
+test("a scaled element pivots about its centre and follows its size once the layout pass is over", async () => {
   registerPropertyGroups(transformGroups());
   registerStyleSheet(
     sheet({
@@ -159,6 +159,14 @@ test("a scaled element pivots about its centre and follows its size", () => {
 
   target.properties["actualWidth"] = 200;
   target.handlers.get("SizeChanged")?.();
+  assert.deepEqual(fake(target).assigned["centerPoint"], {
+    x: 50,
+    y: 20,
+    z: 0
+  }, "not inside the layout pass, where it would hide the composition animations started after it");
+  await new Promise(resolve => {
+    setTimeout(resolve);
+  });
   assert.deepEqual(fake(target).assigned["centerPoint"], {
     x: 100,
     y: 20,

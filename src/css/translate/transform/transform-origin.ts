@@ -112,8 +112,24 @@ function pivot({ context, hasCenterPoint }: {
     );
   }
 
+  // A CenterPoint set inside the layout pass (SizeChanged) leaves the
+  // composition animations started on the element after it (element.animate()
+  // of opacity, translate and scale) running unseen, so it is set once the
+  // layout pass is over.
+  let pending: ReturnType<typeof setTimeout> | null = null;
+  function placeAfterLayout() {
+    pending ??= setTimeout(() => {
+      pending = null;
+      place();
+    });
+  }
+
   place();
-  return native.subscribe(control, "SizeChanged", place);
+  const unsubscribe = native.subscribe(control, "SizeChanged", placeAfterLayout);
+  return () => {
+    unsubscribe?.();
+    clearTimeout(pending ?? undefined);
+  };
 }
 
 /** The `origin` write: CenterPoint and RenderTransformOrigin follow the element's size. */
