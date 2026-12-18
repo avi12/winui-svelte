@@ -1,5 +1,4 @@
 import type { DevSwapReport, DevSwapRollback, DevUnswappable } from "./swap-report.ts";
-import { realmSlot } from "#src/runtime/realm-slot.js";
 
 /** One `kept` value. */
 interface KeptRecord {
@@ -30,6 +29,9 @@ interface DevRegistry {
   readonly rollbackListeners: Set<(rollback: DevSwapRollback) => void>;
 }
 
+// Not through realmSlot: that module is package code, which the hot swap
+// rewrites to import its runtime, and the runtime imports this module, so the
+// import would be a cycle that reaches the runtime before it is initialised.
 const REGISTRY_KEY = Symbol.for("winui-svelte.dev.registry");
 
 function isRegistry(value: unknown): value is DevRegistry {
@@ -44,15 +46,18 @@ function isRegistry(value: unknown): value is DevRegistry {
  * @returns The registry; created on first use.
  */
 export function devRegistry() {
-  return realmSlot<DevRegistry>({
-    key: REGISTRY_KEY,
-    isValue: isRegistry,
-    create: () => ({
-      kept: new Map(),
-      keptOutcomes: [],
-      unswappable: [],
-      commitListeners: new Set(),
-      rollbackListeners: new Set()
-    })
-  });
+  const existing: unknown = Object.getOwnPropertyDescriptor(globalThis, REGISTRY_KEY)?.value;
+  if (isRegistry(existing)) {
+    return existing;
+  }
+
+  const created: DevRegistry = {
+    kept: new Map(),
+    keptOutcomes: [],
+    unswappable: [],
+    commitListeners: new Set(),
+    rollbackListeners: new Set()
+  };
+  Object.defineProperty(globalThis, REGISTRY_KEY, { value: created });
+  return created;
 }

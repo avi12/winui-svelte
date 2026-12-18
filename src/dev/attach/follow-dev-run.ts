@@ -4,7 +4,6 @@ import type { FSWatcher } from "node:fs";
 import { existsSync, watch } from "node:fs";
 import path from "node:path";
 import { clearDevRunVariables, DEV_ATTACHED_ENV, DEV_ENTRIES_ENV, devRunVariables } from "./dev-variables.ts";
-import { realmSlot } from "#src/runtime/realm-slot.js";
 
 declare global {
   /** The app's id (`manifest.id` of winui.config.ts), which `winui build` writes into the bundle; undeclared elsewhere. */
@@ -35,6 +34,9 @@ interface Follower {
   readonly listeners: Set<() => void>;
 }
 
+// Not through realmSlot: that module is package code, which the hot swap
+// rewrites to import its runtime, and the runtime imports this module, so the
+// import would be a cycle that reaches the runtime before it is initialised.
 const FOLLOWER_KEY = Symbol.for("winui-svelte.dev.follower");
 
 function isFollower(value: unknown): value is Follower {
@@ -45,15 +47,18 @@ function isFollower(value: unknown): value is Follower {
 // bundle's copy, which carries the app id, and the one the module server had
 // Node load), and only the bundle's may decide what the thread follows
 function follower() {
-  return realmSlot<Follower>({
-    key: FOLLOWER_KEY,
-    isValue: isFollower,
-    create: () => ({
-      following: undefined,
-      hasStarted: false,
-      listeners: new Set()
-    })
-  });
+  const existing: unknown = Object.getOwnPropertyDescriptor(globalThis, FOLLOWER_KEY)?.value;
+  if (isFollower(existing)) {
+    return existing;
+  }
+
+  const created: Follower = {
+    following: undefined,
+    hasStarted: false,
+    listeners: new Set()
+  };
+  Object.defineProperty(globalThis, FOLLOWER_KEY, { value: created });
+  return created;
 }
 
 function bakedAppId() {
