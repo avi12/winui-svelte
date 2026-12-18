@@ -1210,6 +1210,14 @@ type ManifestExtension =
 // reported and the window goes on. No update is dropped and the window's entry
 // never runs again (see "Hot swap" below).
 function createWindowModuleRunner(port: MessagePort): { runner: ModuleRunner };
+// The same runner over any line to the server: a port (portLine), or what a
+// runner-format build answers from its files; mapExternal loads an external
+// module from a shipped copy while the runner knows it by the server's URL.
+function createLineModuleRunner(options: {
+  line: { send(payload: unknown): void; listen(handler: (message: unknown) => void): void };
+  mapExternal?: (url: string) => string;
+}): { runner: ModuleRunner; revalidate(): Promise<void> };
+function portLine(port: MessagePort): { send(payload: unknown): void; listen(handler: (message: unknown) => void): void };
 
 // Sent after each applied update to import.meta.hot.on listeners.
 const SWAPPED_EVENT = "winui:swapped";
