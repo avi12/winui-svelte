@@ -1,5 +1,10 @@
 import { devExtensionDirectories, isDevRun } from "#src/dev/workers/dev-entries.js";
-import { commitSwap, formatSwapReport, rollBackSwap } from "#src/dev/runtime/swap-report.js";
+import { commitSwap, formatSwapReport, noteUnswappable, rollBackSwap } from "#src/dev/runtime/swap-report.js";
+import { planSwap } from "#src/dev/extension/plan.js";
+import type { ExtensionSwapResult } from "#src/dev/extension/protocol.js";
+import { DevExtensionMessage } from "#src/dev/extension/protocol.js";
+import { PageScriptOutcome } from "#src/dev/page-scripts/protocol.js";
+import { extensionSwapResultSchema } from "#src/dev/extension/result.js";
 import { createHash } from "node:crypto";
 import { watch } from "node:fs";
 import { mkdir, readdir, readFile, rename, rm, writeFile } from "node:fs/promises";
@@ -8,6 +13,11 @@ import path from "node:path";
 const QUIET_MILLISECONDS = 300;
 const MANIFEST = "manifest.json";
 const TEMPORARY_SUFFIX = ".winui-tmp";
+const emptyResult = {
+  modules: [],
+  contentScripts: [],
+  problems: []
+} satisfies ExtensionSwapResult;
 
 /** What `attachExtension` takes. */
 export interface AttachExtensionOptions {
@@ -19,10 +29,23 @@ export interface AttachExtensionOptions {
 
   /**
    * Asks the extension to reload itself (`chrome.runtime.reload()` over the
-   * app's native-messaging link). Called once per settled build that changed
-   * a file; never reloads a page of the user's.
+   * app's native-messaging link). Without `requestSwap` it is called once per
+   * settled build that changed a file; with it, only for what an MV3
+   * extension cannot take live (the manifest, the service worker's files,
+   * manifest-declared content scripts). Never reloads a page of the user's.
    */
   readonly requestReload: () => Promise<void>;
+
+  /**
+   * Asks the extension to take the changed files live, with no reload: the
+   * link delivers `{ type: "winui-svelte.extension.swap", files }` to the
+   * service worker's `shell.handleHostMessage` (`winui-svelte/dev/extension/shell`)
+   * and sends back what it returns. A promise of nothing is a swap with no report.
+   */
+  readonly requestSwap?: (message: { readonly type: string; readonly files: readonly string[] }) => Promise<unknown>;
+
+  /** Files besides the manifest's `background.service_worker` that the service worker imports; a change to one needs a reload. */
+  readonly shellFiles?: readonly string[];
 
   /** Where a dev run prints its lines; this process's stderr by default. */
   readonly log?: (line: string) => void;
@@ -91,6 +114,82 @@ async function syncOnce({ buildDir, installDir, hashes }: {
   };
 }
 
+/** What `applyChange` needs to take one settled build live or reload for it. */
+interface ChangeOptions {
+  readonly requestReload: AttachExtensionOptions["requestReload"];
+  readonly requestSwap: AttachExtensionOptions["requestSwap"] | undefined;
+  readonly copied: readonly string[];
+  readonly removed: readonly string[];
+  readonly installDir: string;
+  readonly shellFiles: readonly string[];
+}
+
+// Reloads, or takes the files live, for one settled build; returns the dev log line
+async function applyChange({ copied, removed, installDir, shellFiles, requestReload, requestSwap }: ChangeOptions) {
+  const changed = [...copied, ...removed];
+  const modules = changed.map(file => path.join(installDir, file));
+  const extension = {
+    copied: copied.length,
+    removed: removed.length
+  };
+  const plan = requestSwap === undefined
+    ? {
+      kind: "reload",
+      reason: undefined
+    } as const
+    : await planSwap({
+      changed,
+      installDir,
+      shellFiles
+    });
+  if (plan.kind === "reload") {
+    await requestReload();
+
+    if (plan.reason !== undefined) {
+      noteUnswappable({
+        subject: "extension",
+        reason: plan.reason
+      });
+    }
+
+    return formatSwapReport(
+             commitSwap({
+      modules,
+      extension
+    })
+           );
+  }
+
+  const result = extensionSwapResultSchema.parse(
+                   await requestSwap?.({
+    type: DevExtensionMessage.SWAP,
+    files: plan.files
+  }) ?? emptyResult
+                 );
+  const failed = result.modules.find(module => module.outcome === PageScriptOutcome.ROLLED_BACK);
+  if (failed !== undefined) {
+    throw new Error(`${failed.name} did not swap: ${failed.error ?? "it threw"}`);
+  }
+
+  for (const problem of result.problems) {
+    noteUnswappable({
+      subject: "extension",
+      reason: problem
+    });
+  }
+
+  return formatSwapReport(
+           commitSwap({
+    modules,
+    pageScripts: result.modules,
+    extension: {
+      ...extension,
+      isReloaded: false
+    }
+  })
+         );
+}
+
 /**
  * Keeps a browser extension in step with its build in a dev run: watches
  * `buildDir`, and once a build settles copies the files that changed to
@@ -103,7 +202,7 @@ async function syncOnce({ buildDir, installDir, hashes }: {
  * @param options - The folders (or the ones `winui.config.ts` declares), `requestReload` and where to log.
  * @returns A handle that stops it.
  */
-export async function attachExtension({ buildDir, installDir, requestReload, log = line => process.stderr.write(`${line}\n`) }: AttachExtensionOptions) {
+export async function attachExtension({ buildDir, installDir, requestReload, requestSwap, shellFiles = [], log = line => process.stderr.write(`${line}\n`) }: AttachExtensionOptions) {
   const declared = devExtensionDirectories();
   const from = buildDir ?? declared?.buildDir;
   const to = installDir ?? declared?.installDir;
@@ -135,17 +234,15 @@ export async function attachExtension({ buildDir, installDir, requestReload, log
         return;
       }
 
-      await requestReload();
       log(
-        formatSwapReport(
-            commitSwap({
-        modules: copied.map(file => path.join(to ?? "", file)),
-        extension: {
-          copied: copied.length,
-          removed: removed.length
-        }
+        await applyChange({
+        copied,
+        removed,
+        installDir: to ?? "",
+        shellFiles,
+        requestReload,
+        requestSwap
       })
-          )
       );
     } catch (error) {
       const failure = error instanceof Error ? error : new Error(String(error));

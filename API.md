@@ -753,10 +753,99 @@ const extension = await attachExtension({
 The first pass copies the whole build; after that, once a build settles
 (300 ms of quiet), the files that changed are copied to `installDir` (each
 atomically, `manifest.json` last), files the build dropped are removed,
-and `requestReload` is called once; the outcome (files copied and reloaded,
+and `requestReload` is called once (without `requestSwap`, see below); the outcome (files copied and reloaded,
 or the failure) goes to the dev log and to `onDevSwap` as `extension`
 (`onDevSwapRolledBack` for a failure); a build that changed nothing does not
 reload, no page of the user's is ever reloaded, and in a bundle it does nothing
+
+#### Taking extension code live, with no reload
+
+`requestSwap` makes a dev run reload the extension only for what Chrome cannot
+replace while it runs; everything else is taken live
+(`attachExtension({ requestReload, requestSwap, shellFiles })`; without
+`requestSwap` every change reloads, as above)
+
+```ts
+const extension = await attachExtension({
+  requestReload: () => nativeHost.send({ type: "reload" }),
+  // The link delivers the message to the service worker's shell and returns its answer
+  requestSwap: message => nativeHost.request(message)
+});
+```
+
+The extension is built in three parts
+
+```ts
+// service-worker.js: a thin, stable shell; it never changes in a dev run
+import { defineExtensionShell } from "winui-svelte/dev/extension/shell";
+
+const shell = defineExtensionShell({
+  runnerPage: "runner.html",
+  forward: ["tabs.onUpdated"],    // chrome.* events the runner listens to
+  expose: ["tabs.query"],         // chrome.* functions the runner may call
+  contentScripts: [{ file: "content.js", matches: ["https://example.com/*"] }]
+});
+nativePort.onMessage.addListener(async message => {
+  const result = await shell.handleHostMessage(message);
+  if (result !== undefined) {
+    nativePort.postMessage(result);
+  }
+});
+
+// runner.js, loaded by runner.html: the extension's logic runs in this offscreen document
+import { runExtensionModules } from "winui-svelte/dev/extension";
+
+void runExtensionModules({ modules: [{ name: "logic", file: "logic.js" }] });
+
+// logic.js: one bundled ES module, declared like a page script
+import { definePageScript } from "winui-svelte/dev/page";
+import { callExtensionApi, onExtensionEvent } from "winui-svelte/dev/extension";
+
+definePageScript({
+  name: "logic",
+  start({ part }) {
+    const cache = part("cache", { isValid: isCache, create: () => new Map() });
+    const off = onExtensionEvent({ event: "tabs.onUpdated", listener: tabId => cache.delete(tabId) });
+    return { stop: off };
+  }
+});
+```
+
+A content script has the same shape (`definePageScript`, in the extension's
+isolated world) and is listed in `contentScripts` of the shell instead of the
+manifest; `manifest.json` has no `content_scripts` entry for it
+
+When a build settles, the host copies the files and sends
+`{ type: "winui-svelte.extension.swap", files }`; the shell relays it to the
+runner, which imports each changed module again by URL
+(`logic.js?winui=2`, so the browser reads the file from disk): the earlier
+version's `dispose()` stops it and hands its parts over, this one adopts them,
+a module that throws on import or on start is undone and the earlier one runs
+on; the shell registers the changed content scripts again and injects them into
+the open tabs that match, so a page is never reloaded and the worker never
+restarts; messages from content scripts (`chrome.runtime.sendMessage`) reach
+the runner directly, and an offscreen document has only `chrome.runtime`, which
+is why `forward` and `expose` exist
+
+```ts
+function defineExtensionShell(options: { runnerPage: string; reasons?: string[]; forward?: string[]; expose?: string[]; contentScripts?: { file: string; matches: string[] }[] }): { handleHostMessage(message: unknown): Promise<ExtensionSwapResult | undefined> };
+function runExtensionModules(options: { modules: { name: string; file: string }[] }): Promise<void>;
+function onExtensionEvent(options: { event: string; listener: (...args: unknown[]) => void }): () => void;
+function callExtensionApi(options: { path: string; args?: unknown[] }): Promise<unknown>;
+interface ExtensionSwapResult { modules: PageScriptResult[]; contentScripts: { file: string; tabs: number }[]; problems: string[] }
+```
+
+What still reloads (the one platform limit, and the report says which file and why)
+
+| Changed | Why |
+|---|---|
+| `manifest.json` | Chrome reads the manifest only when the extension loads |
+| The service worker's file, and any file it imports (`shellFiles` names the imports) | MV3 service worker code cannot be replaced without a reload: it cannot `import()` again or evaluate new code |
+| A content script the manifest declares | Chrome reads those files once, when the extension loads; list it in the shell's `contentScripts` to swap it |
+
+Also: the logic modules are bundled (one file each), because importing a file
+again re-evaluates only that file, not the modules it imports; at most one
+offscreen document exists per extension, so the runner is that document
 
 `spawnWorker` takes the `Worker` options (`workerData`, `transferList` and
 `env` included) and `preload`; the entry's modules load through the dev
