@@ -264,16 +264,18 @@ class WindowHost extends WindowPlacing {
   }
 
   // What started while the window was away starts with the first frame it
-  // draws after it shows (CompositionTarget.Rendered), not with the show: the
-  // show is a frame or more before anything is on screen.
+  // draws after it shows (CompositionTarget.Rendering), not with the show: the
+  // show is a frame or more before anything is on screen. Rendering, not
+  // Rendered: Rendered comes only once something in the tree has changed, which
+  // a window whose content moves only on the composition thread can wait long for.
   private presentAtNextFrame() {
     this.stopPresenting?.();
-    const token = CompositionTarget.add_Rendered(() => {
+    const token = CompositionTarget.add_Rendering(() => {
       this.stopPresenting?.();
       presentPresence(this.content);
     });
     this.stopPresenting = () => {
-      CompositionTarget.remove_Rendered(token);
+      CompositionTarget.remove_Rendering(token);
       this.stopPresenting = null;
     };
   }
