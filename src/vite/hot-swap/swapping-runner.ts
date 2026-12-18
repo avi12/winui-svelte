@@ -1,3 +1,5 @@
+import { takeClosureReports } from "./closures/report.ts";
+import type { ClosureSwapReport } from "./closures/report.ts";
 import { forgetCommonJs } from "#src/vite/dev/live/node.js";
 import path from "node:path";
 import type { ModuleRunnerContext } from "vite/module-runner";
@@ -26,6 +28,8 @@ type ModuleNode = Parameters<EvaluatedModules["invalidateModule"]>[0];
 /** What the runner is told of each re-evaluation, applied or not. */
 export interface SwapListener {
   onSwapped: (file: string) => void;
+  /** What the swap did to the closures its module had already made, when the module has closures. */
+  onClosures?: (report: ClosureSwapReport) => void;
   onFailed: (failure: {
     file: string;
     error: unknown;
@@ -168,6 +172,13 @@ export class SwappingModuleRunner extends ModuleRunner {
           stale,
           current: exports
         });
+      }
+    }
+
+    const { onClosures } = this.listener;
+    if (onClosures !== undefined) {
+      for (const report of takeClosureReports(file)) {
+        onClosures(report);
       }
     }
 

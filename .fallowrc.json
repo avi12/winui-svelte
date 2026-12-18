@@ -66,6 +66,7 @@
     "src/vite/dev/runner.ts",
     // Imported by path from the modules the hot swap rewrites.
     "src/vite/hot-swap/runtime.ts",
+    "src/vite/hot-swap/closures/runtime.ts",
     "src/vite/entrypoints/tray-dev/host.ts",
     "src/vite/compile/compile.ts",
     "src/vite/runtime/loader.ts",

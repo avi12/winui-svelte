@@ -1,3 +1,4 @@
+import { rewriteClosures } from "./closures/index.ts";
 import { lowerPrivateMembers } from "./private-members.ts";
 import { rewriteForHotSwap } from "./transform.ts";
 import path from "node:path";
@@ -25,6 +26,7 @@ const PRIVATE_MARK = "#";
 const RUNTIME_FILE = path.join(import.meta.dirname, `runtime${path.extname(import.meta.filename)}`);
 // The package's own code (src from source, dist once built): its modules are
 // not the app's, and the runtime must not rewrite itself.
+const CLOSURES_RUNTIME_FILE = path.join(import.meta.dirname, "closures", `runtime${path.extname(import.meta.filename)}`);
 const PACKAGE_CODE_FOLDER = path.join(import.meta.dirname, "..", "..");
 
 function isInside({ file, folder }: {
@@ -68,6 +70,32 @@ function privateMembersPlugin(environment: string) {
   return plugin;
 }
 
+// A pass of its own after the private members and before the swap's rewrite:
+// the functions inside functions become forwarders to bodies the module
+// registers, so a swap gives the closures already made new code.
+function closuresPlugin(environment: string) {
+  const runtimeImport = CLOSURES_RUNTIME_FILE.replaceAll(path.sep, "/");
+  const plugin: Plugin = {
+    name: `${HOT_SWAP_PLUGIN_NAME}-closures`,
+    apply: SERVE_COMMAND,
+    enforce: LATE,
+    applyToEnvironment: candidate => candidate.name === environment,
+    transform(code, id) {
+      if (!isSwappable(id)) {
+        return null;
+      }
+
+      return rewriteClosures({
+        code,
+        program: this.parse(code),
+        id,
+        runtimeImport
+      });
+    }
+  };
+  return plugin;
+}
+
 /** The hot swap plugins for the module environment named `environment`. */
 export function hotSwap(environment: string) {
   const runtimeImport = RUNTIME_FILE.replaceAll(path.sep, "/");
@@ -89,5 +117,5 @@ export function hotSwap(environment: string) {
       });
     }
   };
-  return [privateMembersPlugin(environment), plugin];
+  return [privateMembersPlugin(environment), closuresPlugin(environment), plugin];
 }

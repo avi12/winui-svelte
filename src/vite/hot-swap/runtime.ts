@@ -10,6 +10,8 @@
  * the new code has finished evaluating; one that throws first is rolled back,
  * so the window goes on with the code it had.
  */
+import { hotStore } from "./closures/hot-store.ts";
+
 type Callable = (...parameters: unknown[]) => unknown;
 
 interface HotContext {
@@ -55,22 +57,22 @@ function isStore(value: unknown): value is Store {
   return typeof value === "object" && value !== null && "slots" in value && value.slots instanceof Map;
 }
 
-function storeOf(hot: HotContext | undefined) {
-  const existing = hot?.data[STORE_KEY];
-  if (isStore(existing)) {
-    return existing;
-  }
-
+function emptyStore() {
   const store: Store = {
     slots: new Map(),
     values: new Map(),
     hasEvaluated: false
   };
-  if (hot !== undefined) {
-    hot.data[STORE_KEY] = store;
-  }
-
   return store;
+}
+
+function storeOf(hot: HotContext | undefined) {
+  return hotStore({
+    hot,
+    key: STORE_KEY,
+    isStore,
+    create: emptyStore
+  });
 }
 
 function prototypeOf(version: Callable) {
