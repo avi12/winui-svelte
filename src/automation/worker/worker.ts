@@ -2,7 +2,7 @@ import { UiaTimeout } from "#src/automation/client.js";
 import type { WindowText } from "#src/automation/text.js";
 import type { UiaTargetSpec, UiaWorkerRequest, UiaWorkerResponse } from "./worker-job.ts";
 import { workerSourceOf } from "#src/runtime/worker-source.js";
-import { Worker } from "node:worker_threads";
+import { spawnWorker } from "#src/dev/workers/spawn.js";
 
 const DEFAULT_HARD_MILLISECONDS = 1500;
 
@@ -43,13 +43,19 @@ export interface UiaWorker {
   close(): void;
 }
 
+// The name an app gives its UI Automation worker in `build.entries`, to run it from source in a dev run
+const UIA_WORKER_ENTRY = "uia-worker";
+
 function spawnNative() {
   const source = workerSourceOf({
     base: import.meta.url,
     module: "./worker-job",
     run: "runUiaWorker"
   });
-  return new Worker(source, { eval: true }) as unknown as UiaWorkerHandle;
+  return spawnWorker({
+    entry: UIA_WORKER_ENTRY,
+    source
+  }) as unknown as UiaWorkerHandle;
 }
 
 /**

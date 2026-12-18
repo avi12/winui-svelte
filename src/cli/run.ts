@@ -1,5 +1,6 @@
 import type { ManifestConfig } from "#src/config/define-config.js";
 import { CONFIG_FILE, loadConfig } from "#src/config/load-config.js";
+import { publishDevEntries } from "#src/dev/workers/publish-entries.js";
 import { buildApp } from "#src/vite/build.js";
 import { discoverEntrypoints } from "#src/vite/entrypoints/discover.js";
 import { packageSchema } from "#src/vite/msix/options.js";
@@ -108,12 +109,16 @@ function submit() {
   return Promise.reject(new Error("submit is a release step and is not run without being asked"));
 }
 
-function dev({ root, args }: RunOptions) {
+async function dev({ root, args }: RunOptions) {
   const { main } = discoverEntrypoints(root);
   if (main === undefined) {
     throw new Error(`No background entrypoint in ${path.join(root, "entrypoints")}`);
   }
 
+  await publishDevEntries({
+    root,
+    environment: process.env
+  });
   const child = spawn(process.execPath, ["--disable-warning=ExperimentalWarning", RUNNER, main, "--dev", ...args], {
     cwd: root,
     stdio: "inherit"

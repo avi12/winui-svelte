@@ -5,7 +5,8 @@ import { createMessagePortTransport } from "#src/state/transports/message-port.j
 import type { VideoMode } from "#src/web-apis/capture/media-constraints.js";
 import type { OpenedCapture, OpenRequest } from "#src/web-apis/capture/media-devices.js";
 import { workerSourceOf } from "#src/runtime/worker-source.js";
-import { MessageChannel, Worker } from "node:worker_threads";
+import { spawnWorker } from "#src/dev/workers/spawn.js";
+import { MessageChannel } from "node:worker_threads";
 import type { MessagePort } from "node:worker_threads";
 
 const BYTES_PER_PIXEL = 4;
@@ -25,10 +26,15 @@ export interface CameraWorkerStart {
 /** Starts a camera worker: a thread whose entry calls `runCameraWorker`, given `start`. */
 export type SpawnCameraWorker = (start: CameraWorkerStart) => unknown;
 
+// The name an app gives its camera worker in `build.entries`
+const CAMERA_WORKER_ENTRY = "camera-worker";
+
 /**
- * The library's own camera worker, from the module beside this one; an app
- * whose bundle moves that module passes its own `SpawnCameraWorker`:
- * `start => new Worker(entryUrl, start)`.
+ * The library's own camera worker, from the module beside this one; in a dev
+ * run of an app that declares a `camera-worker` entry, that entry's source,
+ * which ends and starts again on the next capture when a file it loaded
+ * changes (`spawnWorker`). An app whose bundle moves that module passes its
+ * own `SpawnCameraWorker`: `start => new Worker(entryUrl, start)`.
  *
  * @param start - The worker's data and the port it takes over.
  * @returns The worker.
@@ -39,9 +45,10 @@ export function spawnCameraWorker(start: CameraWorkerStart) {
     module: "./camera-worker-job",
     run: "runCameraWorker"
   });
-  return new Worker(source, {
+  return spawnWorker({
     ...start,
-    eval: true
+    entry: CAMERA_WORKER_ENTRY,
+    source
   });
 }
 

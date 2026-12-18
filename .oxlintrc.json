@@ -552,8 +552,8 @@
       }
     },
     {
-      // The `winui` command's entry runs when started, like the bootstrap entries
-      "files": ["src/cli/bin.ts", "src/cli/run-background.ts"],
+      // The `winui` command's entry and the dev worker bootstrap run when started, like the bootstrap entries
+      "files": ["src/cli/bin.ts", "src/cli/run-background.ts", "src/dev/workers/source-worker.ts"],
       "rules": {
         "house/tree-shaking": "off"
       }

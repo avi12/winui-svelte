@@ -6,12 +6,15 @@ interface KeptRecord {
 /** What a hot swap leaves behind that the next swap, and the swap report, read. */
 interface DevRegistry {
   readonly kept: Map<string, KeptRecord>;
+
+  /** The entries of workers that ended because their source changed, since the last swap report. */
+  readonly staleWorkers: Set<string>;
 }
 
 const REGISTRY_KEY = Symbol.for("winui-svelte.dev.registry");
 
 function isRegistry(value: unknown): value is DevRegistry {
-  return typeof value === "object" && value !== null && "kept" in value && value.kept instanceof Map;
+  return typeof value === "object" && value !== null && "kept" in value && value.kept instanceof Map && "staleWorkers" in value;
 }
 
 /**
@@ -27,7 +30,10 @@ export function devRegistry() {
     return existing;
   }
 
-  const created: DevRegistry = { kept: new Map() };
+  const created: DevRegistry = {
+    kept: new Map(),
+    staleWorkers: new Set()
+  };
   Object.defineProperty(globalThis, REGISTRY_KEY, { value: created });
   return created;
 }
