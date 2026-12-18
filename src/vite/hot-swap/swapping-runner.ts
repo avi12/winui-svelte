@@ -124,10 +124,24 @@ export class SwappableEvaluator extends ESModulesEvaluator {
   }
 }
 
+// What a module had before it was invalidated, to give it back when the
+// evaluation that replaces it fails.
+interface Evaluation {
+  readonly evaluated: boolean;
+  readonly meta: ModuleNode["meta"];
+  readonly map: ModuleNode["map"];
+  readonly promise: ModuleNode["promise"];
+  readonly exports: object;
+  readonly imports: readonly string[];
+}
+
 class SwappingModules extends EvaluatedModules {
   // Every exports object a module had, by module id: importers of each
   // evaluation hold their own.
   readonly history = new Map<string, object[]>();
+
+  // The evaluation each module had when it was last invalidated, by module id.
+  private readonly previous = new Map<string, Evaluation>();
 
   override invalidateModule(node: ModuleNode) {
     const exports: unknown = node.exports;
@@ -136,14 +150,44 @@ class SwappingModules extends EvaluatedModules {
       const previous = this.history.get(node.id) ?? [];
       previous.push(exports);
       this.history.set(node.id, previous);
+      this.previous.set(node.id, {
+        evaluated: node.evaluated,
+        meta: node.meta,
+        map: node.map,
+        promise: node.promise,
+        exports,
+        imports: [...node.imports]
+      });
     }
 
     super.invalidateModule(node);
   }
 
-  /** Drops the exports object `invalidateModule` last kept for a module, which is live again. */
-  forgetLatest(id: string) {
-    this.history.get(id)?.pop();
+  /** The module's new evaluation is live: what it had before is no longer needed. */
+  commit(id: string) {
+    this.previous.delete(id);
+  }
+
+  /**
+   * Gives a module back the evaluation it had before it was invalidated, after
+   * the one that was to replace it failed: its importers and later imports get
+   * its exports again, never the failure (a rejected evaluation the runner
+   * would otherwise hand every later importer). A module with nothing kept is
+   * left as it is.
+   */
+  restore(node: ModuleNode) {
+    const evaluation = this.previous.get(node.id);
+    if (evaluation === undefined) {
+      return;
+    }
+
+    this.previous.delete(node.id);
+    this.history.get(node.id)?.pop();
+    const { imports, ...state } = evaluation;
+    Object.assign(node, state);
+    for (const id of imports) {
+      node.imports.add(id);
+    }
   }
 }
 
@@ -217,25 +261,12 @@ export class SwappingModuleRunner extends ModuleRunner {
       return undefined;
     }
 
-    const { evaluated, meta, map, promise, exports } = node;
-    const imports = [...node.imports];
     this.swappingModules.invalidateModule(node);
     try {
       await this.import(url);
       return undefined;
     } catch (error) {
-      this.swappingModules.forgetLatest(node.id);
-      Object.assign(node, {
-        evaluated,
-        meta,
-        map,
-        promise,
-        exports
-      });
-      for (const id of imports) {
-        node.imports.add(id);
-      }
-
+      this.swappingModules.restore(node);
       return error;
     }
   }
@@ -284,12 +315,16 @@ export class SwappingModuleRunner extends ModuleRunner {
     try {
       exports = await super.directRequest(url, mod, callstack);
     } catch (error) {
+      // Said first, while the source map is still the failed code's.
       this.listener.onFailed({
         file,
         error
       });
+      this.swappingModules.restore(mod);
       throw error;
     }
+
+    this.swappingModules.commit(mod.id);
 
     const isComponent = mod.file.endsWith(COMPONENT_EXTENSION);
     if (typeof exports === "object" && exports !== null && !isComponent) {
