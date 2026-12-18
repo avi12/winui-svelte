@@ -327,6 +327,31 @@ test("a class swaps: one identity, new instances and old ones run the new method
   assert.equal(shape.kind, "v2");
 });
 
+test("a member installed on a class's prototype at run time survives a swap of the class, on new and old instances", async () => {
+  write({
+    name: "installed-shape.ts",
+    code: SHAPE_V1
+  });
+  const shapes = await load<ShapeModule>("installed-shape.ts");
+  const shape = shapes.Shape;
+  const old = new shape();
+  const prototype: object = Object.getPrototypeOf(old);
+  Object.defineProperty(prototype, "installed", {
+    configurable: true,
+    value: () => "installed"
+  });
+
+  await edit({
+    name: "installed-shape.ts",
+    code: SHAPE_V1.replace("return 1", "return 3")
+  });
+
+  const fresh = new shape();
+  assert.equal(fresh.area(), 3);
+  assert.equal(Object.getOwnPropertyDescriptor(Object.getPrototypeOf(fresh), "installed")?.value?.(), "installed");
+  assert.equal(Object.getOwnPropertyDescriptor(prototype, "installed")?.value?.(), "installed");
+});
+
 test("a default export swaps behind the same identity", async () => {
   const greet = await load<{ default: () => string }>("greet.ts");
   const greeting = greet.default;

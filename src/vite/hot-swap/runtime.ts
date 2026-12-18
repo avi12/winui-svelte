@@ -11,6 +11,8 @@
  * so the window goes on with the code it had.
  */
 import { hotStore } from "./closures/hot-store.ts";
+import { installedMembers, recordMembers, reinstallMembers } from "./installed-members.ts";
+import type { MemberRecord } from "./installed-members.ts";
 import { liveClass } from "./live-class.ts";
 import { carryStatics, migrateKept, MigrationKind } from "./migrate-state.ts";
 import { noteMigrated } from "#src/dev/runtime/swap-report.js";
@@ -27,6 +29,9 @@ interface Slot {
   // Every version the slot has run, so `instanceof` holds for an object
   // any of them made.
   readonly versions: Callable[];
+  // The newest version's prototype members as its class defined them (a
+  // slot made by an older runtime has none, and installs nothing).
+  members?: MemberRecord;
 }
 
 interface KeptValue {
@@ -107,6 +112,7 @@ function createSlot(implementation: Callable) {
   const slot: Slot = {
     implementation,
     versions,
+    members: recordMembers(prototypeOf(implementation)),
     forwarder: new Proxy(forwarderTarget, {
       apply: (_target, thisArgument, parameters) => Reflect.apply(slot.implementation, thisArgument, parameters),
       construct(_target, parameters, newTarget) {
@@ -290,6 +296,11 @@ export class ModuleSwap {
         });
       }
 
+      const latest = slot.versions.at(-1) ?? next;
+      const installed = installedMembers({
+        prototype: prototypeOf(latest),
+        record: slot.members ?? recordMembers(prototypeOf(latest))
+      });
       if (shouldPatchInstances) {
         adoptMethods({
           versions: slot.versions,
@@ -297,6 +308,11 @@ export class ModuleSwap {
         });
       }
 
+      slot.members = recordMembers(prototypeOf(next));
+      reinstallMembers({
+        prototypes: [...slot.versions, next].map(prototypeOf),
+        installed
+      });
       slot.versions.push(next);
     }
 
