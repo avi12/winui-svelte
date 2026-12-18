@@ -1,4 +1,5 @@
 import type { Mounted } from "#src/renderer/host/mount.svelte.js";
+import { aliasPresence } from "#src/renderer/host/animation/presence.js";
 import { Grid } from "#src/winui.js";
 
 /**
@@ -9,7 +10,15 @@ import { Grid } from "#src/winui.js";
 export function holderOf<Props>(mounted: Mounted<Props>) {
   const holder = new Grid();
   holder.children.append(mounted.root);
+  aliasPresence({
+    control: mounted.root,
+    content: holder
+  });
   mounted.onRootChange(root => {
+    aliasPresence({
+      control: root,
+      content: holder
+    });
     holder.children.clear();
     holder.children.append(root);
   });

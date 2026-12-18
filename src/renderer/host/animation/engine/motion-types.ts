@@ -1,3 +1,4 @@
+import type { PresenceNode } from "#src/renderer/host/animation/presence.js";
 import type { AnimationClock } from "#src/renderer/host/animation/frame-clock.js";
 import type { EffectTiming, EffectTimingInput } from "#src/renderer/host/animation/animation-timing.js";
 import type { CompositeOperation, IterationCompositeOperation } from "#src/renderer/host/values/composite.js";
@@ -136,9 +137,7 @@ export interface MotionControl {
 export interface MotionNode {
   readonly name: string;
   readonly native: { readonly control: object | null };
-  readonly parent: {
-    readonly native?: { readonly control: object | null };
-  } | null;
+  readonly parent: PresenceNode | null;
 }
 
 /** What a field is read from and written to. */

@@ -1,4 +1,5 @@
 import { FakeMotionPanel } from "#src/renderer/testing/fake-controls.js";
+import { holdPresence, presentPresence } from "#src/renderer/host/animation/presence.js";
 import { createTreeRenderer } from "#src/renderer/tree/tree.js";
 import { animateOn, assertNear, FRAME } from "#src/web-apis/animation/animations/test-support/fixtures.js";
 import { CompositionTarget } from "#winui/microsoft/ui/xaml/media/CompositionTarget";
@@ -259,5 +260,44 @@ test("an animation the UI thread runs takes over the properties another runs on 
   const opacity = control.started.find(started => started.target === "Opacity");
   assert.ok(opacity !== undefined && !control.running.has(opacity), "the composed opacity is stopped");
   assert.equal(control.opacity, 0.5);
+  finish();
+});
+
+test("an animation in a window that has not drawn a frame since it showed waits on its start pose for that frame", async () => {
+  const { clock, control, element, finish } = setup();
+  holdPresence(control);
+  const animation = animateOn({
+    element,
+    keyframes: [SHOWN, FOLDED],
+    options: FOLD_OPTIONS
+  });
+  clock.advance(PAST_THE_FOLD);
+  assert.equal(control.opacity, 1, "the start pose is held");
+  assert.equal(animation.currentTime, 0);
+  assert.equal(control.started.length, 0, "nothing runs on the composition thread yet");
+  presentPresence(control);
+  assert.equal(control.started.length, 3);
+  clock.advance(FRAME);
+  assert.ok(animation.currentTime !== null && animation.currentTime > 0 && animation.currentTime < FOLD_DURATION);
+  clock.advance(PAST_THE_FOLD);
+  await animation.finished;
+  assertFolded(control);
+  finish();
+});
+
+test("a waiting animation that is cancelled never starts", () => {
+  const { clock, control, element, finish } = setup();
+  holdPresence(control);
+  const animation = animateOn({
+    element,
+    keyframes: [SHOWN, FOLDED],
+    options: FOLD_OPTIONS
+  });
+  animation.cancel();
+  presentPresence(control);
+  clock.advance(PAST_THE_FOLD);
+  assert.equal(control.started.length, 0);
+  assert.equal(animation.playState, "idle");
+  assert.equal(control.opacity, 1);
   finish();
 });

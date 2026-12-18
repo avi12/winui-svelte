@@ -9,6 +9,8 @@ import { WindowActivationState } from "#src/winui.js";
 import type { AttachOptions } from "#src/window/host/layers/props.js";
 import { isGiven } from "#src/window/host/layers/sides.js";
 import { WindowPlacing } from "#src/window/host/layers/placement.svelte.js";
+import { holdPresence, presentPresence } from "#src/renderer/host/animation/presence.js";
+import { CompositionTarget } from "#winui/microsoft/ui/xaml/media/CompositionTarget";
 
 export type { AttachOptions, WindowPlacement, WindowProps } from "#src/window/host/layers/props.js";
 
@@ -24,6 +26,8 @@ class WindowHost extends WindowPlacing {
 
   private readonly listening = new AbortController();
 
+  private stopPresenting: (() => void) | null = null;
+
   constructor(options: AttachOptions, orphan: Window | undefined) {
     super(options, orphan);
     const { content } = options;
@@ -38,6 +42,7 @@ class WindowHost extends WindowPlacing {
         event.preventDefault();
       }
     }, { signal: this.listening.signal });
+    holdPresence(content);
     window.content = content;
     this.keepInLine(() => this.syncContainer());
     this.keepInLine(() => this.syncText());
@@ -80,6 +85,8 @@ class WindowHost extends WindowPlacing {
       unsubscribe();
     }
 
+    this.stopPresenting?.();
+    presentPresence(this.content);
     this.keeper?.cancel();
     this.listening.abort();
 
@@ -120,6 +127,8 @@ class WindowHost extends WindowPlacing {
     const { appWindow } = this.handle;
     if (isHidden) {
       appWindow.hide();
+      this.stopPresenting?.();
+      holdPresence(this.content);
       return;
     }
 
@@ -243,10 +252,30 @@ class WindowHost extends WindowPlacing {
       this.keeper?.restoreState();
     }
 
+    const isAlreadyOnScreen = !isHidden && this.isTakenOver;
+    if (isAlreadyOnScreen) {
+      this.presentAtNextFrame();
+    }
+
     this.hasShown = true;
     this.reportCovered();
     this.syncShape();
     this.reportBounds();
+  }
+
+  // What started while the window was away starts with the first frame it
+  // draws after it shows (CompositionTarget.Rendered), not with the show: the
+  // show is a frame or more before anything is on screen.
+  private presentAtNextFrame() {
+    this.stopPresenting?.();
+    const token = CompositionTarget.add_Rendered(() => {
+      this.stopPresenting?.();
+      presentPresence(this.content);
+    });
+    this.stopPresenting = () => {
+      CompositionTarget.remove_Rendered(token);
+      this.stopPresenting = null;
+    };
   }
 
   private showWindow() {
@@ -259,6 +288,7 @@ class WindowHost extends WindowPlacing {
     }
 
     this.keepOnTop();
+    this.presentAtNextFrame();
   }
 
   // WinUI's IsAlwaysOnTop, set while the window was hidden, leaves it out of

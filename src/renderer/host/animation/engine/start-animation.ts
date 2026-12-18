@@ -1,3 +1,4 @@
+import { waitForPresence } from "#src/renderer/host/animation/presence.js";
 import type { AnimateOptions, ElementAnimationHandle, EngineOptions, Layer, MotionNode, MotionState } from "./motion-types.ts";
 import type { Keyframe, Pose } from "#src/renderer/host/animation/keyframes.js";
 import type { createFrames } from "./frames.ts";
@@ -55,6 +56,8 @@ export function startAnimation({ state, node, keyframes, options, clock, frames,
   let anchorTime = 0;
   let anchorAt = 0;
   let stopComposed: (() => void) | null = null;
+  // Set while it waits for its window's next frame, as the web's pending play does.
+  let stopWaiting: (() => void) | null = null;
 
   function timeNow() {
     return held ?? anchorTime + (clock.now() - anchorAt) * rate;
@@ -153,11 +156,26 @@ export function startAnimation({ state, node, keyframes, options, clock, frames,
     }
   }
 
-  function run(time: number) {
-    release();
+  function stopWaitingForPresence() {
+    stopWaiting?.();
+    stopWaiting = null;
+  }
+
+  // Its time starts with the frame its window shows next: the start pose is
+  // on that frame, and the frames after it move on from there.
+  function start(time: number) {
+    stopWaiting = null;
     held = null;
     anchorTime = time;
     anchorAt = clock.now();
+    frames.steps.add(step);
+    frames.ensureClock();
+    compose(time);
+  }
+
+  function run(time: number) {
+    release();
+    stopWaitingForPresence();
     playState = PlayState.RUNNING;
     const isLayered = state.layers.includes(layer);
     if (!isLayered) {
@@ -167,10 +185,16 @@ export function startAnimation({ state, node, keyframes, options, clock, frames,
       });
     }
 
-    frames.steps.add(step);
-    frames.ensureClock();
+    held = time;
     show(time);
-    compose(time);
+    stopWaiting = waitForPresence({
+      node,
+      onPresent: () => start(time)
+    });
+    const isWaiting = stopWaiting !== null;
+    if (!isWaiting) {
+      start(time);
+    }
   }
 
   function hold({ time, next }: {
@@ -178,6 +202,7 @@ export function startAnimation({ state, node, keyframes, options, clock, frames,
     next: PlayState;
   }) {
     release();
+    stopWaitingForPresence();
     held = time;
     playState = next;
     frames.steps.delete(step);
@@ -335,6 +360,7 @@ export function startAnimation({ state, node, keyframes, options, clock, frames,
       }
 
       release();
+      stopWaitingForPresence();
       playState = PlayState.IDLE;
       held = null;
       frames.steps.delete(step);
