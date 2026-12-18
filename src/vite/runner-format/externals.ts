@@ -32,21 +32,23 @@ function sourceOf({ url, use }: { readonly url: string; readonly use: ExternalUs
 }
 
 /**
- * The module standing in for an external: what the thread imports from it,
- * by name. A CommonJS module's names are the ones the thread imports, since a
- * bundle cannot list them; an ES module's are all of them.
+ * The module standing in for an external: what the thread imports from it.
+ * The names the thread imports are re-exported by name, which holds whether
+ * the file is an ES module or CommonJS (the server calls a binding an ES
+ * module, while its folder declares CommonJS, and a bundle cannot list a
+ * CommonJS module's names); an ES module's other names follow from `export *`.
  */
 function facadeOf({ url, use }: { readonly url: string; readonly use: ExternalUse }) {
   const source = JSON.stringify(
-                   sourceOf({
-    url,
-    use
-  })
-                 );
+    sourceOf({
+      url,
+      use
+    })
+  );
   const named = [...use.names].filter(name => name !== DEFAULT_EXPORT && IDENTIFIER.test(name));
   const isCommonJs = use.type === COMMON_JS;
   const hasDefault = isCommonJs || use.names.has(DEFAULT_EXPORT);
-  const hasNamed = isCommonJs && named.length > 0;
+  const hasNamed = named.length > 0;
   const lines = [
     ...isCommonJs ? [] : [`export * from ${source};`],
     ...hasDefault ? [`export { default } from ${source};`] : [],

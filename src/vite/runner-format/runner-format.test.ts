@@ -6,7 +6,7 @@ import { ThreadFormat } from "./thread-format.ts";
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
 import { once } from "node:events";
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, symlinkSync, unlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { createInterface } from "node:readline";
@@ -18,9 +18,30 @@ const SETTLE_MILLISECONDS = 600;
 const DEADLINE_MILLISECONDS = 60_000;
 const DEV_VARIABLE_PREFIX = "WINUI_DEV_";
 const RUNTIME = path.join(import.meta.dirname, "..", "..", "dev", "runtime", "index.ts").replaceAll("\\", "/");
-// The tag comes from a CommonJS package, which the runner format ships a copy of
+// The tag comes from a CommonJS package, and the version passes through a binding the
+// package generated (DeviceClass.All is 0): both are shipped as copies in the runner format
 function counter(version: number) {
-  return `import { tag } from "fixture-tag";\nlet count = 0;\nexport function next() {\n  count += 1;\n  return \`\${tag}${version}:\${count}\`;\n}\n`;
+  return `import { tag } from "fixture-tag";\nimport { DeviceClass } from "winui-svelte/devices";\nlet count = 0;\nexport function next() {\n  count += 1;\n  return \`\${tag}\${${version} + DeviceClass.All}:\${count}\`;\n}\n`;
+}
+
+const REPOSITORY = path.join(import.meta.dirname, "..", "..", "..");
+const LINKED_PACKAGE = path.join("node_modules", "winui-svelte");
+const SVELTE = path.join("node_modules", "svelte");
+
+// The app links this checkout, as a consumer that develops against it does, and has Svelte of its own
+function linkPackage(root: string) {
+  symlinkSync(REPOSITORY, path.join(root, LINKED_PACKAGE), "junction");
+  symlinkSync(realpathSync.native(path.join(REPOSITORY, SVELTE)), path.join(root, SVELTE), "junction");
+}
+
+// The links go first, so removing the app never reaches the checkout
+function removeApp(root: string) {
+  unlinkSync(path.join(root, LINKED_PACKAGE));
+  unlinkSync(path.join(root, SVELTE));
+  rmSync(root, {
+    recursive: true,
+    force: true
+  });
 }
 
 const STARTED = "main:v1:1|ui:v1:1";
@@ -93,6 +114,8 @@ function appFolder() {
   for (const [name, text] of Object.entries(files)) {
     writeFileSync(path.join(root, name), text);
   }
+
+  linkPackage(root);
 
   return root;
 }
@@ -215,10 +238,7 @@ test("a thread started from a runner-format build is taken over by a dev run tha
   }
 
   assert.equal(existsSync(runFile), false);
-  rmSync(root, {
-    recursive: true,
-    force: true
-  });
+  removeApp(root);
 });
 
 test("a build of the default thread format carries no runner-format code", async () => {
@@ -239,8 +259,5 @@ test("a build of the default thread format carries no runner-format code", async
   })
                ), false
   );
-  rmSync(root, {
-    recursive: true,
-    force: true
-  });
+  removeApp(root);
 });
