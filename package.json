@@ -424,6 +424,10 @@
       "types": "./dist/dev/runtime/index.d.ts",
       "default": "./dist/dev/runtime/index.js"
     },
+    "./dev/page": {
+      "types": "./dist/dev/page-scripts/index.d.ts",
+      "default": "./dist/dev/page-scripts/index.js"
+    },
     "./dev/inspector": {
       "types": "./dist/dev/inspector/index.d.ts",
       "default": "./dist/dev/inspector/index.js"

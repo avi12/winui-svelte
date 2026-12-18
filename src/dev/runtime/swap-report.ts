@@ -1,4 +1,5 @@
 import type { KeptOutcome } from "./dev-registry.ts";
+import type { PageScriptResult } from "#src/dev/page-scripts/protocol.js";
 import { devRegistry } from "./dev-registry.ts";
 
 /** A site a swap could not take, and why. */
@@ -22,6 +23,9 @@ export interface DevSwapReport {
 
   /** The entries of dev workers whose source changed: each starts again at its next use. */
   readonly workers: readonly string[];
+
+  /** The page scripts the swap handed over, with the parts each rebuilt. */
+  readonly pageScripts?: readonly PageScriptResult[];
 
   /** What could not swap, and why. */
   readonly unswappable: readonly DevUnswappable[];
@@ -113,8 +117,9 @@ export function markWorkerStale(entry: string) {
  * @param options - The files that evaluated again (`modules`) and the closure counts of the swap (`closures`).
  * @returns The report, for the dev log.
  */
-export function commitSwap({ modules, closures }: {
+export function commitSwap({ modules, closures, pageScripts }: {
   readonly modules: readonly string[];
+  readonly pageScripts?: readonly PageScriptResult[];
   readonly closures?: DevSwapReport["closures"];
 }) {
   const registry = devRegistry();
@@ -122,6 +127,9 @@ export function commitSwap({ modules, closures }: {
     modules,
     ...closures !== undefined && {
        closures 
+    },
+    ...pageScripts !== undefined && {
+       pageScripts 
     },
     kept: registry.keptOutcomes.splice(0),
     workers: [...registry.staleWorkers],
@@ -195,6 +203,11 @@ export function formatSwapReport(report: DevSwapReport) {
       noun: "site"
     });
     parts.push(`${closures} re-pointed across ${sites}`);
+  }
+
+  for (const { name, rebuilt } of report.pageScripts ?? []) {
+    const rebuiltNote = rebuilt.length === 0 ? "" : `, rebuilt ${rebuilt.join(", ")}`;
+    parts.push(`page script ${name} swapped${rebuiltNote}`);
   }
 
   if (report.workers.length > 0) {

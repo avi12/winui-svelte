@@ -668,7 +668,7 @@ What an app declares so that no saved file reloads a window or restarts the
 app; every piece is plain in a production bundle
 
 ```ts
-import { kept, onDevSwap, onDevSwapRolledBack, spawnEntryProcess, spawnWorker } from "winui-svelte/dev/runtime";
+import { attachPageScript, devParts, kept, onDevSwap, onDevSwapRolledBack, spawnEntryProcess, spawnWorker } from "winui-svelte/dev/runtime";
 
 // One object per name for as long as the app runs under `winui dev`: a swap
 // that evaluates this module again gets the object the earlier evaluation
@@ -699,6 +699,42 @@ const stop = onDevSwap(report => console.log(report.modules, report.kept, report
 // After a swap failed and the old code stayed live
 onDevSwapRolledBack(({ modules, error }) => console.error(modules, error));
 ```
+
+A page script is the same idea for a WebView2 page: the app declares
+`dev: { pageScripts: [{ name: "overlay", file: "dist/overlay.js" }] }` in
+winui.config.ts (the built file, a classic script such as an IIFE bundle), the
+host calls `attachPageScript({ webView, name, code })`, and the page script
+declares itself with `definePageScript` from `winui-svelte/dev/page`
+
+```ts
+// In the page
+import { definePageScript } from "winui-svelte/dev/page";
+
+definePageScript({
+  name: "overlay",
+  start({ part }) {
+    // The earlier version's socket when it passes its guard; a failed part
+    // is logged by name and made again, never dropped
+    const socket = part("socket", { isValid: isSocket, create: () => new WebSocket(url) });
+    const onKey = (event: KeyboardEvent) => socket.send(event.key);
+    addEventListener("keydown", onKey);
+    return { stop: () => removeEventListener("keydown", onKey) };
+  }
+});
+
+// In the host
+const handle = await attachPageScript({ webView, name: "overlay", code: shippedScript });
+```
+
+In a build `attachPageScript` injects `code` for every document and runs it
+in the live one; in a dev run it injects the declared file instead, watches it,
+and on each change injects the new file for the documents to come and runs it
+in the live document without a reload: the earlier version's `dispose()`
+stops its listeners and hands its parts over, the new one adopts them and
+registers its own listeners, a version that throws is undone, and the outcome
+(swapped, parts rebuilt, error) goes to the dev log and to `onDevSwap` as
+`pageScripts` (`onDevSwapRolledBack` for an error); `devParts.pageScript(name)`
+and `devParts.entry(name)` return what the app declared
 
 `spawnWorker` takes `preload` (module specifiers a dev run imports before the
 entry, for an app's path-alias hooks) and the `Worker` options; the entry runs

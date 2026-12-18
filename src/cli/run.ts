@@ -1,6 +1,6 @@
 import type { ManifestConfig } from "#src/config/define-config.js";
 import { CONFIG_FILE, loadConfig } from "#src/config/load-config.js";
-import { publishDevEntries } from "#src/dev/workers/publish-entries.js";
+import { publishDevConfig } from "#src/dev/workers/publish-config.js";
 import { buildApp } from "#src/vite/build.js";
 import { discoverEntrypoints } from "#src/vite/entrypoints/discover.js";
 import { packageSchema } from "#src/vite/msix/options.js";
@@ -115,7 +115,7 @@ async function dev({ root, args }: RunOptions) {
     throw new Error(`No background entrypoint in ${path.join(root, "entrypoints")}`);
   }
 
-  await publishDevEntries({
+  await publishDevConfig({
     root,
     environment: process.env
   });

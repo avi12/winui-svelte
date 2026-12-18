@@ -39,3 +39,20 @@ test("defineConfig accepts the build:done hook and refuses an unknown one", () =
   } 
   } as never));
 });
+
+test("defineConfig accepts dev.pageScripts and refuses an unknown dev key", () => {
+  const config = defineConfig({
+     dev: {
+     pageScripts: [{
+     name: "overlay",
+     file: "dist/overlay.js" 
+  }] 
+  } 
+  });
+  assert.equal(config.dev?.pageScripts?.[0]?.name, "overlay");
+  assert.throws(() => defineConfig({
+     dev: {
+     pageScript: [] 
+  } 
+  } as never));
+});

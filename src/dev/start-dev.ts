@@ -1,7 +1,7 @@
 import type { DevWindowChrome, DevWindowData, DevWindowUpdate } from "./dev-window.ts";
 import { applyAllocatorDefaults } from "./allocator-defaults.ts";
 import { swapHostEntry } from "./host-entry.ts";
-import { publishDevEntries } from "./workers/publish-entries.ts";
+import { publishDevConfig } from "./workers/publish-config.ts";
 import type { Json } from "#src/messaging/json.js";
 import type { Transport } from "#src/state/host.js";
 import { createStdioTransport, reserveStdout } from "#src/state/host.js";
@@ -102,7 +102,7 @@ async function openSession(options: DevOptions) {
   const link = host === undefined ? null : linkTo(host);
   initWindowsAppSdk();
   // Before any thread starts: each takes a copy of the environment, and its workers find their entries there
-  await publishDevEntries({ root: options.root });
+  await publishDevConfig({ root: options.root });
   const modules = new MessageChannel();
   const control = new MessageChannel();
   let current = options;

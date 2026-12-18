@@ -39,6 +39,22 @@ export interface WinuiConfig {
   readonly vite?: InlineConfig;
   /** Lifecycle hooks, named as WXT names them. */
   readonly hooks?: HooksConfig;
+  /** What `winui dev` needs to know about the app. */
+  readonly dev?: DevConfig;
+}
+
+/** A script a WebView2 page runs, which a dev run swaps live when its built file changes. */
+export interface PageScriptConfig {
+  /** The name `attachPageScript` and `devParts.pageScript` find it by. */
+  readonly name: string;
+
+  /** The built file (a classic script, such as an IIFE bundle), from the app's folder. */
+  readonly file: string;
+}
+
+/** The `dev` group of `winui.config.ts`. */
+export interface DevConfig {
+  readonly pageScripts?: readonly PageScriptConfig[];
 }
 
 /** What a hook is given: the app's folder and where the build wrote. */
@@ -60,6 +76,14 @@ const KEYS = z.strictObject({
   package: z.object({}).loose().optional(),
   submit: z.object({}).loose().optional(),
   vite: z.object({}).loose().optional(),
+  dev: z.strictObject({
+ pageScripts: z.array(
+                                       z.strictObject({
+     name: z.string(),
+     file: z.string() 
+  })
+                                     ).optional() 
+}).optional(),
   hooks: z.strictObject({ "build:done": z.custom<unknown>(value => typeof value === "function").optional() }).optional()
 });
 
