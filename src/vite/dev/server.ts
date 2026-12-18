@@ -10,6 +10,7 @@ import type { SwapEvent } from "./swap/state/swap-state.ts";
 import { SwapEventKind } from "./swap/state/swap-state.ts";
 import { ATTACH_WORKER_TYPE, publishWorkerLink } from "./workers/link.ts";
 import { workerChannel } from "./workers/worker-channel.ts";
+import { serveWorkerPipe } from "./workers/worker-pipe.ts";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
 import { MessageChannel, MessagePort } from "node:worker_threads";
@@ -41,6 +42,11 @@ export interface ModuleServerOptions {
    * without one, the plugin's defaults serve.
    */
   configFile?: string;
+  /**
+   * A named pipe (`\\.\pipe\...`) on which to serve the dev workers of an app
+   * the dev run did not start, which finds it in the dev run file.
+   */
+  workerPipe?: string;
 }
 
 // The package's import sites of the bindings (its own, and the generated
@@ -338,6 +344,10 @@ export async function startModuleServer(options: ModuleServerOptions) {
   }
 
   const withdrawLink = publishWorkerLink(openWorkerLink);
+  const closePipe = options.workerPipe === undefined ? undefined : await serveWorkerPipe({
+    name: options.workerPipe,
+    open: openWorkerLink
+  });
   options.port.once("close", () => {
     withdrawLink();
     externals.close();
@@ -349,6 +359,7 @@ export async function startModuleServer(options: ModuleServerOptions) {
     awaitSwap: tracker.awaitSwap,
     async close() {
       withdrawLink();
+      await closePipe?.();
       await close();
     }
   });

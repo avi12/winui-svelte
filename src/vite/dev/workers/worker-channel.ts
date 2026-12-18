@@ -11,7 +11,7 @@ export function workerChannel() {
   const ports = new Set<MessagePort>();
   const listeners = runnerListeners();
   const channel: HotChannel = {
-    // Only this process can reach the ports.
+    // Only this process can reach the ports, and through the worker pipe only this user's processes.
     skipFsCheck: true,
     send(payload) {
       for (const port of ports) {

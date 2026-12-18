@@ -1,4 +1,6 @@
+import { DEV_MODULE_SERVER_ENV } from "#src/dev/workers/dev-entries.js";
 import type { MessagePort } from "node:worker_threads";
+import { connectWorkerPipe } from "./worker-pipe.ts";
 
 /**
  * One end of the line between a dev worker (a thread or a child process) and
@@ -63,11 +65,18 @@ export function publishWorkerLink(open: OpenLink) {
 }
 
 /**
- * Opens a line to the dev module server for one dev worker.
+ * Opens a line to the dev module server for one dev worker: the one this
+ * process runs, or else the one whose pipe the dev run published to an app
+ * it did not start (`WINUI_DEV_MODULE_SERVER`).
  *
  * @returns The line's port, or `undefined` when this thread cannot reach a dev module server.
  */
 export function openWorkerLink() {
   const open: unknown = Object.getOwnPropertyDescriptor(globalThis, LINK_SLOT)?.value;
-  return isOpenLink(open) ? open() : undefined;
+  if (isOpenLink(open)) {
+    return open();
+  }
+
+  const pipe = process.env[DEV_MODULE_SERVER_ENV];
+  return pipe === undefined ? undefined : connectWorkerPipe(pipe);
 }
