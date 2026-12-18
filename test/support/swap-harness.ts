@@ -1,4 +1,4 @@
-import { createWindowModuleRunner, SWAPPED_EVENT } from "#src/vite/dev/runner.js";
+import { createWindowModuleRunner, LOG_EVENT, SWAPPED_EVENT } from "#src/vite/dev/runner.js";
 import { startModuleServer } from "#src/vite/dev/server.js";
 import { mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import path from "node:path";
@@ -19,8 +19,33 @@ export async function startSwapHarness(name: string) {
     port: channel.port1
   });
   const { runner } = createWindowModuleRunner(channel.port2);
+  const lines: string[] = [];
+  channel.port1.on("message", (message: { event?: string; data?: unknown }) => {
+    if (message.event === LOG_EVENT) {
+      lines.push(String(message.data));
+    }
+  });
   return {
     runner,
+    /** What the runner logged, one entry per line, as the dev server prints it. */
+    lines,
+    /** Waits for the runner to log a line matching `pattern`. */
+    logged(pattern: RegExp) {
+      return new Promise<string>((resolve, reject) => {
+        const timer = setTimeout(() => {
+          clearInterval(poll);
+          reject(new Error(`no log line matched ${pattern}`));
+        }, SWAP_DEADLINE_MILLISECONDS);
+        const poll = setInterval(() => {
+          const line = lines.find(candidate => pattern.test(candidate));
+          if (line !== undefined) {
+            clearInterval(poll);
+            clearTimeout(timer);
+            resolve(line);
+          }
+        }, WATCH_SETTLE_MILLISECONDS / 10);
+      });
+    },
     write({ name: file, code }: {
       name: string;
       code: string;

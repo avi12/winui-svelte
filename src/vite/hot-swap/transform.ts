@@ -1,8 +1,9 @@
 import { disposedNames } from "./disposal.ts";
 import { EditBuffer } from "./edit-buffer.ts";
-import { BEGIN_SWAP, DEFAULT_KEY, DEFAULT_LOCAL, forwardCall, heldValue, keptCall, namedValue, PATTERN_KEY_PREFIX, quoted, SWAP } from "./emit.ts";
+import { BEGIN_PACKAGE_SWAP, BEGIN_SWAP, DEFAULT_KEY, DEFAULT_LOCAL, forwardCall, heldValue, keptCall, namedValue, PATTERN_KEY_PREFIX, quoted, SWAP } from "./emit.ts";
 import type { Declarator, SyntaxNode } from "./syntax.ts";
 import { createSigner } from "./signatures.ts";
+import { staticStateOf } from "./static-state.ts";
 import { identifierNames, isFunctionLike, isMadeByCall } from "./syntax.ts";
 import type { ESTree } from "vite";
 
@@ -33,6 +34,13 @@ export interface HotSwapSource {
   id: string;
   /** What the module imports the runtime from. */
   runtimeImport: string;
+  /**
+   * Whether the module belongs to the package the app is built on rather
+   * than to the app: it keeps its object and array literals too (a registry
+   * written as `{}`), and a swap that would reset kept state, or a class's
+   * static state, ends with a restart reason instead of resetting it.
+   */
+  isPackage?: boolean;
 }
 
 const OWN_HOT_HANDLING = /import\.meta\.hot\.(?:accept|acceptExports|decline)\b/u;
@@ -64,9 +72,14 @@ class ModuleRewrite {
       this.rewriteStatement(statement);
     }
 
+    const isPackage = this.source.isPackage === true;
+    const begin = isPackage ? "beginPackageSwap" : "beginSwap";
+    const local = isPackage ? BEGIN_PACKAGE_SWAP : BEGIN_SWAP;
+    const staticState = isPackage ? staticStateOf(this.source.program) : undefined;
     const preamble = [
-      `import { beginSwap as ${BEGIN_SWAP} } from ${quoted(this.source.runtimeImport)};`,
-      `const ${SWAP} = ${BEGIN_SWAP}(import.meta.hot);`,
+      `import { ${begin} as ${local} } from ${quoted(this.source.runtimeImport)};`,
+      `const ${SWAP} = ${local}(import.meta.hot);`,
+      ...staticState === undefined ? [] : [`${SWAP}.refuse(${quoted(staticState)});`],
       ...this.hoisted
     ];
     this.output.prepend(`${preamble.join("\n")}\n`);
@@ -245,7 +258,7 @@ class ModuleRewrite {
     name: string;
     init: ESTree.Expression | null;
   }) {
-    if (init === null || !isMadeByCall(init)) {
+    if (init === null || !this.isKept(init)) {
       return;
     }
 
@@ -253,6 +266,11 @@ class ModuleRewrite {
       key: name,
       init
     });
+  }
+
+  private isKept(init: ESTree.Expression) {
+    const isLiteral = init.type === "ObjectExpression" || init.type === "ArrayExpression";
+    return isMadeByCall(init) || this.source.isPackage === true && isLiteral;
   }
 
   // A pattern made by a call keeps the value it was destructured from.

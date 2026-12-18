@@ -37,13 +37,61 @@ function isInside({ file, folder }: {
   return !relative.startsWith("..") && !path.isAbsolute(relative);
 }
 
-function isSwappable(id: string) {
+/**
+ * Folders of the package's own code whose modules swap while keeping their
+ * state (`isPackage` in `transform.ts`): the package's built code once it is
+ * installed or linked into an app (its source swaps nothing), and the folders
+ * named by this variable, separated as `PATH` is.
+ */
+export const PACKAGE_FOLDERS_VARIABLE = "WINUI_SVELTE_PACKAGE_CODE";
+// What runs in the dev server and its module runner, not in the app's window.
+const DEV_TOOLING_FOLDERS = new Set(["vite", "dev"]);
+const BUILT_EXTENSION = ".js";
+
+function packageFolders() {
+  const named = (process.env[PACKAGE_FOLDERS_VARIABLE] ?? "").split(path.delimiter).filter(folder => folder !== "");
+  const isBuilt = path.extname(import.meta.filename) === BUILT_EXTENSION;
+  return isBuilt ? [PACKAGE_CODE_FOLDER, ...named] : named;
+}
+
+function isPackageModule(file: string) {
+  return packageFolders().some(folder => {
+    const relative = path.relative(folder, file);
+    const [first = ""] = relative.split(path.sep);
+    return isInside({
+      file,
+      folder
+    }) && !DEV_TOOLING_FOLDERS.has(first);
+  });
+}
+
+const ModuleKind = {
+  APP: "app",
+  PACKAGE: "package"
+} as const;
+
+function moduleKindOf(id: string) {
   const isSpecial = id.startsWith(VIRTUAL_PREFIX) || id.includes(QUERY_MARK);
-  const isAppScript = scriptModule.test(id) && !id.includes(NODE_MODULES_SEGMENT);
-  return !isSpecial && isAppScript && !isInside({
-    file: path.resolve(id),
+  const isScript = scriptModule.test(id);
+  const isIgnored = isSpecial || !isScript;
+  if (isIgnored) {
+    return undefined;
+  }
+
+  const file = path.resolve(id);
+  if (isPackageModule(file)) {
+    return ModuleKind.PACKAGE;
+  }
+
+  const isAppCode = !id.includes(NODE_MODULES_SEGMENT) && !isInside({
+    file,
     folder: PACKAGE_CODE_FOLDER
   });
+  return isAppCode ? ModuleKind.APP : undefined;
+}
+
+function isSwappable(id: string) {
+  return moduleKindOf(id) === ModuleKind.APP;
 }
 
 // A pass of its own, before the swap's rewrite, so that Vite chains the two
@@ -105,7 +153,8 @@ export function hotSwap(environment: string) {
     enforce: LATE,
     applyToEnvironment: candidate => candidate.name === environment,
     transform(code, id) {
-      if (!isSwappable(id)) {
+      const kind = moduleKindOf(id);
+      if (kind === undefined) {
         return null;
       }
 
@@ -113,7 +162,8 @@ export function hotSwap(environment: string) {
         code,
         program: this.parse(code),
         id,
-        runtimeImport
+        runtimeImport,
+        isPackage: kind === ModuleKind.PACKAGE
       });
     }
   };

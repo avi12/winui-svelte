@@ -163,6 +163,7 @@ function adoptMethods({ versions, next }: {
 
 /** One evaluation of a rewritten module: what it keeps, forwards and commits. */
 export class ModuleSwap {
+  private readonly isPackage: boolean;
   private readonly store: Store;
   private readonly previousValues: ReadonlyMap<string, KeptValue>;
   private readonly signatures = new Map<string, string>();
@@ -170,7 +171,11 @@ export class ModuleSwap {
   private readonly changes: Change[] = [];
   private isCommitted = false;
 
-  constructor(hot: HotContext | undefined) {
+  constructor({ hot, isPackage }: {
+    hot: HotContext | undefined;
+    isPackage: boolean;
+  }) {
+    this.isPackage = isPackage;
     this.store = storeOf(hot);
     this.previousValues = this.store.values;
 
@@ -188,7 +193,24 @@ export class ModuleSwap {
     signature: string;
   }) {
     this.signatures.set(key, signature);
-    return this.previousValues.get(key)?.signature === signature;
+    const previous = this.previousValues.get(key);
+    const isChanged = previous !== undefined && previous.signature !== signature;
+    if (this.isPackage && isChanged) {
+      this.refuse(`the initialiser of ${key} changed, and the state it holds would be lost`);
+    }
+
+    return previous?.signature === signature;
+  }
+
+  /**
+   * Ends the evaluation of a package module that cannot swap without losing
+   * state (the previous evaluation's code stays live), the first evaluation
+   * excepted.
+   */
+  refuse(reason: string) {
+    if (this.store.hasEvaluated) {
+      throw new Error(`${PACKAGE_RESTART_MESSAGE}: ${reason}`);
+    }
   }
 
   /** The previous evaluation's value under `key`, kept again for the next. */
@@ -281,7 +303,25 @@ export class ModuleSwap {
   }
 }
 
+/** What a swap of a package module that would lose state ends in; the reason follows. */
+export const PACKAGE_RESTART_MESSAGE = "package module changed, restart needed";
+
 /** Starts an evaluation of a rewritten module; the plugin passes `import.meta.hot`. */
 export function beginSwap(hot: HotContext | undefined) {
-  return new ModuleSwap(hot);
+  return new ModuleSwap({
+    hot,
+    isPackage: false
+  });
+}
+
+/**
+ * Starts an evaluation of a module of the package the app is built on: one
+ * whose kept state would reset (an initialiser that changed) ends the swap
+ * with `PACKAGE_RESTART_MESSAGE` instead of handing importers an empty registry.
+ */
+export function beginPackageSwap(hot: HotContext | undefined) {
+  return new ModuleSwap({
+    hot,
+    isPackage: true
+  });
 }

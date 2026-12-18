@@ -2,6 +2,8 @@
 export const SWAP = "__winuiSwap";
 /** The local name `beginSwap` is imported under. */
 export const BEGIN_SWAP = "__winuiBeginSwap";
+/** The local name `beginPackageSwap` is imported under. */
+export const BEGIN_PACKAGE_SWAP = "__winuiBeginPackageSwap";
 /** The local that holds an anonymous default export. */
 export const DEFAULT_LOCAL = "__winuiDefault";
 /** The key a default export is swapped under. */
