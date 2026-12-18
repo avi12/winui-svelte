@@ -1,4 +1,5 @@
-import { takeClosureReports } from "#src/vite/hot-swap/closures/report.js";
+import { onDevSwap } from "#src/dev/runtime/swap-report.js";
+import type { DevSwapReport } from "#src/dev/runtime/swap-report.js";
 import { startSwapHarness } from "#test/support/swap-harness.ts";
 import assert from "node:assert/strict";
 import { after, before, test } from "node:test";
@@ -13,7 +14,10 @@ function active() {
   return harness;
 }
 
+const swaps: DevSwapReport[] = [];
+
 before(async () => {
+  onDevSwap(report => swaps.push(report));
   harness = await startSwapHarness("closure-swap");
   await active().settle();
 });
@@ -57,11 +61,10 @@ test("a closure made before a swap runs the new body, with the variables it had"
   assert.equal(made.send(1), "v2:12");
   assert.equal(made.total, 12);
   assert.equal(made.tick(), 112);
-  const reports = takeClosureReports(file);
-  const report = reports.at(-1);
-  assert.deepEqual(report?.repointed.map(entry => entry.site).sort(), ["createMedia>return.send", "createMedia>return.tick"]);
-  assert.ok((report?.repointed.find(entry => entry.site === "createMedia>return.send")?.closures ?? 0) >= 1);
-  assert.deepEqual(report?.unswappable, []);
+  const report = swaps.at(-1)?.closures;
+  assert.deepEqual(report?.sites.map(entry => entry.site).sort(), ["createMedia>return.send", "createMedia>return.tick"]);
+  assert.ok((report?.sites.find(entry => entry.site === "createMedia>return.send")?.closures ?? 0) >= 1);
+  assert.deepEqual(swaps.at(-1)?.unswappable, []);
 });
 
 type ButtonModule = Record<"Button", new () => { press: () => string }> & {
@@ -150,6 +153,6 @@ test("a site that cannot be swapped is reported with its reason", async () => {
     file,
     code: code.replace("make()", "make( )")
   });
-  const report = takeClosureReports(file).at(-1);
+  const report = swaps.at(-1);
   assert.deepEqual(report?.unswappable.map(entry => entry.reason), ["an arrow that uses arguments of the function around it"]);
 });

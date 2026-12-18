@@ -26,10 +26,19 @@ export interface DevSwapReport {
   /** What could not swap, and why. */
   readonly unswappable: readonly DevUnswappable[];
 
-  /** How many closures of the old code were re-pointed, when the swap counted them. */
+  /** What the swap did to the closures the old code had made, when a swapped module has closures. */
   readonly closures?: {
+    /** How many closures now run the new code. */
     readonly repointed: number;
+
+    /** How many closure sites the swapped modules have. */
     readonly total: number;
+
+    /** The sites whose code changed, with how many closures of each now run the new code. */
+    readonly sites: readonly {
+      readonly site: string;
+      readonly closures: number;
+    }[];
   };
 }
 
@@ -101,13 +110,19 @@ export function markWorkerStale(entry: string) {
  * Builds the report of a swap that committed, from the files it evaluated and
  * what the registry gathered meanwhile, and calls the listeners.
  *
- * @param modules - The files that evaluated again.
+ * @param options - The files that evaluated again (`modules`) and the closure counts of the swap (`closures`).
  * @returns The report, for the dev log.
  */
-export function commitSwap(modules: readonly string[]) {
+export function commitSwap({ modules, closures }: {
+  readonly modules: readonly string[];
+  readonly closures?: DevSwapReport["closures"];
+}) {
   const registry = devRegistry();
   const report: DevSwapReport = {
     modules,
+    ...closures !== undefined && {
+       closures 
+    },
     kept: registry.keptOutcomes.splice(0),
     workers: [...registry.staleWorkers],
     unswappable: registry.unswappable.splice(0)
@@ -128,6 +143,7 @@ export function commitSwap(modules: readonly string[]) {
 export function rollBackSwap(rollback: DevSwapRollback) {
   const registry = devRegistry();
   registry.keptOutcomes.length = 0;
+  registry.unswappable.length = 0;
   for (const listener of registry.rollbackListeners) {
     listener(rollback);
   }
@@ -170,12 +186,15 @@ export function formatSwapReport(report: DevSwapReport) {
   }
 
   if (report.closures !== undefined) {
-    parts.push(
-      `${report.closures.repointed} of ${countOf({
-      count: report.closures.total,
+    const closures = countOf({
+      count: report.closures.repointed,
       noun: "closure"
-    })} re-pointed`
-    );
+    });
+    const sites = countOf({
+      count: report.closures.total,
+      noun: "site"
+    });
+    parts.push(`${closures} re-pointed across ${sites}`);
   }
 
   if (report.workers.length > 0) {

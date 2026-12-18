@@ -1,7 +1,8 @@
 import { describeError, errorOf } from "#src/vite/compile/diagnostics.js";
 import { HOT_UPDATE_FAILED } from "#src/vite/runtime/runtime-patch.js";
 import { locationOf, SwappableEvaluator, SwappingModuleRunner } from "#src/vite/hot-swap/swapping-runner.js";
-import { commitSwap, formatSwapReport, rollBackSwap } from "#src/dev/runtime/swap-report.js";
+import type { DevSwapReport } from "#src/dev/runtime/swap-report.js";
+import { commitSwap, formatSwapReport, noteUnswappable, rollBackSwap } from "#src/dev/runtime/swap-report.js";
 import type { Json } from "#src/messaging/json.js";
 import { format } from "node:util";
 import type { MessagePort } from "node:worker_threads";
@@ -81,6 +82,7 @@ export function createWindowModuleRunner(port: MessagePort) {
   let handle: ((payload: HotPayload) => void) | null = null;
   let reloads = Promise.resolve();
   const swapped = new Set<string>();
+  let closures: DevSwapReport["closures"];
   // A failed swap is reported once, here, with where it threw; Vite's own
   // "failed to reload" lines for it are left out.
   const reported = new WeakSet<Error>();
@@ -139,7 +141,17 @@ export function createWindowModuleRunner(port: MessagePort) {
 
     const files = [...swapped];
     swapped.clear();
-    log(formatSwapReport(commitSwap(files)));
+    log(
+      formatSwapReport(
+          commitSwap({
+      modules: files,
+      ...closures !== undefined && {
+         closures 
+      }
+    })
+        )
+    );
+    closures = undefined;
     handleSafely({
       type: "custom",
       event: SWAPPED_EVENT,
@@ -301,6 +313,24 @@ export function createWindowModuleRunner(port: MessagePort) {
     listener: {
       onSwapped(file) {
         swapped.add(file);
+      },
+      onClosures(report) {
+        let repointed = closures?.repointed ?? 0;
+        for (const item of report.repointed) {
+          repointed += item.closures;
+        }
+
+        closures = {
+          repointed,
+          total: (closures?.total ?? 0) + report.sites,
+          sites: [...closures?.sites ?? [], ...report.repointed]
+        };
+        for (const { site, reason } of [...report.kept, ...report.unswappable]) {
+          noteUnswappable({
+            subject: site,
+            reason
+          });
+        }
       },
       onFailed({ file, error }) {
         const failure = errorOf(error);
