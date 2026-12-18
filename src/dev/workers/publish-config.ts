@@ -30,6 +30,27 @@ export function threadFiles({ root, threads }: { readonly root: string; readonly
 }
 
 /**
+ * The Vite config a dev module server serves an app's modules with: `vite`
+ * of winui.config.ts and the config file (`configFile`, else `dev.configFile`).
+ * The one source for every dev run and the runner-format build, so a build
+ * and a later run answer the same modules.
+ *
+ * @returns What `startModuleServer` takes besides the root.
+ */
+export async function moduleServerConfig({ root, configFile }: { readonly root: string; readonly configFile?: string | undefined }) {
+  const { dev, vite } = await loadConfig(root);
+  const file = configFile ?? dev?.configFile;
+  return {
+    ...file !== undefined && {
+       configFile: path.resolve(root, file) 
+    },
+    ...vite !== undefined && {
+       config: vite 
+    }
+  };
+}
+
+/**
  * Publishes what `winui.config.ts` declares for a dev run, as absolute paths:
  * the entries (`build.entries`), whose source a dev worker runs, the page
  * scripts (`dev.pageScripts`), whose built file the dev run watches, and the

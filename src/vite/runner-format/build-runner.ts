@@ -3,7 +3,7 @@ import type { ExternalUse, ModuleSource } from "./collect.ts";
 import { bundleExternals } from "./externals.ts";
 import { manifestFile, versioned } from "./manifest.ts";
 import type { DevThreadsConfig } from "#src/config/define-config.js";
-import { threadFiles } from "#src/dev/workers/publish-config.js";
+import { moduleServerConfig, threadFiles } from "#src/dev/workers/publish-config.js";
 import { startModuleServer } from "#src/vite/dev/server.js";
 import { SwappableEvaluator } from "#src/vite/hot-swap/swapping-runner.js";
 import { WINDOW_ENVIRONMENT } from "#src/vite/plugins/plugin.js";
@@ -30,7 +30,11 @@ function serializedBuiltins(builtins: readonly (string | RegExp)[]) {
 }
 
 async function collectAll({ root, entries }: { readonly root: string; readonly entries: (readonly [string, string])[] }) {
-  const server = await startModuleServer({ root });
+  // Served as every dev run serves the app, so a later run finds the same modules
+  const server = await startModuleServer({
+    root,
+    ...await moduleServerConfig({ root })
+  });
   try {
     const environment = server.environments[WINDOW_ENVIRONMENT];
     if (environment === undefined) {

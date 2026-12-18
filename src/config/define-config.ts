@@ -112,6 +112,14 @@ export interface DevConfig {
 
   /** The browser extension a dev run keeps in step with its build (`attachExtension`). */
   readonly extension?: ExtensionConfig;
+
+  /**
+   * The Vite config file the dev module server loads, from the app's folder,
+   * whose plugins should include `winuiSvelte()`; with `vite` above, it is what
+   * every dev run and a runner-format build (`build.threadFormat: "runner"`)
+   * serve the threads with, so the build and a later run answer the same modules.
+   */
+  readonly configFile?: string;
 }
 
 /** What a hook is given: the app's folder and where the build wrote. */
@@ -148,6 +156,7 @@ const KEYS = z.strictObject({
       main: z.string().optional(),
       ui: z.string().optional()
     }).optional(),
+    configFile: z.string().optional(),
     builds: z.array(
       z.union([
         z.strictObject({

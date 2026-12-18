@@ -1,7 +1,7 @@
 import { modulePipeName } from "#src/vite/dev/workers/module-pipe.js";
 import { once } from "node:events";
 import { applyAllocatorDefaults } from "#src/dev/allocator-defaults.js";
-import { publishDevConfig } from "#src/dev/workers/publish-config.js";
+import { moduleServerConfig, publishDevConfig } from "#src/dev/workers/publish-config.js";
 import { startBuilds } from "./builds.ts";
 
 /** What `startDev({ attach: true })` serves: an app's modules for the app the OS starts, with no window of its own. */
@@ -63,7 +63,10 @@ export async function startAttachedDev({ root, configFile, isNative, signal }: A
   const { startModuleServer } = await import("#src/vite/dev/server.js");
   const server = await startModuleServer({
     root,
-    ...configFile === undefined ? {} : { configFile },
+    ...await moduleServerConfig({
+      root,
+      configFile
+    }),
     ...isNative === undefined ? {} : { isNative },
     pipe
   });

@@ -27,8 +27,9 @@ const STARTED = "main:v1:1|ui:v1:1";
 const SWAPPED = /^main:v2:(?<main>\d+)\|ui:v2:(?<ui>\d+)$/u;
 const BUNDLED = "bundled";
 
+// The `@/` alias comes from a plugin of winui.config.ts, as an app's own does
 function threadSource(thread: string) {
-  return `import { next } from "./counter.ts";\nexport function ask() {\n  return \`${thread}:\${next()}\`;\n}\n`;
+  return `import { next } from "@/threads/counter.ts";\nexport function ask() {\n  return \`${thread}:\${next()}\`;\n}\n`;
 }
 
 // The host: its main thread and its UI thread's worker load their code with loadThreadModule
@@ -52,6 +53,20 @@ parentPort.on("message", () => parentPort.postMessage(thread.ask()));
 parentPort.postMessage("ready");
 `;
 
+const CONFIG = `import { fileURLToPath } from "node:url";
+const root = fileURLToPath(new URL("./", import.meta.url));
+const alias = {
+  name: "app-alias",
+  resolveId(id) {
+    return id.startsWith("@/") ? root + id.slice(2) : undefined;
+  }
+};
+export default {
+  dev: { threads: { main: "threads/main-thread.ts", ui: "threads/ui-thread.ts" } },
+  vite: { plugins: [alias] }
+};
+`;
+
 function appFolder() {
   const root = realpathSync.native(mkdtempSync(path.join(tmpdir(), "winui-runner-format-")));
   for (const folder of ["entrypoints", "threads", path.join("node_modules", "fixture-tag")]) {
@@ -63,7 +78,7 @@ function appFolder() {
       name: APP_ID,
       type: "module"
     }),
-    "winui.config.ts": "export default { dev: { threads: { main: \"threads/main-thread.ts\", ui: \"threads/ui-thread.ts\" } } };\n",
+    "winui.config.ts": CONFIG,
     "entrypoints/main.ts": MAIN_ENTRY,
     "entrypoints/window.ts": WINDOW_ENTRY,
     "threads/main-thread.ts": threadSource("main"),

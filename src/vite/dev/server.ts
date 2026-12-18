@@ -15,8 +15,8 @@ import path from "node:path";
 import { pathToFileURL } from "node:url";
 import type { MessagePort } from "node:worker_threads";
 import { MessageChannel } from "node:worker_threads";
-import type { HotChannel, HotPayload, Plugin, ResolvedConfig } from "vite";
-import { createServer, DevEnvironment } from "vite";
+import type { HotChannel, HotPayload, InlineConfig, Plugin, ResolvedConfig } from "vite";
+import { createServer, DevEnvironment, mergeConfig } from "vite";
 import type { FetchFunctionOptions } from "vite/module-runner";
 
 /**
@@ -43,6 +43,8 @@ export interface ModuleServerOptions {
    * without one, the plugin's defaults serve.
    */
   configFile?: string;
+  /** Vite settings merged under the server's own: `vite` of winui.config.ts (`moduleServerConfig`). */
+  config?: InlineConfig;
   /**
    * A named pipe (`\\.\pipe\...`) on which to serve the threads (`loadThreadModule`) and dev workers of an app
    * the dev run did not start, which finds it in the dev run file.
@@ -231,7 +233,8 @@ export async function startModuleServer(options: ModuleServerOptions) {
   const tracker = createReloadTracker();
   const workers = workerChannel();
   const externals = externalVersions(revalidate);
-  const server = await createServer({
+  const server = await createServer(
+                         mergeConfig(options.config ?? {}, {
     configFile: options.configFile ?? false,
     root: options.root,
     appType: "custom",
@@ -277,7 +280,8 @@ export async function startModuleServer(options: ModuleServerOptions) {
         }
       }
     }
-  });
+  } satisfies InlineConfig)
+                       );
   function openWorkerLink() {
     const link = new MessageChannel();
     workers.attach(link.port1);

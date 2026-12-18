@@ -642,7 +642,7 @@ interface DevOptions {
   props?: Record<string, Json>;
   host?: "stdio" | Transport; // the link to the Tauri core, Electron main process or script that started this process
   window?: object;              // title, size, backdrop and the rest of createWindow's chrome
-  configFile?: string;
+  configFile?: string;          // the Vite config file; dev.configFile of winui.config.ts when left out
   isNative?: (file: string) => boolean;
 }
 
@@ -1078,9 +1078,11 @@ Limits
   name) fails until a dev run serves it
 - A CommonJS package imported as a namespace (`import * as x`) shows only
   `default` and the names the thread imports from it by name elsewhere
-- `build.config` (Vite settings for the bundles) does not reach the runner
-  format, which a module server with the app's `winuiSvelte()` defaults
-  answers, as `winui dev --attach` serves it
+- The runner format is served as every dev run serves the app: with `vite`
+  of winui.config.ts (an alias plugin, a resolver) and the Vite config file
+  `dev.configFile` names (`moduleServerConfig`); a `configFile` passed only
+  to `startDev` does not reach a build, so name it in `dev.configFile`, and
+  `buildApp`'s own `config` (the bundles' settings) is not used
 
 ### Inspector (`winui-svelte/dev/inspector`)
 
@@ -1155,6 +1157,7 @@ function startModuleServer(options: {
   root: string;
   port: MessagePort;                       // the runner's counterpart
   configFile?: string;                     // the app's vite.config; without one, winuiSvelte() defaults serve
+  config?: InlineConfig;                   // merged under the server's own settings: vite of winui.config.ts
   isNative?: (file: string) => boolean;    // an app's own native modules (the package's bindings are built in)
 }): Promise<ViteDevServer>;
 

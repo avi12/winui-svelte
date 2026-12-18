@@ -2,7 +2,7 @@ import type { AttachDevOptions } from "./attach/attach-dev.ts";
 import type { DevWindowChrome, DevWindowData, DevWindowUpdate } from "./dev-window.ts";
 import { applyAllocatorDefaults } from "./allocator-defaults.ts";
 import { swapHostEntry } from "./host-entry.ts";
-import { publishDevConfig } from "./workers/publish-config.ts";
+import { moduleServerConfig, publishDevConfig } from "./workers/publish-config.ts";
 import type { Json } from "#src/messaging/json.js";
 import type { Transport } from "#src/state/host.js";
 import { createStdioTransport, reserveStdout } from "#src/state/host.js";
@@ -114,7 +114,10 @@ async function openSession(options: DevOptions) {
     const { startModuleServer } = await import("#src/vite/dev/server.js");
     return startModuleServer({
       root,
-      ...configFile === undefined ? {} : { configFile },
+      ...await moduleServerConfig({
+        root,
+        configFile
+      }),
       isNative: file => current.isNative?.(file) === true,
       port: modules.port1,
       pipe
