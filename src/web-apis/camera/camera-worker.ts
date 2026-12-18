@@ -32,8 +32,7 @@ const CAMERA_WORKER_ENTRY = "camera-worker";
 /**
  * The library's own camera worker, from the module beside this one; in a dev
  * run of an app that declares a `camera-worker` entry, that entry's source,
- * which ends and starts again on the next capture when a file it loaded
- * changes (`spawnWorker`). An app whose bundle moves that module passes its
+ * which swaps in place when a file it loaded changes (`spawnWorker`). An app whose bundle moves that module passes its
  * own `SpawnCameraWorker`: `start => new Worker(entryUrl, start)`.
  *
  * @param start - The worker's data and the port it takes over.

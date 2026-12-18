@@ -1,0 +1,197 @@
+import { commitSwap, rollBackSwap } from "#src/dev/runtime/swap-report.js";
+import { errorOf } from "#src/vite/compile/diagnostics.js";
+import type { HotPayload } from "vite";
+import { LOG_EVENT } from "#src/vite/dev/runner.js";
+import type { SwapResult } from "#src/vite/dev/swap/state/swap-result.js";
+import { SwapResultKind } from "#src/vite/dev/swap/state/swap-result.js";
+import { createSwapCollector } from "#src/vite/dev/swap/collector.js";
+import { createSwapRunner, swapLog } from "#src/vite/dev/swap/hmr-hooks.js";
+import type { Peer } from "./link.ts";
+import { rolledBackMessage, swappedMessage } from "./reports.ts";
+
+
+function isHotPayload(value: unknown): value is HotPayload {
+  return typeof value === "object" && value !== null && "type" in value;
+}
+
+const INVOKE_EVENT = "vite:invoke";
+const REQUEST_PREFIX = "send:";
+const RESPONSE_PREFIX = "response:";
+
+function invokeIdOf(message: unknown) {
+  const isInvoke = typeof message === "object" && message !== null && "event" in message && message.event === INVOKE_EVENT && "data" in message;
+  if (!isInvoke) {
+    return undefined;
+  }
+
+  const { data } = message;
+  const id: unknown = typeof data === "object" && data !== null && "id" in data ? data.id : undefined;
+  return typeof id === "string" ? id : undefined;
+}
+
+function posixPath(file: string) {
+  return file.replaceAll("\\", "/");
+}
+
+/**
+ * The module runner of a dev worker (a thread or a child process): it loads
+ * the entry's modules from the dev module server over `peer`, applies the
+ * server's hot updates in place, and tells the owner what each swap did. A
+ * call that is running goes on with the code it started with; the next call
+ * runs the new code.
+ *
+ * @param peer - The line to the owner, which relays it to the dev module server.
+ * @returns The runner.
+ */
+export function createWorkerModuleRunner(peer: Peer) {
+  let reloads = Promise.resolve();
+  // The files of the update being applied, for a failure that names none (a module that no longer compiles)
+  let updating: string[] = [];
+  let lastRolledBack: string | undefined;
+  // The thread stays alive while the server owes an answer, never for the line alone
+  let pendingInvokes = 0;
+
+  const log = swapLog(line => peer.send({
+    type: "custom",
+    event: LOG_EVENT,
+    data: line
+  }));
+
+  const collector = createSwapCollector({
+    log,
+    subject: "the worker",
+    onRolledBack({ file, error }) {
+      lastRolledBack = error.message;
+      peer.send(
+        rolledBackMessage({
+          modules: [file],
+          message: error.message
+        })
+      );
+    }
+  });
+  const { reported } = collector;
+
+  // A failure the collector did not see (a change that threw outside an evaluation)
+  function reportFailure(error: Error) {
+    const isReported = reported.has(error);
+    if (isReported) {
+      return;
+    }
+
+    const modules = collector.pending();
+    rollBackSwap({
+      modules,
+      error
+    });
+    log("the hot update failed:", error);
+    peer.send(
+      rolledBackMessage({
+        modules,
+        message: error.message
+      })
+    );
+  }
+
+  function notifySwapped() {
+    const { files, closures } = collector.take();
+    if (files.length === 0) {
+      return;
+    }
+
+    const report = commitSwap({
+      modules: files,
+      ...closures !== undefined && {
+        closures
+      }
+    });
+    peer.send(
+      swappedMessage({
+        modules: [...report.modules],
+        kept: [...report.kept],
+        unswappable: [...report.unswappable],
+        ...report.closures !== undefined && {
+          closures: {
+            repointed: report.closures.repointed,
+            total: report.closures.total,
+            sites: [...report.closures.sites]
+          }
+        }
+      })
+    );
+  }
+
+  // A change no module accepts: the changed file evaluates again in place. A
+  // file this worker never loaded is none of its business.
+  async function reloadInPlace(triggeredBy: string | undefined) {
+    const nodes = triggeredBy === undefined ? [] : [...runner.evaluatedModules.getModulesByFile(posixPath(triggeredBy)) ?? []];
+    for (const node of nodes) {
+      runner.evaluatedModules.invalidateModule(node);
+      await runner.import(node.url);
+    }
+
+    notifySwapped();
+  }
+
+  function deliver(message: unknown) {
+    if (invokeIdOf(message)?.startsWith(RESPONSE_PREFIX) === true) {
+      pendingInvokes -= 1;
+      peer.hold(pendingInvokes > 0);
+    }
+
+    if (!isHotPayload(message)) {
+      return;
+    }
+
+    if (message.type === "full-reload") {
+      reloads = reloads.then(() => reloadInPlace(message.triggeredBy)).catch((error: unknown) => reportFailure(errorOf(error)));
+      return;
+    }
+
+    if (message.type === "update") {
+      updating = message.updates.map(update => runner.evaluatedModules.getModuleByUrl(update.path)?.file ?? update.path);
+    }
+
+    handleSafely(message);
+  }
+
+  // A swap that failed before the module evaluated (it did not compile), which the collector never sees
+  function onSwapResult(result: SwapResult) {
+    const isUnreported = result.kind === SwapResultKind.FAILED && result.reason !== lastRolledBack;
+    if (isUnreported) {
+      const error = new Error(result.reason);
+      rollBackSwap({
+        modules: updating,
+        error
+      });
+      peer.send(
+        rolledBackMessage({
+          modules: updating,
+          message: error.message
+        })
+      );
+    }
+  }
+
+  const { runner, handleSafely } = createSwapRunner({
+    line: {
+      send(payload) {
+        if (invokeIdOf(payload)?.startsWith(REQUEST_PREFIX) === true) {
+          pendingInvokes += 1;
+          peer.hold(true);
+        }
+
+        peer.send(payload);
+      },
+      listen: handler => peer.listen(handler)
+    },
+    deliver,
+    log,
+    collector,
+    onResult: onSwapResult,
+    onApplied: notifySwapped,
+    onFailure: reportFailure
+  });
+
+  return runner;
+}

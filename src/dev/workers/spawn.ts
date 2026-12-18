@@ -1,14 +1,16 @@
-import { markWorkerStale } from "#src/dev/runtime/swap-report.js";
+import { noteUnswappable } from "#src/dev/runtime/swap-report.js";
 import { isBun } from "#src/runtime/runtime-engine.js";
-import type { SpawnOptions } from "node:child_process";
+import type { SpawnOptions, StdioOptions } from "node:child_process";
 import { spawn } from "node:child_process";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import type { WorkerOptions } from "node:worker_threads";
-import { Worker } from "node:worker_threads";
+import { MessageChannel, Worker } from "node:worker_threads";
 import { devEntrySource } from "./dev-entries.ts";
+import { DEV_LINK_ENV, DEV_LINK_KEY, openWorkerLink } from "#src/vite/dev/workers/link.js";
+import { childPeer, portPeer } from "#src/vite/dev/workers/peers.js";
+import { relayWorker } from "#src/vite/dev/workers/relay.js";
 import { DEV_PRELOAD_ENV } from "./preload.ts";
-import { DEV_RESTART_EXIT_CODE } from "./restart.ts";
 
 /** Where an entry runs from when it is not run from source: its bundled file or an eval'd source. */
 export interface BundledEntry {
@@ -64,14 +66,42 @@ function isEnvironment(value: WorkerOptions["env"]): value is NodeJS.ProcessEnv 
   return typeof value !== "symbol";
 }
 
+const reportedLimits = new Set<string>();
+
+// A limit is said once per entry, on stderr and in the next swap report
+function noteLimit({ entry, reason }: {
+  readonly entry: string;
+  readonly reason: string;
+}) {
+  if (reportedLimits.has(entry)) {
+    return;
+  }
+
+  reportedLimits.add(entry);
+  noteUnswappable({
+    subject: `${entry} worker`,
+    reason
+  });
+  process.stderr.write(`the ${entry} worker does not hot swap: ${reason}\n`);
+}
+
+const NO_LINK = "no dev module server is reachable from the thread that starts it (or the stdio names its own ipc channel), so it runs the source as Node loads it, and a saved file takes effect when it is started again";
+const BUN_LIMIT = "Bun has no module hooks to load the entry through the dev module server, so it runs its bundle, which a saved file does not change";
+
 /**
  * Starts a worker thread for an entry the app declares in `build.entries`: in a
  * build, the entry's bundled file; in a dev run (`winui dev`, `startDev`), the
- * entry's source, run by a bootstrap that ends the thread cleanly when a file it
- * loaded changes. The owner starts a new thread at the next use, as it does
- * after a crash, so a save never reloads the app and a stream that was
- * running just ends. An entry the dev run does not know falls back to the
- * bundle, and so does Bun, which cannot restart a thread from its hooks.
+ * entry's source, loaded through a module runner whose line reaches the dev
+ * module server, relayed by the thread that calls this. A saved file swaps in
+ * place, as in the window: the thread keeps running and keeps its state, a
+ * call that is running finishes on the code it started with, and the next call
+ * runs the new code. Each swap is in the swap report (`onDevSwap`,
+ * `onDevSwapRolledBack`).
+ *
+ * Where a thread cannot be swapped it says so, once, and never restarts: Bun
+ * runs the bundle, and a thread that cannot reach the dev module server (one
+ * a dev worker started itself) runs the entry's source as Node loads it, so a
+ * saved file takes effect when the worker is started again.
  *
  * ```ts
  * const worker = spawnWorker({
@@ -85,41 +115,92 @@ function isEnvironment(value: WorkerOptions["env"]): value is NodeJS.ProcessEnv 
  */
 export function spawnWorker({ entry, url, source, preload = [], ...options }: SpawnWorkerOptions) {
   const sourceFile = devEntrySource({ name: entry });
-  const isFromSource = sourceFile !== undefined && !isBun();
-  if (!isFromSource) {
-    return bundledWorker({
-      url,
-      source,
-      ...options
+  const bundled = {
+    url,
+    source,
+    ...options
+  };
+  if (sourceFile === undefined) {
+    return bundledWorker(bundled);
+  }
+
+  if (isBun()) {
+    noteLimit({
+      entry,
+      reason: BUN_LIMIT
+    });
+    return bundledWorker(bundled);
+  }
+
+  const { env, argv = [], workerData, transferList = [] } = options;
+  const server = openWorkerLink();
+  if (server === undefined) {
+    noteLimit({
+      entry,
+      reason: NO_LINK
+    });
+
+    if (!isEnvironment(env)) {
+      throw new Error("a dev worker takes its preloads through `env`, so SHARE_ENV cannot be combined with `preload`");
+    }
+
+    return new Worker(BOOTSTRAP, {
+      ...options,
+      env: environmentWith({
+        preload,
+        base: env ?? process.env
+      }),
+      argv: [sourceFile, ...argv]
     });
   }
 
-  const { env, argv = [] } = options;
-  if (!isEnvironment(env)) {
-    throw new Error("a dev worker takes its preloads through `env`, so SHARE_ENV cannot be combined with `preload`");
-  }
-
+  const line = new MessageChannel();
   const worker = new Worker(BOOTSTRAP, {
     ...options,
-    env: environmentWith({
-      preload,
-      base: env ?? process.env
-    }),
-    argv: [sourceFile, ...argv]
+    argv: [sourceFile, ...argv],
+    workerData: {
+      [DEV_LINK_KEY]: line.port2,
+      user: workerData
+    },
+    transferList: [line.port2, ...transferList]
   });
-  worker.once("exit", code => {
-    if (code === DEV_RESTART_EXIT_CODE) {
-      markWorkerStale(entry);
-    }
+  const endRelay = relayWorker({
+    peer: portPeer(line.port1),
+    server,
+    entry
+  });
+  worker.once("exit", () => {
+    endRelay();
+    line.port1.close();
   });
   return worker;
+}
+
+type StdioEntry = Exclude<StdioOptions, string>[number];
+
+function withIpc(stdio: StdioOptions | undefined) {
+  const base: StdioEntry[] = ["pipe", "pipe", "pipe"];
+  if (typeof stdio === "string") {
+    return [stdio, stdio, stdio, "ipc"] satisfies StdioEntry[];
+  }
+
+  return [...stdio ?? base, "ipc"] satisfies StdioEntry[];
+}
+
+function isIpcTaken(stdio: StdioOptions | undefined) {
+  return Array.isArray(stdio) && stdio.includes("ipc");
 }
 
 /**
  * Starts a child process for an entry the app declares in `build.entries` (the
  * browser's native-messaging host, say): in a build, `node <bundled file>`; in a
- * dev run, the same bootstrap as `spawnWorker`, which runs the entry from source
- * and exits with `DEV_RESTART_EXIT_CODE` when a file it loaded changed.
+ * dev run, the same bootstrap as `spawnWorker`, which loads the entry through a
+ * module runner whose line is the child's IPC channel, relayed to the dev
+ * module server by the process that calls this. A saved file swaps in place and
+ * the child keeps running. The child gets an `ipc` channel beside the stdio the
+ * caller names, and its messages are tagged so the entry's own are left alone;
+ * an app that names its own `ipc` channel, and Bun, run without the swap and
+ * say so.
  *
  * @param options - The entry's name, its bundled `url`, the entry's `args`, `preload` and the `spawn` options.
  * @returns The process.
@@ -129,14 +210,56 @@ export function spawnEntryProcess({ entry, url, args = [], preload = [], env = p
     name: entry,
     environment: env
   });
-  const isFromSource = sourceFile !== undefined && !isBun();
   const bundledFile = typeof url === "string" ? url : fileURLToPath(url);
-  const command = isFromSource ? [BOOTSTRAP, sourceFile, ...args] : [bundledFile, ...args];
-  return spawn(process.execPath, command, {
+  function bundled() {
+    return spawn(process.execPath, [bundledFile, ...args], {
+      ...options,
+      env
+    });
+  }
+
+  if (sourceFile === undefined) {
+    return bundled();
+  }
+
+  if (isBun()) {
+    noteLimit({
+      entry,
+      reason: BUN_LIMIT
+    });
+    return bundled();
+  }
+
+  const server = isIpcTaken(options.stdio) ? undefined : openWorkerLink();
+  if (server === undefined) {
+    noteLimit({
+      entry,
+      reason: NO_LINK
+    });
+    return spawn(process.execPath, [BOOTSTRAP, sourceFile, ...args], {
+      ...options,
+      env: environmentWith({
+        preload,
+        base: env
+      })
+    });
+  }
+
+  const child = spawn(process.execPath, [BOOTSTRAP, sourceFile, ...args], {
     ...options,
-    env: isFromSource ? environmentWith({
-      preload,
-      base: env
-    }) : env
+    // Vite's invoke arguments may be undefined, which JSON would turn into null
+    serialization: "advanced",
+    stdio: withIpc(options.stdio),
+    env: {
+      ...env,
+      [DEV_LINK_ENV]: "1"
+    }
   });
+  const endRelay = relayWorker({
+    peer: childPeer(child),
+    server,
+    entry
+  });
+  child.once("exit", endRelay);
+  return child;
 }

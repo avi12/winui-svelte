@@ -677,9 +677,10 @@ import { attachExtension, attachPageScript, devParts, kept, onDevSwap, onDevSwap
 const socket = kept("socket", () => new Socket(), { isValid: isSocket });
 
 // A worker thread for an entry named in `build.entries` of winui.config.ts:
-// the bundled file in a build; in a dev run the entry's source, which ends
-// cleanly (exit code DEV_RESTART_EXIT_CODE) when a file it loaded changed,
-// so its owner starts it again at its next use
+// the bundled file in a build; in a dev run the entry's source, loaded
+// through a module runner, so a saved file swaps in place: the thread keeps
+// running with its state, a running call finishes on the code it started
+// with, and the next call runs the new code
 const worker = spawnWorker({
   entry: "audio-worker",
   url: new URL("./audio-worker.js", import.meta.url)
@@ -692,8 +693,8 @@ const host = spawnEntryProcess({
   args: ["--stdio"]
 });
 
-// After a swap committed: modules, kept objects reused or made again, dev
-// workers marked for restart, and what could not swap
+// After a swap committed, in the window or in a dev worker: modules, kept
+// objects reused or made again, and what could not swap
 const stop = onDevSwap(report => console.log(report.modules, report.kept, report.workers));
 
 // After a swap failed and the old code stayed live
@@ -757,16 +758,23 @@ or the failure) goes to the dev log and to `onDevSwap` as `extension`
 (`onDevSwapRolledBack` for a failure); a build that changed nothing does not
 reload, no page of the user's is ever reloaded, and in a bundle it does nothing
 
-`spawnWorker` takes `preload` (module specifiers a dev run imports before the
-entry, for an app's path-alias hooks) and the `Worker` options; the entry runs
-from source under Node's type stripping, so what it imports must resolve in
-Node (package `imports`, or the preload's hooks); the library's own UI
-Automation and camera workers use it, under the entry names `uia-worker` and
-`camera-worker`
+`spawnWorker` takes the `Worker` options (`workerData`, `transferList` and
+`env` included) and `preload`; the entry's modules load through the dev
+module server, relayed by the thread that calls `spawnWorker` (or by the
+process that calls `spawnEntryProcess`, over an `ipc` channel it adds to the
+child's stdio, its messages tagged so the entry's own are left alone); each
+swap is in the swap report, with `report.modules` naming the files; the
+library's own UI Automation and camera workers use it, under the entry names
+`uia-worker` and `camera-worker`
+
+A worker that cannot swap says so once and never restarts: under Bun it runs
+its bundle, and a worker started from a dev worker (no dev module server is
+reachable from there) runs the entry's source as Node loads it, with `preload`,
+so a saved file takes effect when it is started again; a package under
+`node_modules` and a native module are loaded by Node and do not swap
 
 A dev run also logs one line per swap: modules swapped, kept objects reused
-or made again, workers that restart at their next use, and what could not
-swap; `noteUnswappable({ subject, reason })` adds a site to the next line
+or made again, and what could not swap; `noteUnswappable({ subject, reason })` adds a site to the next line
 
 ### Inspector (`winui-svelte/dev/inspector`)
 
