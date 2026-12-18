@@ -19,25 +19,43 @@ const DEADLINE_MILLISECONDS = 60_000;
 const DEV_VARIABLE_PREFIX = "WINUI_DEV_";
 const RUNTIME = path.join(import.meta.dirname, "..", "..", "dev", "runtime", "index.ts").replaceAll("\\", "/");
 // The tag comes from a CommonJS package, and the version passes through a binding the
-// package generated (DeviceClass.All is 0): both are shipped as copies in the runner format
+// package generated (DeviceClass.All is 0); the tag is then read back from a WinRT Uri made
+// by the class of a binding imported dynamically, as a namespace: all are shipped as copies
+// in the runner format
 function counter(version: number) {
-  return `import { tag } from "fixture-tag";\nimport { DeviceClass } from "winui-svelte/devices";\nlet count = 0;\nexport function next() {\n  count += 1;\n  return \`\${tag}\${${version} + DeviceClass.All}:\${count}\`;\n}\n`;
+  return `import { tag } from "fixture-tag";
+import { DeviceClass } from "winui-svelte/devices";
+import { roInitialize } from "@microsoft/dynwinrt";
+roInitialize();
+const bindings = await import("winui-svelte/bindings/windows/foundation/Uri");
+const [host] = new bindings.Uri(\`https://\${tag}.example/\`).host.split(".");
+let count = 0;
+export function next() {
+  count += 1;
+  return \`\${host}\${${version} + DeviceClass.All}:\${count}\`;
+}
+`;
 }
 
 const REPOSITORY = path.join(import.meta.dirname, "..", "..", "..");
 const LINKED_PACKAGE = path.join("node_modules", "winui-svelte");
 const SVELTE = path.join("node_modules", "svelte");
+const DYNWINRT = path.join("node_modules", "@microsoft", "dynwinrt");
 
-// The app links this checkout, as a consumer that develops against it does, and has Svelte of its own
+// The app links this checkout, as a consumer that develops against it does, and has Svelte
+// and the WinRT projection of its own
 function linkPackage(root: string) {
   symlinkSync(REPOSITORY, path.join(root, LINKED_PACKAGE), "junction");
   symlinkSync(realpathSync.native(path.join(REPOSITORY, SVELTE)), path.join(root, SVELTE), "junction");
+  mkdirSync(path.dirname(path.join(root, DYNWINRT)), { recursive: true });
+  symlinkSync(realpathSync.native(path.join(REPOSITORY, DYNWINRT)), path.join(root, DYNWINRT), "junction");
 }
 
 // The links go first, so removing the app never reaches the checkout
 function removeApp(root: string) {
   unlinkSync(path.join(root, LINKED_PACKAGE));
   unlinkSync(path.join(root, SVELTE));
+  unlinkSync(path.join(root, DYNWINRT));
   rmSync(root, {
     recursive: true,
     force: true

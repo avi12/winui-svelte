@@ -1,6 +1,7 @@
 import type { ExternalUse } from "./collect.ts";
 import { EXTERNALS_FOLDER, RUNNER_FOLDER } from "./manifest.ts";
 import { ADDON_MODULE, NATIVE_MODULE } from "#src/vite/plugins/externals.js";
+import { COMMON_JS_EXPORTS, ModuleType } from "#src/vite/dev/live/module-type.js";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import type { InlineConfig } from "vite";
@@ -17,9 +18,7 @@ import { build } from "vite";
 const FACADE_PREFIX = "\0winui-external:";
 const ENTRY_PREFIX = "external-";
 const EXTENSION = ".mjs";
-const COMMON_JS = "commonjs";
 const DEFAULT_EXPORT = "default";
-const IDENTIFIER = /^[A-Za-z_$][\w$]*$/u;
 
 function isNativeSpecifier(specifier: string) {
   return NATIVE_MODULE.test(specifier) || ADDON_MODULE.test(specifier);
@@ -33,10 +32,11 @@ function sourceOf({ url, use }: { readonly url: string; readonly use: ExternalUs
 
 /**
  * The module standing in for an external: what the thread imports from it.
- * The names the thread imports are re-exported by name, which holds whether
- * the file is an ES module or CommonJS (the server calls a binding an ES
- * module, while its folder declares CommonJS, and a bundle cannot list a
- * CommonJS module's names); an ES module's other names follow from `export *`.
+ * An ES module's names follow from `export *`; a bundle cannot list a
+ * CommonJS module's, so its exports object is re-exported as Node's own
+ * namespace of it names it (`module.exports`), and the module runner reads
+ * the names from it (`SwappableEvaluator`), whether the thread imports them by
+ * name or as a namespace (a dynamic `import()`).
  */
 function facadeOf({ url, use }: { readonly url: string; readonly use: ExternalUse }) {
   const source = JSON.stringify(
@@ -45,14 +45,11 @@ function facadeOf({ url, use }: { readonly url: string; readonly use: ExternalUs
       use
     })
   );
-  const named = [...use.names].filter(name => name !== DEFAULT_EXPORT && IDENTIFIER.test(name));
-  const isCommonJs = use.type === COMMON_JS;
+  const isCommonJs = use.type === ModuleType.COMMON_JS;
   const hasDefault = isCommonJs || use.names.has(DEFAULT_EXPORT);
-  const hasNamed = named.length > 0;
   const lines = [
-    ...isCommonJs ? [] : [`export * from ${source};`],
-    ...hasDefault ? [`export { default } from ${source};`] : [],
-    ...hasNamed ? [`export { ${named.join(", ")} } from ${source};`] : []
+    ...isCommonJs ? [`export { default as ${JSON.stringify(COMMON_JS_EXPORTS)} } from ${source};`] : [`export * from ${source};`],
+    ...hasDefault ? [`export { default } from ${source};`] : []
   ];
   return `${lines.join("\n")}\n`;
 }

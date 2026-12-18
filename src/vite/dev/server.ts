@@ -1,6 +1,7 @@
 import { describeError, errorOf } from "#src/vite/compile/diagnostics.js";
 import { WINDOW_ENVIRONMENT, winuiSvelte, WORKER_ENVIRONMENT } from "#src/vite/plugins/plugin.js";
 import { LiveEvent } from "./live/events.ts";
+import { moduleTypeOf } from "./live/module-type.ts";
 import { externalVersions, liveFilesPlugin } from "./live/server.ts";
 import { LOG_EVENT } from "./runner.ts";
 import { createReloadTracker } from "./swap/state/reload-tracker.ts";
@@ -182,8 +183,8 @@ class ModuleEnvironment extends DevEnvironment {
     if (isNativeFile) {
       return {
         externalize: this.versioned(pathToFileURL(file).href),
-        type: "module"
-      } as const;
+        type: moduleTypeOf(file)
+      };
     }
 
     // The runner only learns that a fetch failed; the developer needs the file

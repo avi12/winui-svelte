@@ -2,6 +2,7 @@ import { takeClosureReports } from "./closures/report.ts";
 import type { ClosureSwapReport } from "./closures/report.ts";
 import { removedExports, stillBound } from "./removed-exports.ts";
 import { noteUnswappable } from "#src/dev/runtime/swap-report.js";
+import { COMMON_JS_EXPORTS } from "#src/vite/dev/live/module-type.js";
 import { forgetCommonJs } from "#src/vite/dev/live/node.js";
 import path from "node:path";
 import type { ModuleRunnerContext } from "vite/module-runner";
@@ -59,6 +60,43 @@ const CONTEXT_KEYS = [
   ssrExportNameKey
 ] as const;
 
+function isExportsObject(value: unknown): value is object {
+  return typeof value === "function" || typeof value === "object" && value !== null;
+}
+
+/**
+ * A CommonJS module's namespace with every name of its exports object: Node
+ * lists only the names it finds by reading the source, and a runner-format
+ * build's copy (`runner-format/externals.ts`) none, so a name imported, or
+ * read from a dynamic `import()`'s namespace, would be missing. A name reads
+ * the exports object at each access, as a CommonJS importer would.
+ */
+function withCommonJsNames(namespace: unknown) {
+  if (!isExportsObject(namespace)) {
+    return namespace;
+  }
+
+  const exports: unknown = Reflect.get(namespace, COMMON_JS_EXPORTS);
+  if (!isExportsObject(exports)) {
+    return namespace;
+  }
+
+  const missing = Object.keys(exports).filter(name => !(name in namespace));
+  if (missing.length === 0) {
+    return namespace;
+  }
+
+  const complete: Record<string, unknown> = { ...namespace };
+  for (const name of missing) {
+    Object.defineProperty(complete, name, {
+      enumerable: true,
+      get: () => Reflect.get(exports, name)
+    });
+  }
+
+  return complete;
+}
+
 /**
  * Vite's own evaluator, without the `Object.seal` it ends with: a sealed
  * exports object could not be re-pointed when the module swaps. An external
@@ -73,10 +111,11 @@ export class SwappableEvaluator extends ESModulesEvaluator {
     this.mapExternal = mapExternal;
   }
 
-  override runExternalModule(filepath: string) {
+  override async runExternalModule(filepath: string) {
     const mapped = this.mapExternal(filepath);
     forgetCommonJs(mapped);
-    return super.runExternalModule(mapped);
+    const namespace: unknown = await super.runExternalModule(mapped);
+    return withCommonJsNames(namespace);
   }
 
   override async runInlinedModule(context: ModuleRunnerContext, code: string) {
