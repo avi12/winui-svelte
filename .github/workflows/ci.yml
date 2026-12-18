@@ -34,6 +34,10 @@ jobs:
       # The addon's generated types are committed; a build that changes them was not committed
       - run: git diff --exit-code barcode-native/index.d.cts callback-native/index.d.cts direct3d-native/index.d.cts
       - run: pnpm lint:full
+      # The runner has no Windows App Runtime, which every window and Win2D test bootstraps
+      - name: Install the Windows App Runtime
+        shell: pwsh
+        run: ./scripts/ci/install-windows-app-runtime.ps1
       - run: pnpm test
       - uses: oven-sh/setup-bun@v2
         with:
