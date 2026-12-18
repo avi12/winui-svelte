@@ -117,6 +117,24 @@ function resolvedSource({ file, source }: {
   });
 }
 
+/**
+ * Writes a compiled file into dist/ with its `#src/` imports already resolved:
+ * a dev server that follows dist/ through a link must never load a file that
+ * still names the sources, which would load them as a second copy.
+ */
+export function writeResolved({ file, content }: {
+  file: string;
+  content: string;
+}) {
+  writeIfChanged({
+    file,
+    content: isAliasedFile(file) ? resolvedSource({
+      file,
+      source: content
+    }) : content
+  });
+}
+
 export function resolveAliasesIn(file: string) {
   const source = readFileSync(file, "utf8");
   writeIfChanged({

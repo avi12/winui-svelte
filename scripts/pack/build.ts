@@ -9,7 +9,8 @@ import {
   PACKAGE_ROOT,
   resolveAliasesIn,
   SOURCE_FOLDER,
-  writeIfChanged
+  writeIfChanged,
+  writeResolved
 } from "#scripts/pack/dist-files.ts";
 import { missingPrebuilts, warningOf } from "#scripts/pack/prebuilt-binaries.ts";
 import { TSRS } from "#scripts/tsrs.ts";
@@ -198,7 +199,7 @@ function compile() {
   }
 
   for (const file of emitted) {
-    writeIfChanged({
+    writeResolved({
       file: path.join(OUTPUT_FOLDER, path.relative(EMIT_FOLDER, file)),
       content: readFileSync(file, "utf8")
     });
