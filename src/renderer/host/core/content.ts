@@ -6,7 +6,7 @@ import type { NativeValue } from "#src/winrt/native-value.js";
 import { duringStructureSync, runningFlush } from "#src/renderer/host/structure-sync.js";
 import { call, read, write } from "#src/renderer/host/values/reflect.js";
 import type { KeyedItems } from "#src/renderer/list/keyed-list.js";
-import { controls, controlsOf, isControlClass, isFrameworkElement, PROPERTY_COLLECTION_ATTRIBUTE } from "./registry.ts";
+import { controlsOf, isControlClass, isFrameworkElement, PROPERTY_COLLECTION_ATTRIBUTE, registeredControl } from "./registry.ts";
 import { syncKeyed } from "#src/renderer/list/keyed-list.js";
 import { boxed } from "#src/renderer/host/values/values.js";
 import type { TreeNode } from "#src/renderer/tree/tree.js";
@@ -283,7 +283,7 @@ export function makeCollection({ element, control, name }: {
     return;
   }
 
-  const type = controls.get(tag);
+  const type = registeredControl(tag);
   if (!isControlClass(type)) {
     throw new Error(`${tag} was not registered`);
   }

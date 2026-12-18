@@ -1,7 +1,7 @@
 import type { FragmentNode } from "#src/renderer/tree/tree.js";
 import type { ParentSlotHandler, Replacement, WinuiElement, WinuiNative } from "./host-types.ts";
 import { hostOf, placeHost, release } from "./lifecycle.ts";
-import { controls, controlsOf, isFrameworkElement } from "./registry.ts";
+import { controlsOf, isFrameworkElement, registeredControl } from "./registry.ts";
 import type { FrameworkElement } from "#src/winui.js";
 import type { NativeValue } from "#src/winrt/native-value.js";
 import { call, isRecord, read, write } from "#src/renderer/host/values/reflect.js";
@@ -98,7 +98,7 @@ function replaceInParent({ previous, next }: Replacement) {
     return;
   }
 
-  const grid = controls.get("grid");
+  const grid = registeredControl("grid");
   const isGridKnown = grid !== undefined;
   if (isGridKnown) {
     for (const placement of gridPlacements) {

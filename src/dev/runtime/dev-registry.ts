@@ -1,4 +1,5 @@
 import type { DevSwapReport, DevSwapRollback, DevUnswappable } from "./swap-report.ts";
+import { realmSlot } from "#src/runtime/realm-slot.js";
 
 /** One `kept` value. */
 interface KeptRecord {
@@ -43,18 +44,15 @@ function isRegistry(value: unknown): value is DevRegistry {
  * @returns The registry; created on first use.
  */
 export function devRegistry() {
-  const existing: unknown = Object.getOwnPropertyDescriptor(globalThis, REGISTRY_KEY)?.value;
-  if (isRegistry(existing)) {
-    return existing;
-  }
-
-  const created: DevRegistry = {
-    kept: new Map(),
-    keptOutcomes: [],
-    unswappable: [],
-    commitListeners: new Set(),
-    rollbackListeners: new Set()
-  };
-  Object.defineProperty(globalThis, REGISTRY_KEY, { value: created });
-  return created;
+  return realmSlot<DevRegistry>({
+    key: REGISTRY_KEY,
+    isValue: isRegistry,
+    create: () => ({
+      kept: new Map(),
+      keptOutcomes: [],
+      unswappable: [],
+      commitListeners: new Set(),
+      rollbackListeners: new Set()
+    })
+  });
 }

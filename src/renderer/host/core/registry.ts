@@ -7,6 +7,7 @@ import { isRecord, read } from "#src/renderer/host/values/reflect.js";
 import type { FrameworkElement, UIElement } from "#src/winui.js";
 import type { TreeNode } from "#src/renderer/tree/tree.js";
 import { NodeType } from "#src/renderer/tree/tree.js";
+import { realmSlot } from "#src/runtime/realm-slot.js";
 
 
 export const HOST_TAG = "host";
@@ -42,10 +43,46 @@ export const ATTACHED_SEPARATOR = ".";
 export const thicknessProperties = new Set(["margin", "padding", "borderThickness"]);
 
 // The classes and enums a tag, an enum-valued attribute or an attached
-// property may name, by their WinUI names; the app registers its bindings.
-export const controls = new Map<string, NativeValue>();
+// property may name, by their WinUI names (the app registers its bindings),
+// and the app's class handler. They live in a realm slot, not in this
+// module: a hot swap that evaluates the module again, and a thread's second
+// copy of the package, would otherwise start with none of them.
+interface ControlRegistry {
+  readonly controls: Map<string, NativeValue>;
+  classHandler: ClassHandler | null;
+}
 
-export let classHandler: ClassHandler | null = null;
+const REGISTRY_KEY = Symbol.for("winui-svelte.controls");
+
+function isControlRegistry(value: unknown): value is ControlRegistry {
+  return typeof value === "object" && value !== null && "controls" in value && value.controls instanceof Map && "classHandler" in value;
+}
+
+function controlRegistry() {
+  return realmSlot<ControlRegistry>({
+    key: REGISTRY_KEY,
+    isValue: isControlRegistry,
+    create: () => ({
+      controls: new Map(),
+      classHandler: null
+    })
+  });
+}
+
+/**
+ * The class or enum registered under a tag.
+ *
+ * @param tag - The kebab-case tag (`stack-panel`).
+ * @returns The registered value, or `undefined`.
+ */
+export function registeredControl(tag: string) {
+  return controlRegistry().controls.get(tag);
+}
+
+/** The app's class handler (`setClassHandler`), or `null`. */
+export function registeredClassHandler() {
+  return controlRegistry().classHandler;
+}
 
 export const gridLengths = new Map<GridUnit, (length: GridLength) => object>([
   [GridUnit.AUTO, () => autoLength()],
@@ -64,7 +101,7 @@ export const gridLengths = new Map<GridUnit, (length: GridLength) => object>([
  */
 export function registerControls(winui: Record<string, NativeValue>) {
   for (const [name, value] of Object.entries(winui)) {
-    controls.set(kebabCase(name), value);
+    controlRegistry().controls.set(kebabCase(name), value);
   }
 }
 
@@ -75,7 +112,7 @@ export function registerControls(winui: Record<string, NativeValue>) {
  * @param handler - The app's handler, or `null` to remove it.
  */
 export function setClassHandler(handler: ClassHandler | null) {
-  classHandler = handler;
+  controlRegistry().classHandler = handler;
 }
 
 /**
@@ -88,7 +125,7 @@ export function setClassHandler(handler: ClassHandler | null) {
  */
 export function classNameOf(control: object) {
   const constructor = read(Object.getPrototypeOf(control), "constructor");
-  const [tag] = [...controls].find(([, value]) => value === constructor) ?? [];
+  const [tag] = [...controlRegistry().controls].find(([, value]) => value === constructor) ?? [];
   return pascalCase(tag ?? String(read(constructor, "name")));
 }
 

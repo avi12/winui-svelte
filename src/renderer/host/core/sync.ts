@@ -1,7 +1,7 @@
 import type { AttributeTarget } from "./host-types.ts";
 import { ATTACHED_SEPARATOR } from "./registry.ts";
 import { isNumeric } from "#src/renderer/tree/markup.js";
-import { controls } from "./registry.ts";
+import { registeredControl } from "./registry.ts";
 import { kebabCase } from "#src/renderer/tree/markup.js";
 import { pascalCase } from "#src/renderer/tree/markup.js";
 import type { ElementAttributeTarget, WinuiElement } from "./host-types.ts";
@@ -170,5 +170,5 @@ export function syncParent(element: WinuiElement) {
 export function applyAttached({ control, name, value }: AttributeTarget) {
   const [owner = "", attached = ""] = name.split(ATTACHED_SEPARATOR);
   const isNumber = typeof value === "string" && isNumeric(value);
-  call(controls.get(kebabCase(owner)), `set${pascalCase(attached)}`, control, isNumber ? Number(value) : value);
+  call(registeredControl(kebabCase(owner)), `set${pascalCase(attached)}`, control, isNumber ? Number(value) : value);
 }

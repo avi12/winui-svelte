@@ -1,5 +1,5 @@
 import { camelCase, gridLength, isNumeric, kebabCase, pascalCase, splitList, thicknessSides } from "#src/renderer/tree/markup.js";
-import { classHandler, controls, gridLengths, HOST_TAG, isControlClass, thicknessProperties } from "./registry.ts";
+import { gridLengths, HOST_TAG, isControlClass, registeredClassHandler, registeredControl, thicknessProperties } from "./registry.ts";
 import { boxed, thickness } from "#src/renderer/host/values/values.js";
 import { call, read, write } from "#src/renderer/host/values/reflect.js";
 import type { AttributeHandler, AttributeTarget, ElementAttributeTarget, TextConverter, TextToConvert, WinuiElement } from "./host-types.ts";
@@ -22,7 +22,7 @@ function enumMember({ property, name }: {
   name: string;
 }) {
   const typeName = pascalCase(property);
-  const member = read(controls.get(kebabCase(property)), name);
+  const member = read(registeredControl(kebabCase(property)), name);
   const isMemberMissing = member === undefined;
   if (isMemberMissing) {
     throw new Error(`${property}="${name}" names no ${typeName} (or registerControls was not given it)`);
@@ -119,7 +119,7 @@ function stylingOf({ element, control }: {
 /** Applies the class attribute. */
 export function applyClass({ element, control, value }: ElementAttributeTarget) {
   const classNames = String(value ?? "");
-  classHandler?.(control, classNames);
+  registeredClassHandler()?.(control, classNames);
   const isStyled = element.native.styled !== null || classNames.trim() !== "";
   if (isStyled) {
     stylingOf({
@@ -160,7 +160,7 @@ export function definitionsHandler({ typeTag, collectionName, sizeName }: {
   sizeName: string;
 }) {
   return (({ control, value }) => {
-    const type = controls.get(typeTag);
+    const type = registeredControl(typeTag);
     if (!isControlClass(type)) {
       throw new Error(`${collectionName} needs ${typeTag} (registerControls was not given it)`);
     }

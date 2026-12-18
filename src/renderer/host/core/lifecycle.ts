@@ -5,7 +5,7 @@ import { isRecord, write } from "#src/renderer/host/values/reflect.js";
 import { applyProperty, disposeStyling } from "./attributes.ts";
 import { applyAttribute } from "./apply-attribute.ts";
 import type { WinuiElement, WinuiNative } from "./host-types.ts";
-import { controls, HOST_ATTRIBUTE, HOST_TAG, INERT_TAG_PREFIX, isControl, isControlClass, PROPERTY_TAG } from "./registry.ts";
+import { HOST_ATTRIBUTE, HOST_TAG, INERT_TAG_PREFIX, isControl, isControlClass, PROPERTY_TAG, registeredControl } from "./registry.ts";
 import { sync, syncParent } from "./sync.ts";
 import type { TreeNode } from "#src/renderer/tree/tree.js";
 import { NodeType } from "#src/renderer/tree/tree.js";
@@ -202,7 +202,7 @@ const TEXT_BLOCK_SUFFIX = "text-block";
 
 function createControl(name: string) {
   const tag = kebabCase(name);
-  const type = controls.get(tag);
+  const type = registeredControl(tag);
   if (!isControlClass(type)) {
     throw new Error(`<${name}> is not a WinUI control registerControls was given`);
   }

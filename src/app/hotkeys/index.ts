@@ -3,6 +3,7 @@ import { createHotkeyRegistry, WM_HOTKEY } from "./registry.ts";
 import type { HotkeyOptions } from "./registry.ts";
 import { reportUiError } from "#src/runtime/ui-errors.js";
 import { addMessageHook } from "#src/window/host/message-hooks.js";
+import { realmSlot } from "#src/runtime/realm-slot.js";
 
 // Global hotkeys: `RegisterHotKey` with no window posts `WM_HOTKEY` to the
 // registering thread's queue, and the message pump of that thread (the UI
@@ -43,14 +44,11 @@ function isThreadRegistry(value: unknown): value is ThreadRegistry {
 }
 
 function registryOfThread() {
-  const existing: unknown = Object.getOwnPropertyDescriptor(globalThis, SHARED_KEY)?.value;
-  if (isThreadRegistry(existing)) {
-    return existing;
-  }
-
-  const created = createThreadRegistry();
-  Object.defineProperty(globalThis, SHARED_KEY, { value: created });
-  return created;
+  return realmSlot({
+    key: SHARED_KEY,
+    isValue: isThreadRegistry,
+    create: createThreadRegistry
+  });
 }
 
 /**
