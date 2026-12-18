@@ -1,4 +1,5 @@
 /// <reference types="vite/client" />
+import type { KeptOutcome } from "./dev-registry.ts";
 import { devRegistry } from "./dev-registry.ts";
 
 /** Options of `kept`. */
@@ -18,18 +19,30 @@ function acceptsAny<T>(_value: unknown): _value is T {
 /**
  * The same as `kept`, against the registry it is given, which a test supplies.
  *
- * @param options - The `kept` map, `name`, `create` and `isValid`.
+ * @param options - The `kept` map and the `outcomes` the swap report reads, `name`, `create` and `isValid`.
  * @returns The value kept under `name`, or a new one.
  */
-export function keepIn<T>({ kept, name, create, isValid = acceptsAny }: {
+export function keepIn<T>({ kept, outcomes, name, create, isValid = acceptsAny }: {
   readonly kept: Map<string, { readonly value: unknown }>;
+  readonly outcomes: KeptOutcome[];
   readonly name: string;
   readonly create: () => T;
   readonly isValid?: (value: unknown) => value is T;
 }) {
   const existing = kept.get(name);
   if (existing !== undefined && isValid(existing.value)) {
+    outcomes.push({
+      name,
+      isRecreated: false
+    });
     return existing.value;
+  }
+
+  if (existing !== undefined) {
+    outcomes.push({
+      name,
+      isRecreated: true
+    });
   }
 
   const value = create();
@@ -58,8 +71,10 @@ export function kept<T>(name: string, create: () => T, options: KeptOptions<T> =
     return create();
   }
 
+  const registry = devRegistry();
   return keepIn({
-    kept: devRegistry().kept,
+    kept: registry.kept,
+    outcomes: registry.keptOutcomes,
     name,
     create,
     ...options

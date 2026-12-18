@@ -1,4 +1,4 @@
-import { devRegistry } from "#src/dev/runtime/dev-registry.js";
+import { markWorkerStale } from "#src/dev/runtime/swap-report.js";
 import { isBun } from "#src/runtime/runtime-engine.js";
 import type { SpawnOptions } from "node:child_process";
 import { spawn } from "node:child_process";
@@ -109,7 +109,7 @@ export function spawnWorker({ entry, url, source, preload = [], ...options }: Sp
   });
   worker.once("exit", code => {
     if (code === DEV_RESTART_EXIT_CODE) {
-      devRegistry().staleWorkers.add(entry);
+      markWorkerStale(entry);
     }
   });
   return worker;

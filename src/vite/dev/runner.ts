@@ -1,6 +1,7 @@
 import { describeError, errorOf } from "#src/vite/compile/diagnostics.js";
 import { HOT_UPDATE_FAILED } from "#src/vite/runtime/runtime-patch.js";
 import { locationOf, SwappableEvaluator, SwappingModuleRunner } from "#src/vite/hot-swap/swapping-runner.js";
+import { commitSwap, formatSwapReport, rollBackSwap } from "#src/dev/runtime/swap-report.js";
 import type { Json } from "#src/messaging/json.js";
 import { format } from "node:util";
 import type { MessagePort } from "node:worker_threads";
@@ -108,6 +109,14 @@ export function createWindowModuleRunner(port: MessagePort) {
   // is reported and the window goes on with the code it has: an exception
   // here would end it, since it surfaces in a callback WinUI made.
   function reportFailure(error: Error) {
+    const isReported = reported.has(error);
+    if (!isReported) {
+      rollBackSwap({
+        modules: [...swapped],
+        error
+      });
+    }
+
     log("the hot update failed:", error);
     reportResult({
       kind: SwapResultKind.FAILED,
@@ -130,6 +139,7 @@ export function createWindowModuleRunner(port: MessagePort) {
 
     const files = [...swapped];
     swapped.clear();
+    log(formatSwapReport(commitSwap(files)));
     handleSafely({
       type: "custom",
       event: SWAPPED_EVENT,
@@ -295,6 +305,10 @@ export function createWindowModuleRunner(port: MessagePort) {
       onFailed({ file, error }) {
         const failure = errorOf(error);
         reported.add(failure);
+        rollBackSwap({
+          modules: [file],
+          error: failure
+        });
         const location = locationOf({
           file,
           error: failure

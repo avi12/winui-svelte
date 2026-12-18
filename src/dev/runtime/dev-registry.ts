@@ -1,6 +1,16 @@
+import type { DevSwapReport, DevSwapRollback, DevUnswappable } from "./swap-report.ts";
+
 /** One `kept` value. */
 interface KeptRecord {
   readonly value: unknown;
+}
+
+/** What a swap did to one kept object. */
+export interface KeptOutcome {
+  readonly name: string;
+
+  /** Whether the kept object failed its guard and was made again; it was reused otherwise. */
+  readonly isRecreated: boolean;
 }
 
 /** What a hot swap leaves behind that the next swap, and the swap report, read. */
@@ -9,12 +19,20 @@ interface DevRegistry {
 
   /** The entries of workers that ended because their source changed, since the last swap report. */
   readonly staleWorkers: Set<string>;
+
+  /** What `kept` did since the last swap report. */
+  readonly keptOutcomes: KeptOutcome[];
+
+  /** Sites a swap could not take, noted since the last swap report. */
+  readonly unswappable: DevUnswappable[];
+  readonly commitListeners: Set<(report: DevSwapReport) => void>;
+  readonly rollbackListeners: Set<(rollback: DevSwapRollback) => void>;
 }
 
 const REGISTRY_KEY = Symbol.for("winui-svelte.dev.registry");
 
 function isRegistry(value: unknown): value is DevRegistry {
-  return typeof value === "object" && value !== null && "kept" in value && value.kept instanceof Map && "staleWorkers" in value;
+  return typeof value === "object" && value !== null && "kept" in value && value.kept instanceof Map && "staleWorkers" in value && "commitListeners" in value;
 }
 
 /**
@@ -32,7 +50,11 @@ export function devRegistry() {
 
   const created: DevRegistry = {
     kept: new Map(),
-    staleWorkers: new Set()
+    staleWorkers: new Set(),
+    keptOutcomes: [],
+    unswappable: [],
+    commitListeners: new Set(),
+    rollbackListeners: new Set()
   };
   Object.defineProperty(globalThis, REGISTRY_KEY, { value: created });
   return created;
