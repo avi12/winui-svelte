@@ -5,8 +5,8 @@ import { publishDevConfig } from "./workers/publish-config.ts";
 import type { Json } from "#src/messaging/json.js";
 import type { Transport } from "#src/state/host.js";
 import { createStdioTransport, reserveStdout } from "#src/state/host.js";
+import { modulePipeName } from "#src/vite/dev/workers/module-pipe.js";
 import { initWindowsAppSdk } from "#src/window/bootstrap/bootstrap.js";
-import { randomUUID } from "node:crypto";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
 import { MessageChannel, Worker } from "node:worker_threads";
@@ -49,7 +49,6 @@ export interface DevOptions {
   isNative?: (file: string) => boolean;
 }
 
-const WORKER_PIPE_PREFIX = "\\\\.\\pipe\\winui-svelte-dev-";
 // The window's thread is a worker that loads this package's dev-window module,
 // from source (.ts) or from the published package (.js).
 const WINDOW_MODULE = path.join(import.meta.dirname, `dev-window${path.extname(import.meta.filename)}`);
@@ -103,8 +102,8 @@ async function openSession(options: DevOptions) {
   const { component, props = {}, window = {}, host, inspector: isInspected = false, ...serverOptions } = options;
   const link = host === undefined ? null : linkTo(host);
   initWindowsAppSdk();
-  // Where an app the OS started reaches this run's dev workers' module server; the same pipe across server restarts
-  const workerPipe = `${WORKER_PIPE_PREFIX}${randomUUID()}`;
+  // Where an app the OS started reaches this run's module server; the same pipe across server restarts
+  const pipe = modulePipeName();
   const modules = new MessageChannel();
   const control = new MessageChannel();
   let current = options;
@@ -117,7 +116,7 @@ async function openSession(options: DevOptions) {
       ...configFile === undefined ? {} : { configFile },
       isNative: file => current.isNative?.(file) === true,
       port: modules.port1,
-      workerPipe
+      pipe
     });
   }
 
@@ -126,7 +125,7 @@ async function openSession(options: DevOptions) {
   // After the server, so the pipe the dev run file names is listening
   await publishDevConfig({
     root: options.root,
-    moduleServer: workerPipe
+    moduleServer: pipe
   });
   const inspection = isInspected ? await openInspector(serverOptions.root) : null;
   const data: DevWindowData = {
@@ -207,6 +206,7 @@ async function openSession(options: DevOptions) {
  *   window: { title: "My app" }
  * });
  * ```
+ *
  *
  * @returns The exit code, once the window has closed and the dev server has stopped.
  */

@@ -1,6 +1,5 @@
 import { describeError, errorOf } from "#src/vite/compile/diagnostics.js";
 import { WINDOW_ENVIRONMENT, winuiSvelte, WORKER_ENVIRONMENT } from "#src/vite/plugins/plugin.js";
-import { runnerListeners } from "./hot-channel.ts";
 import { LiveEvent } from "./live/events.ts";
 import { externalVersions, liveFilesPlugin } from "./live/server.ts";
 import { LOG_EVENT } from "./runner.ts";
@@ -8,13 +7,15 @@ import { createReloadTracker } from "./swap/state/reload-tracker.ts";
 import { parseSwapResult, SWAP_RESULT_EVENT } from "./swap/state/swap-result.ts";
 import type { SwapEvent } from "./swap/state/swap-state.ts";
 import { SwapEventKind } from "./swap/state/swap-state.ts";
-import { ATTACH_WORKER_TYPE, publishWorkerLink } from "./workers/link.ts";
+import { windowChannel, windowClients } from "./window-channel.ts";
+import { publishWorkerLink } from "./workers/link.ts";
+import { ModuleEnvironmentName, serveModulePipe } from "./workers/module-pipe.ts";
 import { workerChannel } from "./workers/worker-channel.ts";
-import { serveWorkerPipe } from "./workers/worker-pipe.ts";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
-import { MessageChannel, MessagePort } from "node:worker_threads";
-import type { HotChannel, HotChannelClient, HotPayload, Plugin, ResolvedConfig } from "vite";
+import type { MessagePort } from "node:worker_threads";
+import { MessageChannel } from "node:worker_threads";
+import type { HotChannel, HotPayload, Plugin, ResolvedConfig } from "vite";
 import { createServer, DevEnvironment } from "vite";
 import type { FetchFunctionOptions } from "vite/module-runner";
 
@@ -30,8 +31,8 @@ import type { FetchFunctionOptions } from "vite/module-runner";
 export interface ModuleServerOptions {
   /** The folder of the window's sources, which Vite serves and watches. */
   root: string;
-  /** The runner's end of this port is the window thread's. */
-  port: MessagePort;
+  /** The runner's end of this port is the window thread's; left out when the dev run opens no window (`startDev({ attach: true })`). */
+  port?: MessagePort;
   /**
    * Modules Node loads itself rather than Vite, besides the package's bindings
    * and its own import site of them: an app's own native modules.
@@ -43,10 +44,10 @@ export interface ModuleServerOptions {
    */
   configFile?: string;
   /**
-   * A named pipe (`\\.\pipe\...`) on which to serve the dev workers of an app
+   * A named pipe (`\\.\pipe\...`) on which to serve the threads (`loadThreadModule`) and dev workers of an app
    * the dev run did not start, which finds it in the dev run file.
    */
-  workerPipe?: string;
+  pipe?: string;
 }
 
 // The package's import sites of the bindings (its own, and the generated
@@ -101,8 +102,6 @@ function isPackageBindingsSite(file: string) {
   }));
 }
 
-// Vite's hot channel over a MessagePort: what the runner sends arrives as
-// custom events (module fetches among them), and the server's updates go back.
 // Vite asks for some full reloads without naming a file (a changed
 // tsconfig.json); it does so while its watcher is still reporting the change.
 function reloadCause() {
@@ -138,65 +137,6 @@ function reloadCause() {
       };
     }
   };
-}
-
-const APPLYING_PAYLOADS = new Set<string>(["update", "full-reload"]);
-
-function isAttachMessage(message: unknown): message is {
-  type: typeof ATTACH_WORKER_TYPE;
-  port: MessagePort;
-} {
-  return typeof message === "object" && message !== null && "type" in message && message.type === ATTACH_WORKER_TYPE && "port" in message && message.port instanceof MessagePort;
-}
-
-function portChannel({ port, named, onListen, dispatch, attachWorker }: {
-  port: MessagePort;
-  onListen: () => void;
-  dispatch: (event: SwapEvent) => void;
-  attachWorker: (port: MessagePort) => void;
-  named: (payload: HotPayload) => HotPayload;
-}) {
-  const listeners = runnerListeners();
-  const client: HotChannelClient = {
-    send: payload => port.postMessage(payload)
-  };
-  function receive(message: unknown) {
-    if (isAttachMessage(message)) {
-      attachWorker(message.port);
-      return;
-    }
-
-    listeners.receive({
-      message,
-      client
-    });
-  }
-
-  const channel: HotChannel = {
-    // Only this process can reach the port.
-    skipFsCheck: true,
-    send(payload) {
-      const isApplying = APPLYING_PAYLOADS.has(payload.type) || payload.type === "custom" && payload.event === LiveEvent.REVALIDATE;
-      if (isApplying) {
-        dispatch({ kind: SwapEventKind.STARTED });
-      }
-
-      port.postMessage(named(payload));
-    },
-    on: listeners.on,
-    off: listeners.off,
-    listen() {
-      port.on("message", receive);
-      onListen();
-    },
-    // A server that restarts itself (a changed config) closes the old channel and
-    // opens a new one on the same port, so closing only stops listening. The port
-    // is its owner's to close.
-    close() {
-      port.off("message", receive);
-    }
-  };
-  return channel;
 }
 
 class ModuleEnvironment extends DevEnvironment {
@@ -272,8 +212,9 @@ export async function startModuleServer(options: ModuleServerOptions) {
   const cause = reloadCause();
   // A second listen is a restarted server on the same port.
   let hasListened = false;
+  const clients = windowClients(options.port);
   function revalidate() {
-    options.port.postMessage({
+    clients.post({
       type: "custom",
       event: LiveEvent.REVALIDATE
     });
@@ -310,8 +251,8 @@ export async function startModuleServer(options: ModuleServerOptions) {
           createEnvironment: (name, config) => new ModuleEnvironment({
             name,
             config,
-            channel: portChannel({
-              port: options.port,
+            channel: windowChannel({
+              clients,
               named: cause.named,
               onListen,
               dispatch: tracker.dispatch,
@@ -344,11 +285,17 @@ export async function startModuleServer(options: ModuleServerOptions) {
   }
 
   const withdrawLink = publishWorkerLink(openWorkerLink);
-  const closePipe = options.workerPipe === undefined ? undefined : await serveWorkerPipe({
-    name: options.workerPipe,
-    open: openWorkerLink
+  function openWindowLink() {
+    const link = new MessageChannel();
+    clients.attach(link.port1);
+    return link.port2;
+  }
+
+  const closePipe = options.pipe === undefined ? undefined : await serveModulePipe({
+    name: options.pipe,
+    open: environment => environment === ModuleEnvironmentName.WINDOW ? openWindowLink() : openWorkerLink()
   });
-  options.port.once("close", () => {
+  options.port?.once("close", () => {
     withdrawLink();
     externals.close();
   });

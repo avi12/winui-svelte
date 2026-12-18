@@ -9,7 +9,7 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { test } from "node:test";
 import { MessageChannel } from "node:worker_threads";
-import { connectWorkerPipe, serveWorkerPipe } from "./worker-pipe.ts";
+import { connectModulePipe, ModuleEnvironmentName, serveModulePipe } from "./module-pipe.ts";
 
 const SETTLE_MILLISECONDS = 600;
 const DEADLINE_MILLISECONDS = 20_000;
@@ -31,18 +31,24 @@ function within<TValue>(promise: Promise<TValue>) {
   ]);
 }
 
-test("a message crosses the pipe both ways, undefined values kept", async () => {
+test("a message crosses the pipe both ways to the environment the connection asked for, undefined values kept", async () => {
   const name = pipeName("echo");
-  const close = await serveWorkerPipe({
+  const close = await serveModulePipe({
     name,
-    open() {
+    open(environment) {
       const line = new MessageChannel();
-      line.port1.on("message", message => line.port1.postMessage({ echo: message }));
+      line.port1.on("message", message => line.port1.postMessage({
+        echo: message,
+        environment
+      }));
       line.port1.unref();
       return line.port2;
     }
   });
-  const port = connectWorkerPipe(name);
+  const port = connectModulePipe({
+    name,
+    environment: ModuleEnvironmentName.WINDOW
+  });
   try {
     const reply = once(port, "message");
     port.postMessage({
@@ -54,7 +60,8 @@ test("a message crosses the pipe both ways, undefined values kept", async () => 
       echo: {
         type: "custom",
         data: [1, undefined, "x".repeat(70_000)]
-      }
+      },
+      environment: ModuleEnvironmentName.WINDOW
     });
   } finally {
     port.close();
@@ -75,7 +82,7 @@ test("an app the dev run did not start swaps a worker thread through the module 
   const server = await startModuleServer({
     root,
     port: link.port1,
-    workerPipe: name
+    pipe: name
   });
   // This process now plays the installed app: no module server of its own, only the published pipe
   Object.defineProperty(globalThis, LINK_SLOT, {

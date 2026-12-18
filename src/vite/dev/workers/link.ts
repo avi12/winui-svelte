@@ -1,6 +1,6 @@
 import { DEV_MODULE_SERVER_ENV } from "#src/dev/workers/dev-entries.js";
 import type { MessagePort } from "node:worker_threads";
-import { connectWorkerPipe } from "./worker-pipe.ts";
+import { connectModulePipe, ModuleEnvironmentName } from "./module-pipe.ts";
 
 /**
  * One end of the line between a dev worker (a thread or a child process) and
@@ -78,5 +78,8 @@ export function openWorkerLink() {
   }
 
   const pipe = process.env[DEV_MODULE_SERVER_ENV];
-  return pipe === undefined ? undefined : connectWorkerPipe(pipe);
+  return pipe === undefined ? undefined : connectModulePipe({
+    name: pipe,
+    environment: ModuleEnvironmentName.WORKER
+  });
 }
