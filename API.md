@@ -661,6 +661,55 @@ still updates the open window
 `runOnUiThread` creates the module runner and the window; a host that needs its
 own (a second window, a message link) uses those pieces directly
 
+### Dev runtime (`winui-svelte/dev/runtime`)
+
+What an app declares so that no saved file reloads a window or restarts the
+app; every piece is plain in a production bundle
+
+```ts
+import { kept, onDevSwap, onDevSwapRolledBack, spawnEntryProcess, spawnWorker } from "winui-svelte/dev/runtime";
+
+// One object per name for as long as the app runs under `winui dev`: a swap
+// that evaluates this module again gets the object the earlier evaluation
+// made while `isValid` passes, and a new one when it does not.
+// In a production bundle it is `create()` and nothing else
+const socket = kept("socket", () => new Socket(), { isValid: isSocket });
+
+// A worker thread for an entry named in `build.entries` of winui.config.ts:
+// the bundled file in a build; in a dev run the entry's source, which ends
+// cleanly (exit code DEV_RESTART_EXIT_CODE) when a file it loaded changed,
+// so its owner starts it again at its next use
+const worker = spawnWorker({
+  entry: "audio-worker",
+  url: new URL("./audio-worker.js", import.meta.url)
+});
+
+// The same for a child process (the browser's native messaging host)
+const host = spawnEntryProcess({
+  entry: "host",
+  url: new URL("./host.js", import.meta.url),
+  args: ["--stdio"]
+});
+
+// After a swap committed: modules, kept objects reused or made again, dev
+// workers marked for restart, and what could not swap
+const stop = onDevSwap(report => console.log(report.modules, report.kept, report.workers));
+
+// After a swap failed and the old code stayed live
+onDevSwapRolledBack(({ modules, error }) => console.error(modules, error));
+```
+
+`spawnWorker` takes `preload` (module specifiers a dev run imports before the
+entry, for an app's path-alias hooks) and the `Worker` options; the entry runs
+from source under Node's type stripping, so what it imports must resolve in
+Node (package `imports`, or the preload's hooks); the library's own UI
+Automation and camera workers use it, under the entry names `uia-worker` and
+`camera-worker`
+
+A dev run also logs one line per swap: modules swapped, kept objects reused
+or made again, workers that restart at their next use, and what could not
+swap; `noteUnswappable({ subject, reason })` adds a site to the next line
+
 ### Inspector (`winui-svelte/dev/inspector`)
 
 `startDev({ ..., inspector: true })` lets a local tool read the running app;
