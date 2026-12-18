@@ -103,7 +103,7 @@ function privateMembersPlugin(environment: string) {
     enforce: LATE,
     applyToEnvironment: candidate => candidate.name === environment,
     transform(code, id) {
-      const isCandidate = isSwappable(id) && code.includes(PRIVATE_MARK);
+      const isCandidate = moduleKindOf(id) !== undefined && code.includes(PRIVATE_MARK);
       if (!isCandidate) {
         return null;
       }

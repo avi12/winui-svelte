@@ -27,6 +27,7 @@ export async function startSwapHarness(name: string) {
   });
   return {
     runner,
+    root,
     /** What the runner logged, one entry per line, as the dev server prints it. */
     lines,
     /** Waits for the runner to log a line matching `pattern`. */
