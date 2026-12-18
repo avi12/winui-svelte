@@ -1,4 +1,4 @@
-import { PACKAGE_FOLDERS_VARIABLE } from "#src/vite/hot-swap/plugin.js";
+import { PACKAGE_FOLDERS_VARIABLE } from "#src/vite/hot-swap/package-folders.js";
 import { startSwapHarness } from "#test/support/swap-harness.ts";
 import assert from "node:assert/strict";
 import { mkdirSync } from "node:fs";

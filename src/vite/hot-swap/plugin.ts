@@ -1,5 +1,6 @@
 import { rewriteClosures } from "./closures/index.ts";
 import { lowerPrivateMembers } from "./private-members.ts";
+import { PACKAGE_CODE_FOLDER, packageFolders } from "./package-folders.ts";
 import { rewriteForHotSwap } from "./transform.ts";
 import path from "node:path";
 import type { Plugin } from "vite";
@@ -24,10 +25,7 @@ const QUERY_MARK = "?";
 const PRIVATE_MARK = "#";
 // The runtime module sits beside this file, compiled to .js in dist.
 const RUNTIME_FILE = path.join(import.meta.dirname, `runtime${path.extname(import.meta.filename)}`);
-// The package's own code (src from source, dist once built): its modules are
-// not the app's, and the runtime must not rewrite itself.
 const CLOSURES_RUNTIME_FILE = path.join(import.meta.dirname, "closures", `runtime${path.extname(import.meta.filename)}`);
-const PACKAGE_CODE_FOLDER = path.join(import.meta.dirname, "..", "..");
 
 function isInside({ file, folder }: {
   file: string;
@@ -37,23 +35,8 @@ function isInside({ file, folder }: {
   return !relative.startsWith("..") && !path.isAbsolute(relative);
 }
 
-/**
- * Folders of the package's own code whose modules swap while keeping their
- * state (`isPackage` in `transform.ts`): the package's built code once it is
- * installed or linked into an app (its source swaps nothing), and the folders
- * named by this variable, separated as `PATH` is.
- */
-export const PACKAGE_FOLDERS_VARIABLE = "WINUI_SVELTE_PACKAGE_CODE";
 // What runs in the dev server and its module runner, not in the app's window.
 const DEV_TOOLING_FOLDERS = new Set(["vite", "dev"]);
-const BUILT_EXTENSION = ".js";
-
-/** The folders of the package's own code (see `PACKAGE_FOLDERS_VARIABLE`). */
-export function packageFolders() {
-  const named = (process.env[PACKAGE_FOLDERS_VARIABLE] ?? "").split(path.delimiter).filter(folder => folder !== "");
-  const isBuilt = path.extname(import.meta.filename) === BUILT_EXTENSION;
-  return isBuilt ? [PACKAGE_CODE_FOLDER, ...named] : named;
-}
 
 function isPackageModule(file: string) {
   return packageFolders().some(folder => {

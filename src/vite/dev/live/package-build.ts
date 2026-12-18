@@ -1,4 +1,4 @@
-import { packageFolders } from "#src/vite/hot-swap/plugin.js";
+import { isInsideFolder, packageFolders } from "#src/vite/hot-swap/package-folders.js";
 import { existsSync } from "node:fs";
 import path from "node:path";
 import type { Plugin } from "vite";
@@ -27,14 +27,6 @@ export const BUILD_SETTLE_MILLISECONDS = 400;
 // A build whose stamp never comes back failed: its half is never taken, and the
 // window keeps the code it had until a later build finishes.
 const BUILD_WAIT_LIMIT_MILLISECONDS = 600_000;
-
-function isInside({ file, folder }: {
-  file: string;
-  folder: string;
-}) {
-  const relative = path.relative(folder, file);
-  return relative !== "" && !relative.startsWith("..") && !path.isAbsolute(relative);
-}
 
 // A checkout builds with a stamp beside its build folder; an installed package
 // has none, and only the settle delay applies.
@@ -68,7 +60,7 @@ export function packageBuildBatch({ onBuilt, onAbandoned, folders = packageFolde
   let firstWrite = 0;
 
   function folderOf(file: string) {
-    return folders().find(folder => isInside({
+    return folders().find(folder => isInsideFolder({
       file,
       folder
     }));

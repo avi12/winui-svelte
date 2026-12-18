@@ -1,6 +1,6 @@
 import { onDevSwap, onDevSwapRolledBack } from "#src/dev/runtime/swap-report.js";
 import type { DevSwapReport, DevSwapRollback } from "#src/dev/runtime/swap-report.js";
-import { PACKAGE_FOLDERS_VARIABLE } from "#src/vite/hot-swap/plugin.js";
+import { PACKAGE_FOLDERS_VARIABLE } from "#src/vite/hot-swap/package-folders.js";
 import { startSwapHarness } from "#test/support/swap-harness.ts";
 import assert from "node:assert/strict";
 import path from "node:path";
