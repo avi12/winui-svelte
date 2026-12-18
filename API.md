@@ -1018,8 +1018,13 @@ from `dev.threads` through it; otherwise `bundled()` runs, at the cost of
 the one `existsSync` above; `thread` is `"main"` or `"ui"` (`DevThread`)
 
 A thread keeps the code it loaded: when the dev run ends, a thread loaded
-from it runs its last version; a dev run that starts after a thread loaded
-its bundle is logged and takes the thread over at its next start only, since
+from it runs its last version, and a dev run that starts after that (a dev
+server restarted to take a change of its own) takes the thread over in
+place: the runner moves to the new run's pipe and fetches every module it
+loaded again, and only the modules whose code differs swap, so the window
+and its state stay; a worker the app starts follows the runs as the app
+does (the app's id is baked into each thread); a dev run that starts after
+a thread loaded its bundle is logged and takes the thread over at its next start only, since
 the bundle is one scope-hoisted file with no module boundaries a module
 runner can swap, and the window it opened holds that code
 

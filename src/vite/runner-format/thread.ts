@@ -1,11 +1,10 @@
-import { localLine, switchableLine } from "./local-line.ts";
+import { localLine } from "./local-line.ts";
 import { manifestFile, parseManifest, RUNNER_FOLDER } from "./manifest.ts";
 import type { ThreadManifest } from "./manifest.ts";
-import { onDevRunChange } from "#src/dev/attach/follow-dev-run.js";
 import { devThreadSource } from "#src/dev/workers/dev-entries.js";
 import type { DevThread } from "#src/dev/workers/dev-run-file.js";
-import { createLineModuleRunner, portLine } from "#src/vite/dev/runner.js";
-import { connectModulePipe, ModuleEnvironmentName } from "#src/vite/dev/workers/module-pipe.js";
+import { createLineModuleRunner } from "#src/vite/dev/runner.js";
+import { followDevRuns, pipeLine, switchableLine } from "#src/vite/dev/workers/followed-runner.js";
 import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
@@ -34,15 +33,6 @@ function externalsOf({ folder, manifest }: { readonly folder: string; readonly m
   };
 }
 
-function pipeLine(pipe: string) {
-  return portLine(
-           connectModulePipe({
-    name: pipe,
-    environment: ModuleEnvironmentName.WINDOW
-  })
-         );
-}
-
 /**
  * Loads a thread through a module runner that follows the dev runs.
  *
@@ -61,8 +51,7 @@ export async function loadSwappableThread<TModule>({ thread, folder, bundled }: 
   });
   const entry = source?.file.replaceAll("\\", "/") ?? manifest?.entry;
   const local = manifest === undefined ? undefined : localLine(manifest);
-  let pipe = source?.pipe;
-  const first = pipe === undefined ? local : pipeLine(pipe);
+  const first = source === undefined ? local : pipeLine(source.pipe);
   const isUnserved = entry === undefined || first === undefined;
   if (isUnserved) {
     return bundled();
@@ -76,25 +65,13 @@ export async function loadSwappableThread<TModule>({ thread, folder, bundled }: 
       manifest
     })
   });
-  onDevRunChange(() => {
-    const next = devThreadSource(thread)?.pipe;
-    if (next === pipe) {
-      return;
-    }
-
-    pipe = next;
-
-    if (next === undefined) {
-      // The run ended: the thread keeps its code, and its next import is answered by the build
-      if (local !== undefined) {
-        switchTo(local);
-      }
-
-      return;
-    }
-
-    switchTo(pipeLine(next));
-    revalidate().catch((error: unknown) => process.stderr.write(`dev: the ${thread} thread could not take the dev run's modules: ${String(error)}\n`));
+  followDevRuns({
+    thread,
+    pipe: source?.pipe,
+    switchTo,
+    revalidate,
+    // The run ended: the thread keeps its code, and its next import is answered by the build
+    onEnded: local === undefined ? undefined : () => switchTo(local)
   });
   return runner.import<TModule>(entry);
 }

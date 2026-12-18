@@ -1,4 +1,5 @@
-import { localLine, switchableLine } from "./local-line.ts";
+import { localLine } from "./local-line.ts";
+import { switchableLine } from "#src/vite/dev/workers/followed-runner.js";
 import { versioned } from "./manifest.ts";
 import assert from "node:assert/strict";
 import { test } from "node:test";

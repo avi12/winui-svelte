@@ -27,9 +27,9 @@ export interface LoadThreadModuleOptions<TModule> {
  * runner of its own, which imports the thread's source (`dev.threads`): from
  * the run's pipe, or from the build's files, as the dev server answered them
  * when the app was built; a saved file swaps in place as in `startDev`'s
- * window, and when the run ends the thread keeps the code it last ran. The
- * runner of a runner-format build follows the dev runs for as long as the
- * thread runs: a run that starts later takes it over, and the modules whose
+ * window. The runner follows the dev runs for as long as the thread runs:
+ * when a run ends the thread keeps the code it last ran, and a run that
+ * starts later (a dev server restarted) takes it over, and the modules whose
  * source changed since swap in place, keeping the window and its state. A
  * thread loaded from its bundle cannot swap: a run that starts after it is
  * logged and takes it over only from its next start. Call it once in each thread; outside a dev run it costs one
@@ -75,15 +75,18 @@ export async function loadThreadModule<TModule>({ thread, bundled }: LoadThreadM
   }
 
   // Loaded only in a dev run, so a bundle never evaluates the module runner
-  const [{ createWindowModuleRunner }, pipes] = await Promise.all([
+  const [{ createLineModuleRunner }, follow] = await Promise.all([
     import("#src/vite/dev/runner.js"),
-    import("#src/vite/dev/workers/module-pipe.js")
+    import("#src/vite/dev/workers/followed-runner.js")
   ]);
-  const { runner } = createWindowModuleRunner(
-    pipes.connectModulePipe({
-      name: source.pipe,
-      environment: pipes.ModuleEnvironmentName.WINDOW
-    })
-  );
+  const { line, switchTo } = follow.switchableLine(follow.pipeLine(source.pipe));
+  const { runner, revalidate } = createLineModuleRunner({ line });
+  // A run that ends leaves the thread its code; one that starts later takes it over in place
+  follow.followDevRuns({
+    thread,
+    pipe: source.pipe,
+    switchTo,
+    revalidate
+  });
   return runner.import<TModule>(source.file.replaceAll("\\", "/"));
 }

@@ -26,13 +26,15 @@ function threadEntry(thread: string) {
 }
 
 // The installed app: started with none of the dev run's variables, it finds the
-// run by its id, loads its main thread here and its UI thread in a worker
+// run by its id (baked into each thread, as a build does), loads its main thread
+// here and its UI thread in a worker
 const APP_SCRIPT = `import { Worker } from "node:worker_threads";
 globalThis.__WINUI_APP_ID__ = ${JSON.stringify(APP_ID)};
 const runtime = ${JSON.stringify(RUNTIME)};
 const { loadThreadModule } = await import(runtime);
 const main = await loadThreadModule({ thread: "main", bundled: async () => ({ ask: () => "bundled" }) });
 const ui = new Worker(\`
+globalThis.__WINUI_APP_ID__ = \${JSON.stringify(globalThis.__WINUI_APP_ID__)};
 const { parentPort } = require("node:worker_threads");
 import(\${JSON.stringify(runtime)})
   .then(({ loadThreadModule }) => loadThreadModule({ thread: "ui", bundled: async () => ({ ask: () => "bundled" }) }))
@@ -155,4 +157,69 @@ test("without a dev run a thread loads its bundle", async () => {
     bundled: () => Promise.resolve({ ask: () => "bundled" })
   });
   assert.equal(loaded.ask(), "bundled");
+});
+
+test("a thread loaded from one dev run is taken over by the next, swapping only what changed, its state kept", async () => {
+  const { root, counter } = appFolder();
+  const localAppData = path.join(root, "local");
+  const saved = process.env["LOCALAPPDATA"];
+  process.env["LOCALAPPDATA"] = localAppData;
+  const file = devRunFilePath({ appId: APP_ID });
+  const first = new AbortController();
+  const runA = startDev({
+    root,
+    attach: true,
+    signal: first.signal
+  });
+  await until(() => existsSync(file));
+  const app = spawn(process.execPath, ["--disable-warning=ExperimentalWarning", path.join(root, "app.mjs")], {
+    env: launchedEnvironment(localAppData),
+    stdio: ["pipe", "pipe", "inherit"]
+  });
+  const second = new AbortController();
+  let runB: Promise<number> | undefined;
+  try {
+    const lines = createInterface({ input: app.stdout });
+    const replies: string[] = [];
+    lines.on("line", line => replies.push(line));
+    await until(() => replies.includes("ready"));
+    replies.length = 0;
+    app.stdin.write("go\n");
+    await until(() => replies.length > 0);
+    assert.equal(replies.at(-1), "main:v1:1|ui:v1:1");
+
+    // The dev server restarts: run A ends, the source changes, run B starts
+    first.abort();
+    assert.equal(await runA, 0);
+    await until(() => !existsSync(file));
+    writeFileSync(counter, COUNTER_V2);
+    runB = startDev({
+      root,
+      attach: true,
+      signal: second.signal
+    });
+    await until(() => {
+      app.stdin.write("go\n");
+      return SWAPPED.test(replies.at(-1) ?? "");
+    });
+    const counts = SWAPPED.exec(replies.at(-1) ?? "")?.groups;
+    assert.equal(Number(counts?.["main"]) > 1, true);
+    assert.equal(Number(counts?.["ui"]) > 1, true);
+  } finally {
+    app.kill();
+    await once(app, "exit");
+    first.abort();
+    second.abort();
+    await runA;
+    await runB;
+    process.env["LOCALAPPDATA"] = saved;
+    for (const name of Object.keys(process.env).filter(variable => variable.startsWith(DEV_VARIABLE_PREFIX))) {
+      delete process.env[name];
+    }
+  }
+
+  rmSync(root, {
+    recursive: true,
+    force: true
+  });
 });

@@ -107,27 +107,3 @@ export function localLine(manifest: ThreadManifest) {
     }
   } satisfies RunnerLine;
 }
-
-/** A line whose other end can change: what the runner sends goes to the current one, and every line it was given reaches it. */
-export function switchableLine(first: RunnerLine) {
-  let current = first;
-  let handler: ((message: unknown) => void) | undefined;
-  return {
-    line: {
-      send(payload) {
-        current.send(payload);
-      },
-      listen(listener) {
-        handler = listener;
-        current.listen(listener);
-      }
-    } satisfies RunnerLine,
-    switchTo(next: RunnerLine) {
-      current = next;
-
-      if (handler !== undefined) {
-        next.listen(handler);
-      }
-    }
-  };
-}
