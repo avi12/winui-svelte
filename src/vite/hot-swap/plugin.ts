@@ -48,7 +48,8 @@ export const PACKAGE_FOLDERS_VARIABLE = "WINUI_SVELTE_PACKAGE_CODE";
 const DEV_TOOLING_FOLDERS = new Set(["vite", "dev"]);
 const BUILT_EXTENSION = ".js";
 
-function packageFolders() {
+/** The folders of the package's own code (see `PACKAGE_FOLDERS_VARIABLE`). */
+export function packageFolders() {
   const named = (process.env[PACKAGE_FOLDERS_VARIABLE] ?? "").split(path.delimiter).filter(folder => folder !== "");
   const isBuilt = path.extname(import.meta.filename) === BUILT_EXTENSION;
   return isBuilt ? [PACKAGE_CODE_FOLDER, ...named] : named;

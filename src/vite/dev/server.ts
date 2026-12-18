@@ -2,6 +2,7 @@ import { describeError, errorOf } from "#src/vite/compile/diagnostics.js";
 import { WINDOW_ENVIRONMENT, winuiSvelte, WORKER_ENVIRONMENT } from "#src/vite/plugins/plugin.js";
 import { LiveEvent } from "./live/events.ts";
 import { moduleTypeOf } from "./live/module-type.ts";
+import { packageBuildPlugin } from "./live/package-build.ts";
 import { externalVersions, liveFilesPlugin } from "./live/server.ts";
 import { LOG_EVENT } from "./runner.ts";
 import { createReloadTracker } from "./swap/state/reload-tracker.ts";
@@ -242,6 +243,23 @@ export async function startModuleServer(options: ModuleServerOptions) {
     hasListened = true;
   }
 
+  // A rebuild of the package is taken once it has finished, as one batch.
+  const packageBuild = packageBuildPlugin({
+    environment: WINDOW_ENVIRONMENT,
+    onBuilt(files) {
+      process.stderr.write(
+        `[vite] the package was rebuilt (${files.length} file(s)): the window takes it as one swap
+`
+      );
+      revalidate();
+    },
+    onAbandoned(files) {
+      process.stderr.write(
+        `[vite] the package build that wrote ${files.length} file(s) never finished: the window keeps the code it had until a build finishes
+`
+      );
+    }
+  });
   const tracker = createReloadTracker();
   const workers = workerChannel();
   const externals = externalVersions(revalidate);
@@ -259,7 +277,12 @@ export async function startModuleServer(options: ModuleServerOptions) {
         ignored: unwatchedPatterns(options.root)
       }
     },
-    plugins: [cause.plugin, liveFilesPlugin(tracker.dispatch), ...hasConfigFile ? [] : winuiSvelte()],
+    plugins: [
+      cause.plugin,
+      liveFilesPlugin(tracker.dispatch),
+      packageBuild,
+      ...hasConfigFile ? [] : winuiSvelte()
+    ],
     environments: {
       [WINDOW_ENVIRONMENT]: {
         dev: {
