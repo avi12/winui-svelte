@@ -1,5 +1,7 @@
 import { takeClosureReports } from "./closures/report.ts";
 import type { ClosureSwapReport } from "./closures/report.ts";
+import { removedExports, stillBound } from "./removed-exports.ts";
+import { noteUnswappable } from "#src/dev/runtime/swap-report.js";
 import { forgetCommonJs } from "#src/vite/dev/live/node.js";
 import path from "node:path";
 import type { ModuleRunnerContext } from "vite/module-runner";
@@ -146,6 +148,38 @@ export class SwappingModuleRunner extends ModuleRunner {
     this.swappingModules = evaluatedModules;
   }
 
+  // An export the new code dropped or renamed is gone from the exports object
+  // the importers hold: what they made before the swap reads it as undefined.
+  private noteRemovedExports({ mod, stale, current }: {
+    mod: ModuleNode;
+    stale: readonly object[];
+    current: object;
+  }) {
+    const names = new Set(stale.flatMap(older => removedExports({
+      stale: older,
+      current
+    })));
+    if (names.size === 0) {
+      return;
+    }
+
+    for (const importerId of mod.importers) {
+      const meta = this.swappingModules.getModuleById(importerId)?.meta;
+      const code = meta !== undefined && "code" in meta ? meta.code : undefined;
+      const bound = code === undefined ? [] : stillBound({
+        code,
+        source: mod.url,
+        names: [...names]
+      });
+      for (const name of bound) {
+        noteUnswappable({
+          subject: path.normalize(mod.file),
+          reason: `restart needed: ${name} removed, still referenced by ${importerId}`
+        });
+      }
+    }
+  }
+
   protected override async directRequest(url: string, mod: ModuleNode, callstack: string[]) {
     const previous = this.swappingModules.history.get(mod.id) ?? [];
     const isSwap = previous.length > 0 && mod.meta !== undefined && !("externalize" in mod.meta);
@@ -167,6 +201,11 @@ export class SwappingModuleRunner extends ModuleRunner {
 
     const isComponent = mod.file.endsWith(COMPONENT_EXTENSION);
     if (typeof exports === "object" && exports !== null && !isComponent) {
+      this.noteRemovedExports({
+        mod,
+        stale: previous,
+        current: exports
+      });
       for (const stale of previous) {
         repoint({
           stale,
