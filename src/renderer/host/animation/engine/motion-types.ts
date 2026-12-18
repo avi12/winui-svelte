@@ -12,7 +12,12 @@ import { isRecord, read } from "#src/renderer/host/values/reflect.js";
 // `tick` loops ask for `requestAnimationFrame`. `enableElementAnimation`
 // gives the tree's elements and the global scope those, over the control's
 // Opacity, Translation, Scale, Rotation, size, margin, padding, border and
-// stroke dashes, stepped on a clock (a dispatcher timer in a window). The
+// stroke dashes, stepped on a clock (a dispatcher timer in a window), or, for
+// an animation of only opacity, translate, scale and rotate that the
+// composition thread can follow exactly (composition-motion.ts), run there,
+// where a busy UI thread cannot stall it. A transition's `tick` (code that
+// runs every frame, such as `typewriter`) is JavaScript and stays on the UI
+// thread's clock. The
 // transition functions (fade, fly, slide, scale, draw, crossfade, flip or
 // your own) and their timing are Svelte's own: this is only what they draw
 // on. The Vite plugin calls it from a component that uses them, so an app

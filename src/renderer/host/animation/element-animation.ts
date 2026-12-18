@@ -21,6 +21,10 @@ let disableCurrent: (() => void) | null = null;
  * `getComputedStyle` (which answers for WinUI's elements and passes any other
  * to the one there was, if any), `requestAnimationFrame` and
  * `cancelAnimationFrame` (for `tweened`, `spring` and a transition's `tick`).
+ * An animation of only opacity, translate, scale and rotate, played from its
+ * start once with no delay (two keyframes on any curve, or more on a linear
+ * one, as Svelte's transitions make), runs on the composition thread, frame by
+ * frame however busy the UI thread is; the rest, and a `tick`, step on the clock.
  * The Vite plugin calls it from every component that uses a `transition:`,
  * `in:`, `out:` or `animate:` directive or imports `svelte/transition`,
  * `svelte/animate` or `svelte/motion`; call it yourself only to give another
