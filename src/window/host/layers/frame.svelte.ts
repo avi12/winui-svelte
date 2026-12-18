@@ -244,9 +244,13 @@ export class WindowFrame extends WindowChrome {
     }
 
     const hwnd = this.handle.appWindow.id.value;
-    this.isClipApplied = isRounded;
+    // A transparent window whose region is taken away (SetWindowRgn with none)
+    // draws nothing until it is given one again, so it keeps one of its whole
+    // size instead, sized again with the window.
+    const isTransparent = this.appliedBackdrop === BackdropKind.transparent;
+    this.isClipApplied = isRounded || isTransparent;
 
-    if (!isRounded) {
+    if (!this.isClipApplied) {
       clearWindowClip(hwnd);
       return;
     }
@@ -256,10 +260,10 @@ export class WindowFrame extends WindowChrome {
       hwnd,
       width,
       height,
-      radius: toDevicePixels({
+      radius: isRounded ? toDevicePixels({
         value: cornerRadius,
         scale: this.handle.scale
-      })
+      }) : 0
     });
   }
 }

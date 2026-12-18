@@ -174,6 +174,44 @@ test("a window opens hidden, and the frame props set what Windows holds for it",
   }
 });
 
+test("a transparent window that loses its rounded corners keeps a region of its whole size, never none", {
+  skip: !IS_WINDOWS_APP_SDK_RESTORED,
+  timeout: TIMEOUT_MILLISECONDS
+}, async () => {
+  const example = ExampleProcess.start({ entry: "examples/window-frame/main.ts" });
+  try {
+    const transparent = {
+      cmd: "frame",
+      backdrop: "transparent",
+      isBorderless: true
+    };
+    const rounded = await example.ask({
+      command: {
+        ...transparent,
+        cornerRadius: CORNER_RADIUS
+      },
+      kind: "frame"
+    });
+    assert.notEqual(rounded["clipSize"], null, "cornerRadius clips the window to a region");
+    const square = await example.ask({
+      command: transparent,
+      kind: "frame"
+    });
+    const bounds = boundsOf(square);
+    assert.deepEqual(
+      square["clipSize"], {
+        width: bounds.width,
+        height: bounds.height
+      }, "a transparent window with no region draws nothing, so it is clipped to its whole size instead"
+    );
+
+    example.send({ cmd: "close" });
+    assert.equal(await example.exited, 0, "closing the window ends the example");
+  } finally {
+    example.kill();
+  }
+});
+
 test("a window follows its content's height with its bottom-right corner pinned", {
   skip: !IS_WINDOWS_APP_SDK_RESTORED,
   timeout: TIMEOUT_MILLISECONDS

@@ -10,6 +10,7 @@
   import { hideToTray, restoreFromTray } from "winui-svelte/tray";
   import type { WindowBounds } from "winui-svelte/window";
   import {
+    Backdrop,
     DockDisplay,
     exitApplication,
     exitWhenHostEnds,
@@ -20,6 +21,7 @@
   type WindowFrame = Pick<
     WindowProps,
     | "anchor"
+    | "backdrop"
     | "cornerRadius"
     | "cover"
     | "isActivatable"
@@ -168,6 +170,7 @@
     ["frame", command => {
       frame = {
         anchor: optionalAnchor(command["anchor"]),
+        backdrop: Object.values(Backdrop).find(kind => kind === command["backdrop"]),
         sizeToContent: optionalSizeToContent(command["sizeToContent"]),
         cornerRadius: optionalNumber(command["cornerRadius"]),
         cover: command["cover"] === true ? { display: DockDisplay.primary } : undefined,
@@ -258,6 +261,7 @@
 <Window
   activate={false}
   anchor={frame.anchor}
+  backdrop={frame.backdrop}
   cornerRadius={frame.cornerRadius}
   cover={frame.cover}
   isActivatable={frame.isActivatable}

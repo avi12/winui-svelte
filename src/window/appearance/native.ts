@@ -225,7 +225,11 @@ export function setRoundedCorners({ hwnd, isRounded }: {
   });
 }
 
-/** Takes the clip of `clipToRoundedRectangle` away: the window is whole again. */
+/**
+ * Takes the clip of `clipToRoundedRectangle` away: the window is whole again.
+ * Not for a window with a transparent backdrop, which then draws nothing until
+ * it is clipped again: clip that one to its whole size (`radius` 0) instead.
+ */
 export function clearWindowClip(hwnd: bigint) {
   setWindowRegion.invoke([DynWin32.handle(hwnd), DynWin32Unsafe.pointer(null), DynWin32.i32(REDRAW)]);
 }
