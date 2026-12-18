@@ -86,8 +86,10 @@ export interface RunnerLine {
  *
  * @returns The runner, and `handleSafely`, which gives it a hot payload and sends a failure to `onFailure`.
  */
-export function createSwapRunner({ line, deliver, log, collector, onResult, onApplied, onFailure }: {
+export function createSwapRunner({ line, deliver, log, collector, onResult, onApplied, onFailure, mapExternal }: {
   readonly line: RunnerLine;
+  /** Where an external module loads from, by the URL the server gave (`SwappableEvaluator`). */
+  readonly mapExternal?: ((url: string) => string) | undefined;
   readonly deliver: (message: unknown) => void;
   readonly log: SwapLog;
   readonly collector: ReturnType<typeof createSwapCollector>;
@@ -120,7 +122,7 @@ export function createSwapRunner({ line, deliver, log, collector, onResult, onAp
         })
       }
     },
-    evaluator: new SwappableEvaluator(),
+    evaluator: new SwappableEvaluator(mapExternal),
     listener: collector.listener
   });
   const { hmrClient } = runner;

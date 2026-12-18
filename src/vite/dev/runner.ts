@@ -8,6 +8,7 @@ import { LiveEvent } from "./live/events.ts";
 import { installLiveNode } from "./live/node.ts";
 import { createSwapCollector } from "./swap/collector.ts";
 import { createSwapRunner, swapLog } from "./swap/hmr-hooks.ts";
+import type { RunnerLine } from "./swap/hmr-hooks.ts";
 import type { SwapResult } from "./swap/state/swap-result.ts";
 import { SWAP_RESULT_EVENT, SwapResultKind } from "./swap/state/swap-result.ts";
 import { lazy } from "./swap/timing/lazy.ts";
@@ -70,23 +71,46 @@ function posixPath(file: string) {
   return file.replaceAll("\\", "/");
 }
 
+/** The line to the dev server over a port it holds the other end of. */
+export function portLine(port: MessagePort) {
+  return {
+    send(payload) {
+      port.postMessage(payload);
+    },
+    listen: handler => port.on("message", handler)
+  } satisfies RunnerLine;
+}
+
+/** What `createLineModuleRunner` takes. */
+export interface LineModuleRunnerOptions {
+  /** The line to the server: a port (`portLine`), or what stands in for one (a runner-format build). */
+  readonly line: RunnerLine;
+  /** Where an external module loads from, by the URL the server gave. */
+  readonly mapExternal?: ((url: string) => string) | undefined;
+}
+
 /** Creates the module runner for the window thread, over the port the dev server holds the other end of. */
 export function createWindowModuleRunner(port: MessagePort) {
+  return createLineModuleRunner({ line: portLine(port) });
+}
+
+/** `createWindowModuleRunner` over any line to the server. */
+export function createLineModuleRunner({ line, mapExternal }: LineModuleRunnerOptions) {
   let reloads = Promise.resolve();
 
   // The dev server folds each result into its reload state (`reloadState`).
   function reportResult(result: SwapResult) {
-    port.postMessage({
+    line.send({
       type: "custom",
       event: SWAP_RESULT_EVENT,
       data: JSON.stringify(result)
     });
   }
 
-  const log = swapLog(line => port.postMessage({
+  const log = swapLog(text => line.send({
     type: "custom",
     event: LOG_EVENT,
-    data: line
+    data: text
   }));
 
   // An update that cannot be applied (a component that no longer compiles)
@@ -262,12 +286,8 @@ export function createWindowModuleRunner(port: MessagePort) {
     [Symbol.for(HOT_UPDATE_FAILED)]: (report: unknown) => log(errorOf(report))
   });
   const { runner, handleSafely } = createSwapRunner({
-    line: {
-      send(payload) {
-        port.postMessage(payload);
-      },
-      listen: handler => port.on("message", handler)
-    },
+    line,
+    mapExternal,
     deliver,
     log,
     collector,

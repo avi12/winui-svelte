@@ -61,12 +61,22 @@ const CONTEXT_KEYS = [
 
 /**
  * Vite's own evaluator, without the `Object.seal` it ends with: a sealed
- * exports object could not be re-pointed when the module swaps.
+ * exports object could not be re-pointed when the module swaps. An external
+ * module loads from where `mapExternal` says (a runner-format build ships its
+ * own copy), while the runner still knows it by the URL the server gave.
  */
 export class SwappableEvaluator extends ESModulesEvaluator {
+  private readonly mapExternal: (url: string) => string;
+
+  constructor(mapExternal: (url: string) => string = url => url) {
+    super();
+    this.mapExternal = mapExternal;
+  }
+
   override runExternalModule(filepath: string) {
-    forgetCommonJs(filepath);
-    return super.runExternalModule(filepath);
+    const mapped = this.mapExternal(filepath);
+    forgetCommonJs(mapped);
+    return super.runExternalModule(mapped);
   }
 
   override async runInlinedModule(context: ModuleRunnerContext, code: string) {
