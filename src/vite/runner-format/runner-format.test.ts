@@ -10,6 +10,7 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync,
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { createInterface } from "node:readline";
+import { pathToFileURL } from "node:url";
 import { test } from "node:test";
 
 const APP_ID = "runner-format-demo";
@@ -28,7 +29,7 @@ function counter(version: number) {
 import { DeviceClass } from "winui-svelte/devices";
 import { roInitialize } from "@microsoft/dynwinrt";
 import { evaluations } from "@/threads/effects.svelte.ts";
-import Badge from "@/threads/Badge.svelte";
+import Badge from "../../package/Badge.svelte";
 roInitialize();
 const bindings = await import("winui-svelte/bindings/windows/foundation/Uri");
 const [host] = new bindings.Uri(\`https://\${tag}.example/\`).host.split(".");
@@ -69,20 +70,30 @@ const SVELTE = path.join("node_modules", "svelte");
 const DYNWINRT = path.join("node_modules", "@microsoft", "dynwinrt");
 
 // The app links this checkout, as a consumer that develops against it does, and has Svelte
-// and the WinRT projection of its own
-function linkPackage(root: string) {
-  symlinkSync(REPOSITORY, path.join(root, LINKED_PACKAGE), "junction");
-  symlinkSync(realpathSync.native(path.join(REPOSITORY, SVELTE)), path.join(root, SVELTE), "junction");
-  mkdirSync(path.dirname(path.join(root, DYNWINRT)), { recursive: true });
-  symlinkSync(realpathSync.native(path.join(REPOSITORY, DYNWINRT)), path.join(root, DYNWINRT), "junction");
+// and the WinRT projection of its own; the package beside it links the checkout and Svelte, as a
+// workspace package does
+const LINKS = [[LINKED_PACKAGE, REPOSITORY], [SVELTE, path.join(REPOSITORY, SVELTE)], [DYNWINRT, path.join(REPOSITORY, DYNWINRT)]] as const;
+
+function linksOf(root: string) {
+  const app = LINKS.map(([link, target]) => [path.join(root, link), target] as const);
+  const besideApp = LINKS.slice(0, 2).map(([link, target]) => [path.join(root, "..", PACKAGE_FOLDER, link), target] as const);
+  return [...app, ...besideApp];
 }
 
-// The links go first, so removing the app never reaches the checkout
+function linkPackage(root: string) {
+  for (const [link, target] of linksOf(root)) {
+    mkdirSync(path.dirname(link), { recursive: true });
+    symlinkSync(realpathSync.native(target), link, "junction");
+  }
+}
+
+// The links go first, so removing the app (and the package beside it) never reaches the checkout
 function removeApp(root: string) {
-  unlinkSync(path.join(root, LINKED_PACKAGE));
-  unlinkSync(path.join(root, SVELTE));
-  unlinkSync(path.join(root, DYNWINRT));
-  rmSync(root, {
+  for (const [link] of linksOf(root)) {
+    unlinkSync(link);
+  }
+
+  rmSync(path.dirname(root), {
     recursive: true,
     force: true
   });
@@ -93,6 +104,14 @@ const STARTED = "main:v1:1:1:function|ui:v1:1:1:function";
 const SWAPPED = /^main:v2:(?<main>\d+):1:function\|ui:v2:(?<ui>\d+):1:function$/u;
 const BUNDLED = "bundled";
 const NODE_ENVIRONMENT = "NODE_ENV";
+const APP_FOLDER = "app";
+const PACKAGE_FOLDER = "package";
+// A swap report of the dev run, and a module it could not serve
+const SWAP_LINE = /\[vite\] swapped (?<count>\d+) module/u;
+const SERVE_ERROR = "[vite] Error";
+const ATTACHED = "dev: attached to";
+// Long enough for each thread to find the run and compare what it serves
+const TAKEOVER_MILLISECONDS = 4000;
 
 // The `@/` alias comes from a plugin of winui.config.ts, as an app's own does
 function threadSource(thread: string) {
@@ -134,9 +153,11 @@ export default {
 };
 `;
 
+// The app, and beside it, outside its root, a package of its workspace with a styled component
 function appFolder() {
-  const root = realpathSync.native(mkdtempSync(path.join(tmpdir(), "winui-runner-format-")));
-  for (const folder of ["entrypoints", "threads", path.join("node_modules", "fixture-tag")]) {
+  const parent = realpathSync.native(mkdtempSync(path.join(tmpdir(), "winui-runner-format-")));
+  const root = path.join(parent, APP_FOLDER);
+  for (const folder of ["entrypoints", "threads", path.join("node_modules", "fixture-tag"), path.join("..", PACKAGE_FOLDER)]) {
     mkdirSync(path.join(root, folder), { recursive: true });
   }
 
@@ -152,7 +173,7 @@ function appFolder() {
     "threads/ui-thread.ts": threadSource("ui"),
     "threads/counter.ts": counter(1),
     "threads/effects.svelte.ts": EFFECTS,
-    "threads/Badge.svelte": BADGE,
+    [`../${PACKAGE_FOLDER}/Badge.svelte`]: BADGE,
     "node_modules/fixture-tag/package.json": JSON.stringify({
       name: "fixture-tag",
       main: "index.cjs"
@@ -166,6 +187,34 @@ function appFolder() {
   linkPackage(root);
 
   return root;
+}
+
+const BUILD_MODULE = pathToFileURL(path.join(import.meta.dirname, "..", "build.ts")).href;
+
+// The build runs in a process of its own, started from another folder than the dev run's (as an
+// install script builds from one folder and a workspace script runs the dev run from another):
+// Svelte names a component's scoping class from its path relative to the process's working folder
+// unless it is told a root
+async function buildElsewhere({ root, outDirectory, folder }: { readonly root: string; readonly outDirectory: string; readonly folder: string }) {
+  const options = {
+    root,
+    outDirectory,
+    appId: APP_ID,
+    threadFormat: ThreadFormat.RUNNER,
+    threads: {
+      main: "threads/main-thread.ts",
+      ui: "threads/ui-thread.ts"
+    }
+  };
+  const script = `const { buildApp } = await import(${JSON.stringify(BUILD_MODULE)});
+await buildApp(${JSON.stringify(options)});
+`;
+  const build = spawn(process.execPath, ["--disable-warning=ExperimentalWarning", "--input-type=module", "--eval", script], {
+    cwd: folder,
+    stdio: ["ignore", "inherit", "inherit"]
+  });
+  const [code] = await once(build, "exit");
+  assert.equal(code, 0);
 }
 
 function wait(milliseconds: number) {
@@ -203,15 +252,10 @@ function countsOf(reply: string | undefined) {
 test("a thread started from a runner-format build is taken over by a dev run that starts later, keeping its state", async () => {
   const root = appFolder();
   const outDirectory = path.join(root, "out");
-  await buildApp({
+  await buildElsewhere({
     root,
     outDirectory,
-    appId: APP_ID,
-    threadFormat: ThreadFormat.RUNNER,
-    threads: {
-      main: "threads/main-thread.ts",
-      ui: "threads/ui-thread.ts"
-    }
+    folder: path.join(root, "..", PACKAGE_FOLDER)
   });
   assert.equal(
     existsSync(
@@ -238,6 +282,13 @@ test("a thread started from a runner-format build is taken over by a dev run tha
   });
   const stop = new AbortController();
   let run: Promise<number> | undefined;
+  // The dev run's output, which it writes to this process's stderr
+  const output: string[] = [];
+  const write = process.stderr.write.bind(process.stderr);
+  process.stderr.write = (chunk: string | Uint8Array) => {
+    output.push(String(chunk));
+    return write(chunk);
+  };
   try {
     const lines = createInterface({ input: app.stdout });
     const replies: string[] = [];
@@ -248,20 +299,32 @@ test("a thread started from a runner-format build is taken over by a dev run tha
     await until(() => replies.length > 0);
     assert.equal(replies.at(-1), STARTED);
 
-    // The source changed since the build; a dev run starts later
-    writeFileSync(path.join(root, "threads", "counter.ts"), counter(2));
+    // A dev run starts later, with nothing changed since the build: a process of its own (this
+    // one), whose NODE_ENV no build has set and whose working folder is not the build's
     process.env["LOCALAPPDATA"] = localAppData;
-    // A dev run is a process of its own, whose NODE_ENV no build has set
     delete process.env[NODE_ENVIRONMENT];
     run = startDev({
       root,
       attach: true,
       signal: stop.signal
     });
+    await until(() => output.some(text => text.includes(ATTACHED)));
+    await wait(TAKEOVER_MILLISECONDS);
+    replies.length = 0;
+    app.stdin.write("go\n");
+    await until(() => replies.length > 0);
+    // The takeover swapped nothing: the build and the run serve every module alike
+    assert.deepEqual(output.filter(text => SWAP_LINE.test(text) || text.includes(SERVE_ERROR)), []);
+    assert.equal(replies.at(-1), "main:v1:2:1:function|ui:v1:2:1:function");
+
+    // Then the source changes: that one module swaps, in each thread
+    writeFileSync(path.join(root, "threads", "counter.ts"), counter(2));
     await until(() => {
       app.stdin.write("go\n");
       return SWAPPED.test(replies.at(-1) ?? "");
     });
+    assert.deepEqual(output.filter(text => text.includes(SERVE_ERROR)), []);
+    assert.deepEqual(output.flatMap(text => SWAP_LINE.exec(text)?.groups?.["count"] ?? []), ["1", "1"]);
     const swapped = countsOf(replies.at(-1));
     // The same threads, each counter kept, the new code
     assert.equal(swapped.main > 1, true);
@@ -283,6 +346,7 @@ test("a thread started from a runner-format build is taken over by a dev run tha
     stop.abort();
     await run;
     process.env["LOCALAPPDATA"] = saved;
+    process.stderr.write = write;
 
     if (savedNodeEnvironment !== undefined) {
       process.env[NODE_ENVIRONMENT] = savedNodeEnvironment;

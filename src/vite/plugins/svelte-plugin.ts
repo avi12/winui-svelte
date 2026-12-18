@@ -207,7 +207,8 @@ export function svelteCompiler(options: CompileOptions) {
       const moduleOptions: ModuleCompileOptions = {
         generate: "client",
         dev: isDevelopment,
-        filename
+        filename,
+        ...options.rootDir === undefined ? {} : { rootDir: options.rootDir }
       };
       try {
         const { js, warnings } = compileModule(code, moduleOptions);

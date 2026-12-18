@@ -98,11 +98,18 @@ export function windowConfig() {
  * modules load in (see `server.ts` for the dev server that uses it).
  */
 export function winuiSvelte() {
+  const { compile } = winuiPluginOptions();
   const environment: Plugin = {
     name: "winui-svelte:environment",
-    config: windowConfig
+    config: windowConfig,
+    // Svelte names a component's scoping class from its path relative to
+    // rootDir, which defaults to the working folder: a runner-format build
+    // and a dev run started from another folder would scope (and so serve)
+    // every styled component differently. Both compilers read this one object.
+    configResolved(config) {
+      compile.rootDir ??= config.root;
+    }
   };
-  const { compile } = winuiPluginOptions();
   // A component's <style> becomes WinUI Styles its module registers; a rule
   // WinUI cannot say is reported under the dev server, and the open window
   // keeps running; a build fails on it.
