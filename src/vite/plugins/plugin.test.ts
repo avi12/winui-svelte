@@ -1,5 +1,5 @@
 import { compileSvelte } from "#src/vite/compile/compile.js";
-import { WINDOW_ENVIRONMENT, windowConfig, winuiPluginOptions, winuiSvelte } from "./plugin.ts";
+import { WINDOW_ENVIRONMENT, windowConfig, winuiPluginOptions, winuiSvelte, WORKER_ENVIRONMENT } from "./plugin.ts";
 import { patchSvelteRuntime } from "#src/vite/runtime/runtime-patch.js";
 import assert from "node:assert/strict";
 import path from "node:path";
@@ -37,6 +37,12 @@ test("the window's module environment resolves Svelte's browser build", () => {
         dedupe: ["svelte"],
         noExternal: [/^svelte(?:\/|$)/u, "esm-env", "winui-svelte"]
       },
+      dev: {
+        moduleRunnerTransform: true
+      }
+    },
+    [WORKER_ENVIRONMENT]: {
+      consumer: "server",
       dev: {
         moduleRunnerTransform: true
       }

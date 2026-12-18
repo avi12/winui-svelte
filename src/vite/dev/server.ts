@@ -1,5 +1,6 @@
 import { describeError, errorOf } from "#src/vite/compile/diagnostics.js";
-import { WINDOW_ENVIRONMENT, winuiSvelte } from "#src/vite/plugins/plugin.js";
+import { WINDOW_ENVIRONMENT, winuiSvelte, WORKER_ENVIRONMENT } from "#src/vite/plugins/plugin.js";
+import { runnerListeners } from "./hot-channel.ts";
 import { LiveEvent } from "./live/events.ts";
 import { externalVersions, liveFilesPlugin } from "./live/server.ts";
 import { LOG_EVENT } from "./runner.ts";
@@ -7,13 +8,14 @@ import { createReloadTracker } from "./swap/state/reload-tracker.ts";
 import { parseSwapResult, SWAP_RESULT_EVENT } from "./swap/state/swap-result.ts";
 import type { SwapEvent } from "./swap/state/swap-state.ts";
 import { SwapEventKind } from "./swap/state/swap-state.ts";
+import { ATTACH_WORKER_TYPE, publishWorkerLink } from "./workers/link.ts";
+import { workerChannel } from "./workers/worker-channel.ts";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
-import type { MessagePort } from "node:worker_threads";
+import { MessageChannel, MessagePort } from "node:worker_threads";
 import type { HotChannel, HotChannelClient, HotPayload, Plugin, ResolvedConfig } from "vite";
 import { createServer, DevEnvironment } from "vite";
 import type { FetchFunctionOptions } from "vite/module-runner";
-import { z } from "zod";
 
 /**
  * The development side of Svelte on WinUI: a Vite dev server, in-process and
@@ -93,27 +95,6 @@ function isPackageBindingsSite(file: string) {
   }));
 }
 
-// What the runner sends: its module fetches (Vite's invoke, whose arguments
-// may be undefined: a structured clone keeps that, JSON would not) and its log
-// lines. This is Vite's own protocol over the port, not the wire's JSON.
-const fetchOptionsSchema = z.object({
-  cached: z.boolean().optional(),
-  startOffset: z.number().optional()
-});
-const invokeSchema = z.object({
-  id: z.string(),
-  name: z.string(),
-  data: z.array(z.union([z.string(), z.undefined(), fetchOptionsSchema]))
-});
-const customPayloadSchema = z.object({
-  type: z.literal("custom"),
-  event: z.string(),
-  data: z.union([z.string(), invokeSchema])
-});
-
-type RunnerData = z.infer<typeof customPayloadSchema>["data"];
-type Listener = (data: RunnerData, client: HotChannelClient) => void;
-
 // Vite's hot channel over a MessagePort: what the runner sends arrives as
 // custom events (module fetches among them), and the server's updates go back.
 // Vite asks for some full reloads without naming a file (a changed
@@ -155,25 +136,34 @@ function reloadCause() {
 
 const APPLYING_PAYLOADS = new Set<string>(["update", "full-reload"]);
 
-function portChannel({ port, named, onListen, dispatch }: {
+function isAttachMessage(message: unknown): message is {
+  type: typeof ATTACH_WORKER_TYPE;
+  port: MessagePort;
+} {
+  return typeof message === "object" && message !== null && "type" in message && message.type === ATTACH_WORKER_TYPE && "port" in message && message.port instanceof MessagePort;
+}
+
+function portChannel({ port, named, onListen, dispatch, attachWorker }: {
   port: MessagePort;
   onListen: () => void;
   dispatch: (event: SwapEvent) => void;
+  attachWorker: (port: MessagePort) => void;
   named: (payload: HotPayload) => HotPayload;
 }) {
-  const listeners = new Map<string, Set<Listener>>();
+  const listeners = runnerListeners();
   const client: HotChannelClient = {
     send: payload => port.postMessage(payload)
   };
   function receive(message: unknown) {
-    const payload = customPayloadSchema.safeParse(message);
-    if (!payload.success) {
+    if (isAttachMessage(message)) {
+      attachWorker(message.port);
       return;
     }
 
-    for (const listener of listeners.get(payload.data.event) ?? []) {
-      listener(payload.data.data, client);
-    }
+    listeners.receive({
+      message,
+      client
+    });
   }
 
   const channel: HotChannel = {
@@ -187,19 +177,8 @@ function portChannel({ port, named, onListen, dispatch }: {
 
       port.postMessage(named(payload));
     },
-    on(event: string, listener: Listener) {
-      const forEvent = listeners.get(event) ?? new Set();
-      forEvent.add(listener);
-      listeners.set(event, forEvent);
-    },
-    off(event, listener) {
-      for (const registered of listeners.get(event) ?? []) {
-        const isListener = registered === listener;
-        if (isListener) {
-          listeners.get(event)?.delete(registered);
-        }
-      }
-    },
+    on: listeners.on,
+    off: listeners.off,
     listen() {
       port.on("message", receive);
       onListen();
@@ -214,13 +193,14 @@ function portChannel({ port, named, onListen, dispatch }: {
   return channel;
 }
 
-class WindowEnvironment extends DevEnvironment {
+class ModuleEnvironment extends DevEnvironment {
   private readonly isNative: (file: string) => boolean;
 
   private readonly versioned: (url: string) => string;
 
   constructor({ name, config, channel, isNative, versioned, dispatch }: {
-    dispatch: (event: SwapEvent) => void;
+    /** The window reports each swap's result here; the workers' environment has none. */
+    dispatch?: (event: SwapEvent) => void;
     versioned: (url: string) => string;
     name: string;
     config: ResolvedConfig;
@@ -239,7 +219,7 @@ class WindowEnvironment extends DevEnvironment {
     this.hot.on(SWAP_RESULT_EVENT, (data: string) => {
       const result = parseSwapResult(data);
       if (result !== undefined) {
-        dispatch({
+        dispatch?.({
           kind: SwapEventKind.FINISHED,
           result
         });
@@ -302,6 +282,7 @@ export async function startModuleServer(options: ModuleServerOptions) {
   }
 
   const tracker = createReloadTracker();
+  const workers = workerChannel();
   const externals = externalVersions(revalidate);
   const server = await createServer({
     configFile: options.configFile ?? false,
@@ -320,27 +301,55 @@ export async function startModuleServer(options: ModuleServerOptions) {
     environments: {
       [WINDOW_ENVIRONMENT]: {
         dev: {
-          createEnvironment: (name, config) => new WindowEnvironment({
+          createEnvironment: (name, config) => new ModuleEnvironment({
             name,
             config,
             channel: portChannel({
               port: options.port,
               named: cause.named,
               onListen,
-              dispatch: tracker.dispatch
+              dispatch: tracker.dispatch,
+              attachWorker: workers.attach
             }),
             isNative,
             versioned: externals.versioned,
             dispatch: tracker.dispatch
           })
         }
+      },
+      // The dev workers (`spawnWorker`) load their modules here, apart from the window's module graph
+      [WORKER_ENVIRONMENT]: {
+        dev: {
+          createEnvironment: (name, config) => new ModuleEnvironment({
+            name,
+            config,
+            channel: workers.channel,
+            isNative,
+            versioned: externals.versioned
+          })
+        }
       }
     }
   });
-  options.port.once("close", externals.close);
+  function openWorkerLink() {
+    const link = new MessageChannel();
+    workers.attach(link.port1);
+    return link.port2;
+  }
+
+  const withdrawLink = publishWorkerLink(openWorkerLink);
+  options.port.once("close", () => {
+    withdrawLink();
+    externals.close();
+  });
+  const close = server.close.bind(server);
   // Read only: `reloadState` follows the swaps, and `awaitSwap()` resolves once none is in flight.
   return Object.assign(server, {
     reloadState: tracker.reloadState,
-    awaitSwap: tracker.awaitSwap
+    awaitSwap: tracker.awaitSwap,
+    async close() {
+      withdrawLink();
+      await close();
+    }
   });
 }

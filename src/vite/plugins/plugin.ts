@@ -19,6 +19,12 @@ export interface PluginOptions {
  */
 export const WINDOW_ENVIRONMENT = "winui";
 
+/**
+ * The environment the dev workers' modules load in (`spawnWorker`,
+ * `spawnEntryProcess`): plain Node modules that swap in place, with no Svelte.
+ */
+export const WORKER_ENVIRONMENT = "winuiWorker";
+
 const BROWSER_CONDITIONS = ["browser"];
 // A Svelte library names its component entry under this condition.
 const SVELTE_CONDITION = "svelte";
@@ -73,6 +79,12 @@ export function windowConfig() {
         dev: {
           moduleRunnerTransform: true
         }
+      },
+      [WORKER_ENVIRONMENT]: {
+        consumer: "server",
+        dev: {
+          moduleRunnerTransform: true
+        }
       }
     }
   };
@@ -104,6 +116,7 @@ export function winuiSvelte() {
     css,
     barrelImports(),
     trayDevelopmentPlugin(),
-    ...hotSwap(WINDOW_ENVIRONMENT)
+    ...hotSwap(WINDOW_ENVIRONMENT),
+    ...hotSwap(WORKER_ENVIRONMENT)
   ];
 }
