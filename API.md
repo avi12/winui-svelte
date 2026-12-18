@@ -735,7 +735,9 @@ stops its listeners and hands its parts over, the new one adopts them and
 registers its own listeners, a version that throws is undone, and the outcome
 (swapped, parts rebuilt, error) goes to the dev log and to `onDevSwap` as
 `pageScripts` (`onDevSwapRolledBack` for an error); `devParts.pageScript(name)`
-and `devParts.entry(name)` return what the app declared
+and `devParts.entry(name)` return what the app declared, and
+`devParts.extension()` the folders of `dev.extension` (`{ buildDir,
+installDir }`, or `undefined` outside a dev run)
 
 A browser extension is kept in step the same way: the app declares
 `dev: { extension: { buildDir, installDir } }` in winui.config.ts (where the

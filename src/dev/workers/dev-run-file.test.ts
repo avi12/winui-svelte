@@ -1,3 +1,4 @@
+import { devParts } from "#src/dev/page-scripts/host.js";
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
@@ -181,5 +182,21 @@ test("the variables a dev run started the process with win over attachDevRun", (
   } finally {
     delete process.env[DEV_ENTRIES_ENV];
     delete process.env[DEV_PAGE_SCRIPTS_ENV];
+  }
+});
+
+test("devParts names the dev run's extension folders, and nothing outside one", () => {
+  assert.equal(devParts.extension(), undefined);
+  const folders = {
+    buildDir: "C:/app/extension/dist",
+    installDir: "C:/app/.extension"
+  };
+  try {
+    attachDevRun({ extension: folders });
+    assert.deepEqual(devParts.extension(), folders);
+  } finally {
+    delete process.env[DEV_ENTRIES_ENV];
+    delete process.env[DEV_PAGE_SCRIPTS_ENV];
+    delete process.env["WINUI_DEV_EXTENSION"];
   }
 });

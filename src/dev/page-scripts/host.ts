@@ -1,4 +1,4 @@
-import { devEntrySource, devPageScriptFile } from "#src/dev/workers/dev-entries.js";
+import { devEntrySource, devExtensionDirectories, devPageScriptFile } from "#src/dev/workers/dev-entries.js";
 import { commitSwap, formatSwapReport, rollBackSwap } from "#src/dev/runtime/swap-report.js";
 import type { WebView2Like } from "#src/messaging/web-view2/core.js";
 import { addDocumentCreatedScript, executeScript } from "#src/messaging/web-view2/core.js";
@@ -235,11 +235,13 @@ export async function attachPageScript({
 }
 
 /**
- * What a dev run declares, by name: the built file of a page script
- * (`dev.pageScripts`) and the source of an entry (`build.entries`); `undefined`
- * outside a dev run or for a name the app did not declare.
+ * What a dev run declares: the built file of a page script by name
+ * (`dev.pageScripts`), the source of an entry by name (`build.entries`) and
+ * the extension's folders (`dev.extension`, `{ buildDir, installDir }`);
+ * `undefined` outside a dev run or for what the app did not declare.
  */
 export const devParts = {
   pageScript: (name: string) => devPageScriptFile({ name }),
-  entry: (name: string) => devEntrySource({ name })
+  entry: (name: string) => devEntrySource({ name }),
+  extension: () => devExtensionDirectories()
 };
