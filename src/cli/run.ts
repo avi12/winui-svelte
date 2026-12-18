@@ -110,7 +110,23 @@ function submit() {
   return Promise.reject(new Error("submit is a release step and is not run without being asked"));
 }
 
+// `winui dev --attach`: no app is started; the one the OS starts loads its threads from this run
+const ATTACH_FLAG = "--attach";
+
+async function attachDev(root: string) {
+  const { startAttachedDev } = await import("#src/dev/attach-dev.js");
+  const code = await startAttachedDev({
+    root,
+    attach: true
+  });
+  return `dev attach ended with ${code}`;
+}
+
 async function dev({ root, args }: RunOptions) {
+  if (args.includes(ATTACH_FLAG)) {
+    return attachDev(root);
+  }
+
   const { main } = discoverEntrypoints(root);
   if (main === undefined) {
     throw new Error(`No background entrypoint in ${path.join(root, "entrypoints")}`);

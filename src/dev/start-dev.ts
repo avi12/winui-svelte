@@ -1,3 +1,4 @@
+import type { AttachDevOptions } from "./attach-dev.ts";
 import type { DevWindowChrome, DevWindowData, DevWindowUpdate } from "./dev-window.ts";
 import { applyAllocatorDefaults } from "./allocator-defaults.ts";
 import { swapHostEntry } from "./host-entry.ts";
@@ -208,9 +209,19 @@ async function openSession(options: DevOptions) {
  * ```
  *
  *
- * @returns The exit code, once the window has closed and the dev server has stopped.
+ * With `attach: true` it opens no window and starts nothing: it serves the
+ * app's modules on a named pipe, keeps `dev.builds` building, and publishes
+ * the dev run file, so the app the OS starts (an installed app a hotkey
+ * opens) loads each thread from it (`loadThreadModule`) and swaps in place.
+ *
+ * @returns The exit code, once the window has closed (or the attached run is stopped) and the dev server has stopped.
  */
-export async function startDev(options: DevOptions) {
+export async function startDev(options: DevOptions | AttachDevOptions) {
+  if ("attach" in options) {
+    const { startAttachedDev } = await import("./attach-dev.ts");
+    return startAttachedDev(options);
+  }
+
   if (session !== null) {
     await session.update(options);
     return session.code;

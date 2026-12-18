@@ -11,3 +11,6 @@ export { attachExtension } from "#src/dev/extension/attach.js";
 export type { DevRunConfig } from "#src/dev/workers/dev-run-file.js";
 export { findDevRun } from "#src/dev/workers/dev-run-file.js";
 export { attachDevRun, isDevRun } from "#src/dev/workers/dev-entries.js";
+export type { LoadThreadModuleOptions } from "./thread-module.ts";
+export { loadThreadModule } from "./thread-module.ts";
+export { DevThread } from "#src/dev/workers/dev-run-file.js";

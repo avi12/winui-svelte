@@ -7,6 +7,14 @@ import { z } from "zod";
 /** The format of the dev run file; a runtime ignores a file of another version. */
 export const DEV_RUN_FILE_VERSION = 1;
 
+/** The threads of an app that `loadThreadModule` loads from a dev run. */
+export const DevThread = {
+  MAIN: "main",
+  UI: "ui"
+} as const;
+/** One of the values of `DevThread`. */
+export type DevThread = typeof DevThread[keyof typeof DevThread];
+
 const UNSAFE_FILE_CHARACTERS = /[^\w.-]/gu;
 const NO_SUCH_PROCESS = "ESRCH";
 
@@ -16,6 +24,10 @@ const devRunSchema = z.object({
   extension: z.object({
     buildDir: z.string(),
     installDir: z.string()
+  }).optional(),
+  threads: z.object({
+    [DevThread.MAIN]: z.string().optional(),
+    [DevThread.UI]: z.string().optional()
   }).optional(),
   moduleServer: z.string().optional()
 });
@@ -43,7 +55,13 @@ export interface DevRunConfig {
     readonly installDir: string;
   } | undefined;
 
-  /** The named pipe on which the dev module server serves dev workers (`spawnWorker`, `spawnEntryProcess`). */
+  /** The source of each thread (`dev.threads`, by default the `main` and `window` entrypoints). */
+  readonly threads?: {
+    readonly [DevThread.MAIN]?: string | undefined;
+    readonly [DevThread.UI]?: string | undefined;
+  } | undefined;
+
+  /** The named pipe on which the dev module server serves threads (`loadThreadModule`) and dev workers (`spawnWorker`, `spawnEntryProcess`). */
   readonly moduleServer?: string | undefined;
 }
 

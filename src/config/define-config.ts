@@ -58,9 +58,31 @@ export interface ExtensionConfig {
   readonly installDir: string;
 }
 
+/** The sources of the threads an app the OS starts loads through `loadThreadModule`, from the app's folder. */
+export interface DevThreadsConfig {
+  /** The host's main thread; `entrypoints/main.ts` (or `background.ts`) by default. */
+  readonly main?: string;
+
+  /** The UI thread's worker; `entrypoints/window.ts` by default. */
+  readonly ui?: string;
+}
+
+/** A build an attached dev run (`winui dev --attach`) keeps watching: a page script's, the extension's, or any side build. */
+export interface DevBuildConfig {
+  /** The name its lines in the dev log carry. */
+  readonly name: string;
+
+  /** The Vite config it builds, in watch mode, from the app's folder unless it names its own `root`. */
+  readonly vite: InlineConfig;
+}
+
 /** The `dev` group of `winui.config.ts`. */
 export interface DevConfig {
   readonly pageScripts?: readonly PageScriptConfig[];
+
+  readonly threads?: DevThreadsConfig;
+
+  readonly builds?: readonly DevBuildConfig[];
 
   /** The browser extension a dev run keeps in step with its build (`attachExtension`). */
   readonly extension?: ExtensionConfig;
@@ -95,7 +117,17 @@ const KEYS = z.strictObject({
     extension: z.strictObject({
        buildDir: z.string(),
        installDir: z.string() 
-    }).optional()
+    }).optional(),
+    threads: z.strictObject({
+      main: z.string().optional(),
+      ui: z.string().optional()
+    }).optional(),
+    builds: z.array(
+      z.strictObject({
+        name: z.string(),
+        vite: z.object({}).loose()
+      })
+    ).optional()
   }).optional(),
   hooks: z.strictObject({ "build:done": z.custom<unknown>(value => typeof value === "function").optional() }).optional()
 });
