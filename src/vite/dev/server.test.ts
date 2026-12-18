@@ -16,7 +16,8 @@ const WATCH_SETTLE_MILLISECONDS = 500;
 const SKIPPED_FOLDERS = ["dist", ".worktrees", ".claude", ".winapp", "target", "src-tauri/target", ".cache", "coverage"];
 
 test("the watcher skips build output (cargo's too, at any depth), caches, worktrees (also an agent session's) and the restored SDK", async () => {
-  const root = mkdtempSync(path.join(tmpdir(), "winui-server-"));
+  // The watcher reports long names, and a runner's temp folder is a short one (RUNNER~1).
+  const root = realpathSync.native(mkdtempSync(path.join(tmpdir(), "winui-server-")));
   for (const folder of ["src", ...SKIPPED_FOLDERS]) {
     mkdirSync(path.join(root, folder), { recursive: true });
     writeFileSync(path.join(root, folder, "file.ts"), "export const a = 1;\n");

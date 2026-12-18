@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { execFileSync, spawn } from "node:child_process";
+import { execFileSync, spawn, spawnSync } from "node:child_process";
 import { once } from "node:events";
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
@@ -89,7 +89,13 @@ test("a saved .cs file is applied in the running process, and the Svelte state s
     [path.join(controls, "Controls.csproj"), `-p:OutDir=${path.join(output, "library")}${path.sep}`]
   ];
   for (const parameters of builds) {
-    execFileSync("dotnet", ["build", ...parameters, "--disable-build-servers"], { windowsHide: true });
+    const build = spawnSync("dotnet", ["build", ...parameters, "--disable-build-servers"], {
+      encoding: "utf8",
+      windowsHide: true
+    });
+    const report = `${parameters[0]} did not build:
+${build.stdout}${build.stderr}`;
+    assert.equal(build.status, 0, report);
   }
 
   const host = path.join(artifacts, "bin", "SettingsCardApp", `debug_win-${process.arch}`);

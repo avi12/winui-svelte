@@ -90,6 +90,7 @@ monorepo needs no build step (the repository is a pnpm workspace, see
 | `winui-svelte/store` | `src/store/index.ts` | `getAppLicense`, `watchLicense`, `checkForUpdates`, `checkPackageUpdate`, `watchPackages`, `getStartupTask`, `getPackageInfo`: the Store and package APIs, answering `hasPackage: false` outside a package (opt-in) |
 | `winui-svelte/accessibility`, `/accessibility/audit` | `src/accessibility/index.ts`, `src/accessibility/audit/index.ts` | `announce`, `liveRegion`, `LivePriority`; `auditAccessibility`, `accessibilityRules` (opt-in; see Accessibility) |
 | `winui-svelte/automation` | `src/automation/index.ts` | `withUiaClient`, `createUiaWorker`, `readWindowText`, `UiaControlType`: a UI Automation client that reads the text of another window (opt-in; see UI Automation client) |
+| `winui-svelte/capture` | `src/capture/index.ts` | `allowBorderlessCapture`, `openFrameSource`, `monitorItemOf`: Windows.Graphics.Capture without the web layer, a monitor as frames read cropped and scaled on the GPU (see Screen capture) |
 | `winui-svelte/devices` | `src/devices/index.ts` | device enumeration, input devices, Bluetooth, printers, power, network, display, audio, gamepads and sensors, each also at `winui-svelte/devices/<area>` (opt-in; see Windows devices) |
 
 The table is the source layout: `exports` point at `.ts` files so the monorepo
@@ -8888,6 +8889,34 @@ await runWindow({
 - The host must pump its messages, and cannot be more privileged than the app
 - Moving the focus out of the island with Tab is the host's to arrange, through
   `source.onTakeFocusRequested`
+
+## Screen capture (`winui-svelte/capture`)
+
+A monitor as a stream of frames that Windows pushes as the screen changes, read
+cropped and scaled on the GPU whenever the caller wants the newest one;
+`getDisplayMedia` is built on the same parts
+
+```ts
+import { allowBorderlessCapture, monitorItemOf, openFrameSource } from "winui-svelte/capture";
+
+await allowBorderlessCapture();
+const source = openFrameSource({
+  item: monitorItemOf({ x: 0, y: 0, width: 1920, height: 1080 }),
+  targetFramesPerSecond: 30,
+  isCursorCaptured: false
+});
+const frame = source.readFrame({
+  region: { x: 0, y: 0, width: 640, height: 360 },
+  size: { width: 640, height: 360 }
+});
+source.close();
+```
+
+- `allowBorderlessCapture` asks Windows once per process to leave out the
+  border; it resolves false (the border stays) without the capability or on refusal
+- The frame pool is drained at the stream's own rate, so a source read once a
+  second still returns the screen as it is now
+- `monitorItemOf` takes a rectangle or a `displayId`
 
 ## UI Automation client (`winui-svelte/automation`)
 

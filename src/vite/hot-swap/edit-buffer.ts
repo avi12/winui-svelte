@@ -1,4 +1,5 @@
 import { MappingWriter } from "./mappings.ts";
+import type { Location } from "./mappings.ts";
 
 const SOURCE_MAP_VERSION = 3;
 
@@ -8,7 +9,8 @@ const SegmentKind = {
   REPLACE: "replace"
 } as const;
 
-type Segment =
+/** A run of the output: text copied from the original, text inserted, or text that replaces a range of it. */
+export type Segment =
   | {
      kind: typeof SegmentKind.COPY;
      start: number;
@@ -35,6 +37,30 @@ interface Insertion {
   position: number;
   text: string;
   order: number;
+  isPersistent: boolean;
+  owner: number | undefined;
+}
+
+/**
+ * A piece of the original text taken out of the buffer, with the edits made
+ * inside it, to be placed elsewhere with `prepend` or `append`; its source map
+ * keeps pointing at where the text came from.
+ */
+export class Fragment {
+  readonly segments: readonly Segment[];
+
+  constructor(segments: readonly Segment[]) {
+    this.segments = segments;
+  }
+}
+
+type Piece = string | Fragment;
+
+interface Region {
+  edits: readonly Edit[];
+  insertions: readonly Insertion[];
+  from: number;
+  to: number;
 }
 
 /**
@@ -49,10 +75,10 @@ interface Insertion {
  */
 export class EditBuffer {
   private readonly original: string;
-  private readonly edits: Edit[] = [];
-  private readonly insertions: Insertion[] = [];
-  private head = "";
-  private tail = "";
+  private edits: Edit[] = [];
+  private insertions: Insertion[] = [];
+  private readonly head: Piece[] = [];
+  private readonly tail: Piece[] = [];
   private order = 0;
 
   constructor(original: string) {
@@ -97,10 +123,18 @@ export class EditBuffer {
     });
   }
 
-  /** Inserts `text` at `position`, after anything inserted there before. */
-  appendLeft({ position, text }: {
+  /**
+   * Inserts `text` at `position`, after anything inserted there before.
+   *
+   * An insertion that `isPersistent` survives a later replacement of a range
+   * that ends at `position`. One with an `owner` (the start of the node that
+   * made it) moves with the node when that is `extract`ed, even at its end.
+   */
+  appendLeft({ position, text, isPersistent = false, owner }: {
     position: number;
     text: string;
+    isPersistent?: boolean;
+    owner?: number | undefined;
   }) {
     const isOutside = position < 0 || position > this.original.length;
     const isInsideEdit = this.edits.some(edit => edit.start < position && position < edit.end);
@@ -111,27 +145,94 @@ export class EditBuffer {
     this.insertions.push({
       position,
       text,
-      order: this.nextOrder()
+      order: this.nextOrder(),
+      isPersistent,
+      owner
     });
   }
 
-  /** Puts `text` before everything. */
-  prepend(text: string) {
-    this.head = `${text}${this.head}`;
+  /** Puts `piece` before everything. */
+  prepend(piece: Piece) {
+    this.head.unshift(piece);
   }
 
-  /** Puts `text` after everything. */
-  append(text: string) {
-    this.tail += text;
+  /** Puts `piece` after everything. */
+  append(piece: Piece) {
+    this.tail.push(piece);
+  }
+
+  /**
+   * Takes the original text from `start` to `end` out of the buffer, with the
+   * edits and insertions made inside it, and leaves it to be replaced.
+   */
+  extract({ start, end }: {
+    start: number;
+    end: number;
+  }) {
+    function isInside(edit: Edit) {
+      return start <= edit.start && edit.end <= end;
+    }
+
+    const isCut = this.edits.some(edit => edit.start < end && start < edit.end && !isInside(edit));
+    if (isCut) {
+      throw new RangeError(`Cannot extract ${start} to ${end}`);
+    }
+
+    function isMoved(insertion: Insertion) {
+      const isWithin = start < insertion.position && insertion.position < end;
+      const isOwned = insertion.owner !== undefined && start <= insertion.owner && insertion.owner < end;
+      return isWithin || (insertion.position === end && isOwned);
+    }
+
+    const region = {
+      edits: this.edits.filter(isInside),
+      insertions: this.insertions.filter(isMoved),
+      from: start,
+      to: end
+    };
+    this.edits = this.edits.filter(edit => !isInside(edit));
+    this.insertions = this.insertions.filter(insertion => !isMoved(insertion));
+    return new Fragment(this.layout(region));
   }
 
   /** The edited text, with a source map of one source named `id`. */
   result(id: string) {
-    const segments = this.layout();
+    const body = new Fragment(this.layout({
+      edits: this.edits,
+      insertions: this.insertions,
+      from: 0,
+      to: this.original.length
+    }));
     const writer = new MappingWriter();
     const locator = this.locator();
-    writer.skip(this.head);
-    for (const segment of segments) {
+    const code = [...this.head, body, ...this.tail].map(piece => this.write({
+      piece,
+      writer,
+      locator
+    })).join("");
+    return {
+      code,
+      map: {
+        version: SOURCE_MAP_VERSION,
+        sources: [id],
+        sourcesContent: [this.original],
+        names: [],
+        mappings: writer.encode()
+      }
+    };
+  }
+
+  private write({ piece, writer, locator }: {
+    piece: Piece;
+    writer: MappingWriter;
+    locator: (offset: number) => Location;
+  }) {
+    if (typeof piece === "string") {
+      writer.skip(piece);
+      return piece;
+    }
+
+    for (const segment of piece.segments) {
       if (segment.kind === SegmentKind.INSERT) {
         writer.skip(segment.text);
       } else if (segment.kind === SegmentKind.COPY) {
@@ -146,18 +247,8 @@ export class EditBuffer {
         });
       }
     }
-    writer.skip(this.tail);
-    const body = segments.map(segment => this.textOf(segment)).join("");
-    return {
-      code: `${this.head}${body}${this.tail}`,
-      map: {
-        version: SOURCE_MAP_VERSION,
-        sources: [id],
-        sourcesContent: [this.original],
-        names: [],
-        mappings: writer.encode()
-      }
-    };
+
+    return piece.segments.map(segment => this.textOf(segment)).join("");
   }
 
   private nextOrder() {
@@ -173,30 +264,29 @@ export class EditBuffer {
     return segment.text;
   }
 
-  private survivingInsertions() {
-    const isDropped = (insertion: Insertion) => this.edits.some(edit => {
-      const isLater = edit.order > insertion.order;
-      return isLater && insertion.position > edit.start && insertion.position <= edit.end;
-    });
-    return this.insertions
+  private layout({ edits, insertions: made, from, to }: Region) {
+    function isDropped(insertion: Insertion) {
+      return edits.some(edit => {
+        const isLater = edit.order > insertion.order;
+        return !insertion.isPersistent && isLater && insertion.position > edit.start && insertion.position <= edit.end;
+      });
+    }
+
+    const insertions = made
       .filter(insertion => !isDropped(insertion))
       .sort((first, second) => first.position - second.position);
-  }
-
-  private layout() {
-    const insertions = this.survivingInsertions();
     const regions = [
-      ...[...this.edits].sort((first, second) => first.start - second.start).map(edit => ({
+      ...[...edits].sort((first, second) => first.start - second.start).map(edit => ({
         end: edit.start,
         edit
       })),
       {
-        end: this.original.length,
+        end: to,
         edit: undefined
       }
     ];
     const segments: Segment[] = [];
-    let cursor = 0;
+    let cursor = from;
     let next = 0;
     for (const region of regions) {
       for (let insertion = insertions[next]; insertion !== undefined && insertion.position < region.end; insertion = insertions[next]) {

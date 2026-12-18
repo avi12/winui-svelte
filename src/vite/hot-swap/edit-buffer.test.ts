@@ -185,3 +185,64 @@ test("every unedited character maps back to itself, across lines and inserted te
   assert.deepEqual(mismatched.map(([generated]) => generated), ["f", "s"]);
   assert.ok(pairs.length > original.length / 2);
 });
+
+test("an extracted range moves with its edits, and its text still maps to where it was", () => {
+  const original = "const keep = 1;\nconst move = (a) => a + 1;\nexport { keep };\n";
+  const start = original.indexOf("(a)");
+  const end = original.indexOf(";\nexport");
+  const buffer = new EditBuffer(original);
+  buffer.overwrite({
+    start: original.indexOf("a + 1"),
+    end: original.indexOf("a + 1") + 1,
+    text: "b"
+  });
+  const moved = buffer.extract({
+    start,
+    end
+  });
+  buffer.overwrite({
+    start,
+    end,
+    text: "forward()"
+  });
+  buffer.prepend("\n");
+  buffer.prepend(moved);
+  buffer.prepend("const hoisted = ");
+  const { code, map } = buffer.result("a.js");
+  assert.equal(code, "const hoisted = (a) => b + 1\nconst keep = 1;\nconst move = forward();\nexport { keep };\n");
+  const pairs = mappedPairs({
+    code,
+    original,
+    mappings: map.mappings
+  });
+  const mismatched = pairs.filter(([generated, mapped]) => generated !== mapped);
+  assert.deepEqual(mismatched.map(([generated]) => generated), ["b", "f"]);
+});
+
+test("an insertion at the end of an extracted range moves with it only when its owner starts inside", () => {
+  const original = "f(() => 1);";
+  const buffer = new EditBuffer(original);
+  const end = original.indexOf(")", original.indexOf("1"));
+  buffer.appendLeft({
+    position: end,
+    text: "}",
+    isPersistent: true,
+    owner: 2
+  });
+  buffer.appendLeft({
+    position: end,
+    text: "!",
+    isPersistent: true
+  });
+  const moved = buffer.extract({
+    start: 2,
+    end
+  });
+  buffer.overwrite({
+    start: 2,
+    end,
+    text: "g"
+  });
+  buffer.prepend(moved);
+  assert.equal(buffer.result("a.js").code, "() => 1}f(g!);");
+});
