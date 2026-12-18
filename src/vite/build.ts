@@ -38,6 +38,12 @@ export interface BuildAppOptions {
   selfContained?: SelfContainedOptions;
   /** Vite settings merged over these, for an `alias` or another plugin. */
   config?: InlineConfig;
+  /**
+   * The app's id (`manifest.id` of winui.config.ts), written into the bundles,
+   * so that the app finds the dev run a dev server published for it when the
+   * OS starts it (`findDevRun`); `winui build` passes it.
+   */
+  appId?: string | undefined;
 }
 
 // One build per entry, each a single file: the host's main thread and the UI
@@ -73,8 +79,9 @@ function isBackgroundFile(file: string) {
   return name === "background" || (name === "index" && path.basename(dir) === "background");
 }
 
-function configOf({ root, name, file, outDirectory, isMinified, isFirst, isBackground }: {
+function configOf({ root, name, file, outDirectory, isMinified, isFirst, isBackground, appId }: {
   root: string;
+  appId: string | undefined;
   name: string;
   file: string;
   isBackground: boolean;
@@ -99,7 +106,8 @@ function configOf({ root, name, file, outDirectory, isMinified, isFirst, isBackg
       }
     },
     define: {
-      __WINUI_DEV__: "false"
+      __WINUI_DEV__: "false",
+      __WINUI_APP_ID__: appId === undefined ? "undefined" : JSON.stringify(appId)
     },
     build: {
       ssr: true,
@@ -140,7 +148,7 @@ function configOf({ root, name, file, outDirectory, isMinified, isFirst, isBackg
  * @param options - The app's folder, entries and output.
  * @returns The names of the files written, relative to `outDirectory`.
  */
-export async function buildApp({ root, entries = {}, outDirectory, isMinified = false, selfContained, config = {} }: BuildAppOptions) {
+export async function buildApp({ root, entries = {}, outDirectory, isMinified = false, selfContained, config = {}, appId }: BuildAppOptions) {
   const discovered = discoverEntrypoints(root);
   const { [Entrypoint.TRAY]: trayFile, ...appEntries } = {
     ...discovered,
@@ -163,6 +171,7 @@ export async function buildApp({ root, entries = {}, outDirectory, isMinified = 
           outDirectory,
           isMinified,
           isFirst: i === 0,
+          appId,
           isBackground: file === discovered[Entrypoint.MAIN] && isBackgroundFile(file)
         }), config
       )

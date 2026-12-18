@@ -49,8 +49,8 @@
         "presets": ["hook-names"],
         "allowedNames": [
           {
-            "reason": "The build-time dev flag is a global that a build replaces with a literal, named like Vite's own defines",
-            "names": ["__WINUI_DEV__"]
+            "reason": "The build-time dev flag and app id are globals that a build replaces with a literal, named like Vite's own defines",
+            "names": ["__WINUI_DEV__", "__WINUI_APP_ID__"]
           },
           {
             "reason": "Chrome extension manifest and native-messaging keys are snake_case",

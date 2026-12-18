@@ -50,11 +50,12 @@ async function check({ root }: RunOptions) {
 }
 
 async function build({ root }: RunOptions) {
-  const { build: options = {}, vite, hooks } = await loadConfig(root);
+  const { build: options = {}, vite, hooks, manifest } = await loadConfig(root);
   const outDirectory = path.join(root, options.outDirectory ?? DEFAULT_OUTPUT);
   await buildApp({
     ...options,
     root,
+    appId: manifest?.id,
     outDirectory,
     ...vite !== undefined && {
        config: vite 

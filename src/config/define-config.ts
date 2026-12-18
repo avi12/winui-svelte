@@ -31,7 +31,7 @@ export interface WinuiConfig {
   readonly manifest?: ManifestConfig;
   readonly window?: WindowConfig;
   /** What `buildApp` takes, except `root`; `entries` adds files to those the `entrypoints/` folder names (a name given here wins). */
-  readonly build?: Omit<BuildAppOptions, "root" | "outDirectory" | "config"> & { readonly outDirectory?: string };
+  readonly build?: Omit<BuildAppOptions, "root" | "outDirectory" | "config" | "appId"> & { readonly outDirectory?: string };
   /** What `packageApp` takes, except what `manifest` supplies. */
   readonly package?: Partial<PackageAppOptions>;
   readonly submit?: SubmitConfig;

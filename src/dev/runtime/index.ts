@@ -8,3 +8,6 @@ export type { AttachPageScriptOptions, PageScriptHandle } from "#src/dev/page-sc
 export { attachPageScript, devParts } from "#src/dev/page-scripts/host.js";
 export type { AttachExtensionOptions, ExtensionHandle } from "#src/dev/extension/attach.js";
 export { attachExtension } from "#src/dev/extension/attach.js";
+export type { DevRunConfig } from "#src/dev/workers/dev-run-file.js";
+export { findDevRun } from "#src/dev/workers/dev-run-file.js";
+export { attachDevRun, isDevRun } from "#src/dev/workers/dev-entries.js";
