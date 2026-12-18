@@ -16,6 +16,14 @@ export const DEV_THREADS_ENV = "WINUI_DEV_THREADS";
 export const DEV_MODULE_SERVER_ENV = "WINUI_DEV_MODULE_SERVER";
 
 /**
+ * The environment variable that marks a dev run's variables as published by
+ * the app itself, which found the run by its id: a worker inherits them, and
+ * follows the runs as the app does rather than taking them for the run that
+ * started it.
+ */
+export const DEV_ATTACHED_ENV = "WINUI_DEV_ATTACHED";
+
+/**
  * The environment variables that carry a dev run.
  *
  * @param config - What the dev run declares.
@@ -44,7 +52,7 @@ export function devRunVariables(config: DevRunConfig) {
  * @param environment - Where they were published.
  */
 export function clearDevRunVariables(environment: NodeJS.ProcessEnv) {
-  for (const name of [DEV_ENTRIES_ENV, DEV_PAGE_SCRIPTS_ENV, DEV_EXTENSION_ENV, DEV_THREADS_ENV, DEV_MODULE_SERVER_ENV]) {
+  for (const name of [DEV_ENTRIES_ENV, DEV_PAGE_SCRIPTS_ENV, DEV_EXTENSION_ENV, DEV_THREADS_ENV, DEV_MODULE_SERVER_ENV, DEV_ATTACHED_ENV]) {
     delete environment[name];
   }
 }

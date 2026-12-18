@@ -3,7 +3,7 @@ import { reportIgnoredDevRun } from "./dev-log.ts";
 import type { FSWatcher } from "node:fs";
 import { existsSync, watch } from "node:fs";
 import path from "node:path";
-import { clearDevRunVariables, DEV_ENTRIES_ENV, devRunVariables } from "./dev-variables.ts";
+import { clearDevRunVariables, DEV_ATTACHED_ENV, DEV_ENTRIES_ENV, devRunVariables } from "./dev-variables.ts";
 
 declare global {
   /** The app's id (`manifest.id` of winui.config.ts), which `winui build` writes into the bundle; undeclared elsewhere. */
@@ -63,7 +63,7 @@ function refresh(state: Following) {
   state.attached = undefined;
 
   if (found !== undefined && key !== undefined) {
-    Object.assign(process.env, devRunVariables(found.config));
+    Object.assign(process.env, devRunVariables(found.config), { [DEV_ATTACHED_ENV]: "1" });
     state.attached = {
       pid: found.pid,
       key
@@ -141,7 +141,8 @@ export function followDevRun(environment: NodeJS.ProcessEnv) {
 
   hasStarted = true;
   const appId = bakedAppId();
-  const isStarted = environment[DEV_ENTRIES_ENV] !== undefined;
+  // A run that started the app gave it the variables; ones an attach published (a worker inherits them) do not count
+  const isStarted = environment[DEV_ENTRIES_ENV] !== undefined && environment[DEV_ATTACHED_ENV] === undefined;
   if (isStarted) {
     return;
   }
