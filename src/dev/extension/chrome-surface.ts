@@ -20,7 +20,8 @@ interface ContentScriptRegistration {
 /** What `chrome.runtime.onMessage` listeners get as `sendResponse`. */
 export type SendResponse = (response?: unknown) => void;
 
-interface ChromeSurface {
+/** The members of `chrome` the dev contract reads; the shell and the runner take it as a parameter in tests. */
+export interface ChromeSurface {
   readonly runtime: {
     getURL(file: string): string;
     sendMessage(message: unknown): Promise<unknown>;

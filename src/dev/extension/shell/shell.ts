@@ -1,3 +1,4 @@
+import { createRunnerGate } from "#src/dev/extension/shell/gate.js";
 import type { SendResponse } from "#src/dev/extension/chrome-surface.js";
 import { chromeApi, chromeMember, isChromeEvent } from "#src/dev/extension/chrome-surface.js";
 import type { ExtensionSwapResult } from "#src/dev/extension/protocol.js";
@@ -8,7 +9,6 @@ import { DevExtensionMessage, isDevMessage, isSwapMessage } from "#src/dev/exten
 // extension; it keeps the runner page alive, forwards what only the worker can
 // receive, and injects content scripts again on a swap.
 
-const OFFSCREEN_CONTEXT = "OFFSCREEN_DOCUMENT";
 const CONTENT_SCRIPT_PREFIX = "winui-svelte-dev:";
 
 /** A content script the shell registers and injects again on a swap. */
@@ -153,19 +153,13 @@ export function defineExtensionShell({ runnerPage, reasons = defaultReasons, for
   const chromeRoot = chromeApi();
   const exposed = new Set(expose);
 
-  async function ensureRunner() {
-    const open = await chromeRoot.runtime.getContexts({ contextTypes: [OFFSCREEN_CONTEXT] });
-    if (open.length > 0) {
-      return false;
-    }
-
-    await chromeRoot.offscreen?.createDocument({
-      url: runnerPage,
-      reasons,
-      justification: "runs the extension's logic so a dev run can swap it without a reload"
-    });
-    return true;
-  }
+  const gate = createRunnerGate({
+    chromeRoot,
+    runnerPage,
+    reasons
+  });
+  // Events go to the runner one at a time, in the order they came
+  let delivery = Promise.resolve();
 
   for (const path of forward) {
     const event = chromeMember({
@@ -174,16 +168,28 @@ export function defineExtensionShell({ runnerPage, reasons = defaultReasons, for
     });
     if (isChromeEvent(event)) {
       event.addListener((...args: never[]) => {
-        void ensureRunner().then(() => chromeRoot.runtime.sendMessage({
-          type: DevExtensionMessage.EVENT,
-          event: path,
-          args
-        }));
+        delivery = delivery.then(async () => {
+          await gate.whenReady();
+          await chromeRoot.runtime.sendMessage({
+            type: DevExtensionMessage.EVENT,
+            event: path,
+            args
+          });
+        }).catch((error: unknown) => console.warn(`extension shell: could not forward ${path}`, error));
       });
     }
   }
 
   chromeRoot.runtime.onMessage.addListener((message, _sender, sendResponse: SendResponse) => {
+    const isReady = isDevMessage({
+      value: message,
+      type: DevExtensionMessage.READY
+    });
+    if (isReady) {
+      gate.markReady();
+      return undefined;
+    }
+
     const isCall = isDevMessage({
       value: message,
       type: DevExtensionMessage.CALL
@@ -200,7 +206,7 @@ export function defineExtensionShell({ runnerPage, reasons = defaultReasons, for
     }).then(sendResponse);
     return true;
   });
-  void ensureRunner();
+  void gate.whenReady();
   void Promise.all(contentScripts.map(registerScript));
 
   return {
@@ -209,7 +215,8 @@ export function defineExtensionShell({ runnerPage, reasons = defaultReasons, for
         return undefined;
       }
 
-      const isCreated = await ensureRunner();
+      const isCreated = await gate.ensureRunner();
+      await gate.whenReady();
       // A runner created just now loaded the newest files itself
       const relayed: unknown = isCreated ? undefined : await chromeRoot.runtime.sendMessage(message);
       const modules = modulesOf(relayed);

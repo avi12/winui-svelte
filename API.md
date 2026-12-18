@@ -825,7 +825,10 @@ on; the shell registers the changed content scripts again and injects them into
 the open tabs that match, so a page is never reloaded and the worker never
 restarts; messages from content scripts (`chrome.runtime.sendMessage`) reach
 the runner directly, and an offscreen document has only `chrome.runtime`, which
-is why `forward` and `expose` exist
+is why `forward` and `expose` exist; the shell creates the runner's document once, holds forwarded events
+until the runner reports its modules are running (it also asks with a ping, so a
+service worker that restarted beside a live runner handshakes again) and
+delivers them in order
 
 ```ts
 function defineExtensionShell(options: { runnerPage: string; reasons?: string[]; forward?: string[]; expose?: string[]; contentScripts?: { file: string; matches: string[] }[] }): { handleHostMessage(message: unknown): Promise<ExtensionSwapResult | undefined> };

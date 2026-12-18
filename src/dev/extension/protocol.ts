@@ -8,7 +8,11 @@ export const DevExtensionMessage = {
   /** Shell to runner: a `chrome.*` event the shell was told to forward. */
   EVENT: "winui-svelte.extension.event",
   /** Runner to shell: call an exposed `chrome.*` function (an offscreen document has only `chrome.runtime`). */
-  CALL: "winui-svelte.extension.call"
+  CALL: "winui-svelte.extension.call",
+  /** Runner to shell: every module is running, so events can be delivered. */
+  READY: "winui-svelte.extension.ready",
+  /** Shell to runner: are you ready? Answered with `true` once the modules run. */
+  PING: "winui-svelte.extension.ping"
 } as const;
 /** One of the `DevExtensionMessage` values. */
 export type DevExtensionMessage = typeof DevExtensionMessage[keyof typeof DevExtensionMessage];

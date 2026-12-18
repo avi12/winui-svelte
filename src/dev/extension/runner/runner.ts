@@ -70,6 +70,7 @@ async function load({ module, generation }: { readonly module: RunnerModule; rea
 export async function runExtensionModules({ modules }: RunExtensionModulesOptions) {
   let generation = 0;
   let queue = Promise.resolve();
+  let isReady = false;
 
   async function swap(files: readonly string[]) {
     generation += 1;
@@ -93,6 +94,15 @@ export async function runExtensionModules({ modules }: RunExtensionModulesOption
       return true;
     }
 
+    const isPing = isDevMessage({
+      value: message,
+      type: DevExtensionMessage.PING
+    });
+    if (isPing) {
+      sendResponse(isReady);
+      return undefined;
+    }
+
     const isEvent = isDevMessage({
       value: message,
       type: DevExtensionMessage.EVENT
@@ -109,4 +119,7 @@ export async function runExtensionModules({ modules }: RunExtensionModulesOption
     generation
   }))
         );
+  isReady = true;
+  // Nobody listening yet is fine: the shell asks with a ping too
+  await chromeApi().runtime.sendMessage({ type: DevExtensionMessage.READY }).catch(() => undefined);
 }
