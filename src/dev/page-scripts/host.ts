@@ -1,3 +1,4 @@
+import { onDevRunChange } from "#src/dev/attach/follow-dev-run.js";
 import { devEntrySource, devExtensionDirectories, devPageScriptFile } from "#src/dev/workers/dev-entries.js";
 import { commitSwap, formatSwapReport, rollBackSwap } from "#src/dev/runtime/swap-report.js";
 import type { WebView2Like } from "#src/messaging/web-view2/core.js";
@@ -125,20 +126,29 @@ async function readScript(file: string) {
   return readFile(file, "utf8").catch(() => "");
 }
 
+/** The page script's code now, and how to take it out of the documents to come. */
+interface InjectedScript {
+  code: string;
+  removeScript: () => void;
+}
+
 // Watches the declared file and swaps the page script on each quiet change.
 function watchScript({ webView, name, file, initial, log }: {
   readonly webView: WebView2Like;
   readonly name: string;
   readonly file: string;
-  readonly initial: {
-     code: string;
-     removeScript: () => void 
-  };
+  readonly initial: InjectedScript;
   readonly log: (line: string) => void;
 }) {
   let { code: current, removeScript } = initial;
   let queue = Promise.resolve();
   let timer: ReturnType<typeof setTimeout> | undefined;
+
+  function applyQueued() {
+    queue = queue.then(apply).catch((error: unknown) => {
+      log(`page script ${name}: ${error instanceof Error ? error.message : String(error)}`);
+    });
+  }
 
   async function apply() {
     const next = await readScript(file);
@@ -172,18 +182,23 @@ function watchScript({ webView, name, file, initial, log }: {
     }
 
     clearTimeout(timer);
-    timer = setTimeout(() => {
-      queue = queue.then(apply).catch((error: unknown) => {
-        log(`page script ${name}: ${error instanceof Error ? error.message : String(error)}`);
-      });
-    }, QUIET_MILLISECONDS);
+    timer = setTimeout(applyQueued, QUIET_MILLISECONDS);
   });
   // The loop ends when its work does, never kept up by a watcher
   watcher.unref();
-  return () => {
-    clearTimeout(timer);
-    watcher.close();
-    removeScript();
+  return {
+    file,
+    /** Swaps to the declared file now: a dev run that started after the page script did. */
+    applyNow: applyQueued,
+    /** Stops watching; what runs stays, and the caller owns it. */
+    stop() {
+      clearTimeout(timer);
+      watcher.close();
+      return {
+        code: current,
+        removeScript
+      } satisfies InjectedScript;
+    }
   };
 }
 
@@ -197,6 +212,10 @@ function watchScript({ webView, name, file, initial, log }: {
  * version over, rebuilds a part that fails its guard, and undoes a version that
  * throws. The outcome goes to the dev log and the swap report
  * (`onDevSwap`, `onDevSwapRolledBack`); the page is never reloaded.
+ *
+ * A dev run that starts after this call is followed too: the declared file is
+ * then swapped in and watched; when the dev run ends, the page keeps the
+ * version it runs and the watching stops.
  *
  * The watcher is a Node file watcher: call this where the loop delivers its events.
  *
@@ -221,17 +240,51 @@ export async function attachPageScript({
     name,
     code: initial
   });
-  const stop = file === undefined ? removeScript : watchScript({
-    webView,
-    name,
-    file,
-    initial: {
-      code: initial,
-      removeScript
-    },
-    log
-  });
-  return { close: stop } satisfies PageScriptHandle;
+  let injected: InjectedScript = {
+    code: initial,
+    removeScript
+  };
+  let watching: ReturnType<typeof watchScript> | undefined;
+  function follow(isLate: boolean) {
+    const next = devPageScriptFile({ name });
+    const isSame = next === watching?.file;
+    if (isSame) {
+      return;
+    }
+
+    if (watching !== undefined) {
+      injected = watching.stop();
+      watching = undefined;
+      log(`page script ${name}: the dev run ended; the page keeps the version it runs`);
+    }
+
+    if (next === undefined) {
+      return;
+    }
+
+    watching = watchScript({
+      webView,
+      name,
+      file: next,
+      initial: injected,
+      log
+    });
+
+    if (isLate) {
+      watching.applyNow();
+    }
+  }
+
+  follow(false);
+  const stopFollowing = onDevRunChange(() => follow(true));
+  return {
+    close() {
+      stopFollowing();
+      injected = watching?.stop() ?? injected;
+      watching = undefined;
+      injected.removeScript();
+    }
+  } satisfies PageScriptHandle;
 }
 
 /**

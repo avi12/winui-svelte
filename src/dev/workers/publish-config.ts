@@ -2,7 +2,7 @@ import { loadConfig } from "#src/config/load-config.js";
 import type { DevThreadsConfig } from "#src/config/define-config.js";
 import { discoverEntrypoints, Entrypoint } from "#src/vite/entrypoints/discover.js";
 import path from "node:path";
-import { devRunVariables } from "./dev-entries.ts";
+import { devRunVariables } from "#src/dev/attach/dev-variables.js";
 import type { DevRunConfig } from "./dev-run-file.ts";
 import { DevThread } from "./dev-run-file.ts";
 import { writeDevRunFile } from "./dev-run-file.ts";

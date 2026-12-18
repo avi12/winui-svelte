@@ -92,7 +92,13 @@ export function devRunFilePath({ appId, environment = process.env }: {
   return path.join(folder, "dev", `${appId.replace(UNSAFE_FILE_CHARACTERS, "_")}.json`);
 }
 
-function isAlive(pid: number) {
+/**
+ * Whether a process runs.
+ *
+ * @param pid - Its id.
+ * @returns False once it has ended.
+ */
+export function isAlive(pid: number) {
   try {
     process.kill(pid, 0);
     return true;
@@ -117,13 +123,14 @@ function readFile(file: string) {
 }
 
 /**
- * The dev run a dev server published for an app, read once and synchronously.
+ * The dev run a dev server published for an app, with the id of the process
+ * that publishes it, read synchronously.
  *
  * @param appId - The app's id.
  * @param environment - Where `LOCALAPPDATA` is read; this process's by default.
- * @returns The config, or `undefined` when no file is there, it is of another version, or the process that wrote it has ended.
+ * @returns The publisher's id and the config, or `undefined` when no file is there, it is of another version, or its publisher has ended.
  */
-export function findDevRun({ appId, environment = process.env }: {
+export function readLiveDevRun({ appId, environment = process.env }: {
   readonly appId: string;
   readonly environment?: NodeJS.ProcessEnv;
 }) {
@@ -137,8 +144,30 @@ export function findDevRun({ appId, environment = process.env }: {
 
   const found = readFile(file);
   const isLive = found !== undefined && isAlive(found.pid);
+  if (!isLive) {
+    return undefined;
+  }
+
   // The schema drops `version` and `pid`
-  return isLive ? parseDevRun(found) : undefined;
+  const config = parseDevRun(found);
+  return config === undefined ? undefined : {
+    pid: found.pid,
+    config
+  };
+}
+
+/**
+ * The dev run a dev server published for an app, read once and synchronously.
+ *
+ * @param appId - The app's id.
+ * @param environment - Where `LOCALAPPDATA` is read; this process's by default.
+ * @returns The config, or `undefined` when no file is there, it is of another version, or the process that wrote it has ended.
+ */
+export function findDevRun(options: {
+  readonly appId: string;
+  readonly environment?: NodeJS.ProcessEnv;
+}) {
+  return readLiveDevRun(options)?.config;
 }
 
 /**

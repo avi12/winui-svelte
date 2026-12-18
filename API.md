@@ -913,9 +913,21 @@ pipe (`WINUI_DEV_MODULE_SERVER`) instead of an owner's port; a file whose
 writer has ended is ignored, and variables the process was started with win
 over the file
 
+From that first call on, the app also watches the dev run folder (one
+`fs.watch` that does not keep the process alive, on the nearest folder that
+exists, followed down as `winui-svelte\dev` appears; no timer), so a dev run
+started later is attached and one that ends is detached: when its file is
+removed, or when its process is found gone at the next call;
+`spawnWorker`, `spawnEntryProcess` and `devParts` read the run at their next
+use, an attached page script swaps to the run's file when one starts and
+keeps the version it runs when the run ends, and `attachExtension` copies
+the run's build (and reloads or swaps it) when one starts and leaves the
+installed extension as it is when the run ends
+
 The check is not limited to a dev build on purpose: the installed app is a
 production bundle, so a build that dropped it could never attach; it costs
-one `existsSync` per process, and nothing in a bundle built without an app id
+one `existsSync` and one idle watcher per process, and nothing in a bundle
+built without an app id or in an app that never calls the dev runtime
 
 An app bundled some other way, or one that would rather say so, passes the
 run itself
@@ -986,6 +998,12 @@ gets a module runner of its own over the pipe (the main thread and the UI
 thread one each, and each takes every hot update) and imports its source
 from `dev.threads` through it; otherwise `bundled()` runs, at the cost of
 the one `existsSync` above; `thread` is `"main"` or `"ui"` (`DevThread`)
+
+A thread keeps the code it loaded: when the dev run ends, a thread loaded
+from it runs its last version; a dev run that starts after a thread loaded
+its bundle is logged and takes the thread over at its next start only, since
+the bundle is one scope-hoisted file with no module boundaries a module
+runner can swap, and the window it opened holds that code
 
 ### Inspector (`winui-svelte/dev/inspector`)
 

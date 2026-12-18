@@ -8,7 +8,8 @@ import path from "node:path";
 import { once } from "node:events";
 import { test } from "node:test";
 import { MessageChannel } from "node:worker_threads";
-import { DEV_ENTRIES_ENV, devEntrySource } from "./dev-entries.ts";
+import { DEV_ENTRIES_ENV } from "#src/dev/attach/dev-variables.js";
+import { devEntrySource } from "./dev-entries.ts";
 import { spawnEntryProcess, spawnWorker } from "./spawn.ts";
 
 const SETTLE_MILLISECONDS = 600;

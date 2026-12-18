@@ -5,7 +5,8 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { test } from "node:test";
-import { attachDevRun, DEV_ENTRIES_ENV, DEV_MODULE_SERVER_ENV, DEV_PAGE_SCRIPTS_ENV, devEntrySource, isDevRun } from "./dev-entries.ts";
+import { DEV_ENTRIES_ENV, DEV_MODULE_SERVER_ENV, DEV_PAGE_SCRIPTS_ENV } from "#src/dev/attach/dev-variables.js";
+import { attachDevRun, devEntrySource, isDevRun } from "./dev-entries.ts";
 import { DEV_RUN_FILE_VERSION, devRunFilePath, findDevRun, writeDevRunFile } from "./dev-run-file.ts";
 
 const APP_ID = "@demo/app";

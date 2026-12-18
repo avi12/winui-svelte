@@ -1,4 +1,4 @@
-import { DEV_MODULE_SERVER_ENV } from "#src/dev/workers/dev-entries.js";
+import { DEV_MODULE_SERVER_ENV } from "#src/dev/attach/dev-variables.js";
 import type { MessagePort } from "node:worker_threads";
 import { connectModulePipe, ModuleEnvironmentName } from "./module-pipe.ts";
 

@@ -1,3 +1,4 @@
+import { onDevRunChange } from "#src/dev/attach/follow-dev-run.js";
 import { devThreadSource } from "#src/dev/workers/dev-entries.js";
 import type { DevThread } from "#src/dev/workers/dev-run-file.js";
 
@@ -18,6 +19,9 @@ export interface LoadThreadModuleOptions<TModule> {
  * (`dev.threads`) through it, so a saved file swaps in place in the running
  * thread, as in `startDev`'s window. Call it once in each thread; outside a
  * dev run it costs one `existsSync` (none in a bundle without an app id).
+ * A thread keeps the code it loaded: when the dev run ends, a thread loaded
+ * from it runs its last version; a dev run that starts after a thread loaded
+ * its bundle is logged, and takes the thread over only from its next start.
  *
  * ```ts
  * const thread = await loadThreadModule({
@@ -32,6 +36,17 @@ export interface LoadThreadModuleOptions<TModule> {
 export async function loadThreadModule<TModule>({ thread, bundled }: LoadThreadModuleOptions<TModule>) {
   const source = devThreadSource(thread);
   if (source === undefined) {
+    // Its bundle has no module boundaries a dev run could swap, so a later run is only named
+    const stopFollowing = onDevRunChange(() => {
+      const isServed = devThreadSource(thread) !== undefined;
+      if (isServed) {
+        stopFollowing();
+        process.stderr.write(
+          `dev: a dev run started after the ${thread} thread loaded its bundle; restart the app to load the thread from it
+`
+        );
+      }
+    });
     return bundled();
   }
 

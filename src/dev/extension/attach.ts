@@ -1,3 +1,4 @@
+import { onDevRunChange } from "#src/dev/attach/follow-dev-run.js";
 import { devExtensionDirectories, isDevRun } from "#src/dev/workers/dev-entries.js";
 import { commitSwap, formatSwapReport, noteUnswappable, rollBackSwap } from "#src/dev/runtime/swap-report.js";
 import { planSwap } from "#src/dev/extension/plan.js";
@@ -190,27 +191,17 @@ async function applyChange({ copied, removed, installDir, shellFiles, requestRel
          );
 }
 
-/**
- * Keeps a browser extension in step with its build in a dev run: watches
- * `buildDir`, and once a build settles copies the files that changed to
- * `installDir` (each atomically, the manifest last), removes what the build
- * dropped, and calls `requestReload` once. The outcome (files copied,
- * reloaded, or what failed) goes to the dev log and the swap report
- * (`onDevSwap`, `onDevSwapRolledBack`). The first pass copies everything and
- * does not reload. Outside a dev run (in a bundle) it does nothing.
- *
- * @param options - The folders (or the ones `winui.config.ts` declares), `requestReload` and where to log.
- * @returns A handle that stops it.
- */
-export async function attachExtension({ buildDir, installDir, requestReload, requestSwap, shellFiles = [], log = line => process.stderr.write(`${line}\n`) }: AttachExtensionOptions) {
-  const declared = devExtensionDirectories();
-  const from = buildDir ?? declared?.buildDir;
-  const to = installDir ?? declared?.installDir;
-  const isActive = isDevRun() && from !== undefined && to !== undefined;
-  if (!isActive) {
-    return { close: () => undefined } satisfies ExtensionHandle;
-  }
+/** What an applied change needs besides the files: the shell's imports and how to reach the extension. */
+type ChangeLinks = Pick<ChangeOptions, "requestReload" | "requestSwap" | "shellFiles">;
 
+// Watches `from` and copies each settled build to `to`, until closed
+async function keepInStep({ from, to, isLate, changes, log }: {
+  readonly from: string;
+  readonly to: string;
+  readonly isLate: boolean;
+  readonly changes: ChangeLinks;
+  readonly log: (line: string) => void;
+}) {
   const hashes = new Map<string, string>();
   const initial = await syncOnce({
     buildDir: from,
@@ -218,6 +209,18 @@ export async function attachExtension({ buildDir, installDir, requestReload, req
     hashes
   });
   log(`extension: ${initial.copied.length} file(s) copied to ${to}`);
+  // A dev run that started after the app: the installed extension is the shipped one, so the first pass applies as a change
+  const isChanged = initial.copied.length > 0 || initial.removed.length > 0;
+  if (isLate && isChanged) {
+    log(
+      await applyChange({
+        copied: initial.copied,
+        removed: initial.removed,
+        installDir: to,
+        ...changes
+      })
+    );
+  }
 
   let queue = Promise.resolve();
   let timer: ReturnType<typeof setTimeout> | undefined;
@@ -225,8 +228,8 @@ export async function attachExtension({ buildDir, installDir, requestReload, req
   async function settle() {
     try {
       const { copied, removed } = await syncOnce({
-        buildDir: from ?? "",
-        installDir: to ?? "",
+        buildDir: from,
+        installDir: to,
         hashes
       });
       const isUnchanged = copied.length === 0 && removed.length === 0;
@@ -238,16 +241,14 @@ export async function attachExtension({ buildDir, installDir, requestReload, req
         await applyChange({
         copied,
         removed,
-        installDir: to ?? "",
-        shellFiles,
-        requestReload,
-        requestSwap
+        installDir: to,
+        ...changes
       })
       );
     } catch (error) {
       const failure = error instanceof Error ? error : new Error(String(error));
       rollBackSwap({
-        modules: [to ?? ""],
+        modules: [to],
         error: failure
       });
       log(`extension: ${failure.message}\nthe extension goes on with the version it had`);
@@ -266,6 +267,83 @@ export async function attachExtension({ buildDir, installDir, requestReload, req
     close() {
       clearTimeout(timer);
       watcher.close();
+    }
+  };
+}
+
+/**
+ * Keeps a browser extension in step with its build in a dev run: watches
+ * `buildDir`, and once a build settles copies the files that changed to
+ * `installDir` (each atomically, the manifest last), removes what the build
+ * dropped, and calls `requestReload` once. The outcome (files copied,
+ * reloaded, or what failed) goes to the dev log and the swap report
+ * (`onDevSwap`, `onDevSwapRolledBack`). The first pass copies everything and
+ * does not reload. Outside a dev run (in a bundle) it does nothing, until a
+ * dev run starts: then it begins as above, and its first pass applies as a
+ * change; when the dev run ends it stops, and the installed extension keeps
+ * the version it has.
+ *
+ * @param options - The folders (or the ones `winui.config.ts` declares), `requestReload` and where to log.
+ * @returns A handle that stops it.
+ */
+export async function attachExtension({
+ buildDir, installDir, requestReload, requestSwap, shellFiles = [], log = line => process.stderr.write(
+                                                                                                                           `${line}
+`
+                                                                                                                         ) 
+}: AttachExtensionOptions) {
+  let running: {
+     readonly key: string;
+     close(): void 
+  } | undefined;
+  async function follow(isLate: boolean) {
+    const declared = devExtensionDirectories();
+    const from = buildDir ?? declared?.buildDir;
+    const to = installDir ?? declared?.installDir;
+    const isActive = isDevRun() && from !== undefined && to !== undefined;
+    const key = isActive ? `${from}
+${to}` : undefined;
+    const isSame = key === running?.key;
+    if (isSame) {
+      return;
+    }
+
+    if (running !== undefined) {
+      running.close();
+      running = undefined;
+      log("extension: the dev run ended; the installed extension keeps the version it has");
+    }
+
+    if (key === undefined || from === undefined || to === undefined) {
+      return;
+    }
+
+    running = {
+      key,
+      ...await keepInStep({
+        from,
+        to,
+        isLate,
+        changes: {
+          shellFiles,
+          requestReload,
+          requestSwap
+        },
+        log
+      })
+    };
+  }
+
+  await follow(false);
+  let queue = Promise.resolve();
+  const stopFollowing = onDevRunChange(() => {
+    queue = queue.then(() => follow(true));
+  });
+  return {
+    close() {
+      stopFollowing();
+      running?.close();
+      running = undefined;
     }
   } satisfies ExtensionHandle;
 }

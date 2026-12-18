@@ -1,5 +1,6 @@
 import { onDevSwap } from "#src/dev/runtime/swap-report.js";
-import { attachDevRun, DEV_ENTRIES_ENV, DEV_MODULE_SERVER_ENV, DEV_PAGE_SCRIPTS_ENV } from "#src/dev/workers/dev-entries.js";
+import { DEV_ENTRIES_ENV, DEV_MODULE_SERVER_ENV, DEV_PAGE_SCRIPTS_ENV } from "#src/dev/attach/dev-variables.js";
+import { attachDevRun } from "#src/dev/workers/dev-entries.js";
 import { spawnWorker } from "#src/dev/workers/spawn.js";
 import { startModuleServer } from "#src/vite/dev/server.js";
 import assert from "node:assert/strict";

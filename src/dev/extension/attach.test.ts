@@ -1,4 +1,4 @@
-import { DEV_ENTRIES_ENV } from "#src/dev/workers/dev-entries.js";
+import { DEV_ENTRIES_ENV } from "#src/dev/attach/dev-variables.js";
 import { onDevSwap, onDevSwapRolledBack } from "#src/dev/runtime/swap-report.js";
 import type { DevSwapReport, DevSwapRollback } from "#src/dev/runtime/swap-report.js";
 import assert from "node:assert/strict";
