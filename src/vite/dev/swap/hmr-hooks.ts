@@ -138,6 +138,8 @@ export function createSwapRunner({ line, deliver, log, collector, onResult, onAp
 
   return {
     runner,
+    /** Evaluates a loaded module again, or keeps the evaluation it had (`SwappingModuleRunner.evaluateAgain`). */
+    evaluateAgain: (url: string) => runner.evaluateAgain(url),
     handleSafely(payload: HotPayload) {
       try {
         Promise.resolve(handle?.(payload)).catch((error: unknown) => onFailure(errorOf(error)));

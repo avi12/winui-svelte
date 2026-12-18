@@ -140,6 +140,11 @@ class SwappingModules extends EvaluatedModules {
 
     super.invalidateModule(node);
   }
+
+  /** Drops the exports object `invalidateModule` last kept for a module, which is live again. */
+  forgetLatest(id: string) {
+    this.history.get(id)?.pop();
+  }
 }
 
 function repoint({ stale, current }: {
@@ -195,6 +200,44 @@ export class SwappingModuleRunner extends ModuleRunner {
     }, evaluator);
     this.listener = listener;
     this.swappingModules = evaluatedModules;
+  }
+
+  /**
+   * Evaluates a loaded module again. When that fails (a fetch, or code that
+   * throws), the module keeps the evaluation it had: its importers hold its
+   * exports as before, and a later import gets them too, rather than an
+   * evaluation half made.
+   *
+   * @param url - The module's url, as the runner knows it.
+   * @returns What it failed with, or `undefined`.
+   */
+  async evaluateAgain(url: string) {
+    const node = this.swappingModules.getModuleByUrl(url);
+    if (node === undefined) {
+      return undefined;
+    }
+
+    const { evaluated, meta, map, promise, exports } = node;
+    const imports = [...node.imports];
+    this.swappingModules.invalidateModule(node);
+    try {
+      await this.import(url);
+      return undefined;
+    } catch (error) {
+      this.swappingModules.forgetLatest(node.id);
+      Object.assign(node, {
+        evaluated,
+        meta,
+        map,
+        promise,
+        exports
+      });
+      for (const id of imports) {
+        node.imports.add(id);
+      }
+
+      return error;
+    }
   }
 
   // An export the new code dropped or renamed is gone from the exports object

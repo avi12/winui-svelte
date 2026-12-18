@@ -2,6 +2,7 @@ import { errorOf } from "#src/vite/compile/diagnostics.js";
 import { HOT_UPDATE_FAILED } from "#src/vite/runtime/runtime-patch.js";
 import type { SwappingModuleRunner } from "#src/vite/hot-swap/swapping-runner.js";
 import { commitSwap, formatSwapReport, rollBackSwap } from "#src/dev/runtime/swap-report.js";
+import { reportSwapFailure } from "#src/dev/attach/dev-log.js";
 import type { MessagePort } from "node:worker_threads";
 import type { HotPayload } from "vite";
 import { LiveEvent } from "./live/events.ts";
@@ -206,36 +207,74 @@ export function createLineModuleRunner({ line, mapExternal }: LineModuleRunnerOp
   // The comparison code loads on the first revalidation, which a plain edit never needs.
   const loadRevalidation = lazy(() => import("./live/revalidate.ts"));
 
-  // A module that accepts itself takes the update as any other, so a component
-  // keeps its HMR; the rest evaluate again in place.
+  // A module that could not be evaluated again keeps its code (`evaluateAgain`),
+  // and says why in the run's output and to the app's `onDevLog` listeners.
+  async function evaluateAgainKeeping(url: string) {
+    const failure = await evaluateAgain(url);
+    if (failure === undefined) {
+      return true;
+    }
+
+    const error = errorOf(failure);
+    const file = runner.evaluatedModules.getModuleByUrl(url)?.file ?? url;
+    if (!reported.has(error)) {
+      log(`${file} could not be evaluated again, so it keeps the code it had:`, error);
+    }
+
+    reportSwapFailure({
+      file,
+      detail: error.message
+    });
+    return false;
+  }
+
+  // The modules the server now answers differently, swapped as one: those that
+  // evaluate again in place first, then those that accept themselves (a
+  // component keeps its HMR), whose update commits the whole swap once; a
+  // module that fails keeps its code and the rest still swap. Nothing changed,
+  // nothing evaluates again.
   async function revalidate() {
     const { staleModules } = await loadRevalidation();
     const stale = await staleModules(runner);
+    if (stale.length === 0) {
+      return;
+    }
+
     const accepting = stale.filter(url => runner.hmrClient?.hotModulesMap.has(url) === true);
-    if (accepting.length > 0) {
-      // No file changed in the server's eyes, so it asks for no new evaluation by itself.
-      for (const url of accepting) {
-        const node = runner.evaluatedModules.getModuleByUrl(url);
-        if (node !== undefined) {
-          runner.evaluatedModules.invalidateModule(node);
-        }
-      }
-
-      handleSafely({
-        type: "update",
-        updates: accepting.map(url => ({
-          type: "js-update",
-          path: url,
-          acceptedPath: url,
-          timestamp: Date.now()
-        }))
-      });
-    }
-
+    const outcomes: boolean[] = [];
     for (const url of stale.filter(item => !accepting.includes(item))) {
-      const file = runner.evaluatedModules.getModuleByUrl(url)?.file;
-      await reloadInPlace(file);
+      outcomes.push(await evaluateAgainKeeping(url));
     }
+
+    if (accepting.length === 0) {
+      const failed = outcomes.filter(isApplied => !isApplied).length;
+      reportResult(
+        failed === 0 ? { kind: SwapResultKind.RESET } : {
+          kind: SwapResultKind.FAILED,
+          reason: `${failed} module(s) kept the code they had`
+        }
+      );
+      notifySwapped();
+      return;
+    }
+
+    // No file changed in the server's eyes, so it asks for no new evaluation by itself.
+    for (const url of accepting) {
+      const node = runner.evaluatedModules.getModuleByUrl(url);
+      if (node !== undefined) {
+        runner.evaluatedModules.invalidateModule(node);
+      }
+    }
+
+    handleSafely({
+      type: "update",
+      updates: accepting.map(url => ({
+        type: "js-update",
+        path: url,
+        acceptedPath: url,
+        timestamp: Date.now()
+      }))
+    });
   }
 
   function deliver(message: unknown) {
@@ -285,7 +324,7 @@ export function createLineModuleRunner({ line, mapExternal }: LineModuleRunnerOp
   Object.assign(globalThis, {
     [Symbol.for(HOT_UPDATE_FAILED)]: (report: unknown) => log(errorOf(report))
   });
-  const { runner, handleSafely } = createSwapRunner({
+  const { runner, evaluateAgain, handleSafely } = createSwapRunner({
     line,
     mapExternal,
     deliver,

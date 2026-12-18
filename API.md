@@ -972,7 +972,9 @@ const stop = onDevLog(entry => log.write(entry.message));
 `NO_FILE` (with the path tried), `UNREADABLE` (with the error code),
 `NOT_JSON`, `VERSION`, `SCHEMA` (with the fields that do not fit) and
 `PROCESS_ENDED` (with the pid and the error of the check), and
-`WORKER_FELL_BACK` for a dev worker that runs its bundle (with why); a process started
+`WORKER_FELL_BACK` for a dev worker that runs its bundle (with why), and
+`SWAP_FAILED` for a module that a dev run taking the thread over could not
+evaluate again, which keeps the code it had (with the file and why); a process started
 without `LOCALAPPDATA` looks under its profile's `AppData\Local`
 
 #### An attached dev run

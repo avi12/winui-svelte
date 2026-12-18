@@ -37,7 +37,9 @@ export const DevRunIgnored = {
   /** The process that published the run has ended. */
   PROCESS_ENDED: "process-ended",
   /** A dev worker (`spawnWorker`) could not load its entry from the run, so it runs its bundle. */
-  WORKER_FELL_BACK: "worker-fell-back"
+  WORKER_FELL_BACK: "worker-fell-back",
+  /** A module the run serves differently could not be evaluated again when the run took the thread over; it keeps its code. */
+  SWAP_FAILED: "swap-failed"
 } as const;
 /** One of the values of `DevRunIgnored`. */
 export type DevRunIgnored = typeof DevRunIgnored[keyof typeof DevRunIgnored];

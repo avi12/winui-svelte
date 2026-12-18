@@ -49,7 +49,8 @@ const EXPLANATIONS = {
   [DevRunIgnored.VERSION]: "the dev run file is of another format",
   [DevRunIgnored.SCHEMA]: "the dev run file does not fit the format",
   [DevRunIgnored.PROCESS_ENDED]: "the dev run that wrote the file has ended",
-  [DevRunIgnored.WORKER_FELL_BACK]: "a dev worker could not load its entry from the dev run, so it runs its bundle"
+  [DevRunIgnored.WORKER_FELL_BACK]: "a dev worker could not load its entry from the dev run, so it runs its bundle",
+  [DevRunIgnored.SWAP_FAILED]: "a module could not be evaluated again from the dev run, so it keeps the code it had"
 } as const satisfies Record<DevRunIgnored, string>;
 
 /**
@@ -90,5 +91,17 @@ export function reportWorkerFallback({ entry, detail }: { readonly entry: string
     reason: DevRunIgnored.WORKER_FELL_BACK,
     detail,
     message: `dev: the ${entry} worker runs its bundle: ${detail}`
+  });
+}
+
+/**
+ * Writes a module that a dev run's revalidation could not evaluate again,
+ * and that keeps its code, to stderr and the listeners.
+ */
+export function reportSwapFailure({ file, detail }: { readonly file: string; readonly detail: string }) {
+  emit({
+    reason: DevRunIgnored.SWAP_FAILED,
+    detail: `${file}: ${detail}`,
+    message: `dev: ${file} keeps the code it had: ${detail}`
   });
 }
