@@ -1,6 +1,7 @@
 import { devRegistry } from "#src/dev/runtime/dev-registry.js";
 import { onDevSwap, onDevSwapRolledBack } from "#src/dev/runtime/swap-report.js";
 import { startModuleServer } from "#src/vite/dev/server.js";
+import { PACKAGE_FOLDERS_VARIABLE } from "#src/vite/hot-swap/package-folders.js";
 import assert from "node:assert/strict";
 import { mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -168,6 +169,50 @@ test("a saved file swaps in a worker thread that keeps running, with its state, 
   } finally {
     await worker.terminate();
     delete process.env[DEV_ENTRIES_ENV];
+    await app.close();
+  }
+});
+
+test("a rebuilt package reaches a worker thread as one settled batch, and the worker rebuilds its graph with its state kept", async () => {
+  const app = await devApp({ entry: THREAD_ENTRY });
+  process.env[PACKAGE_FOLDERS_VARIABLE] = path.dirname(app.counter);
+  process.env[DEV_ENTRIES_ENV] = JSON.stringify({ job: app.file });
+  const worker = spawnWorker({
+    entry: "job",
+    url: "unused.js",
+    workerData: {
+      tag: "t"
+    }
+  });
+  try {
+    const ask = async () => {
+      const reply = once(worker, "message");
+      worker.postMessage("go");
+      const [message] = await within({
+        promise: reply,
+        what: "a reply"
+      });
+      return String(message);
+    };
+    assert.equal(await ask(), "t/v1:1");
+    const threadId = worker.threadId;
+    writeFileSync(app.counter, COUNTER_V2.replace("v2", "half"));
+    writeFileSync(app.counter, COUNTER_V2);
+    const deadline = Date.now() + DEADLINE_MILLISECONDS;
+    let answer = await ask();
+    while (answer.startsWith("t/v1") && Date.now() < deadline) {
+      await new Promise(resolve => setTimeout(resolve, SETTLE_MILLISECONDS));
+      answer = await ask();
+    }
+
+    // The same thread, its counter kept across the rebuilt graph, the finished build's code
+    assert.match(answer, /^t\/v2:\d+$/u);
+    assert.ok(Number(answer.split(":")[1]) > 1, `the counter was reset: ${answer}`);
+    assert.equal(worker.threadId, threadId);
+  } finally {
+    await worker.terminate();
+    delete process.env[DEV_ENTRIES_ENV];
+    delete process.env[PACKAGE_FOLDERS_VARIABLE];
     await app.close();
   }
 });

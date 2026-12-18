@@ -1,4 +1,6 @@
+import { reportRecovery } from "#src/dev/attach/dev-log.js";
 import { commitSwap, rollBackSwap } from "#src/dev/runtime/swap-report.js";
+import { LiveEvent } from "#src/vite/dev/live/events.js";
 import { errorOf } from "#src/vite/compile/diagnostics.js";
 import type { HotPayload } from "vite";
 import { LOG_EVENT } from "#src/vite/dev/runner.js";
@@ -41,7 +43,7 @@ function posixPath(file: string) {
  * runs the new code.
  *
  * @param peer - The line to the owner, which relays it to the dev module server.
- * @returns The runner.
+ * @returns What loads the worker's entry.
  */
 export function createWorkerModuleRunner(peer: Peer) {
   let reloads = Promise.resolve();
@@ -124,13 +126,23 @@ export function createWorkerModuleRunner(peer: Peer) {
   // A change no module accepts: the changed file evaluates again in place. A
   // file this worker never loaded is none of its business.
   async function reloadInPlace(triggeredBy: string | undefined) {
-    const nodes = triggeredBy === undefined ? [] : [...runner.evaluatedModules.getModulesByFile(posixPath(triggeredBy)) ?? []];
+    const nodes = triggeredBy === undefined ? [] : [...swap.runner.evaluatedModules.getModulesByFile(posixPath(triggeredBy)) ?? []];
     for (const node of nodes) {
-      runner.evaluatedModules.invalidateModule(node);
-      await runner.import(node.url);
+      swap.runner.evaluatedModules.invalidateModule(node);
+      await swap.runner.import(node.url);
     }
 
     notifySwapped();
+  }
+
+  // A worker swaps a rebuilt package by rebuilding its module graph from it
+  // (`recovery.ts`): every module then runs on the one finished build.
+  async function takeRebuild() {
+    const { staleModules } = await import("#src/vite/dev/live/revalidate.js");
+    const stale = await staleModules(swap.runner);
+    if (stale.length > 0) {
+      await swap.recover(`the package was rebuilt (${stale.length} module(s) changed)`);
+    }
   }
 
   function deliver(message: unknown) {
@@ -143,16 +155,23 @@ export function createWorkerModuleRunner(peer: Peer) {
       return;
     }
 
+    // A finished rebuild of the package (`live/package-build.ts`), taken as one batch.
+    const isRevalidation = message.type === "custom" && message.event === LiveEvent.REVALIDATE;
+    if (isRevalidation) {
+      reloads = reloads.then(takeRebuild).catch((error: unknown) => reportFailure(errorOf(error)));
+      return;
+    }
+
     if (message.type === "full-reload") {
       reloads = reloads.then(() => reloadInPlace(message.triggeredBy)).catch((error: unknown) => reportFailure(errorOf(error)));
       return;
     }
 
     if (message.type === "update") {
-      updating = message.updates.map(update => runner.evaluatedModules.getModuleByUrl(update.path)?.file ?? update.path);
+      updating = message.updates.map(update => swap.runner.evaluatedModules.getModuleByUrl(update.path)?.file ?? update.path);
     }
 
-    handleSafely(message);
+    swap.handleSafely(message);
   }
 
   // A swap that failed before the module evaluated (it did not compile), which the collector never sees
@@ -173,7 +192,7 @@ export function createWorkerModuleRunner(peer: Peer) {
     }
   }
 
-  const { runner, handleSafely } = createSwapRunner({
+  const swap = createSwapRunner({
     line: {
       send(payload) {
         if (invokeIdOf(payload)?.startsWith(REQUEST_PREFIX) === true) {
@@ -190,8 +209,12 @@ export function createWorkerModuleRunner(peer: Peer) {
     collector,
     onResult: onSwapResult,
     onApplied: notifySwapped,
-    onFailure: reportFailure
+    onFailure: reportFailure,
+    onRecovered: reportRecovery
   });
 
-  return runner;
+  return {
+    /** Loads a module through the runner of now (a rebuilt module graph has a new one). */
+    import: (url: string) => swap.runner.import(url)
+  };
 }

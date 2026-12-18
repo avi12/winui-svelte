@@ -243,8 +243,18 @@ export async function startModuleServer(options: ModuleServerOptions) {
     hasListened = true;
   }
 
-  // A rebuild of the package is taken once it has finished, as one batch.
-  const packageBuild = packageBuildPlugin({
+  const tracker = createReloadTracker();
+  const workers = workerChannel();
+  // A rebuild of the package is taken once it has finished, as one batch, by
+  // the window and by the dev workers alike.
+  function onAbandoned(files: readonly string[]) {
+    process.stderr.write(
+      `[vite] the package build that wrote ${files.length} file(s) never finished: the threads keep the code they had until a build finishes
+`
+    );
+  }
+
+  const windowBuild = packageBuildPlugin({
     environment: WINDOW_ENVIRONMENT,
     onBuilt(files) {
       process.stderr.write(
@@ -253,15 +263,18 @@ export async function startModuleServer(options: ModuleServerOptions) {
       );
       revalidate();
     },
-    onAbandoned(files) {
-      process.stderr.write(
-        `[vite] the package build that wrote ${files.length} file(s) never finished: the window keeps the code it had until a build finishes
-`
-      );
-    }
+    onAbandoned
   });
-  const tracker = createReloadTracker();
-  const workers = workerChannel();
+  const workersBuild = packageBuildPlugin({
+    environment: WORKER_ENVIRONMENT,
+    onBuilt() {
+      workers.channel.send?.({
+        type: "custom",
+        event: LiveEvent.REVALIDATE
+      });
+    },
+    onAbandoned
+  });
   const externals = externalVersions(revalidate);
   const server = await createServer(
                          mergeConfig(options.config ?? {}, {
@@ -280,7 +293,8 @@ export async function startModuleServer(options: ModuleServerOptions) {
     plugins: [
       cause.plugin,
       liveFilesPlugin(tracker.dispatch),
-      packageBuild,
+      windowBuild,
+      workersBuild,
       ...hasConfigFile ? [] : winuiSvelte()
     ],
     environments: {
