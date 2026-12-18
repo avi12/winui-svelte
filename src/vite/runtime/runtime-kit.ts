@@ -1,3 +1,4 @@
+import { EXTERNALS_FOLDER, RUNNER_FOLDER } from "#src/vite/runner-format/manifest.js";
 import {
   BOOTSTRAPPER_NAME,
   bootstrapperFolderIn,
@@ -12,6 +13,7 @@ import path from "node:path";
 // Quoted, as an import or a require of it is written; a comment naming one is not.
 const ADDON_REFERENCE = /["'`]#((?:barcode|callback|direct3d)-native)["'`]/gu;
 const BUNDLE_EXTENSION = ".js";
+const EXTERNAL_EXTENSION = ".mjs";
 
 // The files a built app reads at run time, written next to its bundle so the
 // app needs no `node_modules` and no copy of this package: the native module
@@ -89,10 +91,22 @@ function copyCRuntime(folder: string) {
   });
 }
 
+// The bundles, and the external modules a runner-format build copied (`runner-format/externals.ts`)
+function bundleFiles(outDirectory: string) {
+  const bundles = readdirSync(outDirectory).filter(file => path.extname(file) === BUNDLE_EXTENSION).map(file => path.join(outDirectory, file));
+  const externals = path.join(outDirectory, RUNNER_FOLDER, EXTERNALS_FOLDER);
+  const copies = existsSync(externals)
+    ? readdirSync(externals, {
+       recursive: true,
+       encoding: "utf8" 
+    }).filter(file => path.extname(file) === EXTERNAL_EXTENSION).map(file => path.join(externals, file))
+    : [];
+  return [...bundles, ...copies];
+}
+
 function importedAddons(outDirectory: string) {
-  const bundles = readdirSync(outDirectory).filter(file => path.extname(file) === BUNDLE_EXTENSION);
-  const names = bundles.flatMap(file => {
-    const code = readFileSync(path.join(outDirectory, file), "utf8");
+  const names = bundleFiles(outDirectory).flatMap(file => {
+    const code = readFileSync(file, "utf8");
     return [...code.matchAll(ADDON_REFERENCE)].map(([, name = ""]) => name);
   });
   return [...new Set(names)];

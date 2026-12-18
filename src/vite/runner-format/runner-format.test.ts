@@ -1,0 +1,231 @@
+import { buildApp } from "#src/vite/build.js";
+import { startDev } from "#src/dev/start-dev.js";
+import { devRunFilePath } from "#src/dev/workers/dev-run-file.js";
+import { manifestFile } from "./manifest.ts";
+import { ThreadFormat } from "./thread-format.ts";
+import assert from "node:assert/strict";
+import { spawn } from "node:child_process";
+import { once } from "node:events";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import path from "node:path";
+import { createInterface } from "node:readline";
+import { test } from "node:test";
+
+const APP_ID = "runner-format-demo";
+const POLL_MILLISECONDS = 100;
+const SETTLE_MILLISECONDS = 600;
+const DEADLINE_MILLISECONDS = 60_000;
+const DEV_VARIABLE_PREFIX = "WINUI_DEV_";
+const RUNTIME = path.join(import.meta.dirname, "..", "..", "dev", "runtime", "index.ts").replaceAll("\\", "/");
+// The tag comes from a CommonJS package, which the runner format ships a copy of
+function counter(version: number) {
+  return `import { tag } from "fixture-tag";\nlet count = 0;\nexport function next() {\n  count += 1;\n  return \`\${tag}${version}:\${count}\`;\n}\n`;
+}
+
+const STARTED = "main:v1:1|ui:v1:1";
+const SWAPPED = /^main:v2:(?<main>\d+)\|ui:v2:(?<ui>\d+)$/u;
+const BUNDLED = "bundled";
+
+function threadSource(thread: string) {
+  return `import { next } from "./counter.ts";\nexport function ask() {\n  return \`${thread}:\${next()}\`;\n}\n`;
+}
+
+// The host: its main thread and its UI thread's worker load their code with loadThreadModule
+const MAIN_ENTRY = `import { Worker } from "node:worker_threads";
+import path from "node:path";
+import { loadThreadModule } from ${JSON.stringify(RUNTIME)};
+const main = await loadThreadModule({ thread: "main", bundled: async () => ({ ask: () => ${JSON.stringify(BUNDLED)} }) });
+const ui = new Worker(path.join(import.meta.dirname, "window.js"));
+ui.once("message", () => {
+  process.stdout.write("ready\\n");
+  process.stdin.on("data", () => {
+    ui.once("message", reply => process.stdout.write(\`\${main.ask()}|\${reply}\\n\`));
+    ui.postMessage("go");
+  });
+});
+`;
+const WINDOW_ENTRY = `import { parentPort } from "node:worker_threads";
+import { loadThreadModule } from ${JSON.stringify(RUNTIME)};
+const thread = await loadThreadModule({ thread: "ui", bundled: async () => ({ ask: () => ${JSON.stringify(BUNDLED)} }) });
+parentPort.on("message", () => parentPort.postMessage(thread.ask()));
+parentPort.postMessage("ready");
+`;
+
+function appFolder() {
+  const root = realpathSync.native(mkdtempSync(path.join(tmpdir(), "winui-runner-format-")));
+  for (const folder of ["entrypoints", "threads", path.join("node_modules", "fixture-tag")]) {
+    mkdirSync(path.join(root, folder), { recursive: true });
+  }
+
+  const files = {
+    "package.json": JSON.stringify({
+      name: APP_ID,
+      type: "module"
+    }),
+    "winui.config.ts": "export default { dev: { threads: { main: \"threads/main-thread.ts\", ui: \"threads/ui-thread.ts\" } } };\n",
+    "entrypoints/main.ts": MAIN_ENTRY,
+    "entrypoints/window.ts": WINDOW_ENTRY,
+    "threads/main-thread.ts": threadSource("main"),
+    "threads/ui-thread.ts": threadSource("ui"),
+    "threads/counter.ts": counter(1),
+    "node_modules/fixture-tag/package.json": JSON.stringify({
+      name: "fixture-tag",
+      main: "index.cjs"
+    }),
+    "node_modules/fixture-tag/index.cjs": "exports.tag = \"v\";\n"
+  };
+  for (const [name, text] of Object.entries(files)) {
+    writeFileSync(path.join(root, name), text);
+  }
+
+  return root;
+}
+
+function wait(milliseconds: number) {
+  return new Promise(resolve => setTimeout(resolve, milliseconds));
+}
+
+async function until(isDone: () => boolean) {
+  const deadline = Date.now() + DEADLINE_MILLISECONDS;
+  while (!isDone()) {
+    const isLate = Date.now() > deadline;
+    if (isLate) {
+      throw new Error("timed out");
+    }
+
+    await wait(POLL_MILLISECONDS);
+  }
+}
+
+function launchedEnvironment(localAppData: string) {
+  const inherited = Object.entries(process.env).filter(([name]) => !name.startsWith(DEV_VARIABLE_PREFIX));
+  return {
+    ...Object.fromEntries(inherited),
+    LOCALAPPDATA: localAppData
+  };
+}
+
+function countsOf(reply: string | undefined) {
+  const groups = SWAPPED.exec(reply ?? "")?.groups;
+  return {
+    main: Number(groups?.["main"] ?? 0),
+    ui: Number(groups?.["ui"] ?? 0)
+  };
+}
+
+test("a thread started from a runner-format build is taken over by a dev run that starts later, keeping its state", async () => {
+  const root = appFolder();
+  const outDirectory = path.join(root, "out");
+  await buildApp({
+    root,
+    outDirectory,
+    appId: APP_ID,
+    threadFormat: ThreadFormat.RUNNER,
+    threads: {
+      main: "threads/main-thread.ts",
+      ui: "threads/ui-thread.ts"
+    }
+  });
+  assert.equal(
+    existsSync(
+                 manifestFile({
+    outDirectory,
+    thread: "ui"
+  })
+               ), true
+  );
+  const localAppData = path.join(root, "local");
+  mkdirSync(localAppData);
+  // The installed app, started with no dev run
+  const app = spawn(process.execPath, [path.join(outDirectory, "main.js")], {
+    env: launchedEnvironment(localAppData),
+    stdio: ["pipe", "pipe", "inherit"]
+  });
+  const saved = process.env["LOCALAPPDATA"];
+  const runFile = devRunFilePath({
+    appId: APP_ID,
+    environment: {
+       LOCALAPPDATA: localAppData 
+    }
+  });
+  const stop = new AbortController();
+  let run: Promise<number> | undefined;
+  try {
+    const lines = createInterface({ input: app.stdout });
+    const replies: string[] = [];
+    lines.on("line", line => replies.push(line));
+    await until(() => replies.includes("ready"));
+    replies.length = 0;
+    app.stdin.write("go\n");
+    await until(() => replies.length > 0);
+    assert.equal(replies.at(-1), STARTED);
+
+    // The source changed since the build; a dev run starts later
+    writeFileSync(path.join(root, "threads", "counter.ts"), counter(2));
+    process.env["LOCALAPPDATA"] = localAppData;
+    run = startDev({
+      root,
+      attach: true,
+      signal: stop.signal
+    });
+    await until(() => {
+      app.stdin.write("go\n");
+      return SWAPPED.test(replies.at(-1) ?? "");
+    });
+    const swapped = countsOf(replies.at(-1));
+    // The same threads, each counter kept, the new code
+    assert.equal(swapped.main > 1, true);
+    assert.equal(swapped.ui > 1, true);
+
+    // The run ends: the threads keep the code they last ran
+    stop.abort();
+    assert.equal(await run, 0);
+    await wait(SETTLE_MILLISECONDS);
+    replies.length = 0;
+    app.stdin.write("go\n");
+    await until(() => replies.length > 0);
+    const kept = countsOf(replies.at(-1));
+    assert.equal(kept.main > swapped.main, true);
+    assert.equal(kept.ui > swapped.ui, true);
+  } finally {
+    app.kill();
+    await once(app, "exit");
+    stop.abort();
+    await run;
+    process.env["LOCALAPPDATA"] = saved;
+    for (const name of Object.keys(process.env).filter(variable => variable.startsWith(DEV_VARIABLE_PREFIX))) {
+      delete process.env[name];
+    }
+  }
+
+  assert.equal(existsSync(runFile), false);
+  rmSync(root, {
+    recursive: true,
+    force: true
+  });
+});
+
+test("a build of the default thread format carries no runner-format code", async () => {
+  const root = appFolder();
+  const outDirectory = path.join(root, "out");
+  await buildApp({
+    root,
+    outDirectory,
+    appId: APP_ID
+  });
+  const bundle = readFileSync(path.join(outDirectory, "main.js"), "utf8");
+  assert.doesNotMatch(bundle, /loadSwappableThread|localLine/u);
+  assert.equal(
+    existsSync(
+                 manifestFile({
+    outDirectory,
+    thread: "main"
+  })
+               ), false
+  );
+  rmSync(root, {
+    recursive: true,
+    force: true
+  });
+});

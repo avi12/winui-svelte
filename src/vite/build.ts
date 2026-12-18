@@ -5,6 +5,8 @@ import { windowConfig, winuiSvelte } from "./plugins/plugin.ts";
 import { writeRuntimeKit } from "./runtime/runtime-kit.ts";
 import { writeSelfContainedRuntime } from "./runtime/self-contained/write.ts";
 import type { SelfContainedOptions } from "./runtime/self-contained/write.ts";
+import { ThreadFormat } from "./runner-format/thread-format.ts";
+import type { DevThreadsConfig } from "#src/config/define-config.js";
 import path from "node:path";
 import type { InlineConfig } from "vite";
 import { build, mergeConfig } from "vite";
@@ -44,6 +46,20 @@ export interface BuildAppOptions {
    * OS starts it (`findDevRun`); `winui build` passes it.
    */
   appId?: string | undefined;
+  /**
+   * How the threads `loadThreadModule` loads are shipped. `"bundle"` (the
+   * default) leaves them in their entry's bundle, which a dev run cannot swap.
+   * `"runner"` also writes them in `runner/` as the dev server serves them
+   * (compiled for development, through the hot swap, keyed by source path),
+   * with a copy of each module they import from a package in
+   * `runner/externals`; the thread runs through a module runner fed from these
+   * files, and a dev run that starts later takes it over and swaps the modules
+   * whose source changed, keeping the window and its state. For builds meant
+   * to be attached to on the machine that has the source.
+   */
+  threadFormat?: ThreadFormat;
+  /** The threads of a runner-format build: `dev.threads` of winui.config.ts, which `winui build` passes. */
+  threads?: DevThreadsConfig | undefined;
 }
 
 // One build per entry, each a single file: the host's main thread and the UI
@@ -79,9 +95,10 @@ function isBackgroundFile(file: string) {
   return name === "background" || (name === "index" && path.basename(dir) === "background");
 }
 
-function configOf({ root, name, file, outDirectory, isMinified, isFirst, isBackground, appId }: {
+function configOf({ root, name, file, outDirectory, isMinified, isFirst, isBackground, appId, threadFormat }: {
   root: string;
   appId: string | undefined;
+  threadFormat: ThreadFormat;
   name: string;
   file: string;
   isBackground: boolean;
@@ -107,7 +124,9 @@ function configOf({ root, name, file, outDirectory, isMinified, isFirst, isBackg
     },
     define: {
       __WINUI_DEV__: "false",
-      __WINUI_APP_ID__: appId === undefined ? "undefined" : JSON.stringify(appId)
+      __WINUI_APP_ID__: appId === undefined ? "undefined" : JSON.stringify(appId),
+      // The default drops the runner-format branch of `loadThreadModule`
+      __WINUI_THREAD_FORMAT__: threadFormat === ThreadFormat.RUNNER ? JSON.stringify(threadFormat) : "undefined"
     },
     build: {
       ssr: true,
@@ -148,7 +167,7 @@ function configOf({ root, name, file, outDirectory, isMinified, isFirst, isBackg
  * @param options - The app's folder, entries and output.
  * @returns The names of the files written, relative to `outDirectory`.
  */
-export async function buildApp({ root, entries = {}, outDirectory, isMinified = false, selfContained, config = {}, appId }: BuildAppOptions) {
+export async function buildApp({ root, entries = {}, outDirectory, isMinified = false, selfContained, config = {}, appId, threadFormat = ThreadFormat.BUNDLE, threads }: BuildAppOptions) {
   const discovered = discoverEntrypoints(root);
   const { [Entrypoint.TRAY]: trayFile, ...appEntries } = {
     ...discovered,
@@ -172,6 +191,7 @@ export async function buildApp({ root, entries = {}, outDirectory, isMinified = 
           isMinified,
           isFirst: i === 0,
           appId,
+          threadFormat,
           isBackground: file === discovered[Entrypoint.MAIN] && isBackgroundFile(file)
         }), config
       )
@@ -190,6 +210,18 @@ export async function buildApp({ root, entries = {}, outDirectory, isMinified = 
         isFirst: isTrayOnly,
         isMinified,
         config
+      })
+    );
+  }
+
+  const isRunnerFormat = threadFormat === ThreadFormat.RUNNER;
+  if (isRunnerFormat) {
+    const { buildRunnerThreads } = await import("./runner-format/build-runner.ts");
+    files.push(
+      ...await buildRunnerThreads({
+        root,
+        outDirectory,
+        threads
       })
     );
   }

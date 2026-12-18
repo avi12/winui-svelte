@@ -14,8 +14,8 @@ function absolute({ root, files }: {
   return Object.fromEntries([...files].map(([name, file]) => [name, path.resolve(root, file)]));
 }
 
-// The declared threads, or the `main` and `window` entrypoints
-function threadsOf({ root, threads }: { readonly root: string; readonly threads: DevThreadsConfig | undefined }) {
+/** The files of the threads `loadThreadModule` loads, as absolute paths: the declared ones (`dev.threads`), or the `main` and `window` entrypoints. */
+export function threadFiles({ root, threads }: { readonly root: string; readonly threads: DevThreadsConfig | undefined }) {
   const found = discoverEntrypoints(root);
   const mainThread = threads?.main ?? found[Entrypoint.MAIN];
   const uiThread = threads?.ui ?? found[Entrypoint.WINDOW];
@@ -62,7 +62,7 @@ export async function publishDevConfig({ root, environment = process.env, module
       root,
       files: (dev?.pageScripts ?? []).map(({ name, file }) => [name, file])
     }),
-    threads: threadsOf({
+    threads: threadFiles({
       root,
       threads: dev?.threads
     }),
