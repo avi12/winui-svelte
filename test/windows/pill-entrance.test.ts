@@ -53,6 +53,29 @@ const LONGEST_STILL_MILLISECONDS = 100;
 // The content grows during the rise, as text arriving in the pill makes it.
 const GROW_AT_MILLISECONDS = 50;
 const GROWN_HEIGHT = 40;
+// A card's entrance (examples/pill-entrance's `card`): 250 milliseconds, 15
+// frames, of which at least 5 show the card partway, after a startup that
+// keeps the window from drawing for longer than the whole entrance.
+const CARD_STEPS = 5;
+const STARTUP_MILLISECONDS = 400;
+// The icon button above the card: 40 pixels, its background 8 from its left
+// edge and its glyph at its middle, 300 pixels left of the window's right edge.
+const PILL_WIDTH = 300;
+const BUTTON_SIZE = 40;
+const BUTTON_BACKGROUND_INSET = 8;
+const GLYPH_REACH = 6;
+const GLYPH_OFFSETS = Array.from({ length: GLYPH_REACH * 2 + 1 }, (_, i) => i - GLYPH_REACH);
+const BLUE = {
+  r: 0,
+  g: 0,
+  b: 255
+};
+const YELLOW = {
+  r: 255,
+  g: 255,
+  b: 0
+};
+
 // Shown where the person works, not kept in the background as a test window is.
 const NOT_BACKGROUND = { WINUI_SVELTE_BACKGROUND: "" };
 
@@ -60,6 +83,13 @@ interface Seen {
   time: number;
   marker: Color;
   pill: Color;
+  button: Color;
+  glyph: Color;
+}
+
+interface Point {
+  x: number;
+  y: number;
 }
 
 interface Probes {
@@ -68,10 +98,9 @@ interface Probes {
     x: number;
     y: number;
   };
-  readonly pill: {
-    x: number;
-    y: number;
-  };
+  readonly pill: Point;
+  readonly button: Point;
+  readonly glyph: Point;
 }
 
 if (IS_WINDOWS_APP_SDK_RESTORED) {
@@ -83,7 +112,8 @@ function isSame({ before, after }: {
   before: Seen | undefined;
   after: Seen;
 }) {
-  return JSON.stringify([before?.marker, before?.pill]) === JSON.stringify([after.marker, after.pill]);
+  return JSON.stringify([before?.marker, before?.pill, before?.button, before?.glyph]) ===
+    JSON.stringify([after.marker, after.pill, after.button, after.glyph]);
 }
 
 // Only the frames that differ from the one before: a grab returns the newest frame, often again.
@@ -98,8 +128,33 @@ function logOf({ seen, info }: {
   seen: readonly Seen[];
   info: Report;
 }) {
-  const frames = changesOf(seen).map(({ time, marker, pill }) => `${time}ms marker ${JSON.stringify(marker)} pill ${JSON.stringify(pill)}`);
+  const frames = changesOf(seen).map(({ time, marker, pill, button, glyph }) => `${time}ms marker ${JSON.stringify(marker)} pill ${JSON.stringify(pill)} button ${JSON.stringify(button)} glyph ${JSON.stringify(glyph)}`);
   return [JSON.stringify(info), ...frames].join("\n");
+}
+
+// The yellowest pixel across the middle of the button, where the plus glyph's
+// bar is, whatever its stroke width
+function glyphColorOf({ frame, middle }: {
+  frame: Parameters<typeof colorAt>[0]["frame"];
+  middle: Point;
+}) {
+  const colors = GLYPH_OFFSETS.map(offset => colorAt({
+    frame,
+    x: middle.x + offset,
+    y: middle.y
+  }));
+  let yellowest = colors[0];
+  for (const color of colors) {
+    const isYellower = yellowest === undefined || color.r + color.g - color.b > yellowest.r + yellowest.g - yellowest.b;
+    if (isYellower) {
+      yellowest = color;
+    }
+  }
+
+  return yellowest ?? colorAt({
+    frame,
+    ...middle
+  });
 }
 
 // Shows the pill and reads the screen until the entrance is long over.
@@ -122,6 +177,14 @@ async function watchEntrance({ example, probes, show }: {
       pill: colorAt({
         frame,
         ...probes.pill
+      }),
+      button: colorAt({
+        frame,
+        ...probes.button
+      }),
+      glyph: glyphColorOf({
+        frame,
+        middle: probes.glyph
       })
     });
   }
@@ -240,12 +303,22 @@ async function openProbes({ context, example }: {
     x: bright.width - EDGE_INSET - MARKER_PROBE_FROM_RIGHT,
     y: bright.height - EDGE_INSET - MARKER_PROBE_FROM_BOTTOM
   };
+  const buttonLeft = bright.width - EDGE_INSET - Math.round(PILL_WIDTH * scale);
+  const buttonMiddle = bright.height - EDGE_INSET - Math.round((MARKER_HEIGHT + PILL_HALF_HEIGHT * 2 + BUTTON_SIZE / 2) * scale);
   const probes = {
     track,
     marker,
     pill: {
       x: marker.x,
       y: bright.height - EDGE_INSET - Math.round((MARKER_HEIGHT + PILL_HALF_HEIGHT) * scale)
+    },
+    button: {
+      x: buttonLeft + Math.round(BUTTON_BACKGROUND_INSET * scale),
+      y: buttonMiddle
+    },
+    glyph: {
+      x: buttonLeft + Math.round(BUTTON_SIZE / 2 * scale),
+      y: buttonMiddle
     }
   };
   const before = colorAt({
@@ -355,6 +428,35 @@ test("a hidden pill window shown with an in: rise presents every frame of it, fr
         ...watched,
         steps: FADE_STEPS
       });
+    });
+
+    await context.test("a card animated as its hidden window shows starts with the first frame drawn, under a styled button", async () => {
+      const watched = await watchEntrance({
+        example,
+        probes,
+        show: {
+          cmd: "show",
+          entrance: "card",
+          startup: STARTUP_MILLISECONDS
+        }
+      });
+      const shown = assertWholeEntrance({
+        ...watched,
+        resizes: 1,
+        steps: CARD_STEPS
+      });
+      function because(reason: string) {
+        return [`${reason}:`, watched.log].join("\n");
+      }
+
+      const unstyled = changesOf(shown).find(({ button, glyph }) => !isNear({
+        color: button,
+        expected: BLUE
+      }) || !isNear({
+        color: glyph,
+        expected: YELLOW
+      }));
+      assert.equal(unstyled, undefined, because("every frame shows the button styled, with its glyph"));
     });
 
     probes.track.stop();

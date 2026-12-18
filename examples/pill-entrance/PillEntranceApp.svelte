@@ -2,7 +2,7 @@
   import type { ExampleCommand, ExampleHost } from "#examples/harness/contract.ts";
   import { clipToRoundedRectangle } from "#src/window/native.js";
   import { flush } from "winui-svelte";
-  import { Border, Window } from "winui-svelte/components";
+  import { Border, FontIcon, Window } from "winui-svelte/components";
   import type { WindowHandle } from "winui-svelte/components";
   import { Backdrop, exitApplication } from "winui-svelte/window";
   import { fade, fly } from "svelte/transition";
@@ -17,14 +17,18 @@
   const FADE_MILLISECONDS = 200;
   const RISE_EASING = "cubic-bezier(0.2, 0, 0, 1)";
   const RISE_FROM_SCALE = 0.96;
+  const CARD_DROP = 12;
+  const CARD_MILLISECONDS = 250;
 
-  // How the pill comes in: Svelte's fly, Svelte's fade, or element.animate().
+  // How the pill comes in: Svelte's fly, Svelte's fade, element.animate(), or
+  // element.animate() under a row with a styled icon button, as a card does.
   // The transitions are global: they sit in a block inside the one the show
   // creates, where a local transition would not play
   const Entrance = {
     FLY: "fly",
     FADE: "fade",
-    ANIMATE: "animate"
+    ANIMATE: "animate",
+    CARD: "card"
   } as const;
   type Entrance = typeof Entrance[keyof typeof Entrance];
 
@@ -95,7 +99,30 @@
     animation.onfinish = settle;
   }
 
-  // `entrance` picks how the pill comes in; `grow` grows the content above the pill by that much `growAfter`
+  // A card's entrance, a short rise and fade with no curve
+  function enter(node: Element) {
+    const animation = node.animate([{
+      opacity: 0,
+      translate: `0px ${CARD_DROP}px`
+    }, {
+      opacity: 1,
+      translate: "0px 0px"
+    }], {
+      duration: CARD_MILLISECONDS,
+      fill: "forwards"
+    });
+    animation.onfinish = settle;
+  }
+
+  function block(milliseconds: number) {
+    const end = performance.now() + milliseconds;
+    while (performance.now() < end) {
+      // The UI thread does nothing else meanwhile
+    }
+  }
+
+  // `entrance` picks how the pill comes in; `startup` blocks the UI thread for that many milliseconds right
+  // after the show, as a big tree's first layout does, so the window draws its first frame that much later; `grow` grows the content above the pill by that much `growAfter`
   // milliseconds after the show; `busy` blocks the UI thread for that many milliseconds once the rise has
   // begun, as an app's own work at the show would
   function show(command: ExampleCommand) {
@@ -106,6 +133,7 @@
     isShown = true;
     flush();
     clip(0);
+    block(numberOf(command["startup"]));
     const grownHeight = numberOf(command["grow"]);
     const isGrowing = grownHeight > 0;
     if (isGrowing) {
@@ -118,12 +146,7 @@
     const busy = numberOf(command["busy"]);
     const isBusy = busy > 0;
     if (isBusy) {
-      setTimeout(() => {
-        const end = performance.now() + busy;
-        while (performance.now() < end) {
-          // The UI thread does nothing else meanwhile
-        }
-      }, BUSY_AFTER_MILLISECONDS);
+      setTimeout(() => block(busy), BUSY_AFTER_MILLISECONDS);
     }
   }
 
@@ -204,7 +227,12 @@
   {#if isShown}
     <stack-panel>
       <Border height={spacer} width={PILL_WIDTH} />
-      {#if entrance === Entrance.ANIMATE}
+      {#if entrance === Entrance.CARD}
+        <stack-panel orientation="Horizontal">
+          <button class="icon-button"><FontIcon glyph="&#xE710;" /></button>
+        </stack-panel>
+        <border class="pill" {@attach enter}></border>
+      {:else if entrance === Entrance.ANIMATE}
         <border class="pill" {@attach rise}></border>
       {:else if entrance === Entrance.FADE}
         <border class="pill" onintroend={settle} in:fade|global={{ duration: FADE_MILLISECONDS }}></border>
@@ -228,5 +256,14 @@
     width: 300px;
     height: 60px;
     background: #ff00ff;
+  }
+
+  .icon-button {
+    width: 40px;
+    height: 40px;
+    padding: 0;
+    border-radius: 20px;
+    background: #0000ff;
+    color: #ffff00;
   }
 </style>
