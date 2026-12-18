@@ -2,13 +2,14 @@ import { errorOf } from "#src/vite/compile/diagnostics.js";
 import { HOT_UPDATE_FAILED } from "#src/vite/runtime/runtime-patch.js";
 import type { SwappingModuleRunner } from "#src/vite/hot-swap/swapping-runner.js";
 import { commitSwap, formatSwapReport, rollBackSwap } from "#src/dev/runtime/swap-report.js";
-import { reportSwapFailure } from "#src/dev/attach/dev-log.js";
+import { reportRecovery, reportSwapFailure } from "#src/dev/attach/dev-log.js";
 import type { MessagePort } from "node:worker_threads";
 import type { HotPayload } from "vite";
 import { LiveEvent } from "./live/events.ts";
 import { installLiveNode } from "./live/node.ts";
 import { createSwapCollector } from "./swap/collector.ts";
 import { createSwapRunner, swapLog } from "./swap/hmr-hooks.ts";
+import { duplicateModules, isRuntimeFile } from "./swap/recovery.ts";
 import type { RunnerLine } from "./swap/hmr-hooks.ts";
 import type { SwapResult } from "./swap/state/swap-result.ts";
 import { SWAP_RESULT_EVENT, SwapResultKind } from "./swap/state/swap-result.ts";
@@ -149,7 +150,7 @@ export function createLineModuleRunner({ line, mapExternal }: LineModuleRunnerOp
     })
         )
     );
-    handleSafely({
+    swap.handleSafely({
       type: "custom",
       event: SWAPPED_EVENT,
       data: { files } satisfies SwappedEvent
@@ -164,7 +165,7 @@ export function createLineModuleRunner({ line, mapExternal }: LineModuleRunnerOp
       return;
     }
 
-    const nodes = [...runner.evaluatedModules.getModulesByFile(posixPath(triggeredBy)) ?? []];
+    const nodes = [...swap.runner.evaluatedModules.getModulesByFile(posixPath(triggeredBy)) ?? []];
     const isUnloaded = nodes.length === 0;
     if (isUnloaded) {
       log(`${triggeredBy} changed: Vite asked for a full reload, but the window has not loaded this file; nothing reloads, and each module takes new settings at its next change`);
@@ -174,9 +175,9 @@ export function createLineModuleRunner({ line, mapExternal }: LineModuleRunnerOp
     log(`${triggeredBy} changed: no module accepts it, so it is evaluated again in place instead of a full reload`);
     let failure: Error | undefined;
     for (const node of nodes) {
-      runner.evaluatedModules.invalidateModule(node);
+      swap.runner.evaluatedModules.invalidateModule(node);
       try {
-        await runner.import(node.url);
+        await swap.runner.import(node.url);
       } catch (error) {
         failure = errorOf(error);
         const isReported = error instanceof Error && reported.has(error);
@@ -210,13 +211,13 @@ export function createLineModuleRunner({ line, mapExternal }: LineModuleRunnerOp
   // A module that could not be evaluated again keeps its code (`evaluateAgain`),
   // and says why in the run's output and to the app's `onDevLog` listeners.
   async function evaluateAgainKeeping(url: string) {
-    const failure = await evaluateAgain(url);
+    const failure = await swap.evaluateAgain(url);
     if (failure === undefined) {
       return true;
     }
 
     const error = errorOf(failure);
-    const file = runner.evaluatedModules.getModuleByUrl(url)?.file ?? url;
+    const file = swap.runner.evaluatedModules.getModuleByUrl(url)?.file ?? url;
     if (!reported.has(error)) {
       log(`${file} could not be evaluated again, so it keeps the code it had:`, error);
     }
@@ -235,15 +236,24 @@ export function createLineModuleRunner({ line, mapExternal }: LineModuleRunnerOp
   // nothing evaluates again.
   async function revalidate() {
     const { staleModules } = await loadRevalidation();
-    const stale = await staleModules(runner);
+    const stale = await staleModules(swap.runner);
     if (stale.length === 0) {
       return;
     }
 
-    const accepting = stale.filter(url => runner.hmrClient?.hotModulesMap.has(url) === true);
+    const accepting = stale.filter(url => swap.runner.hmrClient?.hotModulesMap.has(url) === true);
     const outcomes: boolean[] = [];
     for (const url of stale.filter(item => !accepting.includes(item))) {
       outcomes.push(await evaluateAgainKeeping(url));
+    }
+
+    // A batch that changed the hot swap runtime, or left a file loaded as two
+    // modules, rebuilds the graph so that every module runs on one consistent build.
+    const isRuntimeChanged = stale.some(url => isRuntimeFile(swap.runner.evaluatedModules.getModuleByUrl(url)?.file ?? url));
+    const copies = duplicateModules(swap.runner);
+    const isInconsistent = isRuntimeChanged || copies.length > 0;
+    if (isInconsistent) {
+      await swap.recover(isRuntimeChanged ? "the package's hot swap runtime changed" : `a file is loaded as two modules (${copies.join(", ")})`);
     }
 
     if (accepting.length === 0) {
@@ -260,13 +270,13 @@ export function createLineModuleRunner({ line, mapExternal }: LineModuleRunnerOp
 
     // No file changed in the server's eyes, so it asks for no new evaluation by itself.
     for (const url of accepting) {
-      const node = runner.evaluatedModules.getModuleByUrl(url);
+      const node = swap.runner.evaluatedModules.getModuleByUrl(url);
       if (node !== undefined) {
-        runner.evaluatedModules.invalidateModule(node);
+        swap.runner.evaluatedModules.invalidateModule(node);
       }
     }
 
-    handleSafely({
+    swap.handleSafely({
       type: "update",
       updates: accepting.map(url => ({
         type: "js-update",
@@ -315,7 +325,7 @@ export function createLineModuleRunner({ line, mapExternal }: LineModuleRunnerOp
       return;
     }
 
-    handleSafely(message);
+    swap.handleSafely(message);
   }
 
   process.on("unhandledRejection", error => reportFailure(errorOf(error)));
@@ -324,7 +334,7 @@ export function createLineModuleRunner({ line, mapExternal }: LineModuleRunnerOp
   Object.assign(globalThis, {
     [Symbol.for(HOT_UPDATE_FAILED)]: (report: unknown) => log(errorOf(report))
   });
-  const { runner, evaluateAgain, handleSafely } = createSwapRunner({
+  const swap = createSwapRunner({
     line,
     mapExternal,
     deliver,
@@ -332,11 +342,14 @@ export function createLineModuleRunner({ line, mapExternal }: LineModuleRunnerOp
     collector,
     onResult: reportResult,
     onApplied: notifySwapped,
-    onFailure: reportFailure
+    onFailure: reportFailure,
+    onRecovered: reportRecovery
   });
 
   return {
-    runner,
+    get runner() {
+      return swap.runner;
+    },
     revalidate
   } satisfies WindowModuleRunner;
 }

@@ -30,7 +30,7 @@ export async function startSwapHarnessWith({ name, config }: {
       config
     }
   });
-  const { runner } = createWindowModuleRunner(channel.port2);
+  const modules = createWindowModuleRunner(channel.port2);
   const lines: string[] = [];
   channel.port1.on("message", (message: { event?: string; data?: unknown }) => {
     if (message.event === LOG_EVENT) {
@@ -38,7 +38,12 @@ export async function startSwapHarnessWith({ name, config }: {
     }
   });
   return {
-    runner,
+    /** The runner of now: a rebuilt module graph has a new one. */
+    get runner() {
+      return modules.runner;
+    },
+    /** Fetches every loaded module again and swaps those that differ, as a finished package build makes the server ask. */
+    revalidate: () => modules.revalidate(),
     server,
     root,
     /** What the runner logged, one entry per line, as the dev server prints it. */
@@ -76,7 +81,7 @@ export async function startSwapHarnessWith({ name, config }: {
     }) {
       const swapped = new Promise((resolve, reject) => {
         const timer = setTimeout(() => reject(new Error("no swap arrived")), SWAP_DEADLINE_MILLISECONDS);
-        runner.hmrClient?.customListenersMap.set(SWAPPED_EVENT, [() => {
+        modules.runner.hmrClient?.customListenersMap.set(SWAPPED_EVENT, [() => {
           clearTimeout(timer);
           resolve(null);
         }]);
@@ -85,7 +90,7 @@ export async function startSwapHarnessWith({ name, config }: {
       await swapped;
     },
     async close() {
-      await runner.close();
+      await modules.runner.close();
       await server.close();
       channel.port1.close();
       channel.port2.close();

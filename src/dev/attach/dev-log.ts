@@ -50,7 +50,8 @@ const EXPLANATIONS = {
   [DevRunIgnored.SCHEMA]: "the dev run file does not fit the format",
   [DevRunIgnored.PROCESS_ENDED]: "the dev run that wrote the file has ended",
   [DevRunIgnored.WORKER_FELL_BACK]: "a dev worker could not load its entry from the dev run, so it runs its bundle",
-  [DevRunIgnored.SWAP_FAILED]: "a module could not be evaluated again from the dev run, so it keeps the code it had"
+  [DevRunIgnored.SWAP_FAILED]: "a module could not be evaluated again from the dev run, so it keeps the code it had",
+  [DevRunIgnored.GRAPH_REBUILT]: "a thread's modules no longer agreed, so its module graph was rebuilt in place, its state and native objects kept"
 } as const satisfies Record<DevRunIgnored, string>;
 
 /**
@@ -103,5 +104,19 @@ export function reportSwapFailure({ file, detail }: { readonly file: string; rea
     reason: DevRunIgnored.SWAP_FAILED,
     detail: `${file}: ${detail}`,
     message: `dev: ${file} keeps the code it had: ${detail}`
+  });
+}
+
+/**
+ * Writes a thread's module graph rebuilt in place (`recovery.ts`), or a
+ * rebuild that failed and left the thread its modules, to stderr and the
+ * listeners.
+ */
+export function reportRecovery({ reason, error }: { readonly reason: string; readonly error?: Error }) {
+  const outcome = error === undefined ? "the module graph was rebuilt in place, its state kept" : `the module graph could not be rebuilt (${error.message}), so the thread keeps the modules it had`;
+  emit({
+    reason: DevRunIgnored.GRAPH_REBUILT,
+    detail: reason,
+    message: `dev: ${reason}: ${outcome}`
   });
 }

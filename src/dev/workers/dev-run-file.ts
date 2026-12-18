@@ -39,7 +39,9 @@ export const DevRunIgnored = {
   /** A dev worker (`spawnWorker`) could not load its entry from the run, so it runs its bundle. */
   WORKER_FELL_BACK: "worker-fell-back",
   /** A module the run serves differently could not be evaluated again when the run took the thread over; it keeps its code. */
-  SWAP_FAILED: "swap-failed"
+  SWAP_FAILED: "swap-failed",
+  /** A thread's modules no longer agreed, so its module graph was rebuilt in place (`recovery.ts`). */
+  GRAPH_REBUILT: "graph-rebuilt"
 } as const;
 /** One of the values of `DevRunIgnored`. */
 export type DevRunIgnored = typeof DevRunIgnored[keyof typeof DevRunIgnored];
@@ -60,7 +62,8 @@ const devRunSchema = z.object({
   pageScripts: z.record(z.string(), z.string()).optional(),
   extension: z.object({
     buildDir: z.string(),
-    installDir: z.string()
+    installDir: z.string(),
+    startedAt: z.number().optional()
   }).optional(),
   threads: z.object({
     [DevThread.MAIN]: z.string().optional(),
@@ -90,6 +93,8 @@ export interface DevRunConfig {
   readonly extension?: {
     readonly buildDir: string;
     readonly installDir: string;
+    /** When the run started (epoch milliseconds): a file of `buildDir` older than this is a build of an earlier run. */
+    readonly startedAt?: number | undefined;
   } | undefined;
 
   /** The source of each thread (`dev.threads`, by default the `main` and `window` entrypoints). */

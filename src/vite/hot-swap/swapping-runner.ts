@@ -247,6 +247,22 @@ export class SwappingModuleRunner extends ModuleRunner {
   }
 
   /**
+   * Takes over the modules `previous` evaluated, as a swap of each: every
+   * exports object its importers hold is re-pointed to this runner's
+   * evaluation of the module once it has evaluated here (`recovery.ts`).
+   */
+  inherit(previous: SwappingModuleRunner) {
+    for (const node of previous.swappingModules.idToModuleMap.values()) {
+      const exports: unknown = node.exports;
+      const older = previous.swappingModules.history.get(node.id) ?? [];
+      const held = typeof exports === "object" && exports !== null ? [...older, exports] : [...older];
+      if (held.length > 0) {
+        this.swappingModules.history.set(node.id, held);
+      }
+    }
+  }
+
+  /**
    * Evaluates a loaded module again. When that fails (a fetch, or code that
    * throws), the module keeps the evaluation it had: its importers hold its
    * exports as before, and a later import gets them too, rather than an

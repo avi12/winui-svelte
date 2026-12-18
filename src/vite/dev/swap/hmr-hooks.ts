@@ -1,5 +1,7 @@
 import { describeError, errorOf } from "#src/vite/compile/diagnostics.js";
 import { SwappableEvaluator, SwappingModuleRunner } from "#src/vite/hot-swap/swapping-runner.js";
+import type { SwapListener } from "#src/vite/hot-swap/swapping-runner.js";
+import { duplicateModules, isInconsistentFailure, rebuildGraph } from "#src/vite/dev/swap/recovery.js";
 import { guardFailedSwaps } from "#src/vite/dev/failed-swap-guard.js";
 import type { createSwapCollector } from "#src/vite/dev/swap/collector.js";
 import type { SwapResult } from "#src/vite/dev/swap/state/swap-result.js";
@@ -9,6 +11,7 @@ import type { HMRLogger, ModuleRunner, ModuleRunnerTransport } from "vite/module
 import { createNodeImportMeta } from "vite/module-runner";
 
 const AFTER_UPDATE_EVENT = "vite:afterUpdate";
+const INVOKE_EVENT = "vite:invoke";
 
 type HmrClient = NonNullable<ModuleRunner["hmrClient"]>;
 
@@ -78,15 +81,28 @@ export interface RunnerLine {
   listen(handler: (message: unknown) => void): void;
 }
 
+/** What a runner's recovery says it did (`recovery.ts`). */
+export interface RecoveryReport {
+  /** Why the module graph was rebuilt. */
+  readonly reason: string;
+  /** What the rebuild failed with: the thread then keeps the modules it had. */
+  readonly error?: Error;
+}
+
 /**
  * The module runner of a window or a dev worker: modules swap in place, the
  * collector gathers what each swap did, a failed swap ends in a result
  * (`onResult`, never a throw) and `onApplied` runs after each applied update.
  * Vite's own line after a failed update is dropped when the collector already said it.
+ * A swap that leaves the thread inconsistent (`recovery.ts`) rebuilds its
+ * module graph in a new runner, which then serves every later update;
+ * `onRecovered` hears of each rebuild.
  *
- * @returns The runner, and `handleSafely`, which gives it a hot payload and sends a failure to `onFailure`.
+ * @returns The current runner (`runner`, which a rebuild replaces), `recover`,
+ * which rebuilds on demand, and `handleSafely`, which gives the runner a hot
+ * payload and sends a failure to `onFailure`.
  */
-export function createSwapRunner({ line, deliver, log, collector, onResult, onApplied, onFailure, mapExternal }: {
+export function createSwapRunner({ line, deliver, log, collector, onResult, onApplied, onFailure, onRecovered, mapExternal }: {
   readonly line: RunnerLine;
   /** Where an external module loads from, by the URL the server gave (`SwappableEvaluator`). */
   readonly mapExternal?: ((url: string) => string) | undefined;
@@ -96,56 +112,181 @@ export function createSwapRunner({ line, deliver, log, collector, onResult, onAp
   readonly onResult: (result: SwapResult) => void;
   readonly onApplied: () => void;
   readonly onFailure: (error: Error) => void;
+  readonly onRecovered?: (report: RecoveryReport) => void;
 }) {
   const { reported } = collector;
-  let handle: ((payload: HotPayload) => unknown) | null = null;
-  const transport: ModuleRunnerTransport = {
-    connect({ onMessage }) {
-      handle = onMessage;
-      line.listen(deliver);
-    },
-    // A returned value would be taken for a promise
-    send(payload) {
-      line.send(payload);
-    },
-    // The module server always answers, so an invoke waits without a deadline.
-    timeout: NO_TIMEOUT
-  };
-  const runner = new SwappingModuleRunner({
-    options: {
-      transport,
-      createImportMeta: createNodeImportMeta,
-      hmr: {
-        logger: swapLogger({
-          log,
-          reported
-        })
+  type Handler = (payload: HotPayload) => unknown;
+  // The current runner's handler, and while a rebuild runs the new runner's,
+  // which answers only its own requests: an update waits for the rebuild.
+  let handle: Handler | null = null;
+  let rebuilding: Handler | null = null;
+  let connected: Handler | null = null;
+  const held: HotPayload[] = [];
+  let isRecovering = false;
+  let recoveries = Promise.resolve();
+  const listener: SwapListener = {
+    ...collector.listener,
+    onFailed(failure) {
+      collector.listener.onFailed(failure);
+
+      if (isInconsistentFailure(failure)) {
+        schedule(`${failure.file} failed while it swapped: ${errorOf(failure.error).message}`);
       }
-    },
-    evaluator: new SwappableEvaluator(mapExternal),
-    listener: collector.listener
-  });
-  const { hmrClient } = runner;
-  if (hmrClient !== undefined) {
-    hookSwaps({
-      hmrClient,
-      log,
-      reported,
-      onResult,
-      onApplied
+    }
+  };
+
+  function createRunner() {
+    const transport: ModuleRunnerTransport = {
+      connect({ onMessage }) {
+        connected = onMessage;
+      },
+      // A returned value would be taken for a promise
+      send(payload) {
+        line.send(payload);
+      },
+      // The module server always answers, so an invoke waits without a deadline.
+      timeout: NO_TIMEOUT
+    };
+    const created = new SwappingModuleRunner({
+      options: {
+        transport,
+        createImportMeta: createNodeImportMeta,
+        hmr: {
+          logger: swapLogger({
+            log,
+            reported
+          })
+        }
+      },
+      evaluator: new SwappableEvaluator(mapExternal),
+      listener
     });
+    const { hmrClient } = created;
+    if (hmrClient !== undefined) {
+      hookSwaps({
+        hmrClient,
+        log,
+        reported,
+        onResult,
+        onApplied() {
+          onApplied();
+          checkDuplicates();
+        }
+      });
+    }
+
+    return created;
+  }
+
+  let runner: SwappingModuleRunner = createRunner();
+  handle = connected;
+  line.listen(deliver);
+
+  function checkDuplicates() {
+    const copies = duplicateModules(runner);
+    if (copies.length > 0) {
+      schedule(`a file is loaded as two modules (${copies.join(", ")})`);
+    }
+  }
+
+  async function rebuild(reason: string) {
+    if (isRecovering) {
+      return false;
+    }
+
+    isRecovering = true;
+    const previous = runner;
+    log(`rebuilding the module graph in place, its state kept: ${reason}`);
+    const fresh = createRunner();
+    rebuilding = connected;
+    try {
+      await rebuildGraph({
+        previous,
+        fresh
+      });
+    } catch (error) {
+      rebuilding = null;
+      replayHeld();
+      await fresh.close();
+      const failure = errorOf(error);
+      log("the module graph could not be rebuilt, so the thread keeps the modules it had:", failure);
+      onRecovered?.({
+        reason,
+        error: failure
+      });
+      return false;
+    } finally {
+      isRecovering = false;
+    }
+
+    runner = fresh;
+    handle = rebuilding;
+    rebuilding = null;
+    replayHeld();
+    await previous.close();
+    log(`the module graph was rebuilt in place (${reason})`);
+    onRecovered?.({ reason });
+    return true;
+  }
+
+  function deliverTo({ handler, payload }: {
+    handler: Handler | null;
+    payload: HotPayload;
+  }) {
+    try {
+      Promise.resolve(handler?.(payload)).catch((error: unknown) => onFailure(errorOf(error)));
+    } catch (error) {
+      onFailure(errorOf(error));
+    }
+  }
+
+  function replayHeld() {
+    for (const payload of held.splice(0)) {
+      deliverTo({
+        handler: handle,
+        payload
+      });
+    }
+  }
+
+  // After the update in flight, never inside it, and one rebuild at a time.
+  function schedule(reason: string) {
+    if (isRecovering) {
+      return;
+    }
+
+    recoveries = recoveries.then(() => new Promise(resolve => setImmediate(resolve))).then(() => rebuild(reason)).then(() => undefined, (error: unknown) => onFailure(errorOf(error)));
   }
 
   return {
-    runner,
+    /** The runner that serves the thread now; a rebuild replaces it. */
+    get runner() {
+      return runner;
+    },
     /** Evaluates a loaded module again, or keeps the evaluation it had (`SwappingModuleRunner.evaluateAgain`). */
     evaluateAgain: (url: string) => runner.evaluateAgain(url),
+    /** Rebuilds the module graph in place (`recovery.ts`), after any rebuild already under way; resolves whether it applied. */
+    recover(reason: string) {
+      const rebuilt = recoveries.then(() => rebuild(reason));
+      recoveries = rebuilt.then(() => undefined, () => undefined);
+      return rebuilt;
+    },
     handleSafely(payload: HotPayload) {
-      try {
-        Promise.resolve(handle?.(payload)).catch((error: unknown) => onFailure(errorOf(error)));
-      } catch (error) {
-        onFailure(errorOf(error));
+      const isAnswer = payload.type === "custom" && payload.event === INVOKE_EVENT;
+      if (isAnswer) {
+        deliverTo({
+          handler: rebuilding,
+          payload
+        });
+      } else if (rebuilding !== null) {
+        held.push(payload);
+        return;
       }
+
+      deliverTo({
+        handler: handle,
+        payload
+      });
     }
   };
 }

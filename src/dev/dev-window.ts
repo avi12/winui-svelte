@@ -45,7 +45,8 @@ export interface DevWindowData {
  */
 export async function runDevWindow(data: DevWindowData) {
   await runOnUiThread(async () => {
-    const { runner, revalidate } = createWindowModuleRunner(data.modules);
+    const modules = createWindowModuleRunner(data.modules);
+    const { runner } = modules;
     const { exitWhenHostEnds, runWindow } = await runner.import<typeof WindowModule>("winui-svelte/window");
     // Before the component loads, so every element it makes is followed.
     if (data.inspector !== null) {
@@ -79,10 +80,11 @@ export async function runDevWindow(data: DevWindowData) {
         });
         data.control.on("message", async (next: DevWindowUpdate) => {
           if (next.isServerChanged) {
-            await revalidate();
+            await modules.revalidate();
           }
 
-          const { default: nextComponent } = await runner.import(next.component);
+          // The runner of now: a rebuilt module graph (`recovery.ts`) has a new one.
+          const { default: nextComponent } = await modules.runner.import(next.component);
           update({
             component: nextComponent,
             props: {
