@@ -90,7 +90,8 @@ export async function publishDevConfig({ root, environment = process.env, module
     ...extension !== undefined && {
       extension: {
         buildDir: path.resolve(root, extension.buildDir),
-        installDir: path.resolve(root, extension.installDir)
+        installDir: path.resolve(root, extension.installDir),
+        startedAt: Date.now()
       }
     }
   };

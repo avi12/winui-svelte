@@ -8,7 +8,7 @@ import { PageScriptOutcome } from "#src/dev/page-scripts/protocol.js";
 import { extensionSwapResultSchema } from "#src/dev/extension/result.js";
 import { createHash } from "node:crypto";
 import { watch } from "node:fs";
-import { mkdir, readdir, readFile, rename, rm, writeFile } from "node:fs/promises";
+import { mkdir, readdir, readFile, rename, rm, stat, writeFile } from "node:fs/promises";
 import path from "node:path";
 
 const QUIET_MILLISECONDS = 300;
@@ -80,19 +80,56 @@ async function copyAtomically({ from, to }: {
   await rename(temporary, to);
 }
 
-// Copies what changed since the last pass, and removes what the build no longer has.
-async function syncOnce({ buildDir, installDir, hashes }: {
+function hashOf(content: Buffer) {
+  return createHash("sha1").update(content).digest("hex");
+}
+
+// The hash of the installed copy, or undefined when there is none
+async function installedHash(file: string) {
+  const content = await readFile(file).catch(() => undefined);
+  return content === undefined ? undefined : hashOf(content);
+}
+
+// A file the build left before the run started: a handoff of an earlier run, never this run's build
+async function isBeforeRun({ file, startedAt }: {
+  readonly file: string;
+  readonly startedAt: number | undefined;
+}) {
+  if (startedAt === undefined) {
+    return false;
+  }
+
+  const { mtimeMs } = await stat(file);
+  return mtimeMs < startedAt;
+}
+
+// Copies what changed since the last pass (a file seen for the first time, only when it differs from
+// the installed one), and removes what the build no longer has. A file older than the run is skipped
+async function syncOnce({ buildDir, installDir, hashes, startedAt }: {
   readonly buildDir: string;
   readonly installDir: string;
   readonly hashes: Map<string, string>;
+  readonly startedAt: number | undefined;
 }) {
   const present = new Set(await filesOf(buildDir));
   const changed: string[] = [];
+  const stale: string[] = [];
   for (const file of present) {
-    const hash = createHash("sha1").update(await readFile(path.join(buildDir, file))).digest("hex");
-    if (hashes.get(file) !== hash) {
+    const source = path.join(buildDir, file);
+    if (await isBeforeRun({
+      file: source,
+      startedAt
+    })) {
+      stale.push(file);
+      continue;
+    }
+
+    const hash = hashOf(await readFile(source));
+    const known = hashes.get(file) ?? await installedHash(path.join(installDir, file));
+    hashes.set(file, hash);
+
+    if (known !== hash) {
       changed.push(file);
-      hashes.set(file, hash);
     }
   }
 
@@ -111,7 +148,8 @@ async function syncOnce({ buildDir, installDir, hashes }: {
 
   return {
     copied: changed,
-    removed
+    removed,
+    stale
   };
 }
 
@@ -195,9 +233,10 @@ async function applyChange({ copied, removed, installDir, shellFiles, requestRel
 type ChangeLinks = Pick<ChangeOptions, "requestReload" | "requestSwap" | "shellFiles">;
 
 // Watches `from` and copies each settled build to `to`, until closed
-async function keepInStep({ from, to, isLate, changes, log }: {
+async function keepInStep({ from, to, startedAt, isLate, changes, log }: {
   readonly from: string;
   readonly to: string;
+  readonly startedAt: number | undefined;
   readonly isLate: boolean;
   readonly changes: ChangeLinks;
   readonly log: (line: string) => void;
@@ -206,9 +245,15 @@ async function keepInStep({ from, to, isLate, changes, log }: {
   const initial = await syncOnce({
     buildDir: from,
     installDir: to,
-    hashes
+    hashes,
+    startedAt
   });
   log(`extension: ${initial.copied.length} file(s) copied to ${to}`);
+
+  if (initial.stale.length > 0) {
+    log(`extension: ${initial.stale.length} file(s) in ${from} predate this dev run; waiting for its build`);
+  }
+
   // A dev run that started after the app: the installed extension is the shipped one, so the first pass applies as a change
   const isChanged = initial.copied.length > 0 || initial.removed.length > 0;
   if (isLate && isChanged) {
@@ -230,7 +275,8 @@ async function keepInStep({ from, to, isLate, changes, log }: {
       const { copied, removed } = await syncOnce({
         buildDir: from,
         installDir: to,
-        hashes
+        hashes,
+        startedAt
       });
       const isUnchanged = copied.length === 0 && removed.length === 0;
       if (isUnchanged) {
@@ -277,8 +323,10 @@ async function keepInStep({ from, to, isLate, changes, log }: {
  * `installDir` (each atomically, the manifest last), removes what the build
  * dropped, and calls `requestReload` once. The outcome (files copied,
  * reloaded, or what failed) goes to the dev log and the swap report
- * (`onDevSwap`, `onDevSwapRolledBack`). The first pass copies everything and
- * does not reload. Outside a dev run (in a bundle) it does nothing, until a
+ * (`onDevSwap`, `onDevSwapRolledBack`). The first pass copies every file that
+ * differs from the installed one and does not reload. A file of `buildDir`
+ * older than the dev run is a build an earlier run left behind: it is never
+ * copied, and the first pass waits for this run's build. Outside a dev run (in a bundle) it does nothing, until a
  * dev run starts: then it begins as above, and its first pass applies as a
  * change; when the dev run ends it stops, and the installed extension keeps
  * the version it has.
@@ -298,6 +346,7 @@ export async function attachExtension({
   } | undefined;
   async function follow(isLate: boolean) {
     const declared = devExtensionDirectories();
+    const startedAt = declared?.startedAt;
     const from = buildDir ?? declared?.buildDir;
     const to = installDir ?? declared?.installDir;
     const isActive = isDevRun() && from !== undefined && to !== undefined;
@@ -323,6 +372,7 @@ ${to}` : undefined;
       ...await keepInStep({
         from,
         to,
+        startedAt,
         isLate,
         changes: {
           shellFiles,

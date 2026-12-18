@@ -5,7 +5,8 @@ import { z } from "zod";
 
 const extensionSchema = z.object({
    buildDir: z.string(),
-   installDir: z.string() 
+   installDir: z.string(),
+   startedAt: z.number().optional()
 });
 
 const declaredSchema = z.record(z.string(), z.string());
