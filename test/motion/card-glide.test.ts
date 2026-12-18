@@ -81,3 +81,30 @@ test("a card glides between the heights its text asks for", {
     await example.stop();
   }
 });
+
+test("no frame shows the card at its new height before the glide starts from the old", {
+  skip: !IS_WINDOWS_APP_SDK_RESTORED,
+  timeout: TIMEOUT_MILLISECONDS
+}, async () => {
+  const example = ExampleProcess.start({ entry: "examples/card-glide/main.ts" });
+  try {
+    await wait(LAYOUT_MILLISECONDS);
+    const recorded = await example.ask({
+      command: {
+        cmd: "growRecorded"
+      },
+      kind: "grownRecorded"
+    });
+    const before = reportedNumber({
+      report: recorded,
+      field: "before"
+    });
+    const { heights } = recorded;
+    assert.ok(Array.isArray(heights) && heights.length > 0, "frames were recorded");
+    const [first] = heights;
+    assert.equal(first, before, `the first frame after the text grew shows the old height (${JSON.stringify(heights)})`);
+    assert.ok(heights.some(height => typeof height === "number" && height > before), `the glide then grows it (${JSON.stringify(heights)})`);
+  } finally {
+    await example.stop();
+  }
+});
