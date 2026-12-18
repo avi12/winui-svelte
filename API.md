@@ -1005,6 +1005,65 @@ its bundle is logged and takes the thread over at its next start only, since
 the bundle is one scope-hoisted file with no module boundaries a module
 runner can swap, and the window it opened holds that code
 
+#### Threads a later dev run takes over (`build.threadFormat: "runner"`)
+
+A build that sets `threadFormat: "runner"` also ships each thread of
+`dev.threads` (or the `main` and `window` entrypoints) as the dev server
+serves it, so a dev run that starts after the app takes the running threads
+over with no restart
+
+```ts
+// winui.config.ts
+export default defineConfig({
+  build: { threadFormat: "runner" },        // ThreadFormat: "bundle" (the default) or "runner"
+  dev: { threads: { main: "src/main-thread.ts", ui: "src/ui-thread.ts" } }
+});
+
+// buildApp's own options, which `winui build` fills from winui.config.ts
+function buildApp(options: {
+  // ...
+  threadFormat?: "bundle" | "runner";
+  threads?: { main?: string; ui?: string };  // dev.threads
+}): Promise<string[]>;
+```
+
+- **Output:** `runner/<thread>.json` beside the bundles holds every module
+  the thread imports, as a module server started like `winui dev` answered
+  it (compiled for development, through the hot swap), keyed by the request
+  its module runner makes (a path, or a package name with its importer);
+  `runner/externals` holds a bundled copy of each module the server leaves
+  to Node (a package, a binding), and the native module and the package's
+  addons resolve to the copies the runtime kit writes beside the bundles
+- **Start:** `loadThreadModule` reads `runner/<thread>.json` from the
+  bundle's folder and runs the thread through a module runner that it
+  answers; `bundled()` runs only when the file is missing
+- **A dev run starts later:** the runner moves to the run's pipe and
+  fetches every module it loaded again; only the modules whose code differs
+  swap in place (as a saved file does), so the window and its state stay,
+  and each later save swaps as in any dev run
+- **The run ends:** the thread keeps the code it last ran, and its next
+  import is answered from the build again; a run that starts after that
+  takes it over the same way
+- **The default format:** a build without `threadFormat: "runner"` writes no
+  `runner` folder, and its bundles carry none of this code
+  (`__WINUI_THREAD_FORMAT__` drops the branch), so their size is unchanged
+
+Limits
+
+- For the machine that has the source: the modules keep the paths they had
+  when built (`import.meta.url`, source maps, the URLs the dev server gives
+  external modules), so a dev run on another machine or another checkout
+  finds every module different, or none of its files
+- The thread runs Svelte's development build, as a dev run does, so that a
+  later run finds the same code
+- An import the build could not follow (a dynamic import of a computed
+  name) fails until a dev run serves it
+- A CommonJS package imported as a namespace (`import * as x`) shows only
+  `default` and the names the thread imports from it by name elsewhere
+- `build.config` (Vite settings for the bundles) does not reach the runner
+  format, which a module server with the app's `winuiSvelte()` defaults
+  answers, as `winui dev --attach` serves it
+
 ### Inspector (`winui-svelte/dev/inspector`)
 
 `startDev({ ..., inspector: true })` lets a local tool read the running app;
@@ -1093,6 +1152,8 @@ function buildApp(options: {
   outDirectory: string;                    // emptied first
   isMinified?: boolean;                    // default false; off for apps that draw with Win2D
   config?: InlineConfig;                   // Vite settings merged over these (an alias, a plugin)
+  threadFormat?: "bundle" | "runner";      // see "Threads a later dev run takes over"
+  threads?: { main?: string; ui?: string }; // the runner format's threads (dev.threads)
 }): Promise<string[]>;                     // the files written, relative to outDirectory
 // A bundle that imports winui-svelte/native-callback, winui-svelte/direct3d or
 // the barcode reader gets that native addon in outDirectory, with a package.json
