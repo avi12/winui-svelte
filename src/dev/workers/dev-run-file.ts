@@ -35,7 +35,9 @@ export const DevRunIgnored = {
   /** The file does not fit the format. */
   SCHEMA: "schema",
   /** The process that published the run has ended. */
-  PROCESS_ENDED: "process-ended"
+  PROCESS_ENDED: "process-ended",
+  /** A dev worker (`spawnWorker`) could not load its entry from the run, so it runs its bundle. */
+  WORKER_FELL_BACK: "worker-fell-back"
 } as const;
 /** One of the values of `DevRunIgnored`. */
 export type DevRunIgnored = typeof DevRunIgnored[keyof typeof DevRunIgnored];

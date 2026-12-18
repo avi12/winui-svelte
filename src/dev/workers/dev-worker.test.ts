@@ -8,7 +8,11 @@ import path from "node:path";
 import { once } from "node:events";
 import { test } from "node:test";
 import { MessageChannel } from "node:worker_threads";
-import { DEV_ENTRIES_ENV } from "#src/dev/attach/dev-variables.js";
+import { DEV_ENTRIES_ENV, DEV_MODULE_SERVER_ENV } from "#src/dev/attach/dev-variables.js";
+import { onDevLog } from "#src/dev/attach/dev-log.js";
+import type { DevLogEntry } from "#src/dev/attach/dev-log.js";
+import { DevRunIgnored } from "#src/dev/workers/dev-run-file.js";
+import { modulePipeName } from "#src/vite/dev/workers/module-pipe.js";
 import { devEntrySource } from "./dev-entries.ts";
 import { spawnEntryProcess, spawnWorker } from "./spawn.ts";
 
@@ -275,6 +279,42 @@ test("a dev worker that cannot reach a dev module server runs the source and rep
     devRegistry().unswappable.length = 0;
     await worker.terminate();
     delete process.env[DEV_ENTRIES_ENV];
+    rmSync(root, { recursive: true });
+  }
+});
+
+test("a dev worker whose line to the module server never connects says why and runs its bundle", async () => {
+  const { root, file } = appWith("import { parentPort } from 'node:worker_threads'; parentPort.postMessage('source');");
+  const bundled = path.join(root, "bundled.mjs");
+  writeFileSync(bundled, "import { parentPort, workerData } from 'node:worker_threads'; parentPort.on('message', message => parentPort.postMessage(`bundle:${workerData.tag}:${message}`));");
+  process.env[DEV_ENTRIES_ENV] = JSON.stringify({ stranded: file });
+  // A dev run that has ended: its pipe is gone
+  process.env[DEV_MODULE_SERVER_ENV] = modulePipeName();
+  const logged: DevLogEntry[] = [];
+  const stopLog = onDevLog(entry => logged.push(entry));
+  const worker = spawnWorker({
+    entry: "stranded",
+    url: new URL(`file:///${bundled.replaceAll("\\", "/")}`),
+    workerData: {
+      tag: "t"
+    }
+  });
+  try {
+    const reply = once(worker, "message");
+    worker.postMessage("go");
+    const [message] = await within({
+      promise: reply,
+      what: "the bundle's reply"
+    });
+    assert.equal(message, "bundle:t:go");
+    const [entry] = logged;
+    assert.equal(entry?.reason, DevRunIgnored.WORKER_FELL_BACK);
+    assert.match(entry.message, /stranded worker runs its bundle: the line to the dev module server closed/u);
+  } finally {
+    stopLog();
+    await worker.terminate();
+    delete process.env[DEV_ENTRIES_ENV];
+    delete process.env[DEV_MODULE_SERVER_ENV];
     rmSync(root, { recursive: true });
   }
 });

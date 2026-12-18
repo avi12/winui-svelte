@@ -867,6 +867,13 @@ reachable from there) runs the entry's source as Node loads it, with `preload`,
 so a saved file takes effect when it is started again; a package under
 `node_modules` and a native module are loaded by Node and do not swap
 
+A worker whose source does not load from the dev run runs its bundle (`url`
+or `source`) instead of waiting: the dev module server's pipe is gone (a dev
+run that ended), it does not answer within
+`WORKER_LINK_TIMEOUT_MILLISECONDS` (5 seconds), or the source fails; it says
+why on stderr, in the dev run's output and to the `onDevLog` listeners
+(`DevRunIgnored.WORKER_FELL_BACK`)
+
 A dev run also logs one line per swap: modules swapped, kept objects reused
 or made again, and what could not swap; `noteUnswappable({ subject, reason })` adds a site to the next line
 and `noteMigrated({ subject, how })` names a kept value a swap carried over (the old
@@ -949,8 +956,9 @@ isDevRun(); // true while the dev server runs
 changing nothing, when the environment already carries a dev run
 
 When a dev-runtime call looks for a dev run and ignores it, it says why,
-once per reason, on stderr and to the `onDevLog` listeners, for a packaged
-app whose stderr nobody reads
+once per reason, on stderr and to the `onDevLog` listeners of the thread
+(every copy of the package in it shares them), for a packaged app whose
+stderr nobody reads
 
 ```ts
 import { DevRunIgnored, onDevLog } from "winui-svelte/dev/runtime";
@@ -963,7 +971,8 @@ const stop = onDevLog(entry => log.write(entry.message));
 `DevRunIgnored` names the reasons: `NO_APP_ID` (the bundle carries none),
 `NO_FILE` (with the path tried), `UNREADABLE` (with the error code),
 `NOT_JSON`, `VERSION`, `SCHEMA` (with the fields that do not fit) and
-`PROCESS_ENDED` (with the pid and the error of the check); a process started
+`PROCESS_ENDED` (with the pid and the error of the check), and
+`WORKER_FELL_BACK` for a dev worker that runs its bundle (with why); a process started
 without `LOCALAPPDATA` looks under its profile's `AppData\Local`
 
 #### An attached dev run

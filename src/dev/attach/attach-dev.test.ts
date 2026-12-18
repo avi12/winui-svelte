@@ -52,6 +52,38 @@ ui.once("message", () => {
 });
 `;
 
+// The installed app: its main thread and its UI thread's worker load their code
+// from the dev run, and the UI thread starts a dev worker on each line and writes its reply
+const WORKER_APP_SCRIPT = `import { Worker } from "node:worker_threads";
+globalThis.__WINUI_APP_ID__ = ${JSON.stringify(APP_ID)};
+const { loadThreadModule } = await import(${JSON.stringify(RUNTIME)});
+await loadThreadModule({ thread: "main", bundled: async () => ({}) });
+const ui = new Worker(new URL("./ui-thread.mjs", import.meta.url));
+ui.once("message", () => {
+  process.stdout.write("ready\\n");
+  ui.on("message", reply => process.stdout.write(\`\${reply}\\n\`));
+  process.stdin.on("data", () => ui.postMessage("spawn"));
+});
+`;
+const UI_THREAD_SCRIPT = `import { parentPort } from "node:worker_threads";
+globalThis.__WINUI_APP_ID__ = ${JSON.stringify(APP_ID)};
+const { loadThreadModule, spawnWorker } = await import(${JSON.stringify(RUNTIME)});
+await loadThreadModule({ thread: "ui", bundled: async () => ({}) });
+const bundled = new URL("./bundled-job.mjs", import.meta.url);
+parentPort.on("message", () => {
+  const worker = spawnWorker({ entry: "job", url: bundled });
+  worker.once("message", reply => {
+    parentPort.postMessage(reply);
+    void worker.terminate();
+  });
+  worker.postMessage("go");
+});
+parentPort.postMessage("ready");
+`;
+const JOB_ENTRY = "import { parentPort } from \"node:worker_threads\";\nparentPort.on(\"message\", message => parentPort.postMessage(`source:${message}`));\n";
+const BUNDLED_JOB = "import { parentPort } from \"node:worker_threads\";\nparentPort.on(\"message\", message => parentPort.postMessage(`bundle:${message}`));\n";
+const JOB_CONFIG = "export default { build: { entries: { job: \"entrypoints/job.ts\" } } };\n";
+
 function wait(milliseconds: number) {
   return new Promise(resolve => setTimeout(resolve, milliseconds));
 }
@@ -205,6 +237,72 @@ test("a thread loaded from one dev run is taken over by the next, swapping only 
     const counts = SWAPPED.exec(replies.at(-1) ?? "")?.groups;
     assert.equal(Number(counts?.["main"]) > 1, true);
     assert.equal(Number(counts?.["ui"]) > 1, true);
+  } finally {
+    app.kill();
+    await once(app, "exit");
+    first.abort();
+    second.abort();
+    await runA;
+    await runB;
+    process.env["LOCALAPPDATA"] = saved;
+    for (const name of Object.keys(process.env).filter(variable => variable.startsWith(DEV_VARIABLE_PREFIX))) {
+      delete process.env[name];
+    }
+  }
+
+  rmSync(root, {
+    recursive: true,
+    force: true
+  });
+});
+
+test("a thread loaded from one dev run starts its dev worker from the next, which answers", async () => {
+  const { root } = appFolder();
+  writeFileSync(path.join(root, "winui.config.ts"), JOB_CONFIG);
+  writeFileSync(path.join(root, "entrypoints", "job.ts"), JOB_ENTRY);
+  writeFileSync(path.join(root, "bundled-job.mjs"), BUNDLED_JOB);
+  writeFileSync(path.join(root, "worker-app.mjs"), WORKER_APP_SCRIPT);
+  writeFileSync(path.join(root, "ui-thread.mjs"), UI_THREAD_SCRIPT);
+  const localAppData = path.join(root, "local");
+  const saved = process.env["LOCALAPPDATA"];
+  process.env["LOCALAPPDATA"] = localAppData;
+  const file = devRunFilePath({ appId: APP_ID });
+  const first = new AbortController();
+  const runA = startDev({
+    root,
+    attach: true,
+    signal: first.signal
+  });
+  await until(() => existsSync(file));
+  const app = spawn(process.execPath, ["--disable-warning=ExperimentalWarning", path.join(root, "worker-app.mjs")], {
+    env: launchedEnvironment(localAppData),
+    stdio: ["pipe", "pipe", "inherit"]
+  });
+  const second = new AbortController();
+  let runB: Promise<number> | undefined;
+  try {
+    const lines = createInterface({ input: app.stdout });
+    const replies: string[] = [];
+    lines.on("line", line => replies.push(line));
+    await until(() => replies.includes("ready"));
+    app.stdin.write("spawn\n");
+    await until(() => replies.includes("source:go"));
+
+    // The dev server restarts: run A ends, run B starts; the worker loads from B
+    first.abort();
+    assert.equal(await runA, 0);
+    await until(() => !existsSync(file));
+    runB = startDev({
+      root,
+      attach: true,
+      signal: second.signal
+    });
+    await until(() => existsSync(file));
+    replies.length = 0;
+    await until(() => {
+      app.stdin.write("spawn\n");
+      return replies.includes("source:go");
+    });
   } finally {
     app.kill();
     await once(app, "exit");

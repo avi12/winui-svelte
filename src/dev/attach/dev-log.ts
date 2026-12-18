@@ -7,7 +7,7 @@ import { DevRunIgnored } from "#src/dev/workers/dev-run-file.js";
  * the OS started) to write where it can be seen.
  */
 
-/** A line of the dev runtime's diagnostics: a dev run it looked for and ignored. */
+/** A line of the dev runtime's diagnostics: a dev run it looked for and ignored, or a dev worker that runs its bundle. */
 export interface DevLogEntry extends IgnoredDevRun {
   /** The line as written to stderr, without its line break. */
   readonly message: string;
@@ -15,7 +15,31 @@ export interface DevLogEntry extends IgnoredDevRun {
   readonly appId?: string | undefined;
 }
 
-const listeners = new Set<(entry: DevLogEntry) => void>();
+const LISTENERS_KEY = Symbol.for("winui-svelte.dev.log-listeners");
+
+function isListeners(value: unknown): value is Set<(entry: DevLogEntry) => void> {
+  return value instanceof Set;
+}
+
+// One set per realm: a thread loaded from a dev run holds this package twice,
+// and the app listens through its bundle's copy
+function listeners() {
+  const existing: unknown = Object.getOwnPropertyDescriptor(globalThis, LISTENERS_KEY)?.value;
+  if (isListeners(existing)) {
+    return existing;
+  }
+
+  const created = new Set<(entry: DevLogEntry) => void>();
+  Object.defineProperty(globalThis, LISTENERS_KEY, { value: created });
+  return created;
+}
+
+function emit(entry: DevLogEntry) {
+  process.stderr.write(`${entry.message}\n`);
+  for (const listener of listeners()) {
+    listener(entry);
+  }
+}
 
 const EXPLANATIONS = {
   [DevRunIgnored.NO_APP_ID]: "the bundle has no app id, so it cannot find the dev run file (build it with `winui build`, or pass `appId` to `buildApp`)",
@@ -24,7 +48,8 @@ const EXPLANATIONS = {
   [DevRunIgnored.NOT_JSON]: "the dev run file is not JSON",
   [DevRunIgnored.VERSION]: "the dev run file is of another format",
   [DevRunIgnored.SCHEMA]: "the dev run file does not fit the format",
-  [DevRunIgnored.PROCESS_ENDED]: "the dev run that wrote the file has ended"
+  [DevRunIgnored.PROCESS_ENDED]: "the dev run that wrote the file has ended",
+  [DevRunIgnored.WORKER_FELL_BACK]: "a dev worker could not load its entry from the dev run, so it runs its bundle"
 } as const satisfies Record<DevRunIgnored, string>;
 
 /**
@@ -36,9 +61,10 @@ const EXPLANATIONS = {
  * @returns A function that stops calling it.
  */
 export function onDevLog(listener: (entry: DevLogEntry) => void) {
-  listeners.add(listener);
+  const all = listeners();
+  all.add(listener);
   return () => {
-    listeners.delete(listener);
+    all.delete(listener);
   };
 }
 
@@ -48,13 +74,21 @@ export function reportIgnoredDevRun({ ignored, appId }: { readonly ignored: Igno
   const detail = ignored.detail === "" ? "" : ` (${ignored.detail})`;
   const subject = appId === undefined ? "" : ` for ${appId}`;
   const message = `dev: no dev run attached${subject}: ${EXPLANATIONS[ignored.reason]}${where}${detail}`;
-  process.stderr.write(`${message}\n`);
-  const entry: DevLogEntry = {
+  emit({
     ...ignored,
     message,
     appId
-  };
-  for (const listener of listeners) {
-    listener(entry);
-  }
+  });
+}
+
+/**
+ * Writes a dev worker that runs its bundle, since its entry did not load from
+ * the dev run, to stderr and the listeners.
+ */
+export function reportWorkerFallback({ entry, detail }: { readonly entry: string; readonly detail: string }) {
+  emit({
+    reason: DevRunIgnored.WORKER_FELL_BACK,
+    detail,
+    message: `dev: the ${entry} worker runs its bundle: ${detail}`
+  });
 }

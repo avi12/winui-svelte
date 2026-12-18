@@ -7,7 +7,7 @@ import { fileURLToPath } from "node:url";
 import type { WorkerOptions } from "node:worker_threads";
 import { MessageChannel, Worker } from "node:worker_threads";
 import { devEntrySource } from "./dev-entries.ts";
-import { DEV_LINK_ENV, DEV_LINK_KEY, openWorkerLink } from "#src/vite/dev/workers/link.js";
+import { DEV_BUNDLED_ENV, DEV_BUNDLED_KEY, DEV_LINK_ENV, DEV_LINK_KEY, openWorkerLink } from "#src/vite/dev/workers/link.js";
 import { childPeer, portPeer } from "#src/vite/dev/workers/peers.js";
 import { relayWorker } from "#src/vite/dev/workers/relay.js";
 import { DEV_PRELOAD_ENV } from "./preload.ts";
@@ -98,6 +98,10 @@ const BUN_LIMIT = "Bun has no module hooks to load the entry through the dev mod
  * runs the new code. Each swap is in the swap report (`onDevSwap`,
  * `onDevSwapRolledBack`).
  *
+ * A worker whose source does not load from the dev run (its module server
+ * gone, no answer within `WORKER_LINK_TIMEOUT_MILLISECONDS`, an error) says
+ * why to `onDevLog` and the dev run's output and runs its bundle instead.
+ *
  * Where a thread cannot be swapped it says so, once, and never restarts: Bun
  * runs the bundle, and a thread that cannot reach the dev module server (one
  * a dev worker started itself) runs the entry's source as Node loads it, so a
@@ -160,6 +164,11 @@ export function spawnWorker({ entry, url, source, preload = [], ...options }: Sp
     argv: [sourceFile, ...argv],
     workerData: {
       [DEV_LINK_KEY]: line.port2,
+      // What it runs when its source does not load
+      [DEV_BUNDLED_KEY]: {
+        url: url instanceof URL ? url.href : url,
+        source
+      },
       user: workerData
     },
     transferList: [line.port2, ...transferList]
@@ -252,7 +261,8 @@ export function spawnEntryProcess({ entry, url, args = [], preload = [], env = p
     stdio: withIpc(options.stdio),
     env: {
       ...env,
-      [DEV_LINK_ENV]: "1"
+      [DEV_LINK_ENV]: "1",
+      [DEV_BUNDLED_ENV]: bundledFile
     }
   });
   const endRelay = relayWorker({

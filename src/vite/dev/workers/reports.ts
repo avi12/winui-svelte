@@ -36,6 +36,10 @@ const reportSchema = z.discriminatedUnion("event", [
   z.object({
     event: z.literal(WorkerEvent.ROLLED_BACK),
     data: z.string().transform(text => rolledBackSchema.parse(JSON.parse(text)))
+  }),
+  z.object({
+    event: z.literal(WorkerEvent.FELL_BACK),
+    data: z.string()
   })
 ]);
 
@@ -61,6 +65,33 @@ export function rolledBackMessage(report: WorkerRolledBack) {
     event: WorkerEvent.ROLLED_BACK,
     data: JSON.stringify(report)
   };
+}
+
+/** The message a dev worker sends its owner when its source did not load and it runs its bundle instead. */
+export function fellBackMessage(reason: string) {
+  return {
+    type: "custom",
+    event: WorkerEvent.FELL_BACK,
+    data: reason
+  };
+}
+
+/** The message an owner sends its dev worker when the line to the dev module server closed. */
+export function linkClosedMessage() {
+  return {
+    type: "custom",
+    event: WorkerEvent.LINK_CLOSED
+  };
+}
+
+/**
+ * Whether a message on a dev worker's line is its owner's word that the line to the server closed.
+ *
+ * @param message - Any message of the line.
+ * @returns True for `linkClosedMessage()`.
+ */
+export function isLinkClosed(message: unknown) {
+  return typeof message === "object" && message !== null && "event" in message && message.event === WorkerEvent.LINK_CLOSED;
 }
 
 /**
