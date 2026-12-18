@@ -16,3 +16,4 @@ export type {
 } from "./define-config.ts";
 export { defineConfig } from "./define-config.ts";
 export { CONFIG_FILE, loadConfig } from "./load-config.ts";
+export { ThreadFormat } from "#src/vite/runner-format/thread-format.js";

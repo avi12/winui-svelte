@@ -1,5 +1,6 @@
 import type { BuildAppOptions } from "#src/vite/build.js";
 import type { PackageAppOptions } from "#src/vite/msix/options.js";
+import { ThreadFormat } from "#src/vite/runner-format/thread-format.js";
 import type { InlineConfig } from "vite";
 import { z } from "zod";
 
@@ -31,6 +32,10 @@ export interface WinuiConfig {
   readonly manifest?: ManifestConfig;
   readonly window?: WindowConfig;
   /** What `buildApp` takes, except `root`; `entries` adds files to those the `entrypoints/` folder names (a name given here wins). */
+  /**
+   * `winui build`'s options; `threadFormat: "runner"` also ships the threads of
+   * `dev.threads` so a dev run that starts later swaps them in place (`ThreadFormat`).
+   */
   readonly build?: Omit<BuildAppOptions, "root" | "outDirectory" | "config" | "appId" | "threads"> & { readonly outDirectory?: string };
   /** What `packageApp` takes, except what `manifest` supplies. */
   readonly package?: Partial<PackageAppOptions>;
@@ -124,7 +129,7 @@ export interface HooksConfig {
 const KEYS = z.strictObject({
   manifest: z.object({}).loose().optional(),
   window: z.object({}).loose().optional(),
-  build: z.object({}).loose().optional(),
+  build: z.object({ threadFormat: z.enum(Object.values(ThreadFormat)).optional() }).loose().optional(),
   package: z.object({}).loose().optional(),
   submit: z.object({}).loose().optional(),
   vite: z.object({}).loose().optional(),

@@ -1015,7 +1015,7 @@ over with no restart
 ```ts
 // winui.config.ts
 export default defineConfig({
-  build: { threadFormat: "runner" },        // ThreadFormat: "bundle" (the default) or "runner"
+  build: { threadFormat: ThreadFormat.RUNNER }, // "bundle" (the default) or "runner"; ThreadFormat is exported from winui-svelte/config
   dev: { threads: { main: "src/main-thread.ts", ui: "src/ui-thread.ts" } }
 });
 
