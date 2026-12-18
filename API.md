@@ -948,6 +948,24 @@ isDevRun(); // true while the dev server runs
 `extension`, `threads`, `moduleServer`, all optional) and returns false,
 changing nothing, when the environment already carries a dev run
 
+When a dev-runtime call looks for a dev run and ignores it, it says why,
+once per reason, on stderr and to the `onDevLog` listeners, for a packaged
+app whose stderr nobody reads
+
+```ts
+import { DevRunIgnored, onDevLog } from "winui-svelte/dev/runtime";
+
+const stop = onDevLog(entry => log.write(entry.message));
+// entry: { reason, detail, file?, appId?, message }
+// "dev: no dev run attached for @gemini-live/app: no dev run file at C:\...\_gemini-live_app.json (ENOENT)"
+```
+
+`DevRunIgnored` names the reasons: `NO_APP_ID` (the bundle carries none),
+`NO_FILE` (with the path tried), `UNREADABLE` (with the error code),
+`NOT_JSON`, `VERSION`, `SCHEMA` (with the fields that do not fit) and
+`PROCESS_ENDED` (with the pid and the error of the check); a process started
+without `LOCALAPPDATA` looks under its profile's `AppData\Local`
+
 #### An attached dev run
 
 `winui dev --attach` (or `startDev({ root, attach: true })`) starts no app:

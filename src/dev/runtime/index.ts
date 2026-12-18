@@ -14,3 +14,6 @@ export { attachDevRun, isDevRun } from "#src/dev/workers/dev-entries.js";
 export type { LoadThreadModuleOptions } from "./thread-module.ts";
 export { loadThreadModule } from "./thread-module.ts";
 export { DevThread } from "#src/dev/workers/dev-run-file.js";
+export type { DevLogEntry } from "#src/dev/attach/dev-log.js";
+export { onDevLog } from "#src/dev/attach/dev-log.js";
+export { DevRunIgnored } from "#src/dev/workers/dev-run-file.js";

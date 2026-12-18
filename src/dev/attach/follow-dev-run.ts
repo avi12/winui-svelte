@@ -1,4 +1,5 @@
-import { devRunFilePath, isAlive, readLiveDevRun } from "#src/dev/workers/dev-run-file.js";
+import { devRunFilePath, DevRunIgnored, inspectDevRun, isAlive } from "#src/dev/workers/dev-run-file.js";
+import { reportIgnoredDevRun } from "./dev-log.ts";
 import type { FSWatcher } from "node:fs";
 import { existsSync, watch } from "node:fs";
 import path from "node:path";
@@ -22,6 +23,8 @@ interface Following {
     readonly key: string;
   } | undefined;
   watcher: FSWatcher | undefined;
+  /** The last reason reported, so a file that changes without a new reason is not reported again. */
+  reported: string | undefined;
 }
 
 let following: Following | undefined;
@@ -34,7 +37,22 @@ function bakedAppId() {
 
 // Reads the file again; attaches, switches or detaches when the run it names changed
 function refresh(state: Following) {
-  const found = readLiveDevRun({ appId: state.appId });
+  const inspected = inspectDevRun({ appId: state.appId });
+  const found = "ignored" in inspected ? undefined : inspected;
+  if ("ignored" in inspected) {
+    const reason = `${inspected.ignored.reason} ${inspected.ignored.detail}`;
+    const isNew = reason !== state.reported;
+    if (isNew) {
+      state.reported = reason;
+      reportIgnoredDevRun({
+        ignored: inspected.ignored,
+        appId: state.appId
+      });
+    }
+  } else {
+    state.reported = undefined;
+  }
+
   const key = found === undefined ? undefined : JSON.stringify(found.config);
   const isSame = key === state.attached?.key;
   if (isSame) {
@@ -124,7 +142,18 @@ export function followDevRun(environment: NodeJS.ProcessEnv) {
   hasStarted = true;
   const appId = bakedAppId();
   const isStarted = environment[DEV_ENTRIES_ENV] !== undefined;
-  if (appId === undefined || isStarted) {
+  if (isStarted) {
+    return;
+  }
+
+  if (appId === undefined) {
+    reportIgnoredDevRun({
+      ignored: {
+        reason: DevRunIgnored.NO_APP_ID,
+        detail: ""
+      },
+      appId
+    });
     return;
   }
 
@@ -132,7 +161,8 @@ export function followDevRun(environment: NodeJS.ProcessEnv) {
     appId,
     file: devRunFilePath({ appId }),
     attached: undefined,
-    watcher: undefined
+    watcher: undefined,
+    reported: undefined
   };
   refresh(following);
   watchFolder(following);
