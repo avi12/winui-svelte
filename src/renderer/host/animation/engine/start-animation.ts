@@ -116,10 +116,16 @@ export function startAnimation({ state, node, keyframes, options, clock, frames,
     stopComposed = null;
   }
 
-  // From its start at the normal rate, an animation the composition thread can
-  // run is run there, so that a busy UI thread does not stall it; the UI thread
-  // keeps its clock for the events and the end.
+  // An animation that starts takes its fields from any the composition thread
+  // runs, so the UI thread writes them again. From its start at the normal
+  // rate, an animation the composition thread can run is run there, so that a
+  // busy UI thread does not stall it; the UI thread keeps its clock for the
+  // events and the end.
   function compose(time: number) {
+    for (const field of layer.fields) {
+      state.composed.get(field)?.();
+    }
+
     const isFromStart = time === 0 && rate === 1 && !isSkipped;
     const isReplacing = composite === CompositeOperation.REPLACE &&
       frameComposites.every(own => (own ?? composite) === CompositeOperation.REPLACE);
@@ -131,10 +137,6 @@ export function startAnimation({ state, node, keyframes, options, clock, frames,
     });
     if (!isCandidate) {
       return;
-    }
-
-    for (const field of layer.fields) {
-      state.composed.get(field)?.();
     }
 
     stopComposed = startComposedMotion({
