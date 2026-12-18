@@ -21,7 +21,7 @@ export interface DevSwapReport {
   /** What `kept` did while they evaluated: the objects the swap re-pointed the code at, or made again. */
   readonly kept: readonly KeptOutcome[];
 
-  /** The entries of dev workers whose source changed: each starts again at its next use. */
+  /** The entries of the dev workers that swapped in place, when the swap is a worker's. */
   readonly workers: readonly string[];
 
   /** The page scripts the swap handed over, with the parts each rebuilt. */
@@ -31,6 +31,9 @@ export interface DevSwapReport {
   readonly extension?: {
     readonly copied: number;
     readonly removed: number;
+
+    /** Whether the extension reloaded; `false` when it took the files live (a reload when absent). */
+    readonly isReloaded?: boolean;
   };
 
   /** What could not swap, and why. */
@@ -58,8 +61,6 @@ export interface DevSwapRollback {
   readonly modules: readonly string[];
   readonly error: Error;
 }
-
-const STALE_NOTICE_DELAY_MILLISECONDS = 500;
 
 /**
  * Calls `listener` after a swap committed, with what it did. A swap that was
@@ -101,31 +102,33 @@ export function noteUnswappable(unswappable: DevUnswappable) {
 }
 
 /**
- * Notes that the worker of `entry` ended because its source changed. A swap
- * report names it if one follows within a moment; otherwise a line of its own does.
+ * Notes a kept value a swap carried over (or, when its identity could not be
+ * kept, made again), for the next report to name.
  *
- * @param entry - The entry's name in `build.entries`.
+ * @param migrated - The value's name and what became of it.
  */
-export function markWorkerStale(entry: string) {
-  const { staleWorkers } = devRegistry();
-  staleWorkers.add(entry);
-  setTimeout(() => {
-    if (staleWorkers.delete(entry)) {
-      process.stderr.write(`the ${entry} worker ended on a source change; it starts again at its next use\n`);
-    }
-  }, STALE_NOTICE_DELAY_MILLISECONDS).unref();
+export function noteMigrated({ subject, how }: {
+  readonly subject: string;
+  readonly how: string;
+}) {
+  devRegistry().keptOutcomes.push({
+    name: subject,
+    isRecreated: false,
+    how
+  });
 }
 
 /**
  * Builds the report of a swap that committed, from the files it evaluated and
  * what the registry gathered meanwhile, and calls the listeners.
  *
- * @param options - The files that evaluated again (`modules`) and the closure counts of the swap (`closures`).
+ * @param options - The files that evaluated again (`modules`), the closure counts of the swap (`closures`) and the dev workers that swapped (`workers`, by entry name).
  * @returns The report, for the dev log.
  */
-export function commitSwap({ modules, closures, pageScripts, extension }: {
+export function commitSwap({ modules, closures, pageScripts, extension, workers = [] }: {
   readonly extension?: DevSwapReport["extension"];
   readonly modules: readonly string[];
+  readonly workers?: readonly string[];
   readonly pageScripts?: readonly PageScriptResult[];
   readonly closures?: DevSwapReport["closures"];
 }) {
@@ -142,10 +145,9 @@ export function commitSwap({ modules, closures, pageScripts, extension }: {
        extension 
     },
     kept: registry.keptOutcomes.splice(0),
-    workers: [...registry.staleWorkers],
+    workers,
     unswappable: registry.unswappable.splice(0)
   };
-  registry.staleWorkers.clear();
   for (const listener of registry.commitListeners) {
     listener(report);
   }
@@ -173,7 +175,7 @@ function countOf({ count, noun }: { readonly count: number; readonly noun: strin
 
 /**
  * The one dev log line of a swap: what swapped, what was re-pointed, which
- * workers restart at their next use and what could not swap.
+ * workers swapped in place and what could not swap.
  *
  * @param report - The committed swap.
  * @returns The line, without a line break.
@@ -183,7 +185,8 @@ export function formatSwapReport(report: DevSwapReport) {
     count: report.modules.length,
     noun: "module"
   })}`];
-  const reused = report.kept.filter(item => !item.isRecreated).map(item => item.name);
+  const reused = report.kept.filter(item => !item.isRecreated && item.how === undefined).map(item => item.name);
+  const migrated = report.kept.filter(item => item.how !== undefined).map(item => `${item.name}: ${item.how}`);
   const recreated = report.kept.filter(item => item.isRecreated).map(item => item.name);
   if (reused.length > 0) {
     parts.push(
@@ -192,6 +195,10 @@ export function formatSwapReport(report: DevSwapReport) {
       noun: "kept object"
     })} reused (${reused.join(", ")})`
     );
+  }
+
+  if (migrated.length > 0) {
+    parts.push(`kept state carried over (${migrated.join(", ")})`);
   }
 
   if (recreated.length > 0) {
@@ -222,11 +229,12 @@ export function formatSwapReport(report: DevSwapReport) {
 
   if (report.extension !== undefined) {
     const removedNote = report.extension.removed === 0 ? "" : `, ${report.extension.removed} removed`;
-    parts.push(`extension reloaded (${report.extension.copied} copied${removedNote})`);
+    const verb = report.extension.isReloaded === false ? "swapped live" : "reloaded";
+    parts.push(`extension ${verb} (${report.extension.copied} copied${removedNote})`);
   }
 
   if (report.workers.length > 0) {
-    parts.push(`workers restart at their next use (${report.workers.join(", ")})`);
+    parts.push(`workers swapped in place (${report.workers.join(", ")})`);
   }
 
   for (const { subject, reason } of report.unswappable) {

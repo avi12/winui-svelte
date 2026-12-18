@@ -1,5 +1,4 @@
 import { PACKAGE_FOLDERS_VARIABLE } from "#src/vite/hot-swap/plugin.js";
-import { PACKAGE_RESTART_MESSAGE } from "#src/vite/hot-swap/runtime.js";
 import { startSwapHarness } from "#test/support/swap-harness.ts";
 import assert from "node:assert/strict";
 import path from "node:path";
@@ -7,7 +6,7 @@ import { after, before, test } from "node:test";
 
 // A module of the package an app is built on (the harness's folder stands in
 // for winui-svelte's own dist) swaps without resetting the registries it
-// holds, or says that it cannot.
+// holds, even when an initialiser or a class with static state changed.
 
 let harness: Awaited<ReturnType<typeof startSwapHarness>> | null = null;
 
@@ -28,7 +27,10 @@ after(async () => {
 
 interface PoolClass {
   members: Set<string>;
-  new (): { size: () => number };
+  new (): {
+    size: () => number;
+    count: () => number;
+  };
 }
 
 interface Registry {
@@ -81,43 +83,136 @@ test("a swap of a package module keeps the controls registered at mount", async 
   assert.ok(reloaded.isControlClass(StackPanel));
 });
 
-test("a swap that would reset a package module's registry is refused with its reason", async () => {
+test("a changed initialiser of a kept Map keeps its identity and its entries, and takes the new seed", async () => {
   const file = active().write({
-    name: "refused.js",
+    name: "migrated.js",
     code: "export const controls = new Map();\nexport function size() { return controls.size; }\n"
   });
-  const refused = await active().runner.import<{
+  const migrated = await active().runner.import<{
     controls: Map<string, unknown>;
     size: () => number;
   }>(file);
-  refused.controls.set("kept", true);
-  const logged = active().logged(new RegExp(`${PACKAGE_RESTART_MESSAGE}: the initialiser of controls changed`, "u"));
+  migrated.controls.set("kept", true);
+  const { controls } = migrated;
 
-  active().write({
-    name: "refused.js",
+  await active().edit({
+    file,
     code: "export const controls = new Map([[\"seed\", 1]]);\nexport function size() { return controls.size + 100; }\n"
   });
-  await logged;
 
-  assert.equal(refused.size(), 1);
-  assert.equal(refused.controls.get("kept"), true);
+  assert.equal(migrated.size(), 102);
+  assert.equal(migrated.controls, controls);
+  assert.equal(controls.get("kept"), true);
+  assert.equal(controls.get("seed"), 1);
 });
 
-test("a package module whose class holds static state is refused", async () => {
-  const code = "export class pool {\n  static members = new Set();\n  size() { return pool.members.size; }\n}\n";
+function shapesCode({ extra, label }: {
+  extra: string;
+  label: string;
+}) {
+  return `export const bag = { count: 0${extra} };
+export const list = [];
+class Counter { constructor() { this.total = 0; } read() { return "${label} " + this.total; } }
+export const counter = new Counter();
+`;
+}
+
+test("a changed object, array and class instance initialiser keeps the old objects", async () => {
+  const file = active().write({
+    name: "shapes.js",
+    code: shapesCode({
+      extra: "",
+      label: "old"
+    })
+  });
+  const shapes = await active().runner.import<{
+    bag: Record<string, number>;
+    list: number[];
+    counter: {
+       total: number;
+       read: () => string 
+    };
+  }>(file);
+  shapes.bag["count"] = 7;
+  shapes.list.push(1, 2);
+  shapes.counter.total = 5;
+  const { bag, list, counter } = shapes;
+
+  await active().edit({
+    file,
+    code: shapesCode({
+      extra: ", extra: 3",
+      label: "new"
+    })
+  });
+
+  assert.equal(shapes.bag, bag);
+  assert.deepEqual({ ...bag }, {
+    count: 7,
+    extra: 3
+  });
+  assert.equal(shapes.list, list);
+  assert.deepEqual(list, [1, 2]);
+  assert.equal(shapes.counter, counter);
+  assert.equal(counter.read(), "new 5");
+});
+
+test("a changed initialiser of a primitive let is re-initialised, seen through the live binding", async () => {
+  const file = active().write({
+    name: "primitive.js",
+    code: "export let level = 1;\nexport function bump() { level += 1; }\n"
+  });
+  const primitive = await active().runner.import<{
+    level: number;
+    bump: () => void;
+  }>(file);
+  primitive.bump();
+
+  await active().edit({
+    file,
+    code: "export let level = 10;\nexport function bump() { level += 1; }\n"
+  });
+
+  assert.equal(primitive.level, 10);
+});
+
+test("a changed weak collection keeps the old object", async () => {
+  const file = active().write({
+    name: "weak.js",
+    code: "export const owners = new WeakMap();\n"
+  });
+  const weak = await active().runner.import<{ owners: WeakMap<object, string> }>(file);
+  const key = {};
+  weak.owners.set(key, "kept");
+  const { owners } = weak;
+
+  await active().edit({
+    file,
+    code: "export const owners = new WeakMap([[{}, \"x\"]]);\n"
+  });
+
+  assert.equal(weak.owners, owners);
+  assert.equal(owners.get(key), "kept");
+});
+
+test("a package module whose class holds static state keeps it across a change", async () => {
+  const code = "export class pool {\n  static members = new Set();\n  static label = \"v1\";\n  size() { return pool.members.size; }\n}\n";
   const file = active().write({
     name: "pool.js",
     code
   });
-  const { pool } = await active().runner.import<{ pool: PoolClass }>(file);
+  const { pool } = await active().runner.import<{ pool: PoolClass & { label: string } }>(file);
   pool.members.add("kept");
-  const logged = active().logged(new RegExp(`${PACKAGE_RESTART_MESSAGE}: class pool holds static state`, "u"));
+  const { members } = pool;
+  const instance = new pool();
 
-  active().write({
-    name: "pool.js",
-    code: code.replace("size()", "count()")
+  await active().edit({
+    file,
+    code: code.replace("size()", "count()").replace("v1", "v2")
   });
-  await logged;
 
-  assert.equal(new pool().size(), 1);
+  assert.equal(pool.members, members);
+  assert.equal(pool.members.size, 1);
+  assert.equal(pool.label, "v1");
+  assert.equal(instance.count(), 1);
 });

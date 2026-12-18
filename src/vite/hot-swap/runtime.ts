@@ -11,6 +11,8 @@
  * so the window goes on with the code it had.
  */
 import { hotStore } from "./closures/hot-store.ts";
+import { carryStatics, migrateKept, MigrationKind } from "./migrate-state.ts";
+import { noteMigrated } from "#src/dev/runtime/swap-report.js";
 
 type Callable = (...parameters: unknown[]) => unknown;
 
@@ -169,6 +171,12 @@ export class ModuleSwap {
   private readonly signatures = new Map<string, string>();
   private readonly held = new Map<string, KeptValue>();
   private readonly changes: Change[] = [];
+  private readonly changedKeys = new Set<string>();
+  private readonly migrated: {
+    readonly key: string;
+    readonly kind: string;
+    readonly apply: () => void;
+  }[] = [];
   private isCommitted = false;
 
   constructor({ hot, isPackage }: {
@@ -196,21 +204,10 @@ export class ModuleSwap {
     const previous = this.previousValues.get(key);
     const isChanged = previous !== undefined && previous.signature !== signature;
     if (this.isPackage && isChanged) {
-      this.refuse(`the initialiser of ${key} changed, and the state it holds would be lost`);
+      this.changedKeys.add(key);
     }
 
     return previous?.signature === signature;
-  }
-
-  /**
-   * Ends the evaluation of a package module that cannot swap without losing
-   * state (the previous evaluation's code stays live), the first evaluation
-   * excepted.
-   */
-  refuse(reason: string) {
-    if (this.store.hasEvaluated) {
-      throw new Error(`${PACKAGE_RESTART_MESSAGE}: ${reason}`);
-    }
   }
 
   /** The previous evaluation's value under `key`, kept again for the next. */
@@ -227,11 +224,26 @@ export class ModuleSwap {
     key: string;
     value: TValue;
   }) {
+    const old = this.previousValues.get(key)?.read();
+    const isChanged = this.changedKeys.delete(key) && old !== undefined;
+    const migration = isChanged ? migrateKept({
+      old,
+      fresh: value
+    }) : undefined;
+    const kept = migration === undefined ? value : migration.value;
+    if (migration !== undefined) {
+      this.migrated.push({
+        key,
+        kind: migration.kind,
+        apply: migration.apply
+      });
+    }
+
     this.held.set(key, {
       signature: this.signatures.get(key) ?? "",
-      read: () => value
+      read: () => kept
     });
-    return value;
+    return kept;
   }
 
   /** The stable forwarder for the function or class under `key`, now running `value`. */
@@ -270,6 +282,13 @@ export class ModuleSwap {
     for (const { slot, next, shouldPatchInstances } of this.changes) {
       slot.implementation = next;
 
+      if (this.isPackage) {
+        carryStatics({
+          previous: slot.versions.at(-1) ?? next,
+          next
+        });
+      }
+
       if (shouldPatchInstances) {
         adoptMethods({
           versions: slot.versions,
@@ -280,8 +299,23 @@ export class ModuleSwap {
       slot.versions.push(next);
     }
 
+    for (const { key, kind, apply } of this.migrated) {
+      apply();
+      noteMigrated({
+        subject: key,
+        how: kind
+      });
+    }
+
     const values = new Map(this.held);
     for (const [key, read] of readers) {
+      if (this.changedKeys.delete(key)) {
+        noteMigrated({
+          subject: key,
+          how: MigrationKind.REINITIALISED
+        });
+      }
+
       values.set(key, {
         signature: this.signatures.get(key) ?? "",
         read
@@ -303,9 +337,6 @@ export class ModuleSwap {
   }
 }
 
-/** What a swap of a package module that would lose state ends in; the reason follows. */
-export const PACKAGE_RESTART_MESSAGE = "package module changed, restart needed";
-
 /** Starts an evaluation of a rewritten module; the plugin passes `import.meta.hot`. */
 export function beginSwap(hot: HotContext | undefined) {
   return new ModuleSwap({
@@ -315,9 +346,9 @@ export function beginSwap(hot: HotContext | undefined) {
 }
 
 /**
- * Starts an evaluation of a module of the package the app is built on: one
- * whose kept state would reset (an initialiser that changed) ends the swap
- * with `PACKAGE_RESTART_MESSAGE` instead of handing importers an empty registry.
+ * Starts an evaluation of a module of the package the app is built on: the
+ * state it holds survives a changed initialiser or class (`migrate-state.ts`)
+ * instead of handing importers an empty registry.
  */
 export function beginPackageSwap(hot: HotContext | undefined) {
   return new ModuleSwap({

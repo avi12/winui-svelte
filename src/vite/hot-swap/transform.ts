@@ -3,7 +3,6 @@ import { EditBuffer } from "./edit-buffer.ts";
 import { BEGIN_PACKAGE_SWAP, BEGIN_SWAP, DEFAULT_KEY, DEFAULT_LOCAL, forwardCall, heldValue, keptCall, namedValue, PATTERN_KEY_PREFIX, quoted, SWAP } from "./emit.ts";
 import type { Declarator, SyntaxNode } from "./syntax.ts";
 import { createSigner } from "./signatures.ts";
-import { staticStateOf } from "./static-state.ts";
 import { identifierNames, isFunctionLike, isMadeByCall } from "./syntax.ts";
 import type { ESTree } from "vite";
 
@@ -75,11 +74,9 @@ class ModuleRewrite {
     const isPackage = this.source.isPackage === true;
     const begin = isPackage ? "beginPackageSwap" : "beginSwap";
     const local = isPackage ? BEGIN_PACKAGE_SWAP : BEGIN_SWAP;
-    const staticState = isPackage ? staticStateOf(this.source.program) : undefined;
     const preamble = [
       `import { ${begin} as ${local} } from ${quoted(this.source.runtimeImport)};`,
       `const ${SWAP} = ${local}(import.meta.hot);`,
-      ...staticState === undefined ? [] : [`${SWAP}.refuse(${quoted(staticState)});`],
       ...this.hoisted
     ];
     this.output.prepend(`${preamble.join("\n")}\n`);

@@ -11,16 +11,17 @@ test("a committed swap reaches the listeners with what the registry gathered, on
     name: "socket",
     isRecreated: false
   });
-  registry.staleWorkers.add("audio-worker");
   noteUnswappable({
     subject: "a.ts",
     reason: "a native addon"
   });
-  const report = commitSwap({ modules: ["a.ts", "b.ts"] });
+  const report = commitSwap({
+    modules: ["a.ts", "b.ts"],
+    workers: ["audio-worker"]
+  });
   assert.deepEqual(reports, [report]);
   assert.deepEqual(report.workers, ["audio-worker"]);
   assert.equal(registry.keptOutcomes.length, 0);
-  assert.equal(registry.staleWorkers.size, 0);
   assert.equal(commitSwap({ modules: [] }).unswappable.length, 0);
   stop();
   commitSwap({ modules: [] });
@@ -75,6 +76,6 @@ test("the line names modules, kept objects, workers and what could not swap", ()
   });
   assert.equal(
     line,
-    "swapped 1 module; 1 kept object reused (socket); 1 kept object made again (store); 3 closures re-pointed across 4 sites; workers restart at their next use (uia-worker); not swapped: b.ts (a native addon)"
+    "swapped 1 module; 1 kept object reused (socket); 1 kept object made again (store); 3 closures re-pointed across 4 sites; workers swapped in place (uia-worker); not swapped: b.ts (a native addon)"
   );
 });

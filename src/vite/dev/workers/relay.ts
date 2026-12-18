@@ -53,6 +53,7 @@ export function relayWorker({ peer, server, entry }: {
       formatSwapReport(
         commitSwap({
           modules,
+          workers: [entry],
           ...closures !== undefined && {
             closures
           }

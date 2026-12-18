@@ -864,6 +864,8 @@ so a saved file takes effect when it is started again; a package under
 
 A dev run also logs one line per swap: modules swapped, kept objects reused
 or made again, and what could not swap; `noteUnswappable({ subject, reason })` adds a site to the next line
+and `noteMigrated({ subject, how })` names a kept value a swap carried over (the old
+object kept, or made again when its identity could not be kept)
 
 ### Inspector (`winui-svelte/dev/inspector`)
 
