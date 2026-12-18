@@ -1,17 +1,13 @@
-import { describeError, errorOf } from "#src/vite/compile/diagnostics.js";
+import { errorOf } from "#src/vite/compile/diagnostics.js";
 import { HOT_UPDATE_FAILED } from "#src/vite/runtime/runtime-patch.js";
-import { locationOf, SwappableEvaluator, SwappingModuleRunner } from "#src/vite/hot-swap/swapping-runner.js";
-import type { DevSwapReport } from "#src/dev/runtime/swap-report.js";
-import { commitSwap, formatSwapReport, noteUnswappable, rollBackSwap } from "#src/dev/runtime/swap-report.js";
-import type { Json } from "#src/messaging/json.js";
-import { format } from "node:util";
+import type { SwappingModuleRunner } from "#src/vite/hot-swap/swapping-runner.js";
+import { commitSwap, formatSwapReport, rollBackSwap } from "#src/dev/runtime/swap-report.js";
 import type { MessagePort } from "node:worker_threads";
 import type { HotPayload } from "vite";
-import type { HMRLogger, ModuleRunnerTransport } from "vite/module-runner";
-import { createNodeImportMeta } from "vite/module-runner";
 import { LiveEvent } from "./live/events.ts";
 import { installLiveNode } from "./live/node.ts";
-import { guardFailedSwaps } from "./failed-swap-guard.ts";
+import { createSwapCollector } from "./swap/collector.ts";
+import { createSwapRunner, swapLog } from "./swap/hmr-hooks.ts";
 import type { SwapResult } from "./swap/state/swap-result.ts";
 import { SWAP_RESULT_EVENT, SwapResultKind } from "./swap/state/swap-result.ts";
 import { lazy } from "./swap/timing/lazy.ts";
@@ -64,12 +60,9 @@ declare module "vite/types/customEvent.d.ts" {
   }
 }
 
-// The module server always answers, so an invoke waits without a deadline.
-const NO_TIMEOUT = 0;
 const FULL_RELOAD = "full-reload";
-const AFTER_UPDATE_EVENT = "vite:afterUpdate";
 
-function isHotPayload(value: HotPayload | Json): value is HotPayload {
+function isHotPayload(value: unknown): value is HotPayload {
   return typeof value === "object" && value !== null && "type" in value;
 }
 
@@ -79,13 +72,7 @@ function posixPath(file: string) {
 
 /** Creates the module runner for the window thread, over the port the dev server holds the other end of. */
 export function createWindowModuleRunner(port: MessagePort) {
-  let handle: ((payload: HotPayload) => void) | null = null;
   let reloads = Promise.resolve();
-  const swapped = new Set<string>();
-  let closures: DevSwapReport["closures"];
-  // A failed swap is reported once, here, with where it threw; Vite's own
-  // "failed to reload" lines for it are left out.
-  const reported = new WeakSet<Error>();
 
   // The dev server folds each result into its reload state (`reloadState`).
   function reportResult(result: SwapResult) {
@@ -96,16 +83,11 @@ export function createWindowModuleRunner(port: MessagePort) {
     });
   }
 
-  // An error is described by where it is (a compile error's file and line),
-  // not dumped with everything it carries.
-  function log(...messages: (string | Error)[]) {
-    const lines = messages.map(message => message instanceof Error ? describeError(message) : message);
-    port.postMessage({
-      type: "custom",
-      event: LOG_EVENT,
-      data: format(...lines)
-    });
-  }
+  const log = swapLog(line => port.postMessage({
+    type: "custom",
+    event: LOG_EVENT,
+    data: line
+  }));
 
   // An update that cannot be applied (a component that no longer compiles)
   // is reported and the window goes on with the code it has: an exception
@@ -114,7 +96,7 @@ export function createWindowModuleRunner(port: MessagePort) {
     const isReported = reported.has(error);
     if (!isReported) {
       rollBackSwap({
-        modules: [...swapped],
+        modules: collector.pending(),
         error
       });
     }
@@ -126,21 +108,12 @@ export function createWindowModuleRunner(port: MessagePort) {
     });
   }
 
-  function handleSafely(payload: HotPayload) {
-    try {
-      Promise.resolve(handle?.(payload)).catch((error: Error) => reportFailure(errorOf(error)));
-    } catch (error) {
-      reportFailure(errorOf(error));
-    }
-  }
-
   function notifySwapped() {
-    if (swapped.size === 0) {
+    const { files, closures } = collector.take();
+    if (files.length === 0) {
       return;
     }
 
-    const files = [...swapped];
-    swapped.clear();
     log(
       formatSwapReport(
           commitSwap({
@@ -151,7 +124,6 @@ export function createWindowModuleRunner(port: MessagePort) {
     })
         )
     );
-    closures = undefined;
     handleSafely({
       type: "custom",
       event: SWAPPED_EVENT,
@@ -199,6 +171,13 @@ export function createWindowModuleRunner(port: MessagePort) {
     notifySwapped();
   }
 
+  // A failed swap is reported once, by the collector, with where it threw; Vite's own
+  // "failed to reload" lines for it are left out.
+  const collector = createSwapCollector({
+    log,
+    subject: "the window"
+  });
+  const { reported } = collector;
   const live = installLiveNode();
   // The comparison code loads on the first revalidation, which a plain edit never needs.
   const loadRevalidation = lazy(() => import("./live/revalidate.ts"));
@@ -235,7 +214,7 @@ export function createWindowModuleRunner(port: MessagePort) {
     }
   }
 
-  function deliver(message: HotPayload | Json) {
+  function deliver(message: unknown) {
     if (!isHotPayload(message)) {
       return;
     }
@@ -282,90 +261,20 @@ export function createWindowModuleRunner(port: MessagePort) {
   Object.assign(globalThis, {
     [Symbol.for(HOT_UPDATE_FAILED)]: (report: unknown) => log(errorOf(report))
   });
-  const logger: HMRLogger = {
-    debug: log,
-    error(message) {
-      const isReported = message instanceof Error && reported.has(message);
-      if (!isReported) {
-        log(message);
-      }
-    }
-  };
-  const transport: ModuleRunnerTransport = {
-    connect({ onMessage }) {
-      handle = onMessage;
-      port.on("message", deliver);
-    },
-    send(payload) {
-      port.postMessage(payload);
-    },
-    timeout: NO_TIMEOUT
-  };
-  const runner = new SwappingModuleRunner({
-    options: {
-      transport,
-      createImportMeta: createNodeImportMeta,
-      hmr: {
-        logger
-      }
-    },
-    evaluator: new SwappableEvaluator(),
-    listener: {
-      onSwapped(file) {
-        swapped.add(file);
+  const { runner, handleSafely } = createSwapRunner({
+    line: {
+      send(payload) {
+        port.postMessage(payload);
       },
-      onClosures(report) {
-        let repointed = closures?.repointed ?? 0;
-        for (const item of report.repointed) {
-          repointed += item.closures;
-        }
-
-        closures = {
-          repointed,
-          total: (closures?.total ?? 0) + report.sites,
-          sites: [...closures?.sites ?? [], ...report.repointed]
-        };
-        for (const { site, reason } of [...report.kept, ...report.unswappable]) {
-          noteUnswappable({
-            subject: site,
-            reason
-          });
-        }
-      },
-      onFailed({ file, error }) {
-        const failure = errorOf(error);
-        reported.add(failure);
-        rollBackSwap({
-          modules: [file],
-          error: failure
-        });
-        const location = locationOf({
-          file,
-          error: failure
-        });
-        log(`${location}: ${failure.message}\nthe swap was not applied; the window goes on with the code it had`);
-      }
-    }
+      listen: handler => port.on("message", handler)
+    },
+    deliver,
+    log,
+    collector,
+    onResult: reportResult,
+    onApplied: notifySwapped,
+    onFailure: reportFailure
   });
-  const { hmrClient } = runner;
-  if (hmrClient !== undefined) {
-    // Vite's own line after a failed update repeats what onFailed said.
-    Object.assign(hmrClient, {
-      warnFailedUpdate(error: Error, failedPath: string | string[]) {
-        if (!reported.has(error)) {
-          log(`${String(failedPath)} could not be swapped:`, error);
-        }
-      }
-    });
-    guardFailedSwaps({
-      hmrClient,
-      onResult: reportResult
-    });
-    hmrClient.customListenersMap.set(AFTER_UPDATE_EVENT, [
-      ...hmrClient.customListenersMap.get(AFTER_UPDATE_EVENT) ?? [],
-      notifySwapped
-    ]);
-  }
 
   return {
     runner,
