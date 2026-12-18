@@ -21,21 +21,47 @@ const RUNTIME = path.join(import.meta.dirname, "..", "..", "dev", "runtime", "in
 // The tag comes from a CommonJS package, and the version passes through a binding the
 // package generated (DeviceClass.All is 0); the tag is then read back from a WinRT Uri made
 // by the class of a binding imported dynamically, as a namespace: all are shipped as copies
-// in the runner format
+// in the runner format. The reply also says how often an unchanged module compiled by
+// Svelte has evaluated, and that a component with a <style> of its own still loads
 function counter(version: number) {
   return `import { tag } from "fixture-tag";
 import { DeviceClass } from "winui-svelte/devices";
 import { roInitialize } from "@microsoft/dynwinrt";
+import { evaluations } from "@/threads/effects.svelte.ts";
+import Badge from "@/threads/Badge.svelte";
 roInitialize();
 const bindings = await import("winui-svelte/bindings/windows/foundation/Uri");
 const [host] = new bindings.Uri(\`https://\${tag}.example/\`).host.split(".");
 let count = 0;
 export function next() {
   count += 1;
-  return \`\${host}\${${version} + DeviceClass.All}:\${count}\`;
+  return \`\${host}\${${version} + DeviceClass.All}:\${count}:\${evaluations()}:\${typeof Badge}\`;
 }
 `;
 }
+
+// A top-level side effect, as an app's update checker or device watcher starts: it runs once
+// per thread, whatever dev run takes the thread over
+const EFFECTS = `const key = Symbol.for("fixture.effects");
+Reflect.set(globalThis, key, (Reflect.get(globalThis, key) ?? 0) + 1);
+export const level = $state({ value: 1 });
+export function evaluations() {
+  return Reflect.get(globalThis, key);
+}
+`;
+
+const BADGE = `<script>
+  let { label = "badge" } = $props();
+</script>
+
+<text-block text={label} />
+
+<style>
+  text-block {
+    margin: 4px;
+  }
+</style>
+`;
 
 const REPOSITORY = path.join(import.meta.dirname, "..", "..", "..");
 const LINKED_PACKAGE = path.join("node_modules", "winui-svelte");
@@ -62,9 +88,11 @@ function removeApp(root: string) {
   });
 }
 
-const STARTED = "main:v1:1|ui:v1:1";
-const SWAPPED = /^main:v2:(?<main>\d+)\|ui:v2:(?<ui>\d+)$/u;
+const STARTED = "main:v1:1:1:function|ui:v1:1:1:function";
+// Each thread evaluated its unchanged modules once, before and after the dev run took it over
+const SWAPPED = /^main:v2:(?<main>\d+):1:function\|ui:v2:(?<ui>\d+):1:function$/u;
 const BUNDLED = "bundled";
+const NODE_ENVIRONMENT = "NODE_ENV";
 
 // The `@/` alias comes from a plugin of winui.config.ts, as an app's own does
 function threadSource(thread: string) {
@@ -123,6 +151,8 @@ function appFolder() {
     "threads/main-thread.ts": threadSource("main"),
     "threads/ui-thread.ts": threadSource("ui"),
     "threads/counter.ts": counter(1),
+    "threads/effects.svelte.ts": EFFECTS,
+    "threads/Badge.svelte": BADGE,
     "node_modules/fixture-tag/package.json": JSON.stringify({
       name: "fixture-tag",
       main: "index.cjs"
@@ -199,6 +229,7 @@ test("a thread started from a runner-format build is taken over by a dev run tha
     stdio: ["pipe", "pipe", "inherit"]
   });
   const saved = process.env["LOCALAPPDATA"];
+  const savedNodeEnvironment = process.env[NODE_ENVIRONMENT];
   const runFile = devRunFilePath({
     appId: APP_ID,
     environment: {
@@ -220,6 +251,8 @@ test("a thread started from a runner-format build is taken over by a dev run tha
     // The source changed since the build; a dev run starts later
     writeFileSync(path.join(root, "threads", "counter.ts"), counter(2));
     process.env["LOCALAPPDATA"] = localAppData;
+    // A dev run is a process of its own, whose NODE_ENV no build has set
+    delete process.env[NODE_ENVIRONMENT];
     run = startDev({
       root,
       attach: true,
@@ -250,6 +283,11 @@ test("a thread started from a runner-format build is taken over by a dev run tha
     stop.abort();
     await run;
     process.env["LOCALAPPDATA"] = saved;
+
+    if (savedNodeEnvironment !== undefined) {
+      process.env[NODE_ENVIRONMENT] = savedNodeEnvironment;
+    }
+
     for (const name of Object.keys(process.env).filter(variable => variable.startsWith(DEV_VARIABLE_PREFIX))) {
       delete process.env[name];
     }

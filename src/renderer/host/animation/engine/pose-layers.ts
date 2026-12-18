@@ -29,12 +29,13 @@ function poseOf({ control, fields }: {
   return isPose(pose) ? pose : {};
 }
 
-function writePose({ target, pose }: {
+function writePose({ target, pose, composed }: {
   target: Target;
   pose: Pose;
+  composed: ReadonlyMap<string, () => void>;
 }) {
   for (const [field, value] of Object.entries(pose)) {
-    const isSet = value !== undefined;
+    const isSet = value !== undefined && !composed.has(field);
     if (isSet) {
       fieldAccesses.get(field)?.write({
         target,
@@ -122,7 +123,8 @@ export function render(state: MotionState) {
       createDashes: state.createDashes,
       setBlur: state.setBlur
     },
-    pose: shown
+    pose: shown,
+    composed: state.composed
   });
   const touched = touchedBy(state.layers);
   state.base = filterPose({

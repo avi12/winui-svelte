@@ -29,12 +29,33 @@ function serializedBuiltins(builtins: readonly (string | RegExp)[]) {
   });
 }
 
+const NODE_ENVIRONMENT = "NODE_ENV";
+const DEVELOPMENT = "development";
+
+// Vite reads the mode from NODE_ENV, which the app's build left at production:
+// the module server would compile Svelte without its dev checks, and a dev run
+// that takes the thread over (NODE_ENV development) would find every component
+// changed and evaluate it again
+async function startDevelopmentServer(root: string) {
+  const previous = process.env[NODE_ENVIRONMENT];
+  process.env[NODE_ENVIRONMENT] = DEVELOPMENT;
+  try {
+    return await startModuleServer({
+      root,
+      ...await moduleServerConfig({ root })
+    });
+  } finally {
+    if (previous === undefined) {
+      delete process.env[NODE_ENVIRONMENT];
+    } else {
+      process.env[NODE_ENVIRONMENT] = previous;
+    }
+  }
+}
+
 async function collectAll({ root, entries }: { readonly root: string; readonly entries: (readonly [string, string])[] }) {
   // Served as every dev run serves the app, so a later run finds the same modules
-  const server = await startModuleServer({
-    root,
-    ...await moduleServerConfig({ root })
-  });
+  const server = await startDevelopmentServer(root);
   try {
     const environment = server.environments[WINDOW_ENVIRONMENT];
     if (environment === undefined) {

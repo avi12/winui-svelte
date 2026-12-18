@@ -182,6 +182,7 @@
     "examples/accessibility/main.ts",
     "examples/fonts/main.ts",
     "examples/pill-ground/main.ts",
+    "examples/pill-entrance/main.ts",
     "examples/transparent-window/main.ts",
     "examples/click-through/main.ts",
     "examples/pointer-overlay/main.ts",

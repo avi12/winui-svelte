@@ -7,6 +7,8 @@ import { accumulatePose, CompositeOperation, compositePose, IterationCompositeOp
 import { keepsMotion } from "#src/renderer/host/animation/motion-preference.js";
 import { endTime, positionAt, progressAt, resolveTiming } from "#src/renderer/host/animation/animation-timing.js";
 import { PlayState } from "./motion-types.ts";
+import { controlOf } from "./field-access.ts";
+import { isComposable, startComposedMotion } from "./composition-motion.ts";
 
 /** Starts an animation of an element. */
 export function startAnimation({ state, node, keyframes, options, clock, frames, isMotionReduced, hasBlur, warnOnce, nextOrder }: {
@@ -52,6 +54,7 @@ export function startAnimation({ state, node, keyframes, options, clock, frames,
   let held: number | null = null;
   let anchorTime = 0;
   let anchorAt = 0;
+  let stopComposed: (() => void) | null = null;
 
   function timeNow() {
     return held ?? anchorTime + (clock.now() - anchorAt) * rate;
@@ -100,7 +103,56 @@ export function startAnimation({ state, node, keyframes, options, clock, frames,
     });
   }
 
+  // Hands the fields the composition thread runs back to the UI thread.
+  function release() {
+    for (const field of layer.fields) {
+      const isOwn = state.composed.get(field) === release;
+      if (isOwn) {
+        state.composed.delete(field);
+      }
+    }
+
+    stopComposed?.();
+    stopComposed = null;
+  }
+
+  // From its start at the normal rate, an animation the composition thread can
+  // run is run there, so that a busy UI thread does not stall it; the UI thread
+  // keeps its clock for the events and the end.
+  function compose(time: number) {
+    const isFromStart = time === 0 && rate === 1 && !isSkipped;
+    const isReplacing = composite === CompositeOperation.REPLACE &&
+      frameComposites.every(own => (own ?? composite) === CompositeOperation.REPLACE);
+    const control = controlOf(state);
+    const isCandidate = isFromStart && isReplacing && control !== null && isComposable({
+      poses,
+      fields: layer.fields,
+      timing
+    });
+    if (!isCandidate) {
+      return;
+    }
+
+    for (const field of layer.fields) {
+      state.composed.get(field)?.();
+    }
+
+    stopComposed = startComposedMotion({
+      control,
+      poses,
+      fields: layer.fields,
+      timing
+    });
+    const isComposed = stopComposed !== null;
+    if (isComposed) {
+      for (const field of layer.fields) {
+        state.composed.set(field, release);
+      }
+    }
+  }
+
   function run(time: number) {
+    release();
     held = null;
     anchorTime = time;
     anchorAt = clock.now();
@@ -116,12 +168,14 @@ export function startAnimation({ state, node, keyframes, options, clock, frames,
     frames.steps.add(step);
     frames.ensureClock();
     show(time);
+    compose(time);
   }
 
   function hold({ time, next }: {
     time: number;
     next: PlayState;
   }) {
+    release();
     held = time;
     playState = next;
     frames.steps.delete(step);
@@ -206,6 +260,11 @@ export function startAnimation({ state, node, keyframes, options, clock, frames,
       return rate;
     },
     set playbackRate(next: number) {
+      const isChanged = next !== rate;
+      if (isChanged) {
+        release();
+      }
+
       const isRunning = playState === PlayState.RUNNING;
       if (isRunning) {
         anchorTime = timeNow();
@@ -221,6 +280,7 @@ export function startAnimation({ state, node, keyframes, options, clock, frames,
       return composite;
     },
     set composite(next: CompositeOperation) {
+      release();
       composite = next;
       repaint();
     },
@@ -228,6 +288,7 @@ export function startAnimation({ state, node, keyframes, options, clock, frames,
       return iterationComposite;
     },
     set iterationComposite(next: IterationCompositeOperation) {
+      release();
       iterationComposite = next;
       repaint();
     },
@@ -271,6 +332,7 @@ export function startAnimation({ state, node, keyframes, options, clock, frames,
         return;
       }
 
+      release();
       playState = PlayState.IDLE;
       held = null;
       frames.steps.delete(step);
@@ -286,6 +348,7 @@ export function startAnimation({ state, node, keyframes, options, clock, frames,
       animation.play();
     },
     updateTiming(input) {
+      release();
       timing = resolve({
         ...timing,
         ...input

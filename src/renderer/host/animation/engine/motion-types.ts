@@ -173,6 +173,9 @@ export interface MotionState {
   readonly layers: Layer[];
   // What the control held before the first animation of each field began.
   base: Pose;
+  // The fields the composition thread animates now, which the UI thread leaves
+  // alone, each with what hands it back to the UI thread.
+  readonly composed: Map<string, () => void>;
   baseCenter: Vector | null;
   isInert: boolean;
   isHitTestVisibleBefore: boolean;

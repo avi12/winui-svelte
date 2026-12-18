@@ -33,6 +33,7 @@ export function createEngine({ clock, onFrame, warn, createDashes, isMotionReduc
       setBlur: input => (setBlur ?? provided.blur)?.(input),
       layers: [],
       base: {},
+      composed: new Map(),
       baseCenter: null,
       isInert: false,
       isHitTestVisibleBefore: true,
