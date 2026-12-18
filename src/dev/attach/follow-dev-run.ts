@@ -27,9 +27,36 @@ interface Following {
   reported: string | undefined;
 }
 
-let following: Following | undefined;
-let hasStarted = false;
-const listeners = new Set<() => void>();
+/** What a realm follows, and who listens. */
+interface Follower {
+  following: Following | undefined;
+  hasStarted: boolean;
+  readonly listeners: Set<() => void>;
+}
+
+const FOLLOWER_KEY = Symbol.for("winui-svelte.dev.follower");
+
+function isFollower(value: unknown): value is Follower {
+  return typeof value === "object" && value !== null && "hasStarted" in value && "listeners" in value && value.listeners instanceof Set;
+}
+
+// One per realm: a thread loaded from a dev run holds this package twice (its
+// bundle's copy, which carries the app id, and the one the module server had
+// Node load), and only the bundle's may decide what the thread follows
+function follower() {
+  const existing: unknown = Object.getOwnPropertyDescriptor(globalThis, FOLLOWER_KEY)?.value;
+  if (isFollower(existing)) {
+    return existing;
+  }
+
+  const created: Follower = {
+    following: undefined,
+    hasStarted: false,
+    listeners: new Set()
+  };
+  Object.defineProperty(globalThis, FOLLOWER_KEY, { value: created });
+  return created;
+}
 
 function bakedAppId() {
   return typeof __WINUI_APP_ID__ === "string" ? __WINUI_APP_ID__ : undefined;
@@ -70,7 +97,7 @@ function refresh(state: Following) {
     };
   }
 
-  for (const listener of listeners) {
+  for (const listener of follower().listeners) {
     listener();
   }
 }
@@ -129,7 +156,9 @@ export function followDevRun(environment: NodeJS.ProcessEnv) {
     return;
   }
 
-  if (hasStarted) {
+  const realm = follower();
+  const { following } = realm;
+  if (realm.hasStarted) {
     const attached = following?.attached;
     const isEnded = attached !== undefined && !isAlive(attached.pid);
     if (isEnded && following !== undefined) {
@@ -139,7 +168,7 @@ export function followDevRun(environment: NodeJS.ProcessEnv) {
     return;
   }
 
-  hasStarted = true;
+  realm.hasStarted = true;
   const appId = bakedAppId();
   // A run that started the app gave it the variables; ones an attach published (a worker inherits them) do not count
   const isStarted = environment[DEV_ENTRIES_ENV] !== undefined && environment[DEV_ATTACHED_ENV] === undefined;
@@ -158,15 +187,16 @@ export function followDevRun(environment: NodeJS.ProcessEnv) {
     return;
   }
 
-  following = {
+  const started: Following = {
     appId,
     file: devRunFilePath({ appId }),
     attached: undefined,
     watcher: undefined,
     reported: undefined
   };
-  refresh(following);
-  watchFolder(following);
+  realm.following = started;
+  refresh(started);
+  watchFolder(started);
 }
 
 /**
@@ -177,6 +207,7 @@ export function followDevRun(environment: NodeJS.ProcessEnv) {
  * @returns A function that stops calling it.
  */
 export function onDevRunChange(listener: () => void) {
+  const { listeners } = follower();
   listeners.add(listener);
   return () => {
     listeners.delete(listener);
