@@ -28,7 +28,8 @@
     FLY: "fly",
     FADE: "fade",
     ANIMATE: "animate",
-    CARD: "card"
+    CARD: "card",
+    DOCK: "dock"
   } as const;
   type Entrance = typeof Entrance[keyof typeof Entrance];
 
@@ -40,6 +41,79 @@
   let shownAt = 0;
   let spacer = $state(0);
   let entrance = $state<Entrance>(Entrance.FLY);
+  // The dock (as an app's pill window has it): built once and kept while the
+  // window is hidden, a held pose on its card, a rise on each show and a sink
+  // on each hide, the window hidden once the sink has ended
+  let isDockBuilt = $state(false);
+  let isDockHidden = $state(true);
+  let dock: Element | null = null;
+  let dockAnimation: Animation | null = null;
+  const DOCK_RISE = 24;
+  const DOCK_SINK = 40;
+  const DOCK_SCALE = "0.96";
+  const DOCK_SINK_MILLISECONDS = 260;
+  const SHOWN = {
+    opacity: 1,
+    translate: "0px 0px",
+    scale: "1"
+  };
+  const RISING_FROM = {
+    opacity: 0,
+    translate: `0px ${DOCK_RISE}px`,
+    scale: DOCK_SCALE
+  };
+  const SUNK = {
+    opacity: 0,
+    translate: `0px ${DOCK_SINK}px`,
+    scale: DOCK_SCALE
+  };
+
+  function poseDock(node: Element) {
+    dock = node;
+    dockAnimation = node.animate([SUNK, SUNK], {
+      duration: 0,
+      fill: "forwards"
+    });
+    return () => {
+      dock = null;
+    };
+  }
+
+  function holdCard(node: Element) {
+    const animation = node.animate([SHOWN, SHOWN], {
+      duration: 0,
+      fill: "forwards"
+    });
+    return () => animation.cancel();
+  }
+
+  function playDock(isRising: boolean) {
+    const node = dock;
+    if (node === null) {
+      return;
+    }
+
+    dockAnimation?.cancel();
+    const animation = node.animate(isRising ? [RISING_FROM, SHOWN] : [SHOWN, SUNK], {
+      duration: isRising ? RISE_MILLISECONDS : DOCK_SINK_MILLISECONDS,
+      easing: isRising ? "cubic-bezier(0.05, 0.7, 0.1, 1)" : "cubic-bezier(0.3, 0, 0.8, 0.15)",
+      fill: "forwards"
+    });
+    dockAnimation = animation;
+    animation.finished.then(() => {
+      const isCurrent = dockAnimation === animation;
+      if (!isCurrent) {
+        return;
+      }
+
+      if (isRising) {
+        settle();
+        return;
+      }
+
+      isDockHidden = true;
+    }, () => undefined);
+  }
 
   function numberOf(value: unknown) {
     return typeof value === "number" ? value : 0;
@@ -127,6 +201,12 @@
   // begun, as an app's own work at the show would
   function show(command: ExampleCommand) {
     entrance = Object.values(Entrance).find(kind => kind === command["entrance"]) ?? Entrance.FLY;
+    const isDock = entrance === Entrance.DOCK;
+    if (isDock) {
+      showDock();
+      return;
+    }
+
     introEndedAt = null;
     shownAt = performance.now();
     spacer = 0;
@@ -150,7 +230,25 @@
     }
   }
 
+  // The dock is built hidden the first time, then shown with the rise in the same tick
+  function showDock() {
+    introEndedAt = null;
+    shownAt = performance.now();
+    isShown = false;
+    isDockBuilt = true;
+    flush();
+    isDockHidden = false;
+    flush();
+    clip(0);
+    playDock(true);
+  }
+
   function hide() {
+    if (isDockBuilt) {
+      playDock(false);
+      return;
+    }
+
     isShown = false;
     flush();
   }
@@ -209,7 +307,7 @@
   isActivatable={false}
   isAlwaysOnTop
   isBorderless
-  isHidden={!isShown}
+  isHidden={isDockBuilt ? isDockHidden : !isShown}
   isResizable={false}
   isToolWindow
   onboundschanged={() => clip(introEndedAt === null ? 0 : SETTLED_RADIUS)}
@@ -224,7 +322,17 @@
   title="Pill entrance"
   bind:handle
 >
-  {#if isShown}
+  {#if isDockBuilt}
+    <grid class="root">
+      <stack-panel>
+        <stack-panel class="dock" {@attach poseDock}>
+          <border class="dock-card" {@attach holdCard}></border>
+          <border class="pill"></border>
+        </stack-panel>
+        <Border background="#ff0000" height={MARKER_HEIGHT} width={PILL_WIDTH} />
+      </stack-panel>
+    </grid>
+  {:else if isShown}
     <stack-panel>
       <Border height={spacer} width={PILL_WIDTH} />
       {#if entrance === Entrance.CARD}
@@ -256,6 +364,17 @@
     width: 300px;
     height: 60px;
     background: #ff00ff;
+  }
+
+  .dock {
+    transform-origin: center bottom;
+  }
+
+  .dock-card {
+    width: 300px;
+    height: 40px;
+    background: #0000ff;
+    transform-origin: right bottom;
   }
 
   .icon-button {

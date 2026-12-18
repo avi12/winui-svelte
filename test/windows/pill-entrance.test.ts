@@ -58,6 +58,8 @@ const GROWN_HEIGHT = 40;
 // keeps the window from drawing for longer than the whole entrance.
 const CARD_STEPS = 5;
 const STARTUP_MILLISECONDS = 400;
+// The dock's sink: 260 milliseconds, 15 frames, of which at least 5 show the pill partway.
+const SINK_STEPS = 5;
 // The icon button above the card: 40 pixels, its background 8 from its left
 // edge and its glyph at its middle, 300 pixels left of the window's right edge.
 const PILL_WIDTH = 300;
@@ -163,10 +165,47 @@ async function watchEntrance({ example, probes, show }: {
   probes: Probes;
   show: Report;
 }) {
+  const seen = await watchFor({
+    probes,
+    milliseconds: CAPTURE_MILLISECONDS,
+    send: () => example.send(show)
+  });
+  const info = await example.ask({
+    command: {
+      cmd: "info"
+    },
+    kind: "info"
+  });
+  const hidden = await watchFor({
+    probes,
+    milliseconds: SETTLE_MILLISECONDS,
+    send: () => example.ask({
+      command: {
+        cmd: "hide"
+      },
+      kind: "hide"
+    })
+  });
+  return {
+    seen,
+    hidden,
+    log: logOf({
+      seen,
+      info
+    })
+  };
+}
+
+// Reads the probes from the screen for a while after `send`.
+async function watchFor({ probes, milliseconds, send }: {
+  probes: Probes;
+  milliseconds: number;
+  send: () => unknown;
+}) {
   const seen: Seen[] = [];
   const start = performance.now();
-  example.send(show);
-  while (performance.now() - start < CAPTURE_MILLISECONDS) {
+  await send();
+  while (performance.now() - start < milliseconds) {
     const frame = await grab(probes.track);
     seen.push({
       time: Math.round(performance.now() - start),
@@ -189,26 +228,7 @@ async function watchEntrance({ example, probes, show }: {
     });
   }
 
-  const info = await example.ask({
-    command: {
-      cmd: "info"
-    },
-    kind: "info"
-  });
-  await example.ask({
-    command: {
-      cmd: "hide"
-    },
-    kind: "hide"
-  });
-  await new Promise(resolve => setTimeout(resolve, SETTLE_MILLISECONDS));
-  return {
-    seen,
-    log: logOf({
-      seen,
-      info
-    })
-  };
+  return seen;
 }
 
 // The frames from the first that shows the window: none is blank or has its
@@ -457,6 +477,27 @@ test("a hidden pill window shown with an in: rise presents every frame of it, fr
         expected: YELLOW
       }));
       assert.equal(unstyled, undefined, because("every frame shows the button styled, with its glyph"));
+    });
+
+    await context.test("a dock built once and kept, with a CSS transform-origin, rises on show and sinks on hide, frame by frame", async () => {
+      const watched = await watchEntrance({
+        example,
+        probes,
+        show: {
+          cmd: "show",
+          entrance: "dock"
+        }
+      });
+      assertWholeEntrance({
+        ...watched,
+        resizes: 1
+      });
+      const sinking = new Set(changesOf(watched.hidden).filter(({ pill }) => pill.g > RISEN_GREEN && pill.g < BRIGHT_GREEN.g).map(({ pill }) => pill.g));
+      const sinkLog = logOf({
+        seen: watched.hidden,
+        info: {}
+      });
+      assert.ok(sinking.size >= SINK_STEPS, [`at least ${SINK_STEPS} frames show the pill partway as it sinks, not ${sinking.size}:`, sinkLog].join("\n"));
     });
 
     probes.track.stop();
