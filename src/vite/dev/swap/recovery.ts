@@ -53,7 +53,7 @@ function isLoadedCode(node: ModuleNode) {
 
 /**
  * The modules loaded twice: one file under two ids (a package file and its
- * source, which a half written build's `#src/` import loaded), each copy
+ * source, which a half written build's source alias import loaded), each copy
  * holding state of its own.
  *
  * @returns The ids of every copy past the first of each file.
