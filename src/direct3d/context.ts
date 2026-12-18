@@ -116,6 +116,14 @@ export function createDirect3DContext({ panel: node, forceFallbackAdapter: isFal
       }))
       );
     },
+    /** The surface's size in pixels and its pixels per DIP, as the last `configure` set them. */
+    get size() {
+      return {
+        width: current.width,
+        height: current.height,
+        scale: current.scaleX
+      };
+    },
     /** The last frame as RGBA pixels, row by row from the top, as `ImageData` holds them. */
     readPixels() {
       return {
