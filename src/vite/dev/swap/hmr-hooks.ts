@@ -124,16 +124,40 @@ export function createSwapRunner({ line, deliver, log, collector, onResult, onAp
   const held: HotPayload[] = [];
   let isRecovering = false;
   let recoveries = Promise.resolve();
-  const listener: SwapListener = {
-    ...collector.listener,
-    onFailed(failure) {
-      collector.listener.onFailed(failure);
+  // A runner a failed rebuild dropped may still finish what it had begun
+  // (a dynamic import); it no longer speaks for the thread.
+  const discarded = new WeakSet<SwappingModuleRunner>();
 
-      if (isInconsistentFailure(failure)) {
-        schedule(`${failure.file} failed while it swapped: ${errorOf(failure.error).message}`);
-      }
+  function listenerOf(owner: () => SwappingModuleRunner) {
+    function isHeard() {
+      return !discarded.has(owner());
     }
-  };
+
+    const heard: SwapListener = {
+      onSwapped(file) {
+        if (isHeard()) {
+          collector.listener.onSwapped(file);
+        }
+      },
+      onClosures(report) {
+        if (isHeard()) {
+          collector.listener.onClosures?.(report);
+        }
+      },
+      onFailed(failure) {
+        if (!isHeard()) {
+          return;
+        }
+
+        collector.listener.onFailed(failure);
+
+        if (isInconsistentFailure(failure)) {
+          schedule(`${failure.file} failed while it swapped: ${errorOf(failure.error).message}`);
+        }
+      }
+    };
+    return heard;
+  }
 
   function createRunner() {
     const transport: ModuleRunnerTransport = {
@@ -147,7 +171,7 @@ export function createSwapRunner({ line, deliver, log, collector, onResult, onAp
       // The module server always answers, so an invoke waits without a deadline.
       timeout: NO_TIMEOUT
     };
-    const created = new SwappingModuleRunner({
+    const created: SwappingModuleRunner = new SwappingModuleRunner({
       options: {
         transport,
         createImportMeta: createNodeImportMeta,
@@ -159,7 +183,7 @@ export function createSwapRunner({ line, deliver, log, collector, onResult, onAp
         }
       },
       evaluator: new SwappableEvaluator(mapExternal),
-      listener
+      listener: listenerOf(() => created)
     });
     const { hmrClient } = created;
     if (hmrClient !== undefined) {
@@ -182,10 +206,15 @@ export function createSwapRunner({ line, deliver, log, collector, onResult, onAp
   handle = connected;
   line.listen(deliver);
 
+  // The copies a rebuild could not drop, because a module on disk still
+  // imports them: a rebuild for those again would change nothing.
+  let lastingCopies = "";
+
   function checkDuplicates() {
-    const copies = duplicateModules(runner);
-    if (copies.length > 0) {
-      schedule(`a file is loaded as two modules (${copies.join(", ")})`);
+    const copies = duplicateModules(runner).join(", ");
+    const isNew = copies !== "" && copies !== lastingCopies;
+    if (isNew) {
+      schedule(`a file is loaded as two modules (${copies})`);
     }
   }
 
@@ -207,8 +236,9 @@ export function createSwapRunner({ line, deliver, log, collector, onResult, onAp
     } catch (error) {
       rebuilding = null;
       replayHeld();
+      discarded.add(fresh);
       await fresh.close();
-      const failure = errorOf(error);
+      const failure = withCause(errorOf(error));
       log("the module graph could not be rebuilt, so the thread keeps the modules it had:", failure);
       onRecovered?.({
         reason,
@@ -220,6 +250,8 @@ export function createSwapRunner({ line, deliver, log, collector, onResult, onAp
     }
 
     runner = fresh;
+    discarded.add(previous);
+    lastingCopies = duplicateModules(fresh).join(", ");
     handle = rebuilding;
     rebuilding = null;
     replayHeld();
@@ -227,6 +259,12 @@ export function createSwapRunner({ line, deliver, log, collector, onResult, onAp
     log(`the module graph was rebuilt in place (${reason})`);
     onRecovered?.({ reason });
     return true;
+  }
+
+  // The rebuild's own error names the module; what it failed with is its cause.
+  function withCause(error: Error) {
+    const { cause } = error;
+    return cause instanceof Error ? new Error(`${error.message}: ${cause.message}`, { cause }) : error;
   }
 
   function deliverTo({ handler, payload }: {

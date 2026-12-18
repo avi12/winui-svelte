@@ -18,6 +18,7 @@ const SOURCE_FOLDER_NAME = "src";
 const SOURCE_EXTENSION = ".ts";
 const BUILT_EXTENSION = ".js";
 const QUERY_MARK = "?";
+const NODE_MODULES_SEGMENT = "/node_modules/";
 const UNINITIALISED = /before initiali[sz]ation/u;
 const RUNTIME_FOLDER = path.join("vite", "hot-swap");
 
@@ -100,6 +101,91 @@ export function isRuntimeFile(file: string) {
   }));
 }
 
+function isDependency(node: ModuleNode) {
+  const isInNodeModules = node.file.replaceAll("\\", "/").includes(NODE_MODULES_SEGMENT);
+  const isPackage = packageFolders().some(folder => isInsideFolder({
+    file: path.normalize(node.file),
+    folder
+  }));
+  return isLoadedCode(node) && isInNodeModules && !isPackage;
+}
+
+/**
+ * A dependency's module (Svelte's runtime, a library) is not the app's or the
+ * package's: it is never swapped, and a second evaluation of it would be a
+ * second copy with state of its own (Svelte's scheduler and its hot update
+ * symbol). `fresh` takes the evaluation `previous` has.
+ *
+ * @returns The urls of the modules kept.
+ */
+function keepDependencies({ previous, fresh }: {
+  previous: SwappingModuleRunner;
+  fresh: SwappingModuleRunner;
+}) {
+  const kept = new Set<string>();
+  for (const node of previous.evaluatedModules.idToModuleMap.values()) {
+    if (!isDependency(node)) {
+      continue;
+    }
+
+    const copy = fresh.evaluatedModules.ensureModule(node.id, node.url);
+    Object.assign(copy, {
+      meta: node.meta,
+      map: node.map,
+      exports: node.exports,
+      promise: node.promise,
+      evaluated: node.evaluated
+    });
+    for (const id of node.imports) {
+      copy.imports.add(id);
+    }
+
+    kept.add(node.url);
+  }
+
+  return kept;
+}
+
+type HotClient = NonNullable<SwappingModuleRunner["hmrClient"]>;
+
+/** Evaluates each module nothing imports again in `fresh`; the rest follow through their imports. */
+async function importRoots({ previous, fresh }: {
+  previous: SwappingModuleRunner;
+  fresh: SwappingModuleRunner;
+}) {
+  const copies = new Set(duplicateModules(previous));
+  const roots = [...previous.evaluatedModules.idToModuleMap.values()].filter(
+    node => isLoadedCode(node) && node.importers.size === 0 && !copies.has(node.id)
+  );
+  for (const root of roots) {
+    // By its resolved file where it has one: a bare specifier's url resolves
+    // from an importer the first import had and this one does not.
+    const target = path.isAbsolute(root.id) ? root.id : root.url;
+    await fresh.import(target).catch((error: unknown) => {
+      throw new Error(`${root.url} (${root.id}) did not evaluate again`, { cause: error });
+    });
+  }
+}
+
+/**
+ * A module that handles its own updates (a Svelte component) takes its new
+ * code as from a hot update, so what is mounted stays on its native host.
+ */
+async function acceptAgain({ before, fresh, kept }: {
+  before: HotClient;
+  fresh: SwappingModuleRunner;
+  kept: ReadonlySet<string>;
+}) {
+  const callbacks = [...before.hotModulesMap].filter(([owner]) => !kept.has(owner)).flatMap(([, hot]) => hot.callbacks);
+  for (const { deps, fn } of callbacks) {
+    const modules = deps.map(url => fresh.evaluatedModules.getModuleByUrl(url)?.exports);
+    const isEvaluated = modules.every(exports => exports !== undefined);
+    if (isEvaluated) {
+      await fn(modules);
+    }
+  }
+}
+
 /**
  * Evaluates every module `previous` holds again in `fresh`, a runner with an
  * empty registry, keeping each module's state (see the top of this file). A
@@ -115,8 +201,13 @@ export async function rebuildGraph({ previous, fresh }: {
     return;
   }
 
+  const kept = keepDependencies({
+    previous,
+    fresh
+  });
   // In order: each module is told it is about to be replaced, as a hot update tells it.
-  for (const [url, dispose] of before.disposeMap) {
+  const disposers = [...before.disposeMap].filter(([url]) => !kept.has(url));
+  for (const [url, dispose] of disposers) {
     await dispose(before.dataMap.get(url));
   }
 
@@ -125,23 +216,13 @@ export async function rebuildGraph({ previous, fresh }: {
   }
 
   fresh.inherit(previous);
-  const copies = new Set(duplicateModules(previous));
-  const roots = [...previous.evaluatedModules.idToModuleMap.values()].filter(
-    node => isLoadedCode(node) && node.importers.size === 0 && !copies.has(node.id)
-  );
-  for (const root of roots) {
-    await fresh.import(root.url);
-  }
-
-  // A module that handles its own updates (a Svelte component) takes its new
-  // code as from a hot update, so what is mounted stays on its native host.
-  for (const { callbacks } of before.hotModulesMap.values()) {
-    for (const { deps, fn } of callbacks) {
-      const modules = deps.map(url => fresh.evaluatedModules.getModuleByUrl(url)?.exports);
-      const isEvaluated = modules.every(exports => exports !== undefined);
-      if (isEvaluated) {
-        await fn(modules);
-      }
-    }
-  }
+  await importRoots({
+    previous,
+    fresh
+  });
+  await acceptAgain({
+    before,
+    fresh,
+    kept
+  });
 }
