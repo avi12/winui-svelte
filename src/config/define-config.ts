@@ -67,14 +67,35 @@ export interface DevThreadsConfig {
   readonly ui?: string;
 }
 
-/** A build an attached dev run (`winui dev --attach`) keeps watching: a page script's, the extension's, or any side build. */
-export interface DevBuildConfig {
+/** A Vite build an attached dev run keeps building in watch mode. */
+export interface ViteDevBuildConfig {
   /** The name its lines in the dev log carry. */
   readonly name: string;
 
   /** The Vite config it builds, in watch mode, from the app's folder unless it names its own `root`. */
   readonly vite: InlineConfig;
 }
+
+/** What a task build's `run` is given. */
+export interface DevBuildContext {
+  /** Aborted when the dev run stops: the task ends its pipeline and returns. */
+  readonly signal: AbortSignal;
+
+  /** Writes a line to the dev log, under the build's name. */
+  readonly log: (line: string) => void;
+}
+
+/** A pipeline of the app's own (WXT, a script, another bundler) that an attached dev run starts and stops. */
+export interface TaskDevBuildConfig {
+  /** The name its lines in the dev log carry. */
+  readonly name: string;
+
+  /** Runs the pipeline until `signal` aborts; a rejection is reported as the build's failure. */
+  readonly run: (context: DevBuildContext) => Promise<void>;
+}
+
+/** A build an attached dev run (`winui dev --attach`) owns: a page script's, the extension's, or any side build. */
+export type DevBuildConfig = TaskDevBuildConfig | ViteDevBuildConfig;
 
 /** The `dev` group of `winui.config.ts`. */
 export interface DevConfig {
@@ -123,10 +144,16 @@ const KEYS = z.strictObject({
       ui: z.string().optional()
     }).optional(),
     builds: z.array(
-      z.strictObject({
-        name: z.string(),
-        vite: z.object({}).loose()
-      })
+      z.union([
+        z.strictObject({
+          name: z.string(),
+          vite: z.object({}).loose()
+        }),
+        z.strictObject({
+          name: z.string(),
+          run: z.custom<unknown>(value => typeof value === "function")
+        })
+      ])
     ).optional()
   }).optional(),
   hooks: z.strictObject({ "build:done": z.custom<unknown>(value => typeof value === "function").optional() }).optional()

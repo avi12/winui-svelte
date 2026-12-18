@@ -952,13 +952,21 @@ export default defineConfig({
     // By default entrypoints/main.ts and entrypoints/window.ts
     threads: { main: "src/main-thread.ts", ui: "src/ui-thread.ts" },
     // Each a Vite config built in watch mode from the app's folder: a page script's, the extension's, any side build
-    builds: [{ name: "overlay", vite: { build: { lib: { entry: "src/overlay.ts", formats: ["iife"], name: "overlay" }, outDir: "dist/overlay" } } }]
+    builds: [
+      { name: "overlay", vite: { build: { lib: { entry: "src/overlay.ts", formats: ["iife"], name: "overlay" }, outDir: "dist/overlay" } } },
+      // Or a pipeline of the app's own (WXT, a script): started with the run, aborted when it stops
+      { name: "extension", run: async ({ signal, log }) => { const wxt = await startWxt(); log("watching"); await once(signal, "abort"); await wxt.close(); } }
+    ]
   }
 });
 ```
 
+A task build's rejection is logged under its name as a failure and ends that
+build only; the run and its other builds go on
+
 The types of the `dev` group (`DevConfig`, `DevThreadsConfig`,
-`DevBuildConfig`, `PageScriptConfig`, `ExtensionConfig`) and of the hooks
+`DevBuildConfig`, `ViteDevBuildConfig`, `TaskDevBuildConfig`,
+`DevBuildContext`, `PageScriptConfig`, `ExtensionConfig`) and of the hooks
 (`HooksConfig`, `BuildContext`) are exported from `winui-svelte/config`
 
 Each thread loads its code with `loadThreadModule`

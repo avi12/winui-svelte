@@ -1,8 +1,8 @@
-import type { DevBuildConfig } from "#src/config/define-config.js";
 import { modulePipeName } from "#src/vite/dev/workers/module-pipe.js";
 import { once } from "node:events";
-import { applyAllocatorDefaults } from "./allocator-defaults.ts";
-import { publishDevConfig } from "./workers/publish-config.ts";
+import { applyAllocatorDefaults } from "#src/dev/allocator-defaults.js";
+import { publishDevConfig } from "#src/dev/workers/publish-config.js";
+import { startBuilds } from "./builds.ts";
 
 /** What `startDev({ attach: true })` serves: an app's modules for the app the OS starts, with no window of its own. */
 export interface AttachDevOptions {
@@ -28,38 +28,6 @@ function log(line: string) {
   process.stderr.write(`${line}\n`);
 }
 
-async function watchBuild({ root, build: { name, vite } }: { readonly root: string; readonly build: DevBuildConfig }) {
-  const { build, mergeConfig } = await import("vite");
-  const output = await build(
-    mergeConfig({
-      root,
-      configFile: false,
-      logLevel: "warn",
-      build: {
-        watch: {}
-      }
-    }, vite)
-  );
-  if (!("on" in output)) {
-    log(`${name}: built once; its config turned watching off`);
-    return undefined;
-  }
-
-  output.on("event", async event => {
-    if (event.code === "BUNDLE_END") {
-      log(`${name}: built in ${event.duration} ms`);
-      await event.result.close();
-      return;
-    }
-
-    if (event.code === "ERROR") {
-      log(`${name}: ${event.error.message}`);
-      await event.result.close();
-    }
-  });
-  return output;
-}
-
 function stopped(signal: AbortSignal | undefined) {
   if (signal !== undefined) {
     return once(signal, "abort");
@@ -82,7 +50,7 @@ function stopped(signal: AbortSignal | undefined) {
 
 /**
  * An attached dev run: the module server on a named pipe, the builds of
- * `dev.builds` in watch mode, and the dev run file, which names the pipe and
+ * `dev.builds` (Vite configs in watch mode, tasks until it stops), and the dev run file, which names the pipe and
  * the threads, so that the app the OS starts loads its threads from here
  * (`loadThreadModule`). It launches nothing.
  *
@@ -103,15 +71,13 @@ export async function startAttachedDev({ root, configFile, isNative, signal }: A
     root,
     moduleServer: pipe
   });
-  const watchers = await Promise.all(
-                           (dev?.builds ?? []).map(build => watchBuild({
+  const stopBuilds = await startBuilds({
     root,
-    build
-  }))
-                         );
+    builds: dev?.builds ?? []
+  });
   log(`dev: attached to ${root}; the app the OS starts loads its threads from ${pipe}`);
   await stopped(signal);
-  await Promise.all(watchers.map(watcher => watcher?.close()));
+  await stopBuilds();
   await server.close();
   unpublish();
   return 0;

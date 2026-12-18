@@ -9,14 +9,14 @@ import path from "node:path";
 import { createInterface } from "node:readline";
 import { test } from "node:test";
 import { pathToFileURL } from "node:url";
-import { startDev } from "./start-dev.ts";
+import { startDev } from "#src/dev/start-dev.js";
 
 const APP_ID = "attach-demo";
 const POLL_MILLISECONDS = 100;
 const SETTLE_MILLISECONDS = 600;
 const DEADLINE_MILLISECONDS = 30_000;
 const DEV_VARIABLE_PREFIX = "WINUI_DEV_";
-const RUNTIME = pathToFileURL(path.join(import.meta.dirname, "runtime", "index.ts")).href;
+const RUNTIME = pathToFileURL(path.join(import.meta.dirname, "..", "runtime", "index.ts")).href;
 const COUNTER_V1 = "let count = 0;\nexport function next() {\n  count += 1;\n  return `v1:${count}`;\n}\n";
 const COUNTER_V2 = "let count = 0;\nexport function next() {\n  count += 1;\n  return `v2:${count}`;\n}\n";
 const SWAPPED = /^main:v2:(?<main>\d+)\|ui:v2:(?<ui>\d+)$/u;

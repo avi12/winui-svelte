@@ -1,4 +1,4 @@
-import type { AttachDevOptions } from "./attach-dev.ts";
+import type { AttachDevOptions } from "./attach/attach-dev.ts";
 import type { DevWindowChrome, DevWindowData, DevWindowUpdate } from "./dev-window.ts";
 import { applyAllocatorDefaults } from "./allocator-defaults.ts";
 import { swapHostEntry } from "./host-entry.ts";
@@ -218,7 +218,7 @@ async function openSession(options: DevOptions) {
  */
 export async function startDev(options: DevOptions | AttachDevOptions) {
   if ("attach" in options) {
-    const { startAttachedDev } = await import("./attach-dev.ts");
+    const { startAttachedDev } = await import("./attach/attach-dev.ts");
     return startAttachedDev(options);
   }
 

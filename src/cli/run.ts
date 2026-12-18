@@ -114,7 +114,7 @@ function submit() {
 const ATTACH_FLAG = "--attach";
 
 async function attachDev(root: string) {
-  const { startAttachedDev } = await import("#src/dev/attach-dev.js");
+  const { startAttachedDev } = await import("#src/dev/attach/attach-dev.js");
   const code = await startAttachedDev({
     root,
     attach: true

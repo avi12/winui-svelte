@@ -1,6 +1,7 @@
 export type {
   BuildContext,
   DevBuildConfig,
+  DevBuildContext,
   DevConfig,
   DevThreadsConfig,
   ExtensionConfig,
@@ -8,6 +9,8 @@ export type {
   ManifestConfig,
   PageScriptConfig,
   SubmitConfig,
+  TaskDevBuildConfig,
+  ViteDevBuildConfig,
   WindowConfig,
   WinuiConfig
 } from "./define-config.ts";
