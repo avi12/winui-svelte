@@ -428,6 +428,14 @@
       "types": "./dist/dev/page-scripts/index.d.ts",
       "default": "./dist/dev/page-scripts/index.js"
     },
+    "./dev/extension": {
+      "types": "./dist/dev/extension/runner/index.d.ts",
+      "default": "./dist/dev/extension/runner/index.js"
+    },
+    "./dev/extension/shell": {
+      "types": "./dist/dev/extension/shell/index.d.ts",
+      "default": "./dist/dev/extension/shell/index.js"
+    },
     "./dev/inspector": {
       "types": "./dist/dev/inspector/index.d.ts",
       "default": "./dist/dev/inspector/index.js"

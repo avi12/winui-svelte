@@ -59,7 +59,9 @@
               "suggested_key",
               "allowed_origins",
               "default_locale",
-              "_execute_action"
+              "_execute_action",
+              "service_worker",
+              "content_scripts"
             ]
           },
           {

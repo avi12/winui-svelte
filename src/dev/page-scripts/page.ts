@@ -165,3 +165,14 @@ export function definePageScript(options: PageScriptOptions) {
     rebuilt: instance.rebuiltParts()
   });
 }
+
+/**
+ * What the page script `name` reported of its latest run, for the code that
+ * loads it (an extension's runner page reads it after each swap).
+ *
+ * @param name - The name the script declared.
+ * @returns The result, or `undefined` before the script ran.
+ */
+export function readPageScriptResult(name: string) {
+  return slotOfPage().results.get(name);
+}
