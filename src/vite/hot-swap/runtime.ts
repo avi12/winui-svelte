@@ -11,6 +11,7 @@
  * so the window goes on with the code it had.
  */
 import { hotStore } from "./closures/hot-store.ts";
+import { liveClass } from "./live-class.ts";
 import { carryStatics, migrateKept, MigrationKind } from "./migrate-state.ts";
 import { noteMigrated } from "#src/dev/runtime/swap-report.js";
 
@@ -337,9 +338,19 @@ export class ModuleSwap {
   }
 }
 
+// A swap of this runtime keeps serving swaps (`live-class.ts`); a function,
+// since a constant is not initialised either while the module evaluates again.
+function moduleSwapClass() {
+  return liveClass({
+    key: Symbol.for("winui-svelte:hot-swap:module-swap"),
+    own: () => ModuleSwap,
+    isClass: (value: unknown): value is typeof ModuleSwap => typeof value === "function"
+  });
+}
+
 /** Starts an evaluation of a rewritten module; the plugin passes `import.meta.hot`. */
 export function beginSwap(hot: HotContext | undefined) {
-  return new ModuleSwap({
+  return new (moduleSwapClass())({
     hot,
     isPackage: false
   });
@@ -351,7 +362,7 @@ export function beginSwap(hot: HotContext | undefined) {
  * instead of handing importers an empty registry.
  */
 export function beginPackageSwap(hot: HotContext | undefined) {
-  return new ModuleSwap({
+  return new (moduleSwapClass())({
     hot,
     isPackage: true
   });

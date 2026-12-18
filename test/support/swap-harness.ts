@@ -2,6 +2,7 @@ import { createWindowModuleRunner, LOG_EVENT, SWAPPED_EVENT } from "#src/vite/de
 import { startModuleServer } from "#src/vite/dev/server.js";
 import { mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import path from "node:path";
+import type { InlineConfig } from "vite";
 import { MessageChannel } from "node:worker_threads";
 
 // A module runner over a folder of its own, to edit a module and await its swap.
@@ -10,13 +11,24 @@ const SWAP_DEADLINE_MILLISECONDS = 15_000;
 const WATCH_SETTLE_MILLISECONDS = 500;
 const parent = path.join(import.meta.dirname, "..", "..", ".verify");
 
-export async function startSwapHarness(name: string) {
+export function startSwapHarness(name: string) {
+  return startSwapHarnessWith({ name });
+}
+
+/** `startSwapHarness` whose dev server also takes `config` (a test's own plugins). */
+export async function startSwapHarnessWith({ name, config }: {
+  name: string;
+  config?: InlineConfig;
+}) {
   mkdirSync(parent, { recursive: true });
   const root = realpathSync.native(mkdtempSync(path.join(parent, `${name}-`)));
   const channel = new MessageChannel();
   const server = await startModuleServer({
     root,
-    port: channel.port1
+    port: channel.port1,
+    ...config !== undefined && {
+      config
+    }
   });
   const { runner } = createWindowModuleRunner(channel.port2);
   const lines: string[] = [];
@@ -27,6 +39,7 @@ export async function startSwapHarness(name: string) {
   });
   return {
     runner,
+    server,
     root,
     /** What the runner logged, one entry per line, as the dev server prints it. */
     lines,

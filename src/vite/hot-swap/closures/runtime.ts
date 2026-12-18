@@ -1,5 +1,6 @@
 import { hotStore } from "./hot-store.ts";
 import { publishClosureReport } from "./report.ts";
+import { liveClass } from "#src/vite/hot-swap/live-class.js";
 
 /**
  * What a module the closure rewrite (`index.ts`) changed calls at run time,
@@ -371,5 +372,11 @@ export function openClosures(options: {
   file: string;
   unswappable: readonly (readonly [string, string])[];
 }) {
-  return new ClosureModule(options);
+  // A swap of this runtime keeps serving swaps (`live-class.ts`).
+  const closureModule = liveClass({
+    key: Symbol.for("winui-svelte:hot-swap:closure-module"),
+    own: () => ClosureModule,
+    isClass: (value: unknown): value is typeof ClosureModule => typeof value === "function"
+  });
+  return new closureModule(options);
 }
