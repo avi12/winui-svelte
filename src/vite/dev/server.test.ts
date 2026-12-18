@@ -1,4 +1,5 @@
 import { startModuleServer } from "./server.ts";
+import { WINDOW_ENVIRONMENT } from "#src/vite/plugins/plugin.js";
 import assert from "node:assert/strict";
 import { mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -158,6 +159,47 @@ test("the handle exposes the reload state and awaitSwap, which resolves when not
     await server.close();
     channel.port2.close();
     rmSync(root, {
+      recursive: true,
+      force: true
+    });
+  }
+});
+
+const STYLED_COMPONENT = `<text-block text="styled" />
+
+<style>
+  text-block {
+    margin: 4px;
+  }
+</style>
+`;
+
+test("a component's sheet answers again by the url the server gave it, a drive path", async () => {
+  // The component sits outside the root, as a workspace package's does
+  const parent = realpathSync.native(mkdtempSync(path.join(tmpdir(), "winui-server-")));
+  const root = path.join(parent, "app");
+  const component = path.join(parent, "package", "Styled.svelte").replaceAll("\\", "/");
+  mkdirSync(root);
+  mkdirSync(path.dirname(component));
+  writeFileSync(component, STYLED_COMPONENT);
+  const channel = new MessageChannel();
+  const server = await startModuleServer({
+    root,
+    port: channel.port1
+  });
+  try {
+    const environment = server.environments[WINDOW_ENVIRONMENT];
+    assert.ok(environment !== undefined);
+    const sheet = await environment.fetchModule(`/@id/${component}-winui-css.js`, component, { cached: false });
+    assert.ok("url" in sheet);
+    assert.equal(sheet.url, `${component}-winui-css.js`);
+    const again = await environment.fetchModule(sheet.url, component, { cached: false });
+    assert.ok("code" in again);
+    assert.equal(again.id, sheet.id);
+  } finally {
+    await server.close();
+    channel.port2.close();
+    rmSync(parent, {
       recursive: true,
       force: true
     });

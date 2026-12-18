@@ -92,6 +92,17 @@ function isSameFile({ file, other }: {
   return path.relative(file, other) === "";
 }
 
+// A module that is not a file on disk (a component's sheet, `X.svelte-winui-css.js`)
+// has its id, a drive path, for its url. Asked for again by that url (a
+// revalidation, a hot update), Vite would take the drive letter for a package
+// name and look for it in node_modules: it is asked for by id instead.
+const DRIVE_PATH = /^[A-Za-z]:[\\/]/u;
+const ID_PREFIX = "/@id/";
+
+function asRequest(id: string) {
+  return DRIVE_PATH.test(id) ? `${ID_PREFIX}${id}` : id;
+}
+
 function isBundledBinding(file: string) {
   const relative = path.relative(BUNDLED_BINDINGS_FOLDER, file);
   return !relative.startsWith("..") && !path.isAbsolute(relative);
@@ -190,7 +201,7 @@ class ModuleEnvironment extends DevEnvironment {
     // The runner only learns that a fetch failed; the developer needs the file
     // and line, here on the host's stderr.
     try {
-      const fetched = await super.fetchModule(id, importer, options);
+      const fetched = await super.fetchModule(asRequest(id), importer, options);
       return "externalize" in fetched ? {
         ...fetched,
         externalize: this.versioned(fetched.externalize)
