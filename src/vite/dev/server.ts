@@ -2,7 +2,7 @@ import { describeError, errorOf } from "#src/vite/compile/diagnostics.js";
 import { WINDOW_ENVIRONMENT, winuiSvelte, WORKER_ENVIRONMENT } from "#src/vite/plugins/plugin.js";
 import { LiveEvent } from "./live/events.ts";
 import { moduleTypeOf } from "./live/module-type.ts";
-import { packageBuildPlugin } from "./live/package-build.ts";
+import { isPackageBuildFile, packageBuildPlugin, packageBuilt } from "./live/package-build.ts";
 import { externalVersions, liveFilesPlugin } from "./live/server.ts";
 import { LOG_EVENT } from "./runner.ts";
 import { createReloadTracker } from "./swap/state/reload-tracker.ts";
@@ -191,6 +191,14 @@ class ModuleEnvironment extends DevEnvironment {
   override async fetchModule(id: string, importer?: string, options?: FetchFunctionOptions) {
     const resolved = await this.pluginContainer.resolveId(id, importer);
     const file = resolved?.id.replace(queryOrHash, "");
+    // Never a file of a package build under way: it may be half written.
+    const isPackageFile = file !== undefined && isPackageBuildFile({
+      file
+    });
+    if (isPackageFile) {
+      await packageBuilt();
+    }
+
     const isNativeFile = file !== undefined && this.isNative(file);
     if (isNativeFile) {
       return {
@@ -275,7 +283,10 @@ export async function startModuleServer(options: ModuleServerOptions) {
     },
     onAbandoned
   });
-  const externals = externalVersions(revalidate);
+  // A changed external of a package build under way is taken once it has finished.
+  const externals = externalVersions(() => {
+    packageBuilt().then(revalidate, revalidate);
+  });
   const server = await createServer(
                          mergeConfig(options.config ?? {}, {
     configFile: options.configFile ?? false,

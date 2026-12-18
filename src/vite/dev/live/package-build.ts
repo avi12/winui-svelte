@@ -1,6 +1,7 @@
 import { isInsideFolder, packageFolders } from "#src/vite/hot-swap/package-folders.js";
 import { existsSync } from "node:fs";
 import path from "node:path";
+import { setTimeout as sleep } from "node:timers/promises";
 import type { Plugin } from "vite";
 
 /**
@@ -34,6 +35,34 @@ function isBuildFinished(folder: string) {
   const root = path.dirname(folder);
   const isStamped = existsSync(path.join(root, path.dirname(BUILD_STAMP)));
   return !isStamped || existsSync(path.join(root, BUILD_STAMP));
+}
+
+/** Whether `file` is one of the package's built files. */
+export function isPackageBuildFile({ file, folders = packageFolders }: {
+  file: string;
+  folders?: () => readonly string[];
+}) {
+  return folders().some(folder => isInsideFolder({
+    file: path.resolve(file),
+    folder
+  }));
+}
+
+/**
+ * Waits while a build of the package is under way (its stamp is gone), so
+ * that nothing reads one of its files half written: a module fetched, an
+ * external loaded, a revalidation's comparison. A build that never finishes
+ * is waited for `BUILD_WAIT_LIMIT_MILLISECONDS` at most.
+ */
+export async function packageBuilt({ folders = packageFolders }: {
+  folders?: () => readonly string[];
+} = {}) {
+  const started = Date.now();
+  let isUnderWay = !folders().every(isBuildFinished);
+  while (isUnderWay) {
+    await sleep(BUILD_SETTLE_MILLISECONDS);
+    isUnderWay = !folders().every(isBuildFinished) && Date.now() - started < BUILD_WAIT_LIMIT_MILLISECONDS;
+  }
 }
 
 /** What `packageBuildBatch` and `packageBuildPlugin` take. */

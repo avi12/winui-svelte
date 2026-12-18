@@ -16,9 +16,11 @@ export function startSwapHarness(name: string) {
 }
 
 /** `startSwapHarness` whose dev server also takes `config` (a test's own plugins). */
-export async function startSwapHarnessWith({ name, config }: {
+export async function startSwapHarnessWith({ name, config, isNative }: {
   name: string;
   config?: InlineConfig;
+  /** Which files Node loads itself (`ModuleServerOptions.isNative`). */
+  isNative?: (file: string) => boolean;
 }) {
   mkdirSync(parent, { recursive: true });
   const root = realpathSync.native(mkdtempSync(path.join(parent, `${name}-`)));
@@ -28,6 +30,9 @@ export async function startSwapHarnessWith({ name, config }: {
     port: channel.port1,
     ...config !== undefined && {
       config
+    },
+    ...isNative !== undefined && {
+      isNative
     }
   });
   const modules = createWindowModuleRunner(channel.port2);
