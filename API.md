@@ -887,15 +887,18 @@ every character outside letters, digits, `_`, `.` and `-` written as `_`)
   "entries": { "audio-worker": "C:\\app\\src\\audio-worker.ts" },
   "pageScripts": { "overlay": "C:\\app\\dist\\overlay.js" },
   "extension": { "buildDir": "C:\\app\\extension\\dist", "installDir": "C:\\app\\.extension" },
+  "threads": { "main": "C:\\app\\entrypoints\\main.ts", "ui": "C:\\app\\entrypoints\\window.ts" },
   "moduleServer": "\\\\.\\pipe\\winui-svelte-dev-<uuid>"
 }
 ```
 
 The dev server writes it atomically when it starts and removes it when it
-exits (unless a later dev run replaced it); `moduleServer` is the named pipe
-on which `startDev`'s module server serves dev workers, and `winui dev` alone
-leaves it out; the pipe takes a named pipe's default security, so only the
-user's own processes can write to it
+exits (unless a later dev run replaced it); `threads` are the sources of
+`dev.threads` (by default the `main` and `window` entrypoints);
+`moduleServer` is the named pipe on which `startDev`'s module server serves
+threads and dev workers, and `winui dev` alone leaves it out; the pipe takes
+a named pipe's default security, so only the user's own processes can write
+to it
 
 An app that `winui build` bundled has its id written in, and looks for the
 file once, on the first call of `isDevRun`, `spawnWorker`,
@@ -928,10 +931,47 @@ isDevRun(); // true while the dev server runs
 ```
 
 `attachDevRun(config)` takes a `DevRunConfig` (`entries`, `pageScripts`,
-`extension`, `moduleServer`, all optional) and returns false, changing
-nothing, when the environment already carries a dev run; the window of an
-app the OS started runs its own bundle, since the window's module runner is
-the one `startDev` starts in its own process
+`extension`, `threads`, `moduleServer`, all optional) and returns false,
+changing nothing, when the environment already carries a dev run
+
+#### An attached dev run
+
+`winui dev --attach` (or `startDev({ root, attach: true })`) starts no app:
+it serves the app's modules on a new named pipe, keeps the builds of
+`dev.builds` building in watch mode, and publishes the dev run file with
+the threads and the pipe; the installed app the OS starts then loads each
+thread from it, and a saved file swaps in place in the running threads, as
+in `startDev`'s window; Ctrl+C (or `signal`) stops it and removes the file
+
+```ts
+// winui.config.ts
+export default defineConfig({
+  dev: {
+    // By default entrypoints/main.ts and entrypoints/window.ts
+    threads: { main: "src/main-thread.ts", ui: "src/ui-thread.ts" },
+    // Each a Vite config built in watch mode from the app's folder: a page script's, the extension's, any side build
+    builds: [{ name: "overlay", vite: { build: { lib: { entry: "src/overlay.ts", formats: ["iife"], name: "overlay" }, outDir: "dist/overlay" } } }]
+  }
+});
+```
+
+Each thread loads its code with `loadThreadModule`
+
+```ts
+import { loadThreadModule } from "winui-svelte/dev/runtime";
+
+// In the UI thread's worker
+const thread = await loadThreadModule({
+  thread: "ui",
+  bundled: () => import("./ui-thread.js")
+});
+```
+
+When a dev run with a module server is published for the app, the thread
+gets a module runner of its own over the pipe (the main thread and the UI
+thread one each, and each takes every hot update) and imports its source
+from `dev.threads` through it; otherwise `bundled()` runs, at the cost of
+the one `existsSync` above; `thread` is `"main"` or `"ui"` (`DevThread`)
 
 ### Inspector (`winui-svelte/dev/inspector`)
 
