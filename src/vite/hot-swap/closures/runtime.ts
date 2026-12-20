@@ -1,6 +1,7 @@
 import { hotStore } from "./hot-store.ts";
 import { publishClosureReport } from "./report.ts";
 import { liveClass } from "#src/vite/hot-swap/live-class.js";
+import { recordClosureOrigin } from "#src/dev/runtime/closure-origins.js";
 
 /**
  * What a module the closure rewrite (`index.ts`) changed calls at run time,
@@ -237,6 +238,10 @@ export class ClosureModule {
     counting.register(forwarder, {
       slot,
       shape
+    });
+    recordClosureOrigin({
+      closure: forwarder,
+      file: this.file
     });
     return rename({
       forwarder,

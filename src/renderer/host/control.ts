@@ -1,10 +1,13 @@
 import { isRecord, read } from "./values/reflect.ts";
+import { rerunOnSwap } from "./swap-rerun.ts";
 import type { NativeValue } from "#src/winrt/native-value.js";
 
 // The element's native control, handed to code. Svelte runs an attachment in
 // an effect of its own, so effects created inside the handler end with the
 // attachment: when the element goes, when the expression is evaluated again,
-// and when a hot update replaces the component.
+// and when a hot update replaces the component. Under the dev server the
+// expression is also evaluated again when the module that wrote the handler
+// swaps (`swap-rerun.ts`).
 
 type Cleanup = () => void;
 
@@ -34,6 +37,28 @@ function isTypedControl<Control extends object>(_value: object): _value is Contr
   return true;
 }
 
+// The attachment that runs `run` once the element has its control. The
+// handler written by the app is what a swap of its module is told by.
+function attachmentOf<Control extends object>({ handler, run }: {
+  handler: object;
+  run: (made: {
+    native: Control;
+    node: object;
+  }) => void | Cleanup;
+}) {
+  rerunOnSwap(handler);
+  return (node: object) => {
+    const native = nativeControl(node);
+    const isControlMade = isObject(native) && isTypedControl<Control>(native);
+    if (isControlMade) {
+      return run({
+        native,
+        node
+      });
+    }
+  };
+}
+
 /**
  * Hands an element's native control to code, typed by the caller:
  * `@attach control<ToggleSwitch>(toggle => { ...; return () => ... })`, written in braces.
@@ -45,13 +70,10 @@ function isTypedControl<Control extends object>(_value: object): _value is Contr
  * @returns The attachment to put after `@attach`.
  */
 export function control<Control extends object>(handler: (control: Control) => void | Cleanup) {
-  return (node: object) => {
-    const native = nativeControl(node);
-    const isControlMade = isObject(native) && isTypedControl<Control>(native);
-    if (isControlMade) {
-      return handler(native);
-    }
-  };
+  return attachmentOf<Control>({
+    handler,
+    run: ({ native }) => handler(native)
+  });
 }
 
 // The control of the nearest element above this one that has one: a
@@ -90,16 +112,13 @@ export interface PlacedControl<Control extends object> {
 export function placedControl<Control extends object>(
   handler: (placed: PlacedControl<Control>) => void | Cleanup
 ) {
-  return (node: object) => {
-    const native = nativeControl(node);
-    const isControlMade = isObject(native) && isTypedControl<Control>(native);
-    if (isControlMade) {
-      return handler({
-        control: native,
-        parent: () => parentControlOf(node)
-      });
-    }
-  };
+  return attachmentOf<Control>({
+    handler,
+    run: ({ native, node }) => handler({
+      control: native,
+      parent: () => parentControlOf(node)
+    })
+  });
 }
 
 /**
@@ -135,6 +154,7 @@ export function withControl<Control>({ type, use }: {
   type: abstract new (...values: never[]) => Control;
   use: (control: Control) => void;
 }) {
+  rerunOnSwap(use);
   return (node: object) => {
     const native = nativeControl(node);
     const isOfType = native instanceof type;
