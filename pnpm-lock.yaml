@@ -18,8 +18,8 @@ importers:
   .:
     dependencies:
       '@microsoft/dynwinrt':
-        specifier: 0.1.0-preview.24
-        version: 0.1.0-preview.24
+        specifier: 0.1.0-preview.26
+        version: 0.1.0-preview.26
       node-api-dotnet:
         specifier: 0.9.47
         version: 0.9.47
@@ -953,8 +953,8 @@ packages:
     os: [win32]
     hasBin: true
 
-  '@microsoft/dynwinrt@0.1.0-preview.24':
-    resolution: {integrity: sha512-qzr1+3csFQ6BJTxX8lzH+YQqYa4qmNoTAkgIc/nwIgfgeoVY6IuT8y/EivxosnKXzbFDuFF330QWi24A2UCUqQ==}
+  '@microsoft/dynwinrt@0.1.0-preview.26':
+    resolution: {integrity: sha512-fWaVrTICr44EGIcUb63Ogk1t1uivxaDwf+nbGz2O+P1Jf469SPF7z1hEq7mVJgPF5BAEkZCiPRSRLC9gJF8B9A==}
     engines: {node: '>=18.0.0'}
 
   '@microsoft/winappcli@0.8.0':
@@ -5065,7 +5065,7 @@ snapshots:
 
   '@microsoft/dynwinrt-codegen@0.1.0-preview.24': {}
 
-  '@microsoft/dynwinrt@0.1.0-preview.24': {}
+  '@microsoft/dynwinrt@0.1.0-preview.26': {}
 
   '@microsoft/winappcli@0.8.0': {}
 
