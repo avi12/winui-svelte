@@ -1,7 +1,7 @@
 import { keepInBackground } from "#src/window/events/background.js";
 import { adoptOrphan, leaveOrphan, reclaimOrphan, whenOrphansFree } from "./orphan-hold.ts";
 import { SizeUnit as SizeUnitKind } from "#src/window/display/css-pixels.js";
-import { ownWindow, placeTopmost } from "#src/window/native.js";
+import { foregroundWindowHandle, ownWindow, placeTopmost, placeUnder } from "#src/window/native.js";
 import { createScaleTracker } from "#src/window/display/scale.js";
 import { onTeardown } from "./teardown.ts";
 import type { WindowEvent } from "#src/window/events/window-events.js";
@@ -286,12 +286,28 @@ class WindowHost extends WindowPlacing {
     const isBackground = this.props.activate === false || this.isKeptInBackground;
     if (isBackground) {
       window.appWindow.showWithActivation(false);
+      this.stayUnderForeground();
     } else {
       window.activate();
     }
 
     this.keepOnTop();
     this.presentAtNextFrame();
+  }
+
+  // Shown without activation, a window still goes to the top of the z-order
+  // when its process may take the foreground (one started from the window in
+  // front, as a dev server's is): it is put back under the window in front.
+  private stayUnderForeground() {
+    const hwnd = this.handle.appWindow.id.value;
+    const foreground = foregroundWindowHandle();
+    const isOtherInFront = foreground !== 0n && foreground !== hwnd;
+    if (isOtherInFront) {
+      placeUnder({
+        hwnd,
+        above: foreground
+      });
+    }
   }
 
   // WinUI's IsAlwaysOnTop, set while the window was hidden, leaves it out of

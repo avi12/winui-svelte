@@ -134,6 +134,34 @@ export function placeTopmost(hwnd: bigint) {
 }
 
 /**
+ * Puts the window `hwnd` just under the window `above` in the z-order, without
+ * moving, sizing or activating it. A topmost `above` is left alone: a window
+ * placed under one joins the topmost band, and no plain window covers it anyway.
+ */
+export function placeUnder({ hwnd, above }: {
+  hwnd: bigint;
+  above: bigint;
+}) {
+  const isAboveTopmost = hasExtendedStyles({
+    hwnd: above,
+    styles: ExtendedStyle.topmost
+  });
+  if (isAboveTopmost) {
+    return;
+  }
+
+  setWindowPosition.invoke([
+    DynWin32.handle(hwnd),
+    DynWin32.handle(above),
+    DynWin32.i32(0),
+    DynWin32.i32(0),
+    DynWin32.i32(0),
+    DynWin32.i32(0),
+    DynWin32.u32(KEEP_BOUNDS_AND_FOCUS_FLAGS)
+  ]);
+}
+
+/**
  * Turns the window style bits `styles` (`WindowStyle`) of the window `hwnd` on
  * or off and has Windows draw the frame again, so the client area follows.
  */

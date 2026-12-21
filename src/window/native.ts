@@ -2,7 +2,7 @@ import { DynWin32 } from "@microsoft/dynwinrt/win32/unsafe";
 import { addressOf, bind, I32, numberOf, POINTER, U32 } from "#src/win32/win32-calls.js";
 import { setWindowLongPointer } from "#src/window/placement/native.js";
 
-export { changeExtendedStyles, changeStyles, ExtendedStyle, hasExtendedStyles, placeTopmost, WindowStyle } from "#src/window/placement/native.js";
+export { changeExtendedStyles, changeStyles, ExtendedStyle, hasExtendedStyles, placeTopmost, placeUnder, WindowStyle } from "#src/window/placement/native.js";
 export { clearWindowClip, clipSizeOf, clipToRoundedRectangle, excludeFromCapture, extendFrameIntoWholeWindow, isExcludedFromCapture, makeLayeredOpaque, setRoundedCorners } from "#src/window/appearance/native.js";
 export { createMessageSource, findLoopCompletionPort, requestFineTimerResolution } from "#src/window/loop/native.js";
 export { changeEvent, createNamedEvent, isCompletionPortWaitable, openNamedEvent, waitForHandle } from "#src/window/events/native.js";
