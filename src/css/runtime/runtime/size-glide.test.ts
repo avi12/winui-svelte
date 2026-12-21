@@ -95,6 +95,32 @@ test("an element that starts collapsed glides from nothing when it first shows",
   unregisterStyleSheet("collapsed.svelte");
 });
 
+test("a height a style attribute sets glides too, under interpolate-size", () => {
+  registerStyleSheet(
+    sheet({
+      id: "bars.svelte",
+      css: ".grow { interpolate-size: allow-keywords; transition: height 320ms cubic-bezier(0.16, 1, 0.3, 1) }"
+    })
+  );
+  const bar = control({
+    actualHeight: 40,
+    isLoaded: true
+  });
+  const element = styledFakeElement({
+    control: bar,
+    elementType: "border"
+  });
+  const animations: readonly string[] = fake(bar).animations;
+  element.setClasses("grow");
+  element.setInlineStyle("height: 40px");
+  element.setInlineStyle("height: 80px");
+  bar.properties["actualHeight"] = 80;
+  bar.handlers.get("SizeChanged")?.();
+  assert.match(animations.at(-1) ?? "", /Value="40".*Value="80"/su, "from the old bar height to the new one");
+  element.dispose();
+  unregisterStyleSheet("bars.svelte");
+});
+
 test("without interpolate-size a height transition to auto is still refused", () => {
   assert.throws(() => sheet({
     id: "refused.svelte",

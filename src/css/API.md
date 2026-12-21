@@ -459,8 +459,9 @@ A transition on `height` or `width` runs between lengths in px; with
 to and from `auto`: whenever the element's laid-out size changes, a Storyboard
 glides it from the old size to the new one, eased, and gives the size back to
 the rules at the end
-A change the rules make (`height: 0` to `auto`) and one the content makes (a row
-that comes or goes) glide alike; the first layout does not, but an element that
+A change the rules make (`height: 0` to `auto`), one a style attribute makes
+(`style:height={`${px}px`}`, a bar that follows its data) and one the content
+makes (a row that comes or goes) glide alike; the first layout does not, but an element that
 starts hidden glides from nothing when it first shows
 The old size is held in the very layout that found the new one, so no frame
 draws the new size before the glide; with `visibility: hidden` and a
