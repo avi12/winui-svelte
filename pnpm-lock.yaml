@@ -34,8 +34,8 @@ importers:
         specifier: ^0.51.4
         version: 0.51.4
       '@microsoft/dynwinrt-codegen':
-        specifier: 0.1.0-preview.24
-        version: 0.1.0-preview.24
+        specifier: 0.1.0-preview.26
+        version: 0.1.0-preview.26
       '@microsoft/winappcli':
         specifier: 0.8.0
         version: 0.8.0
@@ -948,8 +948,8 @@ packages:
   '@loaderkit/resolve@1.0.6':
     resolution: {integrity: sha512-G8FdIoF5CypfwmD9rl8BXod5HDn8JqB0CCNBXDTaRZ+yRYhARrrSToX1zg1zy9jX3zLqigsELwhT4gNtkdQAUg==}
 
-  '@microsoft/dynwinrt-codegen@0.1.0-preview.24':
-    resolution: {integrity: sha512-9/7xg/PNUofWaZi+2sgC0CnQZHfI8/cMMgS5aQq/hhoqFtM0UNskkAU/95uxSoE9KKwCRrDKdn45jx9N9VHc6A==}
+  '@microsoft/dynwinrt-codegen@0.1.0-preview.26':
+    resolution: {integrity: sha512-fn+hebDDs/+EkoWUivJtLiQRiLsKQrZIp0nrpIAcAxoSWr3sBfbEp4KHYdiuKDpUSjqKnP+F58Axr0eIpB3APQ==}
     os: [win32]
     hasBin: true
 
@@ -5063,7 +5063,7 @@ snapshots:
     dependencies:
       '@braidai/lang': 1.1.2
 
-  '@microsoft/dynwinrt-codegen@0.1.0-preview.24': {}
+  '@microsoft/dynwinrt-codegen@0.1.0-preview.26': {}
 
   '@microsoft/dynwinrt@0.1.0-preview.24': {}
 
