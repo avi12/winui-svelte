@@ -1,0 +1,119 @@
+import { heldFrame } from "#src/window/placement/held-frame.js";
+import assert from "node:assert/strict";
+import { test } from "node:test";
+
+// A held frame keeps a window anchored at its bottom right where it is while
+// its content fits, clipping it to the content at that corner, and grows it
+// with room to spare, still anchored, once the content outgrows it.
+
+const LIMITS = {
+  minWidth: 0,
+  minHeight: 0,
+  maxWidth: Infinity,
+  maxHeight: Infinity
+};
+const BOUNDS = {
+  x: 1000,
+  y: 800,
+  width: 300,
+  height: 200
+};
+
+test("content that fits keeps the window and is clipped at the anchor corner", () => {
+  const held = heldFrame({
+    bounds: BOUNDS,
+    desired: {
+      width: 300,
+      height: 80
+    },
+    mode: "both",
+    anchor: "bottomRight",
+    limits: LIMITS
+  });
+  assert.equal(held.bounds, null);
+  assert.deepEqual(held.clip, {
+    x: 0,
+    y: 120,
+    width: 300,
+    height: 80
+  });
+});
+
+test("content that outgrows the window grows it with headroom, its anchor corner kept", () => {
+  const held = heldFrame({
+    bounds: BOUNDS,
+    desired: {
+      width: 300,
+      height: 240
+    },
+    mode: "both",
+    anchor: "bottomRight",
+    limits: LIMITS
+  });
+  assert.deepEqual(held.bounds, {
+    x: 1000,
+    y: 640,
+    width: 300,
+    height: 360
+  });
+  assert.deepEqual(held.clip, {
+    x: 0,
+    y: 120,
+    width: 300,
+    height: 240
+  });
+});
+
+test("growth stops at the limit, and never short of the content", () => {
+  const held = heldFrame({
+    bounds: BOUNDS,
+    desired: {
+      width: 300,
+      height: 240
+    },
+    mode: "both",
+    anchor: "topLeft",
+    limits: {
+      ...LIMITS,
+      maxHeight: 250
+    }
+  });
+  assert.deepEqual(held.bounds, {
+    x: 1000,
+    y: 800,
+    width: 300,
+    height: 250
+  });
+  assert.deepEqual(held.clip, {
+    x: 0,
+    y: 0,
+    width: 300,
+    height: 240
+  });
+});
+
+test("the first fit takes the content's size where the window opened", () => {
+  const held = heldFrame({
+    bounds: BOUNDS,
+    desired: {
+      width: 300,
+      height: 80
+    },
+    mode: "both",
+    anchor: "bottomRight",
+    limits: LIMITS,
+    isFirst: true
+  });
+  assert.deepEqual(held.bounds, {
+    x: 1000,
+    y: 920,
+    width: 300,
+    height: 80
+  });
+  assert.deepEqual(held.clip, {
+    x: 0,
+    y: 0,
+    width: 300,
+    height: 80
+  });
+});

@@ -9,9 +9,14 @@ import { changeStyles, clearWindowClip, clipToRoundedRectangle, excludeFromCaptu
 import { applyTransparentFrame } from "#src/window/appearance/transparent-backdrop.js";
 import { isGiven } from "#src/window/host/layers/sides.js";
 import { WindowChrome } from "#src/window/host/layers/chrome.svelte.js";
+import type { WindowBounds } from "#src/window/placement/anchor.js";
 
 /** The window's presenter, limits, frame, border and shape. */
 export class WindowFrame extends WindowChrome {
+  // The content's rectangle in a held frame (held-frame.ts): the window is
+  // clipped to it instead of to its whole size.
+  protected heldClip: WindowBounds | null = null;
+
   private isPresentationApplied = false;
 
   private readonly appliedStyles = new Set<bigint>();
@@ -238,12 +243,28 @@ export class WindowFrame extends WindowChrome {
   protected syncShape() {
     const { cornerRadius } = this.props;
     const isRounded = isGiven(cornerRadius);
-    const isChanged = isRounded || this.isClipApplied;
+    const isChanged = isRounded || this.isClipApplied || this.heldClip != null;
     if (!isChanged) {
       return;
     }
 
     const hwnd = this.handle.appWindow.id.value;
+    const { heldClip } = this;
+    // undefined in a window a hot swap gave this code, which never set it
+    const isHeld = heldClip != null;
+    if (isHeld) {
+      this.isClipApplied = true;
+      clipToRoundedRectangle({
+        hwnd,
+        ...heldClip,
+        radius: isRounded ? toDevicePixels({
+          value: cornerRadius,
+          scale: this.handle.scale
+        }) : 0
+      });
+      return;
+    }
+
     // A transparent window whose region is taken away (SetWindowRgn with none)
     // draws nothing until it is given one again, so it keeps one of its whole
     // size instead, sized again with the window.

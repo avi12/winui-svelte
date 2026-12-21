@@ -1,5 +1,6 @@
 import type { WindowBounds, WindowSize } from "#src/window/placement/anchor.js";
 import { fittedBounds, SizeToContent as SizeToContentKind, WindowAnchor as WindowAnchorKind } from "#src/window/placement/anchor.js";
+import { heldFrame } from "#src/window/placement/held-frame.js";
 import { backgroundPlacement } from "#src/window/events/background.js";
 import { coverWindow } from "#src/window/placement/cover.js";
 import { SizeUnit as SizeUnitKind, toDevicePixels, toWindowPixels } from "#src/window/display/css-pixels.js";
@@ -250,7 +251,16 @@ export class WindowPlacing extends WindowFrame {
     const mode = this.props.sizeToContent ?? SizeToContentKind.none;
     const anchor = this.props.anchor ?? WindowAnchorKind.topLeft;
     const { minWidth, minHeight, maxWidth, maxHeight } = this.props;
-    const isIdle = mode === SizeToContentKind.none || !this.isWindowed || this.isFitting;
+    const isFitted = mode !== SizeToContentKind.none && this.isWindowed;
+    // A borderless window that would move as it resizes holds its frame instead
+    const isHeld = isFitted && this.props.isBorderless === true && anchor !== WindowAnchorKind.topLeft;
+    const isReleased = !isHeld && this.heldClip != null;
+    if (isReleased) {
+      this.heldClip = null;
+      this.syncShape();
+    }
+
+    const isIdle = !isFitted || this.isFitting;
     if (isIdle) {
       return;
     }
@@ -267,46 +277,71 @@ export class WindowPlacing extends WindowFrame {
       width: size.width - clientSize.width,
       height: size.height - clientSize.height
     };
-    const target = fittedBounds({
-      bounds: {
-        ...position,
-        ...size
-      },
-      desired: {
-        width: toDevicePixels({
-          value: desiredSize.width,
-          scale
-        }) + frame.width,
-        height: toDevicePixels({
-          value: desiredSize.height,
-          scale
-        }) + frame.height
-      },
-      mode,
-      anchor,
-      limits: {
-        minWidth: limitOf({
-          value: minWidth,
-          fallback: 0,
-          scale
-        }),
-        minHeight: limitOf({
-          value: minHeight,
-          fallback: 0,
-          scale
-        }),
-        maxWidth: limitOf({
-          value: maxWidth,
-          fallback: Infinity,
-          scale
-        }),
-        maxHeight: limitOf({
-          value: maxHeight,
-          fallback: Infinity,
-          scale
-        })
-      }
-    });
+    const bounds = {
+      ...position,
+      ...size
+    };
+    const desired = {
+      width: toDevicePixels({
+        value: desiredSize.width,
+        scale
+      }) + frame.width,
+      height: toDevicePixels({
+        value: desiredSize.height,
+        scale
+      }) + frame.height
+    };
+    const limits = {
+      minWidth: limitOf({
+        value: minWidth,
+        fallback: 0,
+        scale
+      }),
+      minHeight: limitOf({
+        value: minHeight,
+        fallback: 0,
+        scale
+      }),
+      maxWidth: limitOf({
+        value: maxWidth,
+        fallback: Infinity,
+        scale
+      }),
+      maxHeight: limitOf({
+        value: maxHeight,
+        fallback: Infinity,
+        scale
+      })
+    };
+    if (isHeld) {
+      const held = heldFrame({
+        bounds,
+        desired,
+        mode,
+        anchor,
+        limits,
+        isFirst: this.heldClip == null
+      });
+      this.moveAndResizeOnce(held.bounds);
+      this.heldClip = held.clip;
+      this.syncShape();
+      return;
+    }
+
+    this.moveAndResizeOnce(
+      fittedBounds({
+        bounds,
+        desired,
+        mode,
+        anchor,
+        limits
+      })
+    );
+  }
+
+  // One MoveAndResize, which does not fit the content again while it runs
+  private moveAndResizeOnce(target: WindowBounds | null) {
+    const { appWindow } = this.handle;
     const hasTarget = target !== null;
     if (!hasTarget) {
       return;

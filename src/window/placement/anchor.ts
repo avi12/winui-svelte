@@ -150,21 +150,19 @@ function clamp({ value, least, most }: {
 }
 
 /**
- * The bounds a window sized to its content takes: the sides `mode` names go to
+ * The size a window sized to its content takes: the sides `mode` names go to
  * `desired` (what the content asks for, frame included) within `limits`, and
- * the `anchor` corner stays. null when the window is already that size, so a
- * caller makes no call for it.
+ * the others keep `bounds`' size.
  */
-export function fittedBounds({ bounds, desired, mode, anchor, limits }: {
-  bounds: WindowBounds;
+export function fittedSize({ bounds, desired, mode, limits }: {
+  bounds: WindowSize;
   desired: WindowSize;
   mode: SizeToContent;
-  anchor: WindowAnchor;
   limits: WindowLimits;
 }) {
   const isWidthFitted = mode === SizeToContent.width || mode === SizeToContent.both;
   const isHeightFitted = mode === SizeToContent.height || mode === SizeToContent.both;
-  const size = {
+  return {
     width: isWidthFitted ? clamp({
       value: desired.width,
       least: limits.minWidth,
@@ -176,6 +174,26 @@ export function fittedBounds({ bounds, desired, mode, anchor, limits }: {
       most: limits.maxHeight
     }) : bounds.height
   };
+}
+
+/**
+ * The bounds a window sized to its content takes (`fittedSize`), with the
+ * `anchor` corner where it was. null when the window is already that size, so
+ * a caller makes no call for it.
+ */
+export function fittedBounds({ bounds, desired, mode, anchor, limits }: {
+  bounds: WindowBounds;
+  desired: WindowSize;
+  mode: SizeToContent;
+  anchor: WindowAnchor;
+  limits: WindowLimits;
+}) {
+  const size = fittedSize({
+    bounds,
+    desired,
+    mode,
+    limits
+  });
   const isUnchanged = size.width === bounds.width && size.height === bounds.height;
   if (isUnchanged) {
     return null;

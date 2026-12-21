@@ -117,21 +117,24 @@ export function makeLayeredOpaque(hwnd: bigint) {
 
 /**
  * Clips the window `hwnd` to a rounded rectangle of `width` by `height` device
- * pixels with corners of `radius`; what is outside shows the desktop and takes
- * no clicks. The edge is not anti-aliased.
+ * pixels with corners of `radius`, `x` and `y` in from its top left (0 when
+ * left out); what is outside shows the desktop and takes no clicks. The edge
+ * is not anti-aliased.
  */
-export function clipToRoundedRectangle({ hwnd, width, height, radius }: {
+export function clipToRoundedRectangle({ hwnd, x = 0, y = 0, width, height, radius }: {
   hwnd: bigint;
+  x?: number;
+  y?: number;
   width: number;
   height: number;
   radius: number;
 }) {
   const diameter = radius * 2;
   const created = createRoundRectRegion.invoke([
-    DynWin32.i32(0),
-    DynWin32.i32(0),
-    DynWin32.i32(width + 1),
-    DynWin32.i32(height + 1),
+    DynWin32.i32(x),
+    DynWin32.i32(y),
+    DynWin32.i32(x + width + 1),
+    DynWin32.i32(y + height + 1),
     DynWin32.i32(diameter),
     DynWin32.i32(diameter)
   ]).returnValue;
