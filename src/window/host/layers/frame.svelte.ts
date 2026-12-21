@@ -3,13 +3,14 @@ import { applyFrameStyle } from "#src/window/appearance/apply-frame.js";
 import { Backdrop as BackdropKind } from "#src/window/appearance/backdrop.js";
 import { isBackgroundRun } from "#src/window/events/background-mode.js";
 import { backgroundPlacement } from "#src/window/events/background.js";
-import { WindowPresentation } from "#src/window/appearance/chrome.js";
+import { scaledRegion, WindowPresentation } from "#src/window/appearance/chrome.js";
 import { toDevicePixels } from "#src/window/display/css-pixels.js";
 import { changeStyles, clearWindowClip, clipToRoundedRectangle, excludeFromCapture, ExtendedStyle, WindowStyle } from "#src/window/native.js";
 import { applyTransparentFrame } from "#src/window/appearance/transparent-backdrop.js";
 import { isGiven } from "#src/window/host/layers/sides.js";
 import { WindowChrome } from "#src/window/host/layers/chrome.svelte.js";
 import type { WindowBounds } from "#src/window/placement/anchor.js";
+import { shownPart } from "#src/window/placement/held-frame.js";
 
 /** The window's presenter, limits, frame, border and shape. */
 export class WindowFrame extends WindowChrome {
@@ -239,51 +240,51 @@ export class WindowFrame extends WindowChrome {
   }
 
   // Clipped to its rounded rectangle; again whenever the size or the scale
-  // changes, since the clip is in pixels.
+  // changes, since the clip is in pixels. The content's rectangle is the held
+  // clip, else the whole window, and `shownRegion` narrows it.
   protected syncShape() {
-    const { cornerRadius } = this.props;
+    const { cornerRadius, shownRegion } = this.props;
     const isRounded = isGiven(cornerRadius);
-    const isChanged = isRounded || this.isClipApplied || this.heldClip != null;
+    const isShownPart = shownRegion !== undefined;
+    // undefined in a window a hot swap gave this code, which never set it
+    const { heldClip } = this;
+    const isHeld = heldClip != null;
+    const isChanged = isRounded || isShownPart || isHeld || this.isClipApplied;
     if (!isChanged) {
       return;
     }
 
     const hwnd = this.handle.appWindow.id.value;
-    const { heldClip } = this;
-    // undefined in a window a hot swap gave this code, which never set it
-    const isHeld = heldClip != null;
-    if (isHeld) {
-      this.isClipApplied = true;
-      clipToRoundedRectangle({
-        hwnd,
-        ...heldClip,
-        radius: isRounded ? toDevicePixels({
-          value: cornerRadius,
-          scale: this.handle.scale
-        }) : 0
-      });
-      return;
-    }
-
     // A transparent window whose region is taken away (SetWindowRgn with none)
     // draws nothing until it is given one again, so it keeps one of its whole
     // size instead, sized again with the window.
     const isTransparent = this.appliedBackdrop === BackdropKind.transparent;
-    this.isClipApplied = isRounded || isTransparent;
+    this.isClipApplied = isRounded || isTransparent || isShownPart || isHeld;
 
     if (!this.isClipApplied) {
       clearWindowClip(hwnd);
       return;
     }
 
-    const { width, height } = this.handle.appWindow.size;
+    const { scale } = this.handle;
+    const content = heldClip ?? {
+      x: 0,
+      y: 0,
+      ...this.handle.appWindow.size
+    };
+    const clip = isShownPart ? shownPart({
+      content,
+      shown: scaledRegion({
+        region: shownRegion,
+        scale
+      })
+    }) : content;
     clipToRoundedRectangle({
       hwnd,
-      width,
-      height,
+      ...clip,
       radius: isRounded ? toDevicePixels({
         value: cornerRadius,
-        scale: this.handle.scale
+        scale
       }) : 0
     });
   }

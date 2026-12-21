@@ -69,6 +69,16 @@ export interface WindowProps {
    */
   passthroughRegions?: readonly WindowRegion[] | undefined;
 
+  /**
+   * The part of the window's content that shows and takes the pointer, in
+   * device-independent pixels from the content's top left; outside it the
+   * desktop shows and clicks go through. Left out, all of the content shows.
+   * It stays within the content, also when a window sized to its content
+   * holds a frame larger than the content (`sizeToContent` with `anchor`),
+   * so it never needs the window's size.
+   */
+  shownRegion?: WindowRegion | undefined;
+
   /** The path of an .ico file, for the title bar and the taskbar. */
   icon?: PictureSource;
 

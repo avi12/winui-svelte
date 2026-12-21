@@ -10,6 +10,27 @@ import type { SizeToContent, WindowAnchor, WindowBounds, WindowLimits, WindowSiz
 // drawn anywhere else. The window moves only when the content outgrows it,
 // and then with room to spare.
 
+/**
+ * The part of `content` (device pixels from the window's top left) that
+ * `shown` names (device pixels from the content's top left): their
+ * intersection, empty (0 wide) when they do not meet.
+ */
+export function shownPart({ content, shown }: {
+  content: WindowBounds;
+  shown: WindowBounds;
+}) {
+  const left = Math.max(content.x, content.x + shown.x);
+  const top = Math.max(content.y, content.y + shown.y);
+  const right = Math.min(content.x + content.width, content.x + shown.x + shown.width);
+  const bottom = Math.min(content.y + content.height, content.y + shown.y + shown.height);
+  return {
+    x: left,
+    y: top,
+    width: Math.max(0, right - left),
+    height: Math.max(0, bottom - top)
+  };
+}
+
 // How much larger than the content a held frame grows, so the next growth fits
 const HEADROOM = 1.5;
 

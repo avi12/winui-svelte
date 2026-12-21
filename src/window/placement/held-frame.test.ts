@@ -1,4 +1,4 @@
-import { heldFrame } from "#src/window/placement/held-frame.js";
+import { heldFrame, shownPart } from "#src/window/placement/held-frame.js";
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
@@ -116,4 +116,38 @@ test("the first fit takes the content's size where the window opened", () => {
     width: 300,
     height: 80
   });
+});
+
+test("a shown part is placed in the content and cut to it", () => {
+  const content = {
+    x: 0,
+    y: 120,
+    width: 300,
+    height: 80
+  };
+  const wide = shownPart({
+    content,
+    shown: {
+      x: 10,
+      y: 0,
+      width: 400,
+      height: 60
+    }
+  });
+  assert.deepEqual(wide, {
+    x: 10,
+    y: 120,
+    width: 290,
+    height: 60
+  });
+  const outside = shownPart({
+    content,
+    shown: {
+      x: 0,
+      y: 90,
+      width: 10,
+      height: 10
+    }
+  });
+  assert.equal(outside.height, 0);
 });

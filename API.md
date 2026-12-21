@@ -3185,6 +3185,15 @@ drags the window, and the parts of it (a search box) that take the pointer
 themselves
 Without `dragRegions` the `titleBar` snippet is the drag area
 
+`shownRegion` (`{ x, y, width, height }` in device-independent pixels from the
+content's top-left corner) is the part of the content that shows and takes the
+pointer; outside it the desktop shows and clicks go through
+It is cut to the content, so it never needs the window's size, also when a
+borderless window with `sizeToContent` and an `anchor` other than `"topLeft"`
+holds a frame larger than its content (it keeps its place, clipped to the
+content at the anchor corner, and grows only when the content outgrows it)
+Left out, all of the content shows
+
 `presentation` is `"windowed"` (the default), `"fullScreen"` or
 `"compactOverlay"` (a small always-on-top window)
 The size limits and

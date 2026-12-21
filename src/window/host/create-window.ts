@@ -23,6 +23,7 @@ interface WindowChrome extends Pick<
   | "isShownInSwitchers"
   | "isToolWindow"
   | "onclosing"
+  | "shownRegion"
   | "owner"
   | "anchor"
   | "sizeToContent"
@@ -119,6 +120,7 @@ export function createWindow<Props extends object>(options: WindowOptions<Props>
       onclosing: options.onclosing,
       isModal: options.isModal,
       cornerRadius: options.cornerRadius,
+      shownRegion: options.shownRegion,
       isActivatable: options.isActivatable,
       isAlwaysOnTop: options.isAlwaysOnTop,
       isBorderless: options.isBorderless,

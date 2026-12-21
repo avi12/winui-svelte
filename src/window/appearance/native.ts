@@ -130,11 +130,15 @@ export function clipToRoundedRectangle({ hwnd, x = 0, y = 0, width, height, radi
   radius: number;
 }) {
   const diameter = radius * 2;
+  // A round rectangle leaves out its right and bottom edges: one more pixel
+  // each way covers them, unless nothing is to show at all
+  const isEmpty = width <= 0 || height <= 0;
+  const edge = isEmpty ? 0 : 1;
   const created = createRoundRectRegion.invoke([
     DynWin32.i32(x),
     DynWin32.i32(y),
-    DynWin32.i32(x + width + 1),
-    DynWin32.i32(y + height + 1),
+    DynWin32.i32(x + Math.max(width, 0) + edge),
+    DynWin32.i32(y + Math.max(height, 0) + edge),
     DynWin32.i32(diameter),
     DynWin32.i32(diameter)
   ]).returnValue;
