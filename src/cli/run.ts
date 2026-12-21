@@ -1,6 +1,7 @@
 import type { ManifestConfig } from "#src/config/define-config.js";
 import { CONFIG_FILE, loadConfig } from "#src/config/load-config.js";
-import { publishDevConfig } from "#src/dev/workers/publish-config.js";
+import { moduleServerConfig, publishDevConfig } from "#src/dev/workers/publish-config.js";
+import { spawnLinkedProcess } from "#src/dev/workers/spawn.js";
 import { buildApp } from "#src/vite/build.js";
 import { discoverEntrypoints } from "#src/vite/entrypoints/discover.js";
 import { packageSchema } from "#src/vite/msix/options.js";
@@ -23,6 +24,8 @@ export type Verb = (typeof Verb)[keyof typeof Verb];
 
 const RUNNER = path.join(import.meta.dirname, `run-background${path.extname(import.meta.filename)}`);
 const DEFAULT_OUTPUT = "dist-app";
+// The name the background goes by in the dev log
+const BACKGROUND_ENTRY = "background";
 const TEMPLATES_FOLDER = path.join(import.meta.dirname, "..", "..", "templates");
 
 /** What `winui <verb>` needs: the app's folder and the words after the verb. */
@@ -137,12 +140,38 @@ async function dev({ root, args }: RunOptions) {
     root,
     environment: process.env
   });
-  const child = spawn(process.execPath, ["--disable-warning=ExperimentalWarning", RUNNER, main, "--dev", ...args], {
+  // The background runs through a module runner served from here, so a saved
+  // file it imports swaps in place and the process (its tray, its database,
+  // its window) keeps running, as the window's code does.
+  const [{ startModuleServer }, { openWorkerLink }] = await Promise.all([
+    import("#src/vite/dev/server.js"),
+    import("#src/vite/dev/workers/link.js")
+  ]);
+  const server = await startModuleServer({
+    root,
+    ...await moduleServerConfig({ root })
+  });
+  const line = openWorkerLink();
+  const runnerArgs = [main, "--dev", ...args];
+  const child = line === undefined ? spawn(process.execPath, ["--disable-warning=ExperimentalWarning", RUNNER, ...runnerArgs], {
     cwd: root,
     stdio: "inherit"
+  }) : spawnLinkedProcess({
+    entry: BACKGROUND_ENTRY,
+    sourceFile: RUNNER,
+    bundledFile: RUNNER,
+    args: runnerArgs,
+    server: line,
+    options: {
+      cwd: root,
+      stdio: "inherit"
+    }
   });
   return new Promise<string>(resolve => {
-    child.on("exit", code => resolve(`dev exited with ${code}`));
+    child.on("exit", code => {
+      void server.close();
+      resolve(`dev exited with ${code}`);
+    });
   });
 }
 

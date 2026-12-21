@@ -701,6 +701,29 @@ const stop = onDevSwap(report => console.log(report.modules, report.kept, report
 onDevSwapRolledBack(({ modules, error }) => console.error(modules, error));
 ```
 
+`winui dev` runs the background entrypoint the same way: through a module
+runner served by the dev run, so a saved file the background imports swaps in
+place and the process keeps its tray, its database and the window it opened;
+a running call finishes on the code it started with and the next call runs
+the new code
+`main` runs once, as in a build, and is not run again after a swap (it may
+claim the app's single instance, or open what must stay open), so what it
+built from the old code is rebuilt where the app says: keep the long-lived
+objects with `kept`, and redo the rest in `onDevSwap`
+
+```ts
+// entrypoints/background.ts
+export default defineBackground({
+  main() {
+    const database = kept("database", () => openDatabase());
+    const host = startHost({ database });
+    // A new field of the published state, or a new action handler, takes
+    // effect at once instead of at the next event
+    onDevSwap(() => host.republish());
+  }
+});
+```
+
 A page script is the same idea for a WebView2 page: the app declares
 `dev: { pageScripts: [{ name: "overlay", file: "dist/overlay.js" }] }` in
 winui.config.ts (the built file, a classic script such as an IIFE bundle), the

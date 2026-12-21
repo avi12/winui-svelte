@@ -5,6 +5,7 @@ import { spawn } from "node:child_process";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import type { WorkerOptions } from "node:worker_threads";
+import type { MessagePort } from "node:worker_threads";
 import { MessageChannel, Worker } from "node:worker_threads";
 import { devEntrySource } from "./dev-entries.ts";
 import { DEV_BUNDLED_ENV, DEV_BUNDLED_KEY, DEV_LINK_ENV, DEV_LINK_KEY, openWorkerLink } from "#src/vite/dev/workers/link.js";
@@ -254,13 +255,43 @@ export function spawnEntryProcess({ entry, url, args = [], preload = [], env = p
     });
   }
 
+  return spawnLinkedProcess({
+    entry,
+    sourceFile,
+    bundledFile,
+    args,
+    server,
+    options: {
+      ...options,
+      env
+    }
+  });
+}
+
+/**
+ * Runs `sourceFile` in a child process through a module runner whose line is
+ * the child's IPC channel, relayed to the dev module server `server`: a saved
+ * file swaps in place and the child keeps running. When the source does not
+ * load, the child says why and runs `bundledFile` instead.
+ *
+ * @param options - The entry's name (for the log), its source and bundled files, the arguments after them, the line to the server and the `spawn` options.
+ * @returns The process.
+ */
+export function spawnLinkedProcess({ entry, sourceFile, bundledFile, args, server, options }: {
+  readonly entry: string;
+  readonly sourceFile: string;
+  readonly bundledFile: string;
+  readonly args: readonly string[];
+  readonly server: MessagePort;
+  readonly options: SpawnOptions;
+}) {
   const child = spawn(process.execPath, [BOOTSTRAP, sourceFile, ...args], {
     ...options,
     // Vite's invoke arguments may be undefined, which JSON would turn into null
     serialization: "advanced",
     stdio: withIpc(options.stdio),
     env: {
-      ...env,
+      ...options.env ?? process.env,
       [DEV_LINK_ENV]: "1",
       [DEV_BUNDLED_ENV]: bundledFile
     }
