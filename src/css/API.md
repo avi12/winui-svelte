@@ -449,6 +449,33 @@ with the duration, the timing function (`ease` when unwritten) and the delay of 
 `transition` (`transition: border-color 200ms ease-out`)
 Both colors must be written out (hex, `rgb()`, a name): a `var()` warns and the transition is dropped
 The first color an element gets is set, not animated; the border keeps a brush of its own after a transition
+A transition on `opacity` with a timing function (`opacity 200ms cubic-bezier(0.16, 1, 0.3, 1)`)
+is a Storyboard on `Opacity` too, since WinUI's implicit transition takes a duration only;
+without one it stays the implicit transition
+The opacities the rules say must be numbers (`0.4`, `40%`)
+
+A transition on `height` or `width` runs between lengths in px; with
+`interpolate-size: allow-keywords` on the element, as on the web, it also runs
+to and from `auto`: whenever the element's laid-out size changes, a Storyboard
+glides it from the old size to the new one, eased, and gives the size back to
+the rules at the end
+A change the rules make (`height: 0` to `auto`) and one the content makes (a row
+that comes or goes) glide alike; the first layout does not
+WinUI lays out the new size before the glide's first frame, so that one frame
+shows it; for a gap-free glide in a component, tween an explicit height toward
+the content's measured one (`SettingsExpander` does)
+
+```css
+.model {
+  height: auto;
+  interpolate-size: allow-keywords;
+  transition: height 260ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.closed {
+  height: 0;
+}
+```
 
 ```css
 .badge { transform: translate(4px, -4px) rotate(8deg) }

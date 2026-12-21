@@ -1,8 +1,10 @@
 import { type GroupInput, type Output, OUTPUT_WRITE, type PropertyGroup, type WriteContext } from "#src/css/translate/engine/property-kit.js";
 import type { Reader } from "#src/css/parse/syntax/reader.js";
 import { parseMilliseconds, splitCommas, splitWords } from "#src/css/parse/math/values.js";
-import { animateStoryboard, duration, STORYBOARD_PROPERTIES, storyboardWrite, targetOf } from "#src/css/translate/animation/transition/storyboard-transition.js";
+import { parseEasing } from "#src/css/translate/animation/easing.js";
+import { animateStoryboard, duration, EASED_OPACITY, parseOpacity, STORYBOARD_PROPERTIES, storyboardWrite, targetOf } from "#src/css/translate/animation/transition/storyboard-transition.js";
 import { DISCRETE_MEMBERS, DISCRETE_WINUI_PROPERTIES } from "./discrete-properties.ts";
+import { animateGlide, GLIDE_AXES, glideTargetOf, glideWrite, INTERPOLATE_SIZE, isKeywordSizing } from "#src/css/translate/animation/transition/size-glide.js";
 import { ALLOW_DISCRETE, animateDiscrete, discreteTargetOf, discreteWrite } from "#src/css/translate/animation/transition/discrete-transition.js";
 
 /** WinUI animates these properties by an implicit transition set on them. */
@@ -31,6 +33,48 @@ const TRANSITION_TARGETS = new Map<string, [string, string][]>([
   ]]
 ]);
 
+// An opacity with a timing function, between opacities the rules write, runs
+// as a Storyboard; otherwise as WinUI's implicit transition, which takes a duration only
+function isImplicitOpacity({ input, name, rest }: {
+  input: GroupInput;
+  name: string;
+  rest: readonly string[];
+}) {
+  const isEased = rest.some(word => parseEasing(word) !== null);
+  const hasWrittenOpacity = parseOpacity(input.computed.get(EASED_OPACITY)?.value.trim() ?? "") !== null;
+  return name === EASED_OPACITY && !(isEased && hasWrittenOpacity);
+}
+
+// The writes of a size that glides to and from auto, or of a Storyboard; null when the property is neither
+function storyboardOutputs({ input, name, durationMs, rest }: {
+  input: GroupInput;
+  name: string;
+  durationMs: number;
+  rest: readonly string[];
+}) {
+  const isGlide = GLIDE_AXES.has(name) && isKeywordSizing(input);
+  if (isGlide) {
+    return glideWrite({
+      input,
+      member: name,
+      durationMs,
+      rest
+    });
+  }
+
+  const isStoryboard = STORYBOARD_PROPERTIES.has(name) && !isImplicitOpacity({
+    input,
+    name,
+    rest
+  });
+  return isStoryboard ? storyboardWrite({
+    input,
+    member: name,
+    durationMs,
+    rest
+  }) : null;
+}
+
 // One entry of a `transition` list (`property duration ...`) as its writes.
 function entryOutputs({ input, reader, entry }: {
   input: GroupInput;
@@ -41,17 +85,14 @@ function entryOutputs({ input, reader, entry }: {
   const [property = "", time, ...rest] = splitWords(entry);
   const name = property.toLowerCase();
   const milliseconds = time === undefined ? null : parseMilliseconds(time);
-  const isStoryboard = STORYBOARD_PROPERTIES.has(name) && milliseconds !== null;
-  if (isStoryboard) {
-    outputs.push(
-      ...storyboardWrite({
-        input,
-        member: name,
-        durationMs: milliseconds,
-        rest
-      })
-    );
-    return outputs;
+  const animated = milliseconds === null ? null : storyboardOutputs({
+    input,
+    name,
+    durationMs: milliseconds,
+    rest
+  });
+  if (animated !== null) {
+    return animated;
   }
 
   const isDiscrete = DISCRETE_MEMBERS.includes(name) && milliseconds !== null;
@@ -160,6 +201,16 @@ const storyboardHandlers = Object.fromEntries(
   ])
 );
 
+const glideHandlers = Object.fromEntries(
+  [...GLIDE_AXES.keys()].map(member => [
+    glideTargetOf(member),
+    (context: WriteContext) => animateGlide({
+      context,
+      member
+    })
+  ])
+);
+
 const discreteHandlers = Object.fromEntries(
   DISCRETE_WINUI_PROPERTIES.map(property => [
     discreteTargetOf(property),
@@ -173,11 +224,13 @@ const discreteHandlers = Object.fromEntries(
 /** The group of `transition`: WinUI's implicit transitions, and the Storyboards of the rest. */
 export function transitionProperty() {
   return {
-    members: ["transition"],
+    // `interpolate-size: allow-keywords` lets a size transition run to and from `auto`
+    members: ["transition", INTERPOLATE_SIZE],
     lower: transition,
     writes: {
       ...implicitHandlers,
       ...storyboardHandlers,
+      ...glideHandlers,
       ...discreteHandlers
     }
   } satisfies PropertyGroup;

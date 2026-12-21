@@ -44,7 +44,9 @@ export const STORYBOARD_PROPERTIES = new Map<string, StoryboardProperty>([
     ["min-height", "MinHeight"],
     ["max-width", "MaxWidth"],
     ["max-height", "MaxHeight"],
-    ["font-size", "FontSize"]
+    ["font-size", "FontSize"],
+    // Only when the transition names a timing function, which WinUI's implicit opacity transition cannot take
+    ["opacity", "Opacity"]
   ].map(([member = "", target = ""]) => [member, {
     kind: TrackKind.DOUBLE,
     target,
@@ -123,9 +125,11 @@ export function timingTail({ reader, rest, accepted, takes }: {
 }
 
 /** The key frames of one transition. */
-export function runTrack({ context, name, timing, track, brushes }: {
+export function runTrack({ context, name, timing, track, brushes, fill = AnimationFill.FORWARDS }: {
   context: WriteContext;
   name: string;
+  /** Whether the end value is held (the default) or given back to the property's own value. */
+  fill?: AnimationFill;
   timing: {
     durationMs: number;
     delayMs: number;
@@ -143,7 +147,7 @@ export function runTrack({ context, name, timing, track, brushes }: {
     ...timing,
     iterations: 1,
     direction: AnimationDirection.NORMAL,
-    fill: AnimationFill.FORWARDS,
+    fill,
     isPaused: false,
     tracks: [track]
   });
@@ -186,6 +190,23 @@ export function fromToTrack({ target, kind, brush, from, to }: {
   } satisfies Track;
 }
 
+/** The one property that runs as a Storyboard only when its transition is eased. */
+export const EASED_OPACITY = "opacity";
+
+const PERCENT = 100;
+
+/** `0.4` or `40%`, as an opacity is written; null for anything else. */
+export function parseOpacity(text: string) {
+  const isPercent = text.endsWith("%");
+  const number = Number(isPercent ? text.slice(0, -1) : text);
+  const isNumber = text !== "" && Number.isFinite(number);
+  if (!isNumber) {
+    return null;
+  }
+
+  return isPercent ? number / PERCENT : number;
+}
+
 // The value a rule set for the property: a color written out, or a length in px.
 function writtenValue({ input, member, kind }: {
   input: GroupInput;
@@ -193,7 +214,23 @@ function writtenValue({ input, member, kind }: {
   kind: TrackKind;
 }) {
   const text = (input.computed.get(member)?.value ?? "").trim();
-  return kind === TrackKind.COLOR ? parseColor(text) : parseLength(text);
+  if (kind === TrackKind.COLOR) {
+    return parseColor(text);
+  }
+
+  return member === EASED_OPACITY ? parseOpacity(text) : parseLength(text);
+}
+
+// What a property's values must be written as, for its warning
+function writtenKindOf({ member, kind }: {
+  member: string;
+  kind: TrackKind | undefined;
+}) {
+  if (kind === TrackKind.COLOR) {
+    return "colors written out (hex, rgb(), a name)";
+  }
+
+  return member === EASED_OPACITY ? "numbers" : "lengths written in px";
 }
 
 // `border-color 1s ease-out 50ms`: a timing function and a delay may follow the duration.
@@ -213,7 +250,10 @@ export function storyboardWrite({ input, member, durationMs, rest }: {
   });
   const isValueMissing = value === null;
   if (isValueMissing) {
-    const written = spec?.kind === TrackKind.COLOR ? "colors written out (hex, rgb(), a name)" : "lengths written in px";
+    const written = writtenKindOf({
+      member,
+      kind: spec?.kind
+    });
     reader.warn(`transition: ${member} is animated between ${written} in the ${member} of the rules that apply; ignored`);
     return [];
   }
