@@ -3,8 +3,11 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 
 // A <Window> component re-created twice (what a hot update of the component
-// that owns it does): the process stays alive and one window is visible.
-// Skipped where the Windows App SDK was not restored.
+// that owns it does): the process stays alive, one window is visible, and an
+// animation in the new content finishes. The window asks to be hidden at
+// first and visible within the same update, so the new component takes over a
+// window that never hides; its first frame must still release what waited
+// for it. Skipped where the Windows App SDK was not restored.
 
 const TIMEOUT_MILLISECONDS = 300_000;
 const SWAPS = 2;
@@ -24,6 +27,7 @@ test("re-creating a window component keeps the process alive and one window visi
       });
       assert.equal(swapped["generation"], iSwap);
       assert.equal(swapped["isVisible"], true, "the new window is the visible one");
+      assert.equal(swapped["isRisen"], true, "the new content's animation finished");
     }
 
     assert.equal(await Promise.race([example.exited, Promise.resolve("alive")]), "alive", "the process survived");

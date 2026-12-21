@@ -136,7 +136,14 @@ class WindowHost extends WindowPlacing {
     if (isHiddenNow) {
       this.showWindow();
       this.reportCovered();
+      return;
     }
+
+    // Already on screen: a window taken over by a hot update whose new
+    // component asked for it hidden at first and visible within the same
+    // update. It never hid, so nothing would show it again, and what was held
+    // for its first frame (the constructor's hold) would wait for good.
+    this.presentAtNextFrame();
   }
 
   private syncOwner() {
