@@ -5,6 +5,7 @@ import type { RankedRule } from "#src/css/translate/engine/cascade.js";
 import { builtStyles, extraGroups, stylesByXaml } from "./style-cache.ts";
 import type { PropertyGroup } from "#src/css/translate/engine/property-kit.js";
 import { RESOURCES_TARGET, XAML_SEPARATOR } from "#src/css/translate/engine/property-kit.js";
+import { reportUiError } from "#src/runtime/ui-errors.js";
 
 const RANK_STRIDE = 100_000;
 
@@ -87,13 +88,16 @@ function mergeResources(registered: RegisteredSheet) {
 function refreshAll() {
   for (const element of elements) {
     // A sheet that changed with its component (a tag swapped for another) reaches the old element
-    // first, which may not take it. That element is about to be replaced: report it, and carry on
-    // to the others and to the swap, which an exception here would abort and leave wedged.
+    // first, which may not take it, and an edited sheet may hold a rule an element cannot take.
+    // Report it, keep the style the element had, and carry on to the others and to the swap, which
+    // an exception here would abort and leave wedged. Thrown again (in a microtask, say), it would
+    // be uncaught, and end the window's thread: the window would vanish while the dev server ran on.
     try {
       element.refresh();
     } catch (error) {
-      queueMicrotask(() => {
-        throw error;
+      reportUiError({
+        error,
+        origin: "restyling an element for a changed stylesheet"
       });
     }
   }

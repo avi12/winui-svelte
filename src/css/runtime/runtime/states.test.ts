@@ -25,6 +25,7 @@ import { queryGroups } from "#src/css/translate/state/query-properties.js";
 import { resourceGroups } from "#src/css/translate/state/resource-properties.js";
 import { transformGroups } from "#src/css/translate/transform/transform-properties.js";
 import { read } from "#src/renderer/host/values/reflect.js";
+import { onUiError } from "#src/runtime/ui-errors.js";
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
@@ -298,6 +299,64 @@ test("a Style that WinUI refuses to load is reported with the rule that made it"
       && error instanceof Error && error.cause instanceof Error;
   });
   element.dispose();
+});
+
+test("a property the element's type lacks is left out of its Style, and the rest still applies", () => {
+  registerStyleSheet(
+    sheet({
+      id: "theme.css",
+      css: ".quiet { opacity: 0.456; padding: 4px }"
+    })
+  );
+  const target = control();
+  const element = styledFakeElement({
+    control: target,
+    elementType: "font-icon"
+  });
+  element.setClasses("quiet");
+  const style = fake(target).style ?? "";
+  assert.doesNotMatch(style, /Property="Opacity"/u, "the property the type lacks is left out");
+  assert.match(style, /Property="Padding"/u, "the rest of the rule still applies");
+  element.dispose();
+  unregisterStyleSheet("theme.css");
+});
+
+test("an element that cannot take a changed sheet is reported and keeps its style, and the others restyle", () => {
+  registerStyleSheet(
+    sheet({
+      id: "swapped.svelte",
+      css: ".swapped { opacity: 0.2 }"
+    })
+  );
+  const refusing = control();
+  const refusingElement = styledFakeElement({
+    control: refusing,
+    elementType: "border"
+  });
+  refusingElement.setClasses("swapped");
+  const taking = control();
+  const takingElement = styledFakeElement({
+    control: taking,
+    elementType: "text-block"
+  });
+  takingElement.setClasses("swapped");
+  const kept = fake(refusing).style;
+  const reports: string[] = [];
+  const stopReports = onUiError(report => reports.push(String(report.error)));
+  assert.doesNotThrow(() => registerStyleSheet(
+    sheet({
+      id: "swapped.svelte",
+      css: "border.swapped { opacity: 0.123 }\ntext-block.swapped { opacity: 0.3 }"
+    })
+  ));
+  stopReports();
+  assert.equal(reports.length, 1, "the element that cannot take it is reported");
+  assert.match(reports[0] ?? "", /<border> cannot take the style of swapped\.svelte/u);
+  assert.equal(fake(refusing).style, kept, "it keeps the style it had");
+  assert.match(fake(taking).style ?? "", /Value="0\.3"/u, "the others take the new sheet");
+  refusingElement.dispose();
+  takingElement.dispose();
+  unregisterStyleSheet("swapped.svelte");
 });
 
 test("the classes of a prop that takes a Style make the Style an element of that type would get", () => {

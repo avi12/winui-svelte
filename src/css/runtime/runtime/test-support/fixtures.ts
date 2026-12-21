@@ -89,6 +89,10 @@ export function styledFakeElement({ control, elementType, refreshText = () => un
 // WinUI refuses a Style whose property the element's type lacks; a Setter with this value does it here.
 const REFUSED_PROPERTY = "Value=\"0.123\"";
 
+// A Setter of Opacity with this value is one the element's type lacks, as
+// TextWrapping is on a FontIcon.
+const MISSING_OPACITY = "<Setter Property=\"Opacity\" Value=\"0.456\"/>";
+
 export const mergedResources: string[] = [];
 
 export const fakeNative: CssNative = {
@@ -96,6 +100,11 @@ export const fakeNative: CssNative = {
     const isRefused = xaml.includes(REFUSED_PROPERTY);
     if (isRefused) {
       throw new Error("The property 'FontSize' was not found in type 'PathIcon'");
+    }
+
+    const isMissing = xaml.includes(MISSING_OPACITY);
+    if (isMissing) {
+      throw new Error("0x802B000A: The property 'Opacity' was not found in type 'Microsoft.UI.Xaml.Controls.FontIcon'");
     }
 
     return { xaml };

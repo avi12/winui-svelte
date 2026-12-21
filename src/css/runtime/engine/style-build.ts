@@ -129,56 +129,108 @@ function buildStyle({ elementType, matched, inline }: {
     };
   }
 
-  // The same XAML is the same Style object, so a hot reload that left an
-  // element's declarations as they were does not set a new one on it.
-  const based = {
-    ...lowered,
-    basedOn: lowered.basedOn ?? defaultStyleOf({
-      currentNative,
-      elementType
-    })
-  };
-  const xaml = styleDictionaryXaml({
-    key: STYLE_RESOURCE_KEY,
-    elementType,
-    lowered: based
-  });
-  const known = stylesByXaml.get(xaml);
-  const hasKnown = known !== undefined;
-  if (hasKnown) {
-    return {
-      style: known,
-      writes: lowered.writes
-    };
-  }
-
-  const style = styleOfXaml({
-    currentNative,
-    xaml,
-    elementType,
-    matched
-  });
-  stylesByXaml.set(xaml, style);
   return {
-    style,
+    style: styleOfLowered({
+      currentNative,
+      elementType,
+      matched,
+      lowered: {
+        ...lowered,
+        basedOn: lowered.basedOn ?? defaultStyleOf({
+          currentNative,
+          elementType
+        })
+      }
+    }),
     writes: lowered.writes
   };
 }
 
-// WinUI refuses a Style whose property the element's type lacks (a font-size
-// on a path-icon) with a message that names neither file nor rule.
-function styleOfXaml({ currentNative, xaml, elementType, matched }: {
+// WinUI's message for a Style setter of a property the element's type lacks.
+const MISSING_PROPERTY = /The property '(?<property>[\w.]+)' was not found in type/u;
+
+// The setter WinUI refused for a property the element's type lacks: a class
+// shared by elements of different types (`.quiet { color; text-wrap }` on a
+// text block and a font icon) sets what only some of them have.
+function refusedSetter({ error, setters }: {
+  error: unknown;
+  setters: LoweredStyle["setters"];
+}) {
+  const message = error instanceof Error ? error.message : String(error);
+  const property = MISSING_PROPERTY.exec(message)?.groups?.["property"];
+  return setters.find(setter => setter.property === property);
+}
+
+// WinUI's Style for a dictionary's XAML, or what it threw.
+function loadStyle({ currentNative, xaml }: {
   currentNative: CssNative;
   xaml: string;
-  elementType: string;
-  matched: readonly RankedRule[];
 }) {
   try {
-    return currentNative.lookupStyle(currentNative.loadDictionary(xaml), STYLE_RESOURCE_KEY);
+    return {
+      style: currentNative.lookupStyle(currentNative.loadDictionary(xaml), STYLE_RESOURCE_KEY),
+      error: undefined
+    };
   } catch (error) {
+    return {
+      style: undefined,
+      error
+    };
+  }
+}
+
+// The Style of lowered declarations. The same XAML is the same Style object,
+// so a hot reload that left an element's declarations as they were does not
+// set a new one on it. A property the element's type lacks is left out with a
+// warning, as a browser ignores a property an element does not take; WinUI
+// refuses any other Style with a message that names neither file nor rule.
+function styleOfLowered({ currentNative, elementType, matched, lowered }: {
+  currentNative: CssNative;
+  elementType: string;
+  matched: readonly RankedRule[];
+  lowered: LoweredStyle;
+}) {
+  const xaml = styleDictionaryXaml({
+    key: STYLE_RESOURCE_KEY,
+    elementType,
+    lowered
+  });
+  const known = stylesByXaml.get(xaml);
+  const hasKnown = known !== undefined;
+  if (hasKnown) {
+    return known;
+  }
+
+  const { style, error } = loadStyle({
+    currentNative,
+    xaml
+  });
+  const isLoaded = style !== undefined;
+  if (isLoaded) {
+    stylesByXaml.set(xaml, style);
+    return style;
+  }
+
+  const refused = refusedSetter({
+    error,
+    setters: lowered.setters
+  });
+  if (refused === undefined) {
     const reason = error instanceof Error ? error.message : String(error);
     throw new Error(`<${elementType}> cannot take the style of ${describeRules(matched)}: ${reason} (a class used on elements of different types needs a rule per type)`, { cause: error });
   }
+
+  warnOnce(`<${elementType}> has no ${refused.property}, so ${describeRules(matched)} leaves it out there`);
+  const without: object = styleOfLowered({
+    currentNative,
+    elementType,
+    matched,
+    lowered: {
+      ...lowered,
+      setters: lowered.setters.filter(setter => setter !== refused)
+    }
+  });
+  return without;
 }
 
 /** The built style of an element type and its rules. */
