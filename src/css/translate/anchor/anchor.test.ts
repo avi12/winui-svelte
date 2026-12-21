@@ -132,6 +132,7 @@ test("the write handler hands the anchor to the host and undoes through it", () 
       setGridDefinitions: unused,
       setComposition: unused,
       setTransition: unused,
+      hold: unused,
       assign: unused,
       subscribe: unused,
       read: unused,

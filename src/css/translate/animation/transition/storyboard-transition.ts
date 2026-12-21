@@ -125,9 +125,11 @@ export function timingTail({ reader, rest, accepted, takes }: {
 }
 
 /** The key frames of one transition. */
-export function runTrack({ context, name, timing, track, brushes, fill = AnimationFill.FORWARDS }: {
+export function runTrack({ context, name, timing, track, brushes, fill = AnimationFill.FORWARDS, onCompleted }: {
   context: WriteContext;
   name: string;
+  /** Called once the track has run to its end. */
+  onCompleted?: () => void;
   /** Whether the end value is held (the default) or given back to the property's own value. */
   fill?: AnimationFill;
   timing: {
@@ -158,7 +160,10 @@ export function runTrack({ context, name, timing, track, brushes, fill = Animati
       isPaused: false
     }],
     hasTransform: false,
-    brushes
+    brushes,
+    ...onCompleted !== undefined && {
+      onCompleted
+    }
   });
 }
 

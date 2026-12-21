@@ -41,6 +41,10 @@ interface FakeControl {
   handlers: Map<string, () => void>;
   properties: Record<string, NativeValue>;
   animations: string[];
+  // What ends each storyboard, as WinUI's Completed would, in the order they began
+  completions: (() => void)[];
+  // The sizes held as the control's own value
+  held: Record<string, number>;
   brushes: string[];
   states: Partial<Record<string, string>>;
 }
@@ -57,6 +61,8 @@ export function control(properties: Record<string, NativeValue> = {}) {
     handlers: new Map(),
     properties,
     animations: [],
+    completions: [],
+    held: {},
     brushes: [],
     states
   };
@@ -161,8 +167,14 @@ export const fakeNative: CssNative = {
     return () => fakeControl.handlers.delete(event);
   },
   read: ({ control, property }) => fake(control).properties[property],
-  animate({ control, storyboards, hasTransform, brushes }) {
+  hold({ control, property, value }) {
+    const fakeControl = fake(control);
+    fakeControl.held[property] = value;
+    return () => delete fakeControl.held[property];
+  },
+  animate({ control, storyboards, hasTransform, brushes, onCompleted }) {
     const { animations, brushes: animatedBrushes } = fake(control);
+    fake(control).completions.push(onCompleted ?? (() => undefined));
     animatedBrushes.push(...brushes.map(({ property, color }) => `${property}:${color}`));
     animations.push(...storyboards.map(({ xaml, isPaused }) => `${isPaused ? "paused " : ""}${hasTransform ? "transform " : ""}${xaml}`));
     return () => {

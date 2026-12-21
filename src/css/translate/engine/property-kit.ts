@@ -102,6 +102,17 @@ export interface WriteSeam {
       property: string;
       color: string;
     }[];
+    /** Called once the storyboards have run to their end. */
+    onCompleted?: () => void;
+  }): () => void;
+  /**
+   * Sets a size (`Height`, `Width`) as the control's own value, over what the
+   * rules say; returns what gives it back to the rules (ClearValue).
+   */
+  hold(input: {
+    control: object;
+    property: string;
+    value: number;
   }): () => void;
 }
 

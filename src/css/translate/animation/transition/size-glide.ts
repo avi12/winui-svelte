@@ -1,5 +1,4 @@
 import { TrackKind } from "#src/css/translate/animation/tracks/track-values.js";
-import { AnimationFill } from "#src/css/translate/animation/animation-xaml.js";
 import type { GroupInput, WriteContext } from "#src/css/translate/engine/property-kit.js";
 import { fromToTrack, runTrack, timingTail, writeOf } from "./storyboard-transition.ts";
 
@@ -11,9 +10,6 @@ export const INTERPOLATE_SIZE = "interpolate-size";
 
 // A change smaller than this is rounding, not content
 const MINIMUM_CHANGE = 0.5;
-
-// The last frame of a glide may lay out a hair before its end
-const FRAME_MILLISECONDS = 16;
 
 interface GlideAxis {
   /** The WinUI property the Storyboard runs. */
@@ -45,8 +41,8 @@ interface Glide {
 interface GlideState {
   shown: number;
   isLaidOut: boolean;
-  endsAt: number;
-  stop: (() => void) | null;
+  /** Ends the running glide: stops its Storyboard and gives the size back to the rules. */
+  end: (() => void) | null;
 }
 
 const resolved = new Map<string, Glide>();
@@ -111,8 +107,7 @@ function stateOf({ context, member, axis }: {
       control: context.control,
       property: "isLoaded"
     }) === true,
-    endsAt: 0,
-    stop: null
+    end: null
   };
   byMember.set(member, state);
   return state;
@@ -129,14 +124,14 @@ function sizeOf({ context, axis }: {
   return typeof size === "number" ? size : 0;
 }
 
-// A glide cut short (the rule changed, or the element goes) leaves the size where it was
+// A glide cut short (the rule changed, or the element goes) starts the next one where it was
 function settle({ context, axis, state }: {
   context: WriteContext;
   axis: GlideAxis;
   state: GlideState;
 }) {
-  const isGliding = state.stop !== null;
-  if (!isGliding) {
+  const { end } = state;
+  if (end === null) {
     return;
   }
 
@@ -144,17 +139,17 @@ function settle({ context, axis, state }: {
     context,
     axis
   });
-  state.stop?.();
-  state.stop = null;
-  state.endsAt = 0;
+  end();
 }
 
 /**
- * Glides the element's size whenever its layout changes it: WinUI lays it out
- * at the new size, and a Storyboard runs the size from the old one to the new
- * and gives the property back at the end, so `auto` stays `auto`. A change
- * the rules make (`height: 0` to `auto`) and one the content makes (an
- * expander that opens) glide alike; the first layout does not.
+ * Glides the element's size whenever its layout changes it. SizeChanged comes
+ * while WinUI lays out, before the frame is drawn: the old size is held there
+ * as the element's own value (so the layout runs again at it, and the new size
+ * is never drawn), and a Storyboard runs the size from the old one to the new.
+ * When it completes, the size is given back to the rules, so `auto` stays
+ * `auto`. A change the rules make (`height: 0` to `auto`) and one the content
+ * makes (an expander's item that comes) glide alike; the first layout does not.
  */
 export function animateGlide({ context, member }: {
   context: WriteContext;
@@ -174,7 +169,7 @@ export function animateGlide({ context, member }: {
   });
 
   function follow() {
-    const isGliding = Date.now() < state.endsAt;
+    const isGliding = state.end !== null;
     if (isGliding || axis === undefined || glide === undefined) {
       return;
     }
@@ -196,8 +191,20 @@ export function animateGlide({ context, member }: {
       return;
     }
 
-    state.stop?.();
-    state.stop = runTrack({
+    const release = context.native.hold({
+      control: context.control,
+      property: axis.target,
+      value: from
+    });
+    let stop: (() => void) | null = null;
+    function end() {
+      state.end = null;
+      release();
+      stop?.();
+    }
+
+    state.end = end;
+    stop = runTrack({
       context,
       name: glideTargetOf(member),
       timing: glide,
@@ -209,14 +216,26 @@ export function animateGlide({ context, member }: {
         to: next
       }),
       brushes: [],
-      fill: AnimationFill.NONE
+      // The content may have changed while it glided: what it is now glides next
+      onCompleted() {
+        const isCurrent = state.end === end;
+        if (isCurrent) {
+          end();
+          follow();
+        }
+      }
     });
-    state.endsAt = Date.now() + glide.delayMs + glide.durationMs - FRAME_MILLISECONDS;
   }
 
   const unsubscribe = context.native.subscribe(context.control, "SizeChanged", follow);
+  // Loaded comes after the first layout, and for a collapsed element, which has
+  // none: one that shows later glides from nothing
+  const unsubscribeLoaded = context.native.subscribe(context.control, "Loaded", () => {
+    state.isLaidOut = true;
+  });
   return () => {
     unsubscribe?.();
+    unsubscribeLoaded?.();
     settle({
       context,
       axis,

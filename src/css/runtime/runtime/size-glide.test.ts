@@ -12,7 +12,6 @@ import { test } from "node:test";
 
 const OPEN_HEIGHT = 120;
 const GROWN_HEIGHT = 180;
-const GLIDE_MILLISECONDS = 260;
 
 provideEnvironment(input => new ElementEnvironment({
   ...input,
@@ -21,8 +20,7 @@ provideEnvironment(input => new ElementEnvironment({
 installCssRuntime(fakeNative);
 registerPropertyGroups(transformGroups());
 
-test("a height glides between 0 and auto, and as its content grows, eased and given back at the end", context => {
-  context.mock.timers.enable({ apis: ["Date"] });
+test("a height glides between 0 and auto, and as its content grows, held at the old size until it starts and given back at the end", () => {
   registerStyleSheet(
     sheet({
       id: "glide.svelte",
@@ -37,7 +35,14 @@ test("a height glides between 0 and auto, and as its content grows, eased and gi
     control: glider,
     elementType: "border"
   });
+  const { held, completions } = fake(glider);
   const animations: readonly string[] = fake(glider).animations;
+  function completeAll() {
+    for (const complete of completions.splice(0)) {
+      complete();
+    }
+  }
+
   function layOut(height: number) {
     glider.properties["actualHeight"] = height;
     glider.handlers.get("SizeChanged")?.();
@@ -51,20 +56,43 @@ test("a height glides between 0 and auto, and as its content grows, eased and gi
   const heights = animations.filter(xaml => xaml.includes("TargetProperty=\"Height\""));
   assert.equal(heights.length, 1, animations.join("\n"));
   assert.match(heights[0] ?? "", /Value="120".*Value="0"/su, "from the open height to 0");
-  assert.match(heights[0] ?? "", /FillBehavior="Stop"/u, "the property is given back at the end");
+  assert.equal(held["Height"], OPEN_HEIGHT, "the old height is held in the layout that would show the new one");
   assert.match(heights[0] ?? "", /KeySpline="0\.16,1 0\.3,1"/u, "with the curve written");
   assert.ok(animations.some(xaml => xaml.includes("TargetProperty=\"Opacity\"")), "the eased opacity is a Storyboard too");
 
-  context.mock.timers.tick(GLIDE_MILLISECONDS);
+  completeAll();
+  assert.equal(held["Height"], undefined, "and given back to the rules when the glide completes");
   element.setClasses("model");
   layOut(OPEN_HEIGHT);
   assert.match(animations.at(-1) ?? "", /Value="0".*Value="120"/su, "and back open to its content's height");
 
-  context.mock.timers.tick(GLIDE_MILLISECONDS);
+  completeAll();
   layOut(GROWN_HEIGHT);
   assert.match(animations.at(-1) ?? "", /Value="120".*Value="180"/su, "content that grows glides as well");
   element.dispose();
   unregisterStyleSheet("glide.svelte");
+});
+
+test("an element that starts collapsed glides from nothing when it first shows", () => {
+  registerStyleSheet(
+    sheet({
+      id: "collapsed.svelte",
+      css: ".model { height: auto; interpolate-size: allow-keywords; transition: height 260ms ease }"
+    })
+  );
+  const glider = control({ actualHeight: 0 });
+  const element = styledFakeElement({
+    control: glider,
+    elementType: "border"
+  });
+  const animations: readonly string[] = fake(glider).animations;
+  element.setClasses("model");
+  glider.handlers.get("Loaded")?.();
+  glider.properties["actualHeight"] = OPEN_HEIGHT;
+  glider.handlers.get("SizeChanged")?.();
+  assert.match(animations.at(-1) ?? "", /Value="0".*Value="120"/su, "from 0 to the height it shows at");
+  element.dispose();
+  unregisterStyleSheet("collapsed.svelte");
 });
 
 test("without interpolate-size a height transition to auto is still refused", () => {

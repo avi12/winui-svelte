@@ -28,7 +28,10 @@ export interface CssWinui {
   XamlReader: { load(xaml: string): BoxedValue };
   PropertyValue: { createString(value: string): BoxedValue };
   projectAs<Instance extends object>(value: unknown, type: ProjectedType<Instance>): Instance;
-  FrameworkElement: ProjectedType<object>;
+  FrameworkElement: ProjectedType<object> & {
+    readonly heightProperty: object;
+    readonly widthProperty: object;
+  };
   ColumnDefinition: new () => object;
   RowDefinition: new () => object;
   GridUnitType: {
@@ -248,7 +251,21 @@ export function createCssNative(winui: CssWinui) {
       const isParent = property === "parent" && typeof value === "object" && value !== null;
       return isParent ? asFrameworkElement(value) : value;
     },
-    animate({ control, storyboards, hasTransform, brushes }) {
+    hold({ control, property, value }) {
+      const key = memberOf(property);
+      Object.assign(control, { [key]: value });
+      const dependencyProperty = property === "Width" ? winui.FrameworkElement.widthProperty : winui.FrameworkElement.heightProperty;
+      return () => {
+        const clearValue = readMember({
+          target: control,
+          key: "clearValue"
+        });
+        if (typeof clearValue === "function") {
+          clearValue.call(control, dependencyProperty);
+        }
+      };
+    },
+    animate({ control, storyboards, hasTransform, brushes, onCompleted }) {
       const restores: (() => void)[] = [];
       function replace({ property, value }: {
         property: string;
@@ -292,6 +309,14 @@ export function createCssNative(winui: CssWinui) {
           if (isOwnBrush) {
             winui.Storyboard.setTargetProperty(timeline, BRUSH_COLOR);
           }
+        }
+
+        if (onCompleted !== undefined) {
+          subscribeToEvent({
+            control: storyboard,
+            event: "Completed",
+            handler: onCompleted
+          });
         }
 
         storyboard.begin();

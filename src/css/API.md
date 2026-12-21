@@ -460,10 +460,12 @@ to and from `auto`: whenever the element's laid-out size changes, a Storyboard
 glides it from the old size to the new one, eased, and gives the size back to
 the rules at the end
 A change the rules make (`height: 0` to `auto`) and one the content makes (a row
-that comes or goes) glide alike; the first layout does not
-WinUI lays out the new size before the glide's first frame, so that one frame
-shows it; for a gap-free glide in a component, tween an explicit height toward
-the content's measured one (`SettingsExpander` does)
+that comes or goes) glide alike; the first layout does not, but an element that
+starts hidden glides from nothing when it first shows
+The old size is held in the very layout that found the new one, so no frame
+draws the new size before the glide; with `visibility: hidden` and a
+`visibility ... allow-discrete` transition, the element hides once it has shut
+(`SettingsExpander` glides so)
 
 ```css
 .model {
