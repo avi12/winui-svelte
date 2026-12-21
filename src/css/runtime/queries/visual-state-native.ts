@@ -15,6 +15,7 @@ import {
 } from "#src/components/generated/bindings.js";
 import type { Timeline, VisualState } from "#src/components/generated/bindings.js";
 import { XAML_NAMESPACES } from "#src/css/translate/engine/cascade.js";
+import { ClockState } from "#winui/microsoft/ui/xaml/media/animation/ClockState";
 
 const TAG_NAME = /^<\w+/u;
 const THEME_RESOURCE = /^\{ThemeResource (\w+)\}$/u;
@@ -64,35 +65,63 @@ function brushAnimation({ element, property, brush }: {
   return animation;
 }
 
+// WinUI refuses to change the timelines of a storyboard that runs (the state
+// the control is in now): it is stopped for the edit and begun again, so it
+// draws the new brushes at once.
+function whileStopped({ storyboard, edit }: {
+  storyboard: VisualState["storyboard"];
+  edit: () => void;
+}) {
+  const isRunning = storyboard.getCurrentState() !== ClockState.Stopped;
+  if (isRunning) {
+    storyboard.stop();
+  }
+
+  edit();
+
+  if (isRunning) {
+    storyboard.begin();
+  }
+}
+
 // Puts the animation in a state's storyboard in place of the template's own
 // animation of that property; returns what puts them back.
-function replaceAnimation({ children, part, property, animation }: {
-  children: VisualState["storyboard"]["children"];
+function replaceAnimation({ storyboard, part, property, animation }: {
+  storyboard: VisualState["storyboard"];
   part: string;
   property: string;
   animation: Timeline;
 }) {
+  const { children } = storyboard;
   function isReplaced(child: Timeline) {
     return Storyboard.getTargetName(child) === part && Storyboard.getTargetProperty(child) === property;
   }
 
   const replaced = itemsOf(children).filter(isReplaced);
-  for (const child of replaced) {
-    children.removeAt(children.indexOf(child));
-  }
+  whileStopped({
+    storyboard,
+    edit() {
+      for (const child of replaced) {
+        children.removeAt(children.indexOf(child));
+      }
 
-  children.append(animation);
-  return () => {
-    const position = children.indexOf(animation);
-    const isAdded = position >= 0;
-    if (isAdded) {
-      children.removeAt(position);
+      children.append(animation);
     }
+  });
+  return () => whileStopped({
+    storyboard,
+    edit() {
+      const position = children.indexOf(animation);
+      const isAdded = position >= 0;
+      if (isAdded) {
+        children.removeAt(position);
+      }
 
-    for (const child of replaced) {
-      children.append(child);
+      for (const child of replaced) {
+        children.append(child);
+      }
     }
-  };
+  });
 }
 
 /**
@@ -120,8 +149,8 @@ export function fillStates({ native, control, part, states }: Parameters<StateFi
     const groups = itemsOf(VisualStateManager.getVisualStateGroups(root));
     const defined = groups.flatMap(group => itemsOf(group.states));
     for (const { state, brushes } of states) {
-      const children = defined.find(candidate => candidate.name === state)?.storyboard.children;
-      const isStateMissing = children === undefined;
+      const storyboard = defined.find(candidate => candidate.name === state)?.storyboard;
+      const isStateMissing = storyboard === undefined;
       if (isStateMissing) {
         throw new Error(`the template has no ${state} visual state to animate`);
       }
@@ -129,7 +158,7 @@ export function fillStates({ native, control, part, states }: Parameters<StateFi
       for (const { property, source } of brushes) {
         undos.push(
           replaceAnimation({
-            children,
+            storyboard,
             part,
             property,
             animation: brushAnimation({

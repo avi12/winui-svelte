@@ -11,7 +11,9 @@ import { test } from "node:test";
 // a TextBlock and a FontIcon share), and whose component is then saved with a
 // syntax error. Neither may end the window: the sheet's other declarations
 // apply, the refused swap leaves the code that was on screen, and the next
-// save swaps in the same window of the same process. Skipped where the
+// save swaps in the same window of the same process. A :disabled rule saved
+// while its button is disabled (its state's storyboard running) must swap as
+// well. Skipped where the
 // Windows App SDK was not restored.
 
 const PACKAGE_ROOT = path.join(import.meta.dirname, "..", "..");
@@ -22,9 +24,13 @@ const POLL_MILLISECONDS = 100;
 const QUIET_SHEET = ".quiet {\n  opacity: 0.7;\n}\n";
 const WRAPPING_SHEET = ".quiet {\n  opacity: 0.6;\n  text-wrap: wrap;\n}\n";
 
+function disabledSheet(color: string) {
+  return `${QUIET_SHEET}\n.cell {\n  background-color: transparent;\n\n  &:disabled {\n    background-color: ${color};\n  }\n}\n`;
+}
+
 function app(label: string) {
   return `<script lang="ts">
-  import { FontIcon, StackPanel, TextBlock } from "winui-svelte/components";
+  import { Button, FontIcon, StackPanel, TextBlock } from "winui-svelte/components";
   import "./theme.css";
 
   const POLL_MILLISECONDS = 200;
@@ -38,6 +44,7 @@ function app(label: string) {
 <StackPanel>
   <TextBlock class="quiet" text="${label}" />
   <FontIcon class="quiet" glyph="&#xE700;" />
+  <Button class="cell" content="cell" isEnabled={false} />
 </StackPanel>
 `;
 }
@@ -105,6 +112,17 @@ test("a sheet a control cannot take all of, and a save that does not compile, le
       await shows(new RegExp(`probe \\{"label":"first","pid":${pid}\\}`, "u"));
       writeFileSync(path.join(root, "App.svelte"), app("second"));
       await shows(new RegExp(`probe \\{"label":"second","pid":${pid}\\}`, "u"));
+    });
+
+    await context.test("a :disabled rule saved while its button is disabled", async () => {
+      for (const color of ["red", "blue"]) {
+        output = "";
+        writeFileSync(path.join(root, "theme.css"), disabledSheet(color));
+        await shows(/hot updated: \/theme\.css/u);
+        output = "";
+        await shows(new RegExp(`probe \\{"label":"second","pid":${pid}\\}`, "u"));
+        assert.doesNotMatch(output, /active Animation or Storyboard/u);
+      }
     });
 
     await context.test("a save that does not compile", async () => {
