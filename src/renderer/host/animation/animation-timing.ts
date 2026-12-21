@@ -131,6 +131,21 @@ function ease({ easing, progress }: {
   return levels[iInterval] ?? 0;
 }
 
+/**
+ * A CSS timing function (`cubic-bezier(0.16, 1, 0.3, 1)`, `ease-out`) as a
+ * function of progress, for a Svelte `Tween`'s `easing`.
+ *
+ * @param text - The timing function, as CSS writes it.
+ * @returns The eased progress for a progress from 0 to 1.
+ */
+export function easingOf(text: string) {
+  const easing = parseEasing(text) ?? LINEAR;
+  return (progress: number) => ease({
+    easing,
+    progress
+  });
+}
+
 function isReversed({ direction, iteration }: {
   direction: PlaybackDirection;
   iteration: number;
