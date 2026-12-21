@@ -1,6 +1,7 @@
 import type { BoxedValue, NativeValue } from "#src/winrt/native-value.js";
 import type { CssWinui } from "./native.ts";
 import { gridLengthParts, GridUnit } from "#src/components/values/values.js";
+import { guarded } from "#src/runtime/ui-errors.js";
 
 /** A WinRT class as the projection exposes it. */
 export interface ProjectedType<Instance extends object> {
@@ -45,7 +46,13 @@ export function subscribeToEvent({ control, event, handler }: {
     return null;
   }
 
-  const unsubscribe = subscribe.call(control, handler);
+  // Called from native code: an exception that escapes would end the process
+  const unsubscribe = subscribe.call(
+    control, guarded({
+      origin: `style event "${event}"`,
+      callback: handler
+    })
+  );
   return typeof unsubscribe === "function" ? () => unsubscribe() : null;
 }
 

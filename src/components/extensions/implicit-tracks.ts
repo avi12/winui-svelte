@@ -3,6 +3,7 @@ import { ColumnDefinition, Grid, RowDefinition } from "#src/components/generated
 import type { UIElement } from "#src/components/generated/bindings.js";
 import type { DependencyProperty } from "#winui/microsoft/ui/xaml/DependencyProperty";
 import { IReference_Int32 } from "#winui/windows/foundation/IReference_Int32";
+import { guarded } from "#src/runtime/ui-errors.js";
 import { PanelChange, watchPanel } from "#src/renderer/host/core/panel-watch.js";
 
 // A CSS grid gives a child placed past its defined tracks implicit ones,
@@ -116,7 +117,12 @@ export function keepImplicitTracks(grid: Grid) {
     }
 
     isQueued = true;
-    queueMicrotask(recount);
+    queueMicrotask(
+      guarded({
+        origin: "grid implicit tracks",
+        callback: recount
+      })
+    );
   }
 
   function unwatchChildren() {
