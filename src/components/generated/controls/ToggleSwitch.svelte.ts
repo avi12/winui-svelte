@@ -2,6 +2,7 @@
 
 import { dataTemplateOf, objectOf } from "../../convert.ts";
 import type { DataTemplateInput, ElementProps, EventArguments, ObjectInput } from "../../convert.ts";
+import { settleStatesOnFirstLoad } from "../../settled-states.ts";
 import { Linker } from "../../runtime.svelte.ts";
 import type { ToggleSwitch } from "../bindings.ts";
 import type { RoutedEventArgs } from "#winui/microsoft/ui/xaml/RoutedEventArgs";
@@ -121,6 +122,8 @@ export function linkToggleSwitch(
       "Toggled"
     ]
   });
+
+  settleStatesOnFirstLoad({ link, control });
 }
 
 export function connectToggleSwitch(

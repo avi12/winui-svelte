@@ -1,7 +1,7 @@
 import type { TypeName } from "./metadata/winmd.ts";
 
 export { bindingsAfterWinapp, BindingScope, COMPONENT_WINMD, componentWinmds, extraBindings, extraPackages, referenceWinmds } from "#scripts/codegen/tables/winmds.ts";
-export { createdCollections, extendedClasses, implementingSubclasses, madeFromProps, narrowedObjectInputs, nonConstructible, renamedEnums, reservedKeys, skippedProperties, subclassInterfaceSuffixes, unimplementedEvents, unslottedProperties, unslottedSuffixes } from "#scripts/codegen/tables/members.ts";
+export { createdCollections, extendedClasses, implementingSubclasses, madeFromProps, narrowedObjectInputs, nonConstructible, renamedEnums, reservedKeys, settledOnFirstLoad, skippedProperties, subclassInterfaceSuffixes, unimplementedEvents, unslottedProperties, unslottedSuffixes } from "#scripts/codegen/tables/members.ts";
 export { lateClasses } from "#scripts/codegen/tables/late-classes.ts";
 export { attachedAliases, attachedOwners, bindableEvents, hostOwnedBindables, neverBindable, observedProperties } from "#scripts/codegen/tables/bindables.ts";
 export { coreClasses, featureClasses, supportClasses } from "#scripts/codegen/tables/classes.ts";

@@ -263,6 +263,7 @@
     "examples/card-glide/main.ts",
     "examples/layout-animation/main.ts",
     "examples/refused-toggle/main.ts",
+    "examples/initial-toggle/main.ts",
     "examples/settings-cards/main.ts",
     "examples/items/main.ts",
     "examples/interaction/main.ts",

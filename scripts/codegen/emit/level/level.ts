@@ -1,5 +1,5 @@
 import type { ClassModel } from "#scripts/codegen/metadata/model.ts";
-import { constructedClasses, extendedClasses } from "#scripts/codegen/tables.ts";
+import { constructedClasses, extendedClasses, settledOnFirstLoad } from "#scripts/codegen/tables.ts";
 import { kebabCase } from "#src/renderer/tree/markup.js";
 import { GENERATED_HEADER, sorted } from "#scripts/codegen/emit/shared/constants.ts";
 import { importLine, LevelImports } from "#scripts/codegen/emit/shared/imports.ts";
@@ -61,6 +61,10 @@ function emitLevelImports({ level, imports }: {
     ...importLine({
       names: hasObserved ? ["observe"] : [],
       from: `${root}../../observed.ts`
+    }),
+    ...importLine({
+      names: settledOnFirstLoad.has(name) ? ["settleStatesOnFirstLoad"] : [],
+      from: `${root}../../settled-states.ts`
     }),
     ...importLine({
       names: ["Linker"],
@@ -147,19 +151,16 @@ function emitConnector(name: string) {
   ];
 }
 
-export function emitLevel(level: ClassModel) {
-  const name = level.type.name;
-  const imports = new LevelImports();
+// The imports every level of its kind takes, beyond those its members note.
+function noteLevelImports({ level, imports }: {
+  level: ClassModel;
+  imports: LevelImports;
+}) {
   const parentName = level.parent?.type.name;
-  const hasParent = parentName !== undefined;
-  if (hasParent) {
+  if (parentName !== undefined) {
     imports.parents.add(parentName);
   }
 
-  const { members, body } = emitLevelBody({
-    level,
-    imports
-  });
   const isRoot = level.parent === null;
   if (isRoot) {
     imports.convert.add("setAttached");
@@ -169,18 +170,66 @@ export function emitLevel(level: ClassModel) {
   if (level.isComponent) {
     imports.convertTypes.add("ElementProps");
   }
+}
 
-  const extras = extrasOf(level);
-  const isExtrasConstructed = constructedClasses.has(name);
-  const ownExtras = isExtrasConstructed ? null : extras;
+// What the level's props interface extends: its parent's props and its extras.
+function propsExtendsOf(level: ClassModel) {
+  const parentName = level.parent?.type.name;
+  const ownExtras = constructedClasses.has(level.type.name) ? null : extrasOf(level);
   const extended = [parentName === undefined ? null : `${parentName}Props`, ownExtras].filter(part => part !== null);
-  const propsExtends = extended.length === 0 ? "" : ` extends ${extended.join(", ")}`;
-  const isBoundUsed = level.parent !== null || level.bindables.length > 0 || level.observed.length > 0;
+  return extended.length === 0 ? "" : ` extends ${extended.join(", ")}`;
+}
+
+// The `ComponentProps` type of a component level: here, not in the
+// component's .d.svelte.ts, as the Svelte language server reads
+// `./X.d.svelte.ts` imported from X.svelte as X.svelte itself, which exports
+// only the component.
+function componentPropsLines(level: ClassModel) {
+  if (!level.isComponent) {
+    return [];
+  }
+
+  const name = level.type.name;
+  const extras = constructedClasses.has(name) ? ` & ${extrasOf(level) ?? ""}` : "";
+  return [`export type ${name}ComponentProps = ${name}Props & ElementProps${extras};`, ""];
+}
+
+// The level's link function: its parent's link and extras, then its own body.
+function linkFunctionLines({ level, body }: {
+  level: ClassModel;
+  body: readonly string[];
+}) {
+  const name = level.type.name;
+  const parentName = level.parent?.type.name;
+  const extras = extrasOf(level);
   const isExtrasLinked = extras !== null && !constructedClasses.has(name);
-  const parentLink = [
+  const isBoundUsed = level.parent !== null || level.bindables.length > 0 || level.observed.length > 0;
+  return [
+    `export function link${name}(`,
+    `  control: ${name},`,
+    `  props: ${name}Props,`,
+    `  ${isBoundUsed ? "bound" : "_bound"}: ${name}Bound,`,
+    "  link: Linker",
+    ") {",
     ...parentName === undefined ? [] : [`  link${parentName}(control, props, bound, link);`],
-    ...isExtrasLinked ? [`  link${extras}({ control, props, link });`] : []
+    ...isExtrasLinked ? [`  link${extras}({ control, props, link });`] : [],
+    ...body,
+    ...settledOnFirstLoad.has(name) ? ["", "  settleStatesOnFirstLoad({ link, control });"] : [],
+    "}"
   ];
+}
+
+export function emitLevel(level: ClassModel) {
+  const name = level.type.name;
+  const imports = new LevelImports();
+  noteLevelImports({
+    level,
+    imports
+  });
+  const { members, body } = emitLevelBody({
+    level,
+    imports
+  });
   const lines = [
     GENERATED_HEADER,
     "",
@@ -190,25 +239,17 @@ export function emitLevel(level: ClassModel) {
     }),
     "",
     ...typeDocLines(level),
-    `export interface ${name}Props${propsExtends} {`,
+    `export interface ${name}Props${propsExtendsOf(level)} {`,
     ...members,
     "}",
     "",
     `export type ${name}Bound = ${boundTypeOf(level)};`,
     "",
-    // Here, not in the component's .d.svelte.ts: the Svelte language server
-    // reads `./X.d.svelte.ts` imported from X.svelte as X.svelte itself, which
-    // exports only the component.
-    ...level.isComponent ? [`export type ${name}ComponentProps = ${name}Props & ElementProps${isExtrasConstructed ? ` & ${extras}` : ""};`, ""] : [],
-    `export function link${name}(`,
-    `  control: ${name},`,
-    `  props: ${name}Props,`,
-    `  ${isBoundUsed ? "bound" : "_bound"}: ${name}Bound,`,
-    "  link: Linker",
-    ") {",
-    ...parentLink,
-    ...body,
-    "}",
+    ...componentPropsLines(level),
+    ...linkFunctionLines({
+      level,
+      body
+    }),
     ...level.isComponent ? emitConnector(name) : []
   ];
   return `${lines.join("\n")}\n`;

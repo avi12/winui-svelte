@@ -69,6 +69,13 @@ export const narrowedObjectInputs = new Map<string, string>([
 // in.
 export const extendedClasses = new Set(["Grid", "TextHighlighter"]);
 
+// Classes whose template animates a state's own storyboard (not only the
+// transitions between states), so the first frame would show the animation
+// to the props it was made with: ToggleSwitch's On state fades its colours in.
+// Their first states are put at their end once the control has loaded
+// (src/components/settled-states.ts).
+export const settledOnFirstLoad = new Set(["ToggleSwitch"]);
+
 // Properties markup does not fill with a snippet, though their type would let
 // it (the slot rule in model.ts takes every settable property typed as a
 // control or Object, and every collection of them, as one a <property>

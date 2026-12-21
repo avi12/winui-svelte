@@ -69,8 +69,15 @@ through an attachment the renderer provides:
   Generated
   components set properties and subscribe to events in it, typed against the
   bindings, so no property or event name goes through string mapping
-  Properties use `$effect`s inside the attachment so each re-runs only when its
-  prop changes
+  Each prop is written when the attachment runs, then followed by an `$effect`
+  that re-runs only when the prop changes
+  The component spreads the attachment with `linkedAttributes`, whose
+  attribute keeps the control out of its parent until it has run: WinUI then
+  never lays a control out before its props are on it, so no visual state
+  plays a transition to the props it was made with (`link-hold.ts`)
+  A class whose template animates a state's own storyboard (ToggleSwitch's On
+  fades its colours in) has its first states put at their end once it has
+  loaded (`settledOnFirstLoad` in the generator's tables)
 - Children: `{@render children?.()}` inside the element; the renderer places
   child controls where the control holds them (Panel.Children, Border.Child,
   ContentControl.Content, ItemsControl.Items, a TextBlock's Inlines/Text), as
@@ -82,7 +89,8 @@ through an attachment the renderer provides:
   renderer hands them to the CSS runtime (below)
 - `{@attach ...}` on a component reaches its element, as on the web: Svelte
   hands a component its attachments as symbol-keyed props, and every
-  component spreads them onto its element (`attachmentsOf(rest)`)
+  component spreads them onto its element, after its own
+  (`linkedAttributes({ props: rest, link })`)
   That is how
   `elementRef` holds a component's control, for `automationLabeledBy` to name
   the visible label rather than repeat its text
