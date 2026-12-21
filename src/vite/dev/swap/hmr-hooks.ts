@@ -3,6 +3,7 @@ import { SwappableEvaluator, SwappingModuleRunner } from "#src/vite/hot-swap/swa
 import type { SwapListener } from "#src/vite/hot-swap/swapping-runner.js";
 import { duplicateModules, isInconsistentFailure, rebuildGraph } from "#src/vite/dev/swap/recovery.js";
 import { guardFailedSwaps } from "#src/vite/dev/failed-swap-guard.js";
+import { forgetPrunedModules } from "#src/vite/dev/swap/pruned-modules.js";
 import type { createSwapCollector } from "#src/vite/dev/swap/collector.js";
 import type { SwapResult } from "#src/vite/dev/swap/state/swap-result.js";
 import { format } from "node:util";
@@ -187,6 +188,10 @@ export function createSwapRunner({ line, deliver, log, collector, onResult, onAp
     });
     const { hmrClient } = created;
     if (hmrClient !== undefined) {
+      forgetPrunedModules({
+        hmrClient,
+        evaluatedModules: created.evaluatedModules
+      });
       hookSwaps({
         hmrClient,
         log,
