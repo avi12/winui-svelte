@@ -349,6 +349,15 @@ test("a later transition of one property wins", () => {
   );
 });
 
+test("interpolate-size with no transition writes nothing and fails nothing", () => {
+  const result = lower({
+    elementType: null,
+    declarations: "interpolate-size: allow-keywords"
+  });
+  assert.deepEqual(result.errors, []);
+  assert.deepEqual(result.writes, []);
+});
+
 test("a transition WinUI cannot animate warns and is dropped", () => {
   const result = lower({
     elementType: null,

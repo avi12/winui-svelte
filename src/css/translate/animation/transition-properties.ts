@@ -182,6 +182,12 @@ const implicitHandlers = Object.fromEntries(
 
 /** `transition`: WinUI's implicit transition for each animatable property named, and a border color's Storyboard. */
 function transition(input: GroupInput) {
+  // `interpolate-size` alone, with no transition to opt in, writes nothing
+  const isTransitionMissing = !input.computed.has("transition");
+  if (isTransitionMissing) {
+    return [];
+  }
+
   const reader = input.reading("transition");
   return lastPerTarget(
     splitCommas(reader.declaration.value)
