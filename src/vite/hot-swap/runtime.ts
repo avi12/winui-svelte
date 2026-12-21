@@ -133,6 +133,13 @@ function createSlot(implementation: Callable) {
           });
         }
 
+        // A Proxy's own source reads as native code, and code that sends a
+        // function's source to an eval'd worker needs the function's
+        const isSourceRead = key === "toString";
+        if (isSourceRead) {
+          return () => Function.prototype.toString.call(slot.implementation);
+        }
+
         return Reflect.get(slot.implementation, key);
       },
       set: (_target, key, value) => Reflect.set(slot.implementation, key, value),

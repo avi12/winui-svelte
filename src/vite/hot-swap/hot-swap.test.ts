@@ -290,6 +290,8 @@ test("a function keeps its identity, an old importer runs the new code, state su
   assert.equal(counter.describe, describe);
   assert.equal(uses.describeLater(), "v2 2");
   assert.equal(describe(), "v2 2");
+  // Its source is the newest code, for an eval'd worker built from it
+  assert.match(String(describe), /`v2/u);
   // `let` and the `const` made by a call keep their values; the literal is the new one.
   assert.equal(counter.count, 2);
   assert.equal(counter.registry, registry);
