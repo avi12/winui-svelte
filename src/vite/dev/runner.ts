@@ -328,7 +328,12 @@ export function createLineModuleRunner({ line, mapExternal }: LineModuleRunnerOp
     swap.handleSafely(message);
   }
 
+  // Under the dev server, an error nothing caught (thrown in a microtask or a
+  // timer during a swap) is reported like a failed swap: left uncaught, it
+  // would end the window's thread, and the window would vanish while the dev
+  // server ran on, with nothing left to take the next edit.
   process.on("unhandledRejection", error => reportFailure(errorOf(error)));
+  process.on("uncaughtException", error => reportFailure(errorOf(error)));
   // A component whose new version could not mount (`runtime-patch.ts`): the
   // one on screen stays, and the report says where the new one threw.
   Object.assign(globalThis, {
