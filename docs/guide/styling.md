@@ -39,7 +39,7 @@ A class or style that reaches an element only through a spread (`{...attributes}
 | `-winui-shadow: composition`, `-winui-shadow-receiver`, `-winui-shadow-cast-on` | `box-shadow` drawn by a Composition `DropShadow` that keeps its colour, offset, blur and spread, and the Receivers of a `ThemeShadow` named by a group |
 | `filter`, `backdrop-filter`, `mix-blend-mode`, `mask-image` | an effect graph of Win2D effects (Gaussian blur, colour matrix, blend, alpha mask) that the element's Composition visual is drawn through; `backdrop-filter` samples a real backdrop brush |
 | `clip-path`: `inset()` (with `round`), `circle()`, `ellipse()`, `polygon()`, `path()` | a `CompositionGeometricClip` on the element's visual |
-| `translate`, `scale`, `rotate`, `transform-origin`, `transition`; `transform` (translate, scale, rotate, skew, matrix) | the UIElement transforms, their pivot (`CenterPoint`, 50% 50% as in CSS) and their implicit transitions; `transition` also runs a Storyboard for `width`, `height`, `min-` and `max-` sizes, `font-size`, `color` and `border-color` between values written out, and `allow-discrete` steps any keyword property: `display 200ms allow-discrete` keeps a hidden element shown until the transition ends, `text-align 200ms allow-discrete` changes it at the middle |
+| `translate`, `scale`, `rotate`, `transform-origin`, `transition`; `transform` (translate, scale, rotate, skew, matrix) | the UIElement transforms, their pivot (`CenterPoint`, 50% 50% as in CSS) and their implicit transitions; `transition` also runs a Storyboard for `width`, `height`, `min-` and `max-` sizes, `font-size`, `color` and `border-color` between values written out (to glide a size to `auto`, or one set inline or by the content, see [Gliding a height or width](#gliding-a-height-or-width)), and `allow-discrete` steps any keyword property: `display 200ms allow-discrete` keeps a hidden element shown until the transition ends, `text-align 200ms allow-discrete` changes it at the middle |
 | `var(--card-background-fill-color-default)` | `{ThemeResource CardBackgroundFillColorDefault}`: WinUI's own resources, so light and dark follow Windows |
 | `--name: value` on `:root`, or on a class | an app-wide resource, or one only the elements with that class (and their templates) see: `.danger { --button-background-pointer-over: red }` |
 | `.class`, `type`, `:hover`, `:focus`, `:active`, `:root`, `:where()` | class and type matching, the control's events (a Button's `:hover`, `:active` and `:disabled` brushes as the visual states of its template, see [`src/css/API.md`](https://github.com/avi12/winui-svelte/blob/main/src/css/API.md#pseudo-classes-on-a-templated-control-visual-states)), custom properties |
@@ -56,6 +56,40 @@ A class that sets a property its element lacks (`font-size` on a `PathIcon`)
 is an error too, in the build and the editor, at the rule and naming the element
 that uses it, instead of a failure when the window opens
 The table of every unit is in [`src/css/API.md`](https://github.com/avi12/winui-svelte/blob/main/src/css/API.md#length-units)
+
+### Gliding a height or width
+
+A `transition` on `height` or `width` alone runs only between px values the
+rules write
+Add `interpolate-size: allow-keywords`, as on the web, and the element glides
+whenever its laid-out size changes, whatever changed it:
+
+- a rule that switches between a length and `auto` (`height: 0` and `auto`)
+- a size written inline (`style:height={`${barHeight}px`}`, a bar that follows
+  its data)
+- content that grows or shrinks (a row that comes or goes inside it)
+
+```css
+.panel {
+  height: auto;
+  interpolate-size: allow-keywords;
+  transition: height 260ms cubic-bezier(0.16, 1, 0.3, 1);
+
+  @media (prefers-reduced-motion: reduce) {
+    transition: none;
+  }
+}
+
+.closed {
+  height: 0;
+}
+```
+
+The first frame already shows the old size, so nothing jumps before the glide,
+and at its end the size is the rules' again
+`SettingsExpander` (`winui-svelte/settings`) opens and closes this way
+Without `interpolate-size`, a size transition the rules cannot animate warns
+and says to add it
 
 ### Fonts
 

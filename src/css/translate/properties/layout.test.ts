@@ -211,5 +211,5 @@ test("a height transition to auto warns and is dropped", () => {
     declarations: "height: auto; transition: height 1s"
   });
   assert.deepEqual(result.writes, []);
-  assert.match(result.warnings.join(), /height is animated between lengths written in px/u);
+  assert.match(result.warnings.join(), /height is animated between lengths written in px.*interpolate-size: allow-keywords/u);
 });

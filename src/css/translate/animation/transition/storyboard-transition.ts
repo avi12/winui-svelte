@@ -240,11 +240,13 @@ function writtenKindOf({ member, kind }: {
 
 // `border-color 1s ease-out 50ms`: a timing function and a delay may follow the duration.
 /** The storyboard that animates one property. */
-export function storyboardWrite({ input, member, durationMs, rest }: {
+export function storyboardWrite({ input, member, durationMs, rest, remedy = "" }: {
   input: GroupInput;
   member: string;
   durationMs: number;
   rest: readonly string[];
+  /** What the warning adds when the values are not written out: how to animate them anyway. */
+  remedy?: string;
 }) {
   const reader = input.reading("transition");
   const spec = STORYBOARD_PROPERTIES.get(member);
@@ -259,7 +261,7 @@ export function storyboardWrite({ input, member, durationMs, rest }: {
       member,
       kind: spec?.kind
     });
-    reader.warn(`transition: ${member} is animated between ${written} in the ${member} of the rules that apply; ignored`);
+    reader.warn(`transition: ${member} is animated between ${written} in the ${member} of the rules that apply; ignored${remedy}`);
     return [];
   }
 

@@ -4,7 +4,7 @@ import { parseMilliseconds, splitCommas, splitWords } from "#src/css/parse/math/
 import { parseEasing } from "#src/css/translate/animation/easing.js";
 import { animateStoryboard, duration, EASED_OPACITY, parseOpacity, STORYBOARD_PROPERTIES, storyboardWrite, targetOf } from "#src/css/translate/animation/transition/storyboard-transition.js";
 import { DISCRETE_MEMBERS, DISCRETE_WINUI_PROPERTIES } from "./discrete-properties.ts";
-import { animateGlide, GLIDE_AXES, glideTargetOf, glideWrite, INTERPOLATE_SIZE, isKeywordSizing } from "#src/css/translate/animation/transition/size-glide.js";
+import { animateGlide, GLIDE_AXES, GLIDE_REMEDY, glideTargetOf, glideWrite, INTERPOLATE_SIZE, isKeywordSizing } from "#src/css/translate/animation/transition/size-glide.js";
 import { ALLOW_DISCRETE, animateDiscrete, discreteTargetOf, discreteWrite } from "#src/css/translate/animation/transition/discrete-transition.js";
 
 /** WinUI animates these properties by an implicit transition set on them. */
@@ -71,7 +71,10 @@ function storyboardOutputs({ input, name, durationMs, rest }: {
     input,
     member: name,
     durationMs,
-    rest
+    rest,
+    ...GLIDE_AXES.has(name) && {
+      remedy: GLIDE_REMEDY
+    }
   }) : null;
 }
 

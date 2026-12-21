@@ -125,5 +125,5 @@ test("without interpolate-size a height transition to auto is still refused", ()
   assert.throws(() => sheet({
     id: "refused.svelte",
     css: ".model { height: auto; transition: height 260ms }"
-  }), /lengths written in px/u);
+  }), /lengths written in px.*interpolate-size: allow-keywords/u);
 });

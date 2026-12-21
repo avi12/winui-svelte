@@ -54,6 +54,9 @@ export function glideTargetOf(member: string) {
   return `${member}-glide`;
 }
 
+/** What a size transition's warning says to do when its values are not lengths the rules write. */
+export const GLIDE_REMEDY = `; add \`${INTERPOLATE_SIZE}: ${ALLOW_KEYWORDS}\` to glide to and from auto, and to a size set inline or by the content`;
+
 /** Whether the rules that apply opt the element's sizes into transitions to and from keywords. */
 export function isKeywordSizing(input: GroupInput) {
   return input.computed.get(INTERPOLATE_SIZE)?.value.trim().toLowerCase() === ALLOW_KEYWORDS;
