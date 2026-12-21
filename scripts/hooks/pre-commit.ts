@@ -2,7 +2,7 @@
 // fixers run on the staged files and their changes are staged again, then
 // fallow audits what changed against HEAD. Type-aware oxlint stays in
 // `pnpm lint`, because it reads dist/ and a fresh clone has none.
-import { isFixable, namesOf, partiallyStaged } from "#scripts/hooks/staged.ts";
+import { batchesOf, isFixable, namesOf, partiallyStaged } from "#scripts/hooks/staged.ts";
 import { spawnSync } from "node:child_process";
 
 function run({ command, args }: {
@@ -43,18 +43,19 @@ function main() {
     ["eslint", "--fix", "--no-warn-ignored"],
     ["oxlint", "--fix", "--no-error-on-unmatched-pattern"]
   ];
-  const isFixed = fixers.every(fixer => run({
+  const batches = batchesOf({ files: staged });
+  const isFixed = fixers.every(fixer => batches.every(batch => run({
     command: "pnpm",
-    args: ["exec", ...fixer, ...staged]
-  }));
+    args: ["exec", ...fixer, ...batch]
+  })));
   if (!isFixed) {
     return false;
   }
 
-  const isRestaged = run({
+  const isRestaged = batches.every(batch => run({
     command: "git",
-    args: ["add", "--", ...staged]
-  });
+    args: ["add", "--", ...batch]
+  }));
   return isRestaged && run({
     command: "pnpm",
     args: ["exec", "fallow", "audit", "--base", "HEAD"]
