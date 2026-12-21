@@ -1,4 +1,5 @@
 import { describeError, errorOf } from "#src/vite/compile/diagnostics.js";
+import { holdOrphans } from "#src/window/host/orphan-hold.js";
 import { SwappableEvaluator, SwappingModuleRunner } from "#src/vite/hot-swap/swapping-runner.js";
 import type { SwapListener } from "#src/vite/hot-swap/swapping-runner.js";
 import { duplicateModules, isInconsistentFailure, rebuildGraph } from "#src/vite/dev/swap/recovery.js";
@@ -233,6 +234,8 @@ export function createSwapRunner({ line, deliver, log, collector, onResult, onAp
     log(`rebuilding the module graph in place, its state kept: ${reason}`);
     const fresh = createRunner();
     rebuilding = connected;
+    // The windows its components unmount wait for the remount to adopt them
+    const releaseOrphans = holdOrphans();
     try {
       await rebuildGraph({
         previous,
@@ -252,6 +255,7 @@ export function createSwapRunner({ line, deliver, log, collector, onResult, onAp
       return false;
     } finally {
       isRecovering = false;
+      releaseOrphans();
     }
 
     runner = fresh;

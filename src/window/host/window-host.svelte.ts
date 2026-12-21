@@ -1,4 +1,5 @@
 import { keepInBackground } from "#src/window/events/background.js";
+import { whenOrphansFree } from "./orphan-hold.ts";
 import { SizeUnit as SizeUnitKind } from "#src/window/display/css-pixels.js";
 import { ownWindow, placeTopmost } from "#src/window/native.js";
 import { createScaleTracker } from "#src/window/display/scale.js";
@@ -93,7 +94,7 @@ class WindowHost extends WindowPlacing {
     if (isClosedLater) {
       const { window } = this.handle;
       orphans.push(window);
-      setTimeout(() => this.closeIfOrphan(window), 0);
+      setTimeout(() => whenOrphansFree(() => this.closeIfOrphan(window)), 0);
       return;
     }
 
