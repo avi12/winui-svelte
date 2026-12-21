@@ -1,10 +1,10 @@
 <script lang="ts">
+  import ExpanderChevron from "./ExpanderChevron.svelte";
   import { provideExpander } from "./settings-context.ts";
   import type { SettingsExpanderProps } from "./settings-props.ts";
   import SettingsRow from "./SettingsRow.svelte";
   import Border from "#src/components/generated/Border.svelte";
   import Button from "#src/components/generated/Button.svelte";
-  import FontIcon from "#src/components/generated/FontIcon.svelte";
   import ScrollViewer from "#src/components/generated/ScrollViewer.svelte";
   import StackPanel from "#src/components/generated/StackPanel.svelte";
 
@@ -18,13 +18,10 @@
   // whole card cannot share. The SettingsCards among the items draw flat.
   let { isExpanded = $bindable(false), ...props }: SettingsExpanderProps = $props();
   provideExpander();
-
-  const CHEVRON_DOWN = "ChevronDown";
-  const CHEVRON_UP = "ChevronUp";
 </script>
 
 {#snippet chevron()}
-  <FontIcon class="chevron" glyph={isExpanded ? CHEVRON_UP : CHEVRON_DOWN} />
+  <ExpanderChevron {isExpanded} />
 {/snippet}
 
 <Border class="expander">
@@ -74,10 +71,6 @@
     padding: 12px 16px;
     border-width: 0;
     background-color: transparent;
-  }
-
-  .chevron {
-    font-size: 12px;
   }
 
   /* The one home of the expander's glide: its curve and duration */

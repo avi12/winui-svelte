@@ -59,6 +59,17 @@ test("settings cards have the toolkit's size, name themselves for UI Automation 
         field: "clickable"
       }) >= MINIMUM_CARD_HEIGHT, "a clickable card is at least 68 pixels high"
     );
+    assert.equal(
+      reportedNumber({
+        report: closed,
+        field: "plainSwitchEnd"
+      }),
+      reportedNumber({
+        report: closed,
+        field: "expanderSwitchEnd"
+      }),
+      "a card aligned with expanders puts its switch where the expander's is"
+    );
     assert.equal(closed["clickableName"], "Open the logs", "the clickable card is named after its header");
     assert.equal(closed["clickableHelp"], "Opens the log folder", "and described by its description");
     assert.equal(

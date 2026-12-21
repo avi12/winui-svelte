@@ -34,6 +34,12 @@ export interface SettingsCardProps extends SettingsRowProps {
   /** Replaces the action icon with anything else (an external-link glyph, a button). */
   action?: Snippet;
 
+  /**
+   * Keeps the column a SettingsExpander's chevron takes, empty, so the card's
+   * control lines up with an expander's above or below it.
+   */
+  isAlignedWithExpanders?: boolean | undefined;
+
   /** Whether the card answers input; default: true. */
   isEnabled?: boolean | undefined;
 

@@ -19,8 +19,25 @@
   const plain = elementRef<FrameworkElement>();
   const clickable = elementRef<FrameworkElement>();
   const inner = elementRef<FrameworkElement>();
+  const root = elementRef<FrameworkElement>();
+  const plainSwitch = elementRef<FrameworkElement>();
+  const expanderSwitch = elementRef<FrameworkElement>();
   let isExpanded = $state(false);
   let clicks = $state(0);
+
+  // Where an element's right edge is in the window's content
+  function rightEdgeOf(element: FrameworkElement | undefined) {
+    const { current } = root;
+    const isMissing = element === undefined || current === undefined;
+    if (isMissing) {
+      return 0;
+    }
+
+    return element.transformToVisual(current).transformPoint({
+      x: element.actualWidth,
+      y: 0
+    }).x;
+  }
 
   function measure(element: FrameworkElement | undefined) {
     return {
@@ -52,6 +69,8 @@
       plain: measure(plain.current),
       clickable: measure(clickable.current),
       inner: measure(inner.current),
+      plainSwitchEnd: rightEdgeOf(plainSwitch.current),
+      expanderSwitchEnd: rightEdgeOf(expanderSwitch.current),
       clickableName: automationOf(clickable.current).name,
       clickableHelp: automationOf(clickable.current).help,
       isExpanded,
@@ -68,10 +87,10 @@
 </script>
 
 <Window height={WINDOW_HEIGHT} onclosed={exitApplication} title="Settings cards example" width={WINDOW_WIDTH}>
-  <StackPanel>
+  <StackPanel {@attach root.attach}>
     <StackPanel {@attach plain.attach}>
-      <SettingsCard description="Start with Windows" header="Run at startup" headerIcon="PowerButton">
-        <ToggleSwitch />
+      <SettingsCard description="Start with Windows" header="Run at startup" headerIcon="PowerButton" isAlignedWithExpanders>
+        <ToggleSwitch {@attach plainSwitch.attach} />
       </SettingsCard>
     </StackPanel>
     <StackPanel {@attach clickable.attach}>
@@ -85,6 +104,7 @@
       />
     </StackPanel>
     <SettingsExpander description="Colors and text" header="Appearance" bind:isExpanded>
+      <ToggleSwitch {@attach expanderSwitch.attach} />
       {#snippet items()}
         <StackPanel {@attach inner.attach}>
           <SettingsCard header="Theme" />

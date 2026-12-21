@@ -1,4 +1,5 @@
 <script lang="ts">
+  import ExpanderChevron from "./ExpanderChevron.svelte";
   import { placementOf } from "./settings-context.ts";
   import { DEFAULT_ACTION_GLYPH } from "./settings-props.ts";
   import type { SettingsCardProps } from "./settings-props.ts";
@@ -20,10 +21,14 @@
   <FontIcon class="chevron" glyph={props.actionIcon ?? DEFAULT_ACTION_GLYPH} />
 {/snippet}
 
+{#snippet expanderColumn()}
+  <ExpanderChevron isExpanded={false} isPlaceholder />
+{/snippet}
+
 {#snippet row()}
   <SettingsRow
     description={props.description}
-    end={kind.isClickable ? props.action ?? actionIcon : props.action}
+    end={kind.isClickable ? props.action ?? actionIcon : props.action ?? (props.isAlignedWithExpanders ? expanderColumn : undefined)}
     header={props.header}
     headerIcon={props.headerIcon}
   >

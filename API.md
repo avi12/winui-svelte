@@ -511,6 +511,7 @@ the card theme resources (`CardBackgroundFillColorDefaultBrush` and
 | children | the control on the right (the toolkit's `Content`) |
 | `isClickEnabled`, `onclick` | the card is a `Button`: focus, Enter and Space, a pressed state |
 | `actionIcon`, `action` | the glyph at the end of a clickable card (default `ChevronRight`), or a snippet that replaces it |
+| `isAlignedWithExpanders` | keeps the column of an expander's chevron, empty, so the card's control lines up with the expanders' |
 | `isEnabled`, `automationId` | as on any control |
 | `SettingsExpander`: `isExpanded`, `items` | `bind:isExpanded`; the items are `SettingsCard`s, which draw flat inside |
 
