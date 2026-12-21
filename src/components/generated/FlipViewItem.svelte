@@ -3,16 +3,17 @@
 <script lang="ts">
   import { untrack } from "svelte";
   import { FlipViewItem, ToolTipService } from "./bindings.ts";
-  import { attachmentsOf, control, isSnippet, registerControls } from "../runtime.ts";
+  import { control, isSnippet, linkedAttributes, registerControls } from "../runtime.ts";
   import type { FlipViewItemComponentProps } from "./controls/FlipViewItem.svelte.ts";
   import { connectFlipViewItem } from "./controls/FlipViewItem.svelte.ts";
 
   let { children, class: className, style, ...rest }: FlipViewItemComponentProps = $props();
   const bound = {};
   registerControls({ "flip-view-item": FlipViewItem, "tool-tip-service": ToolTipService });
+  const link = control((native: FlipViewItem) => untrack(() => connectFlipViewItem(native, rest, bound)));
 </script>
 
-<flip-view-item {...attachmentsOf(rest)} class={className} {style} {@attach control((native: FlipViewItem) => untrack(() => connectFlipViewItem(native, rest, bound)))}>
+<flip-view-item {...linkedAttributes({ props: rest, link })} class={className} {style}>
   {#if children}
     <property name="content">{@render children()}</property>
   {:else if isSnippet(rest.content)}

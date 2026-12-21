@@ -3,16 +3,17 @@
 <script lang="ts">
   import { untrack } from "svelte";
   import { ScrollContentPresenter, ToolTipService } from "./bindings.ts";
-  import { attachmentsOf, control, isSnippet, registerControls } from "../runtime.ts";
+  import { control, isSnippet, linkedAttributes, registerControls } from "../runtime.ts";
   import type { ScrollContentPresenterComponentProps } from "./controls/ScrollContentPresenter.svelte.ts";
   import { connectScrollContentPresenter } from "./controls/ScrollContentPresenter.svelte.ts";
 
   let { children, class: className, style, ...rest }: ScrollContentPresenterComponentProps = $props();
   const bound = {};
   registerControls({ "scroll-content-presenter": ScrollContentPresenter, "tool-tip-service": ToolTipService });
+  const link = control((native: ScrollContentPresenter) => untrack(() => connectScrollContentPresenter(native, rest, bound)));
 </script>
 
-<scroll-content-presenter {...attachmentsOf(rest)} class={className} {style} {@attach control((native: ScrollContentPresenter) => untrack(() => connectScrollContentPresenter(native, rest, bound)))}>
+<scroll-content-presenter {...linkedAttributes({ props: rest, link })} class={className} {style}>
   {#if children}
     <property name="content">{@render children()}</property>
   {:else if isSnippet(rest.content)}

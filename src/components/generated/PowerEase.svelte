@@ -3,13 +3,14 @@
 <script lang="ts">
   import { untrack } from "svelte";
   import { PowerEase } from "./bindings.ts";
-  import { attachmentsOf, control, registerControls } from "../runtime.ts";
+  import { control, linkedAttributes, registerControls } from "../runtime.ts";
   import type { PowerEaseComponentProps } from "./controls/PowerEase.svelte.ts";
   import { connectPowerEase } from "./controls/PowerEase.svelte.ts";
 
   let { class: className, style, ...rest }: PowerEaseComponentProps = $props();
   const bound = {};
   registerControls({ "power-ease": PowerEase });
+  const link = control((native: PowerEase) => untrack(() => connectPowerEase(native, rest, bound)));
 </script>
 
-<power-ease {...attachmentsOf(rest)} class={className} {style} {@attach control((native: PowerEase) => untrack(() => connectPowerEase(native, rest, bound)))}></power-ease>
+<power-ease {...linkedAttributes({ props: rest, link })} class={className} {style}></power-ease>

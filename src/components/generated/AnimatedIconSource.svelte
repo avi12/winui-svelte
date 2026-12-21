@@ -3,16 +3,17 @@
 <script lang="ts">
   import { untrack } from "svelte";
   import { AnimatedIconSource } from "./bindings.ts";
-  import { attachmentsOf, control, isSnippet, registerControls } from "../runtime.ts";
+  import { control, isSnippet, linkedAttributes, registerControls } from "../runtime.ts";
   import type { AnimatedIconSourceComponentProps } from "./controls/AnimatedIconSource.svelte.ts";
   import { connectAnimatedIconSource } from "./controls/AnimatedIconSource.svelte.ts";
 
   let { class: className, style, ...rest }: AnimatedIconSourceComponentProps = $props();
   const bound = {};
   registerControls({ "animated-icon-source": AnimatedIconSource });
+  const link = control((native: AnimatedIconSource) => untrack(() => connectAnimatedIconSource(native, rest, bound)));
 </script>
 
-<animated-icon-source {...attachmentsOf(rest)} class={className} {style} {@attach control((native: AnimatedIconSource) => untrack(() => connectAnimatedIconSource(native, rest, bound)))}>
+<animated-icon-source {...linkedAttributes({ props: rest, link })} class={className} {style}>
   {#if isSnippet(rest.foreground)}
     <property name="foreground">{@render rest.foreground()}</property>
   {/if}

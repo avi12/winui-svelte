@@ -3,16 +3,17 @@
 <script lang="ts">
   import { untrack } from "svelte";
   import { Run } from "./bindings.ts";
-  import { attachmentsOf, control, isSnippet, registerControls } from "../runtime.ts";
+  import { control, isSnippet, linkedAttributes, registerControls } from "../runtime.ts";
   import type { RunComponentProps } from "./controls/Run.svelte.ts";
   import { connectRun } from "./controls/Run.svelte.ts";
 
   let { children, class: className, style, ...rest }: RunComponentProps = $props();
   const bound = {};
   registerControls({ "run": Run });
+  const link = control((native: Run) => untrack(() => connectRun(native, rest, bound)));
 </script>
 
-<run {...attachmentsOf(rest)} class={className} {style} {@attach control((native: Run) => untrack(() => connectRun(native, rest, bound)))}>
+<run {...linkedAttributes({ props: rest, link })} class={className} {style}>
   {#if children}
     <property name="text">{@render children()}</property>
   {/if}

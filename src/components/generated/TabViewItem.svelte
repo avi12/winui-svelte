@@ -3,16 +3,17 @@
 <script lang="ts">
   import { untrack } from "svelte";
   import { TabViewItem, ToolTipService } from "./bindings.ts";
-  import { attachmentsOf, control, isSnippet, registerControls } from "../runtime.ts";
+  import { control, isSnippet, linkedAttributes, registerControls } from "../runtime.ts";
   import type { TabViewItemComponentProps } from "./controls/TabViewItem.svelte.ts";
   import { connectTabViewItem } from "./controls/TabViewItem.svelte.ts";
 
   let { children, class: className, style, ...rest }: TabViewItemComponentProps = $props();
   const bound = {};
   registerControls({ "tab-view-item": TabViewItem, "tool-tip-service": ToolTipService });
+  const link = control((native: TabViewItem) => untrack(() => connectTabViewItem(native, rest, bound)));
 </script>
 
-<tab-view-item {...attachmentsOf(rest)} class={className} {style} {@attach control((native: TabViewItem) => untrack(() => connectTabViewItem(native, rest, bound)))}>
+<tab-view-item {...linkedAttributes({ props: rest, link })} class={className} {style}>
   {#if children}
     <property name="content">{@render children()}</property>
   {:else if isSnippet(rest.content)}

@@ -3,13 +3,14 @@
 <script lang="ts">
   import { untrack } from "svelte";
   import { SkewTransform } from "./bindings.ts";
-  import { attachmentsOf, control, registerControls } from "../runtime.ts";
+  import { control, linkedAttributes, registerControls } from "../runtime.ts";
   import type { SkewTransformComponentProps } from "./controls/SkewTransform.svelte.ts";
   import { connectSkewTransform } from "./controls/SkewTransform.svelte.ts";
 
   let { class: className, style, ...rest }: SkewTransformComponentProps = $props();
   const bound = {};
   registerControls({ "skew-transform": SkewTransform });
+  const link = control((native: SkewTransform) => untrack(() => connectSkewTransform(native, rest, bound)));
 </script>
 
-<skew-transform {...attachmentsOf(rest)} class={className} {style} {@attach control((native: SkewTransform) => untrack(() => connectSkewTransform(native, rest, bound)))}></skew-transform>
+<skew-transform {...linkedAttributes({ props: rest, link })} class={className} {style}></skew-transform>

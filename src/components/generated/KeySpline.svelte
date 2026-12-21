@@ -3,13 +3,14 @@
 <script lang="ts">
   import { untrack } from "svelte";
   import { KeySpline } from "./bindings.ts";
-  import { attachmentsOf, control, registerControls } from "../runtime.ts";
+  import { control, linkedAttributes, registerControls } from "../runtime.ts";
   import type { KeySplineComponentProps } from "./controls/KeySpline.svelte.ts";
   import { connectKeySpline } from "./controls/KeySpline.svelte.ts";
 
   let { class: className, style, ...rest }: KeySplineComponentProps = $props();
   const bound = {};
   registerControls({ "key-spline": KeySpline });
+  const link = control((native: KeySpline) => untrack(() => connectKeySpline(native, rest, bound)));
 </script>
 
-<key-spline {...attachmentsOf(rest)} class={className} {style} {@attach control((native: KeySpline) => untrack(() => connectKeySpline(native, rest, bound)))}></key-spline>
+<key-spline {...linkedAttributes({ props: rest, link })} class={className} {style}></key-spline>

@@ -3,16 +3,17 @@
 <script lang="ts">
   import { untrack } from "svelte";
   import { PersonPicture, ToolTipService } from "./bindings.ts";
-  import { attachmentsOf, control, isSnippet, registerControls } from "../runtime.ts";
+  import { control, isSnippet, linkedAttributes, registerControls } from "../runtime.ts";
   import type { PersonPictureComponentProps } from "./controls/PersonPicture.svelte.ts";
   import { connectPersonPicture } from "./controls/PersonPicture.svelte.ts";
 
   let { class: className, style, ...rest }: PersonPictureComponentProps = $props();
   const bound = {};
   registerControls({ "person-picture": PersonPicture, "tool-tip-service": ToolTipService });
+  const link = control((native: PersonPicture) => untrack(() => connectPersonPicture(native, rest, bound)));
 </script>
 
-<person-picture {...attachmentsOf(rest)} class={className} {style} {@attach control((native: PersonPicture) => untrack(() => connectPersonPicture(native, rest, bound)))}>
+<person-picture {...linkedAttributes({ props: rest, link })} class={className} {style}>
   {#if isSnippet(rest.cacheMode)}
     <property name="cacheMode">{@render rest.cacheMode()}</property>
   {/if}

@@ -3,13 +3,14 @@
 <script lang="ts">
   import { untrack } from "svelte";
   import { ContentThemeTransition, TransitionCollection } from "./bindings.ts";
-  import { attachmentsOf, control, registerControls } from "../runtime.ts";
+  import { control, linkedAttributes, registerControls } from "../runtime.ts";
   import type { ContentThemeTransitionComponentProps } from "./controls/ContentThemeTransition.svelte.ts";
   import { connectContentThemeTransition } from "./controls/ContentThemeTransition.svelte.ts";
 
   let { class: className, style, ...rest }: ContentThemeTransitionComponentProps = $props();
   const bound = {};
   registerControls({ "content-theme-transition": ContentThemeTransition, "transition-collection": TransitionCollection });
+  const link = control((native: ContentThemeTransition) => untrack(() => connectContentThemeTransition(native, rest, bound)));
 </script>
 
-<content-theme-transition {...attachmentsOf(rest)} class={className} {style} {@attach control((native: ContentThemeTransition) => untrack(() => connectContentThemeTransition(native, rest, bound)))}></content-theme-transition>
+<content-theme-transition {...linkedAttributes({ props: rest, link })} class={className} {style}></content-theme-transition>

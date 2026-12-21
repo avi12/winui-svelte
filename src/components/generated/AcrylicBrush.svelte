@@ -3,16 +3,17 @@
 <script lang="ts">
   import { untrack } from "svelte";
   import { AcrylicBrush } from "./bindings.ts";
-  import { attachmentsOf, control, isSnippet, registerControls } from "../runtime.ts";
+  import { control, isSnippet, linkedAttributes, registerControls } from "../runtime.ts";
   import type { AcrylicBrushComponentProps } from "./controls/AcrylicBrush.svelte.ts";
   import { connectAcrylicBrush } from "./controls/AcrylicBrush.svelte.ts";
 
   let { class: className, style, ...rest }: AcrylicBrushComponentProps = $props();
   const bound = {};
   registerControls({ "acrylic-brush": AcrylicBrush });
+  const link = control((native: AcrylicBrush) => untrack(() => connectAcrylicBrush(native, rest, bound)));
 </script>
 
-<acrylic-brush {...attachmentsOf(rest)} class={className} {style} {@attach control((native: AcrylicBrush) => untrack(() => connectAcrylicBrush(native, rest, bound)))}>
+<acrylic-brush {...linkedAttributes({ props: rest, link })} class={className} {style}>
   {#if isSnippet(rest.relativeTransform)}
     <property name="relativeTransform">{@render rest.relativeTransform()}</property>
   {/if}

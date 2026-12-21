@@ -3,13 +3,14 @@
 <script lang="ts">
   import { untrack } from "svelte";
   import { VirtualizingLayout } from "./bindings.ts";
-  import { attachmentsOf, control, registerControls } from "../runtime.ts";
+  import { control, linkedAttributes, registerControls } from "../runtime.ts";
   import type { VirtualizingLayoutComponentProps } from "./controls/VirtualizingLayout.svelte.ts";
   import { connectVirtualizingLayout } from "./controls/VirtualizingLayout.svelte.ts";
 
   let { class: className, style, ...rest }: VirtualizingLayoutComponentProps = $props();
   const bound = {};
   registerControls({ "virtualizing-layout": VirtualizingLayout });
+  const link = control((native: VirtualizingLayout) => untrack(() => connectVirtualizingLayout(native, rest, bound)));
 </script>
 
-<virtualizing-layout {...attachmentsOf(rest)} class={className} {style} {@attach control((native: VirtualizingLayout) => untrack(() => connectVirtualizingLayout(native, rest, bound)))}></virtualizing-layout>
+<virtualizing-layout {...linkedAttributes({ props: rest, link })} class={className} {style}></virtualizing-layout>

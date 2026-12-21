@@ -3,16 +3,17 @@
 <script lang="ts">
   import { untrack } from "svelte";
   import { DoubleAnimation } from "./bindings.ts";
-  import { attachmentsOf, control, isSnippet, registerControls } from "../runtime.ts";
+  import { control, isSnippet, linkedAttributes, registerControls } from "../runtime.ts";
   import type { DoubleAnimationComponentProps } from "./controls/DoubleAnimation.svelte.ts";
   import { connectDoubleAnimation } from "./controls/DoubleAnimation.svelte.ts";
 
   let { class: className, style, ...rest }: DoubleAnimationComponentProps = $props();
   const bound = {};
   registerControls({ "double-animation": DoubleAnimation });
+  const link = control((native: DoubleAnimation) => untrack(() => connectDoubleAnimation(native, rest, bound)));
 </script>
 
-<double-animation {...attachmentsOf(rest)} class={className} {style} {@attach control((native: DoubleAnimation) => untrack(() => connectDoubleAnimation(native, rest, bound)))}>
+<double-animation {...linkedAttributes({ props: rest, link })} class={className} {style}>
   {#if isSnippet(rest.easingFunction)}
     <property name="easingFunction">{@render rest.easingFunction()}</property>
   {/if}

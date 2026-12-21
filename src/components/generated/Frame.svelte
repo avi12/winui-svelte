@@ -3,7 +3,7 @@
 <script lang="ts">
   import { untrack } from "svelte";
   import { Frame, ToolTipService } from "./bindings.ts";
-  import { attachmentsOf, control, isSnippet, registerControls } from "../runtime.ts";
+  import { control, isSnippet, linkedAttributes, registerControls } from "../runtime.ts";
   import type { FrameComponentProps } from "./controls/Frame.svelte.ts";
   import { connectFrame } from "./controls/Frame.svelte.ts";
 
@@ -29,9 +29,10 @@
     }
   };
   registerControls({ "frame": Frame, "tool-tip-service": ToolTipService });
+  const link = control((native: Frame) => untrack(() => connectFrame(native, rest, bound)));
 </script>
 
-<frame {...attachmentsOf(rest)} class={className} {style} {@attach control((native: Frame) => untrack(() => connectFrame(native, rest, bound)))}>
+<frame {...linkedAttributes({ props: rest, link })} class={className} {style}>
   {#if children}
     <property name="content">{@render children()}</property>
   {:else if isSnippet(rest.content)}

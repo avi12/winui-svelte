@@ -3,16 +3,17 @@
 <script lang="ts">
   import { untrack } from "svelte";
   import { SplineColorKeyFrame } from "./bindings.ts";
-  import { attachmentsOf, control, isSnippet, registerControls } from "../runtime.ts";
+  import { control, isSnippet, linkedAttributes, registerControls } from "../runtime.ts";
   import type { SplineColorKeyFrameComponentProps } from "./controls/SplineColorKeyFrame.svelte.ts";
   import { connectSplineColorKeyFrame } from "./controls/SplineColorKeyFrame.svelte.ts";
 
   let { class: className, style, ...rest }: SplineColorKeyFrameComponentProps = $props();
   const bound = {};
   registerControls({ "spline-color-key-frame": SplineColorKeyFrame });
+  const link = control((native: SplineColorKeyFrame) => untrack(() => connectSplineColorKeyFrame(native, rest, bound)));
 </script>
 
-<spline-color-key-frame {...attachmentsOf(rest)} class={className} {style} {@attach control((native: SplineColorKeyFrame) => untrack(() => connectSplineColorKeyFrame(native, rest, bound)))}>
+<spline-color-key-frame {...linkedAttributes({ props: rest, link })} class={className} {style}>
   {#if isSnippet(rest.keySpline)}
     <property name="keySpline">{@render rest.keySpline()}</property>
   {/if}

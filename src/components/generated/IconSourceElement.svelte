@@ -3,16 +3,17 @@
 <script lang="ts">
   import { untrack } from "svelte";
   import { IconSourceElement, ToolTipService } from "./bindings.ts";
-  import { attachmentsOf, control, isSnippet, registerControls } from "../runtime.ts";
+  import { control, isSnippet, linkedAttributes, registerControls } from "../runtime.ts";
   import type { IconSourceElementComponentProps } from "./controls/IconSourceElement.svelte.ts";
   import { connectIconSourceElement } from "./controls/IconSourceElement.svelte.ts";
 
   let { children, class: className, style, ...rest }: IconSourceElementComponentProps = $props();
   const bound = {};
   registerControls({ "icon-source-element": IconSourceElement, "tool-tip-service": ToolTipService });
+  const link = control((native: IconSourceElement) => untrack(() => connectIconSourceElement(native, rest, bound)));
 </script>
 
-<icon-source-element {...attachmentsOf(rest)} class={className} {style} {@attach control((native: IconSourceElement) => untrack(() => connectIconSourceElement(native, rest, bound)))}>
+<icon-source-element {...linkedAttributes({ props: rest, link })} class={className} {style}>
   {#if children}
     <property name="iconSource">{@render children()}</property>
   {:else if isSnippet(rest.iconSource)}

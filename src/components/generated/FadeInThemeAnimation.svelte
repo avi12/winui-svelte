@@ -3,13 +3,14 @@
 <script lang="ts">
   import { untrack } from "svelte";
   import { FadeInThemeAnimation } from "./bindings.ts";
-  import { attachmentsOf, control, registerControls } from "../runtime.ts";
+  import { control, linkedAttributes, registerControls } from "../runtime.ts";
   import type { FadeInThemeAnimationComponentProps } from "./controls/FadeInThemeAnimation.svelte.ts";
   import { connectFadeInThemeAnimation } from "./controls/FadeInThemeAnimation.svelte.ts";
 
   let { class: className, style, ...rest }: FadeInThemeAnimationComponentProps = $props();
   const bound = {};
   registerControls({ "fade-in-theme-animation": FadeInThemeAnimation });
+  const link = control((native: FadeInThemeAnimation) => untrack(() => connectFadeInThemeAnimation(native, rest, bound)));
 </script>
 
-<fade-in-theme-animation {...attachmentsOf(rest)} class={className} {style} {@attach control((native: FadeInThemeAnimation) => untrack(() => connectFadeInThemeAnimation(native, rest, bound)))}></fade-in-theme-animation>
+<fade-in-theme-animation {...linkedAttributes({ props: rest, link })} class={className} {style}></fade-in-theme-animation>

@@ -3,13 +3,14 @@
 <script lang="ts">
   import { untrack } from "svelte";
   import { AddDeleteThemeTransition, TransitionCollection } from "./bindings.ts";
-  import { attachmentsOf, control, registerControls } from "../runtime.ts";
+  import { control, linkedAttributes, registerControls } from "../runtime.ts";
   import type { AddDeleteThemeTransitionComponentProps } from "./controls/AddDeleteThemeTransition.svelte.ts";
   import { connectAddDeleteThemeTransition } from "./controls/AddDeleteThemeTransition.svelte.ts";
 
   let { class: className, style, ...rest }: AddDeleteThemeTransitionComponentProps = $props();
   const bound = {};
   registerControls({ "add-delete-theme-transition": AddDeleteThemeTransition, "transition-collection": TransitionCollection });
+  const link = control((native: AddDeleteThemeTransition) => untrack(() => connectAddDeleteThemeTransition(native, rest, bound)));
 </script>
 
-<add-delete-theme-transition {...attachmentsOf(rest)} class={className} {style} {@attach control((native: AddDeleteThemeTransition) => untrack(() => connectAddDeleteThemeTransition(native, rest, bound)))}></add-delete-theme-transition>
+<add-delete-theme-transition {...linkedAttributes({ props: rest, link })} class={className} {style}></add-delete-theme-transition>

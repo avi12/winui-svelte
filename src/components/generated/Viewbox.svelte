@@ -3,16 +3,17 @@
 <script lang="ts">
   import { untrack } from "svelte";
   import { ToolTipService, Viewbox } from "./bindings.ts";
-  import { attachmentsOf, control, isSnippet, registerControls } from "../runtime.ts";
+  import { control, isSnippet, linkedAttributes, registerControls } from "../runtime.ts";
   import type { ViewboxComponentProps } from "./controls/Viewbox.svelte.ts";
   import { connectViewbox } from "./controls/Viewbox.svelte.ts";
 
   let { children, class: className, style, ...rest }: ViewboxComponentProps = $props();
   const bound = {};
   registerControls({ "viewbox": Viewbox, "tool-tip-service": ToolTipService });
+  const link = control((native: Viewbox) => untrack(() => connectViewbox(native, rest, bound)));
 </script>
 
-<viewbox {...attachmentsOf(rest)} class={className} {style} {@attach control((native: Viewbox) => untrack(() => connectViewbox(native, rest, bound)))}>
+<viewbox {...linkedAttributes({ props: rest, link })} class={className} {style}>
   {#if children}
     <property name="child">{@render children()}</property>
   {:else if isSnippet(rest.child)}

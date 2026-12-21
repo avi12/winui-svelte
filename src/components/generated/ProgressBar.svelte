@@ -3,7 +3,7 @@
 <script lang="ts">
   import { untrack } from "svelte";
   import { ProgressBar, ToolTipService } from "./bindings.ts";
-  import { attachmentsOf, control, isSnippet, registerControls } from "../runtime.ts";
+  import { control, isSnippet, linkedAttributes, registerControls } from "../runtime.ts";
   import type { ProgressBarComponentProps } from "./controls/ProgressBar.svelte.ts";
   import { connectProgressBar } from "./controls/ProgressBar.svelte.ts";
 
@@ -17,9 +17,10 @@
     }
   };
   registerControls({ "progress-bar": ProgressBar, "tool-tip-service": ToolTipService });
+  const link = control((native: ProgressBar) => untrack(() => connectProgressBar(native, rest, bound)));
 </script>
 
-<progress-bar {...attachmentsOf(rest)} class={className} {style} {@attach control((native: ProgressBar) => untrack(() => connectProgressBar(native, rest, bound)))}>
+<progress-bar {...linkedAttributes({ props: rest, link })} class={className} {style}>
   {#if isSnippet(rest.cacheMode)}
     <property name="cacheMode">{@render rest.cacheMode()}</property>
   {/if}

@@ -3,16 +3,17 @@
 <script lang="ts">
   import { untrack } from "svelte";
   import { Button, ToolTipService } from "./bindings.ts";
-  import { attachmentsOf, control, isSnippet, registerControls } from "../runtime.ts";
+  import { control, isSnippet, linkedAttributes, registerControls } from "../runtime.ts";
   import type { ButtonComponentProps } from "./controls/Button.svelte.ts";
   import { connectButton } from "./controls/Button.svelte.ts";
 
   let { children, class: className, style, ...rest }: ButtonComponentProps = $props();
   const bound = {};
   registerControls({ "button": Button, "tool-tip-service": ToolTipService });
+  const link = control((native: Button) => untrack(() => connectButton(native, rest, bound)));
 </script>
 
-<button {...attachmentsOf(rest)} class={className} {style} {@attach control((native: Button) => untrack(() => connectButton(native, rest, bound)))}>
+<button {...linkedAttributes({ props: rest, link })} class={className} {style}>
   {#if children}
     <property name="content">{@render children()}</property>
   {:else if isSnippet(rest.content)}

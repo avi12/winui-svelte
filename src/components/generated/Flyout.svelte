@@ -6,7 +6,7 @@
   import { attachFlyout } from "../hand-written/overlay/overlay-host.svelte.ts";
   import type { FlyoutOverlayComponentProps } from "../hand-written/overlay/overlay-props.ts";
   import type { PlacedControl } from "../runtime.ts";
-  import { attachmentsOf, placedControl, isSnippet, registerControls } from "../runtime.ts";
+  import { isSnippet, linkedAttributes, placedControl, registerControls } from "../runtime.ts";
   import type { FlyoutComponentProps } from "./controls/Flyout.svelte.ts";
   import { connectFlyout } from "./controls/Flyout.svelte.ts";
 
@@ -29,9 +29,10 @@
       disconnectProperties();
     };
   }
+  const link = placedControl((placed: PlacedControl<Flyout>) => untrack(() => connect(placed)));
 </script>
 
-<flyout {...attachmentsOf(rest)} class={className} {style} {@attach placedControl((placed: PlacedControl<Flyout>) => untrack(() => connect(placed)))}>
+<flyout {...linkedAttributes({ props: rest, link })} class={className} {style}>
   {#if children}
     <property name="content">{@render children()}</property>
   {:else if isSnippet(rest.content)}

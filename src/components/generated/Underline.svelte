@@ -3,16 +3,17 @@
 <script lang="ts">
   import { untrack } from "svelte";
   import { Underline } from "./bindings.ts";
-  import { attachmentsOf, control, isSnippet, registerControls } from "../runtime.ts";
+  import { control, isSnippet, linkedAttributes, registerControls } from "../runtime.ts";
   import type { UnderlineComponentProps } from "./controls/Underline.svelte.ts";
   import { connectUnderline } from "./controls/Underline.svelte.ts";
 
   let { children, class: className, style, ...rest }: UnderlineComponentProps = $props();
   const bound = {};
   registerControls({ "underline": Underline });
+  const link = control((native: Underline) => untrack(() => connectUnderline(native, rest, bound)));
 </script>
 
-<underline {...attachmentsOf(rest)} class={className} {style} {@attach control((native: Underline) => untrack(() => connectUnderline(native, rest, bound)))}>
+<underline {...linkedAttributes({ props: rest, link })} class={className} {style}>
   {#if children}
     <property name="inlines">{@render children()}</property>
   {/if}

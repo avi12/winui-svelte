@@ -3,13 +3,14 @@
 <script lang="ts">
   import { untrack } from "svelte";
   import { PopOutThemeAnimation } from "./bindings.ts";
-  import { attachmentsOf, control, registerControls } from "../runtime.ts";
+  import { control, linkedAttributes, registerControls } from "../runtime.ts";
   import type { PopOutThemeAnimationComponentProps } from "./controls/PopOutThemeAnimation.svelte.ts";
   import { connectPopOutThemeAnimation } from "./controls/PopOutThemeAnimation.svelte.ts";
 
   let { class: className, style, ...rest }: PopOutThemeAnimationComponentProps = $props();
   const bound = {};
   registerControls({ "pop-out-theme-animation": PopOutThemeAnimation });
+  const link = control((native: PopOutThemeAnimation) => untrack(() => connectPopOutThemeAnimation(native, rest, bound)));
 </script>
 
-<pop-out-theme-animation {...attachmentsOf(rest)} class={className} {style} {@attach control((native: PopOutThemeAnimation) => untrack(() => connectPopOutThemeAnimation(native, rest, bound)))}></pop-out-theme-animation>
+<pop-out-theme-animation {...linkedAttributes({ props: rest, link })} class={className} {style}></pop-out-theme-animation>

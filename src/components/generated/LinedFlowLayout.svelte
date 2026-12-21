@@ -3,13 +3,14 @@
 <script lang="ts">
   import { untrack } from "svelte";
   import { LinedFlowLayout } from "./bindings.ts";
-  import { attachmentsOf, control, registerControls } from "../runtime.ts";
+  import { control, linkedAttributes, registerControls } from "../runtime.ts";
   import type { LinedFlowLayoutComponentProps } from "./controls/LinedFlowLayout.svelte.ts";
   import { connectLinedFlowLayout } from "./controls/LinedFlowLayout.svelte.ts";
 
   let { class: className, style, ...rest }: LinedFlowLayoutComponentProps = $props();
   const bound = {};
   registerControls({ "lined-flow-layout": LinedFlowLayout });
+  const link = control((native: LinedFlowLayout) => untrack(() => connectLinedFlowLayout(native, rest, bound)));
 </script>
 
-<lined-flow-layout {...attachmentsOf(rest)} class={className} {style} {@attach control((native: LinedFlowLayout) => untrack(() => connectLinedFlowLayout(native, rest, bound)))}></lined-flow-layout>
+<lined-flow-layout {...linkedAttributes({ props: rest, link })} class={className} {style}></lined-flow-layout>

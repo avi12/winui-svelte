@@ -3,13 +3,14 @@
 <script lang="ts">
   import { untrack } from "svelte";
   import { StateTrigger } from "./bindings.ts";
-  import { attachmentsOf, control, registerControls } from "../runtime.ts";
+  import { control, linkedAttributes, registerControls } from "../runtime.ts";
   import type { StateTriggerComponentProps } from "./controls/StateTrigger.svelte.ts";
   import { connectStateTrigger } from "./controls/StateTrigger.svelte.ts";
 
   let { class: className, style, ...rest }: StateTriggerComponentProps = $props();
   const bound = {};
   registerControls({ "state-trigger": StateTrigger });
+  const link = control((native: StateTrigger) => untrack(() => connectStateTrigger(native, rest, bound)));
 </script>
 
-<state-trigger {...attachmentsOf(rest)} class={className} {style} {@attach control((native: StateTrigger) => untrack(() => connectStateTrigger(native, rest, bound)))}></state-trigger>
+<state-trigger {...linkedAttributes({ props: rest, link })} class={className} {style}></state-trigger>

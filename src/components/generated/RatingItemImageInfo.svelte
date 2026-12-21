@@ -3,16 +3,17 @@
 <script lang="ts">
   import { untrack } from "svelte";
   import { RatingItemImageInfo } from "./bindings.ts";
-  import { attachmentsOf, control, isSnippet, registerControls } from "../runtime.ts";
+  import { control, isSnippet, linkedAttributes, registerControls } from "../runtime.ts";
   import type { RatingItemImageInfoComponentProps } from "./controls/RatingItemImageInfo.svelte.ts";
   import { connectRatingItemImageInfo } from "./controls/RatingItemImageInfo.svelte.ts";
 
   let { class: className, style, ...rest }: RatingItemImageInfoComponentProps = $props();
   const bound = {};
   registerControls({ "rating-item-image-info": RatingItemImageInfo });
+  const link = control((native: RatingItemImageInfo) => untrack(() => connectRatingItemImageInfo(native, rest, bound)));
 </script>
 
-<rating-item-image-info {...attachmentsOf(rest)} class={className} {style} {@attach control((native: RatingItemImageInfo) => untrack(() => connectRatingItemImageInfo(native, rest, bound)))}>
+<rating-item-image-info {...linkedAttributes({ props: rest, link })} class={className} {style}>
   {#if isSnippet(rest.disabledImage)}
     <property name="disabledImage">{@render rest.disabledImage()}</property>
   {/if}

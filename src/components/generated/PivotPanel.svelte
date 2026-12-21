@@ -3,16 +3,17 @@
 <script lang="ts">
   import { untrack } from "svelte";
   import { PivotPanel, ToolTipService } from "./bindings.ts";
-  import { attachmentsOf, control, isSnippet, registerControls } from "../runtime.ts";
+  import { control, isSnippet, linkedAttributes, registerControls } from "../runtime.ts";
   import type { PivotPanelComponentProps } from "./controls/PivotPanel.svelte.ts";
   import { connectPivotPanel } from "./controls/PivotPanel.svelte.ts";
 
   let { children, class: className, style, ...rest }: PivotPanelComponentProps = $props();
   const bound = {};
   registerControls({ "pivot-panel": PivotPanel, "tool-tip-service": ToolTipService });
+  const link = control((native: PivotPanel) => untrack(() => connectPivotPanel(native, rest, bound)));
 </script>
 
-<pivot-panel {...attachmentsOf(rest)} class={className} {style} {@attach control((native: PivotPanel) => untrack(() => connectPivotPanel(native, rest, bound)))}>
+<pivot-panel {...linkedAttributes({ props: rest, link })} class={className} {style}>
   {#if children}
     <property name="children">{@render children()}</property>
   {/if}

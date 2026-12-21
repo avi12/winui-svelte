@@ -3,16 +3,17 @@
 <script lang="ts">
   import { untrack } from "svelte";
   import { GridViewItemPresenter, ToolTipService } from "./bindings.ts";
-  import { attachmentsOf, control, isSnippet, registerControls } from "../runtime.ts";
+  import { control, isSnippet, linkedAttributes, registerControls } from "../runtime.ts";
   import type { GridViewItemPresenterComponentProps } from "./controls/GridViewItemPresenter.svelte.ts";
   import { connectGridViewItemPresenter } from "./controls/GridViewItemPresenter.svelte.ts";
 
   let { children, class: className, style, ...rest }: GridViewItemPresenterComponentProps = $props();
   const bound = {};
   registerControls({ "grid-view-item-presenter": GridViewItemPresenter, "tool-tip-service": ToolTipService });
+  const link = control((native: GridViewItemPresenter) => untrack(() => connectGridViewItemPresenter(native, rest, bound)));
 </script>
 
-<grid-view-item-presenter {...attachmentsOf(rest)} class={className} {style} {@attach control((native: GridViewItemPresenter) => untrack(() => connectGridViewItemPresenter(native, rest, bound)))}>
+<grid-view-item-presenter {...linkedAttributes({ props: rest, link })} class={className} {style}>
   {#if children}
     <property name="content">{@render children()}</property>
   {:else if isSnippet(rest.content)}

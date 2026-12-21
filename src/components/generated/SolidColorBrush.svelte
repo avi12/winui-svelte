@@ -3,16 +3,17 @@
 <script lang="ts">
   import { untrack } from "svelte";
   import { SolidColorBrush } from "./bindings.ts";
-  import { attachmentsOf, control, isSnippet, registerControls } from "../runtime.ts";
+  import { control, isSnippet, linkedAttributes, registerControls } from "../runtime.ts";
   import type { SolidColorBrushComponentProps } from "./controls/SolidColorBrush.svelte.ts";
   import { connectSolidColorBrush } from "./controls/SolidColorBrush.svelte.ts";
 
   let { children, class: className, style, ...rest }: SolidColorBrushComponentProps = $props();
   const bound = {};
   registerControls({ "solid-color-brush": SolidColorBrush });
+  const link = control((native: SolidColorBrush) => untrack(() => connectSolidColorBrush(native, rest, bound)));
 </script>
 
-<solid-color-brush {...attachmentsOf(rest)} class={className} {style} {@attach control((native: SolidColorBrush) => untrack(() => connectSolidColorBrush(native, rest, bound)))}>
+<solid-color-brush {...linkedAttributes({ props: rest, link })} class={className} {style}>
   {#if children}
     <property name="color">{@render children()}</property>
   {/if}

@@ -3,16 +3,17 @@
 <script lang="ts">
   import { untrack } from "svelte";
   import { TransformGroup } from "./bindings.ts";
-  import { attachmentsOf, control, registerControls } from "../runtime.ts";
+  import { control, linkedAttributes, registerControls } from "../runtime.ts";
   import type { TransformGroupComponentProps } from "./controls/TransformGroup.svelte.ts";
   import { connectTransformGroup } from "./controls/TransformGroup.svelte.ts";
 
   let { children, class: className, style, ...rest }: TransformGroupComponentProps = $props();
   const bound = {};
   registerControls({ "transform-group": TransformGroup });
+  const link = control((native: TransformGroup) => untrack(() => connectTransformGroup(native, rest, bound)));
 </script>
 
-<transform-group {...attachmentsOf(rest)} class={className} {style} {@attach control((native: TransformGroup) => untrack(() => connectTransformGroup(native, rest, bound)))}>
+<transform-group {...linkedAttributes({ props: rest, link })} class={className} {style}>
   {#if children}
     <property name="children">{@render children()}</property>
   {/if}

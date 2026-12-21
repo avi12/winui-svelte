@@ -3,16 +3,17 @@
 <script lang="ts">
   import { untrack } from "svelte";
   import { Hub, ToolTipService } from "./bindings.ts";
-  import { attachmentsOf, control, isSnippet, registerControls } from "../runtime.ts";
+  import { control, isSnippet, linkedAttributes, registerControls } from "../runtime.ts";
   import type { HubComponentProps } from "./controls/Hub.svelte.ts";
   import { connectHub } from "./controls/Hub.svelte.ts";
 
   let { children, class: className, style, ...rest }: HubComponentProps = $props();
   const bound = {};
   registerControls({ "hub": Hub, "tool-tip-service": ToolTipService });
+  const link = control((native: Hub) => untrack(() => connectHub(native, rest, bound)));
 </script>
 
-<hub {...attachmentsOf(rest)} class={className} {style} {@attach control((native: Hub) => untrack(() => connectHub(native, rest, bound)))}>
+<hub {...linkedAttributes({ props: rest, link })} class={className} {style}>
   {#if children}
     <property name="sections">{@render children()}</property>
   {/if}

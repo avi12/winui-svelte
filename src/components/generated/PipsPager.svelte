@@ -3,16 +3,17 @@
 <script lang="ts">
   import { untrack } from "svelte";
   import { PipsPager, ToolTipService } from "./bindings.ts";
-  import { attachmentsOf, control, isSnippet, registerControls } from "../runtime.ts";
+  import { control, isSnippet, linkedAttributes, registerControls } from "../runtime.ts";
   import type { PipsPagerComponentProps } from "./controls/PipsPager.svelte.ts";
   import { connectPipsPager } from "./controls/PipsPager.svelte.ts";
 
   let { class: className, style, ...rest }: PipsPagerComponentProps = $props();
   const bound = {};
   registerControls({ "pips-pager": PipsPager, "tool-tip-service": ToolTipService });
+  const link = control((native: PipsPager) => untrack(() => connectPipsPager(native, rest, bound)));
 </script>
 
-<pips-pager {...attachmentsOf(rest)} class={className} {style} {@attach control((native: PipsPager) => untrack(() => connectPipsPager(native, rest, bound)))}>
+<pips-pager {...linkedAttributes({ props: rest, link })} class={className} {style}>
   {#if isSnippet(rest.cacheMode)}
     <property name="cacheMode">{@render rest.cacheMode()}</property>
   {/if}

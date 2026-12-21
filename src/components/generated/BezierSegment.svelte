@@ -3,13 +3,14 @@
 <script lang="ts">
   import { untrack } from "svelte";
   import { BezierSegment } from "./bindings.ts";
-  import { attachmentsOf, control, registerControls } from "../runtime.ts";
+  import { control, linkedAttributes, registerControls } from "../runtime.ts";
   import type { BezierSegmentComponentProps } from "./controls/BezierSegment.svelte.ts";
   import { connectBezierSegment } from "./controls/BezierSegment.svelte.ts";
 
   let { class: className, style, ...rest }: BezierSegmentComponentProps = $props();
   const bound = {};
   registerControls({ "bezier-segment": BezierSegment });
+  const link = control((native: BezierSegment) => untrack(() => connectBezierSegment(native, rest, bound)));
 </script>
 
-<bezier-segment {...attachmentsOf(rest)} class={className} {style} {@attach control((native: BezierSegment) => untrack(() => connectBezierSegment(native, rest, bound)))}></bezier-segment>
+<bezier-segment {...linkedAttributes({ props: rest, link })} class={className} {style}></bezier-segment>

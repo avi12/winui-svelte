@@ -3,7 +3,7 @@
 <script lang="ts">
   import { untrack } from "svelte";
   import { VisualState } from "./bindings.ts";
-  import { attachmentsOf, control, isSnippet, registerControls } from "../runtime.ts";
+  import { control, isSnippet, linkedAttributes, registerControls } from "../runtime.ts";
   import { namedByXaml } from "../constructed.ts";
   import type { VisualStateComponentProps } from "./controls/VisualState.svelte.ts";
   import { connectVisualState } from "./controls/VisualState.svelte.ts";
@@ -11,9 +11,10 @@
   let { name, children, class: className, style, ...rest }: VisualStateComponentProps = $props();
   const bound = {};
   registerControls({ "visual-state": namedByXaml({ type: VisualState, xamlName: "VisualState", name: untrack(() => name) }) });
+  const link = control((native: VisualState) => untrack(() => connectVisualState(native, rest, bound)));
 </script>
 
-<visual-state {...attachmentsOf(rest)} class={className} {style} {@attach control((native: VisualState) => untrack(() => connectVisualState(native, rest, bound)))}>
+<visual-state {...linkedAttributes({ props: rest, link })} class={className} {style}>
   {#if children}
     <property name="storyboard">{@render children()}</property>
   {:else if isSnippet(rest.storyboard)}

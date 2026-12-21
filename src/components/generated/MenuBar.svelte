@@ -3,16 +3,17 @@
 <script lang="ts">
   import { untrack } from "svelte";
   import { MenuBar, ToolTipService } from "./bindings.ts";
-  import { attachmentsOf, control, isSnippet, registerControls } from "../runtime.ts";
+  import { control, isSnippet, linkedAttributes, registerControls } from "../runtime.ts";
   import type { MenuBarComponentProps } from "./controls/MenuBar.svelte.ts";
   import { connectMenuBar } from "./controls/MenuBar.svelte.ts";
 
   let { class: className, style, ...rest }: MenuBarComponentProps = $props();
   const bound = {};
   registerControls({ "menu-bar": MenuBar, "tool-tip-service": ToolTipService });
+  const link = control((native: MenuBar) => untrack(() => connectMenuBar(native, rest, bound)));
 </script>
 
-<menu-bar {...attachmentsOf(rest)} class={className} {style} {@attach control((native: MenuBar) => untrack(() => connectMenuBar(native, rest, bound)))}>
+<menu-bar {...linkedAttributes({ props: rest, link })} class={className} {style}>
   {#if isSnippet(rest.cacheMode)}
     <property name="cacheMode">{@render rest.cacheMode()}</property>
   {/if}

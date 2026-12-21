@@ -3,16 +3,17 @@
 <script lang="ts">
   import { untrack } from "svelte";
   import { XamlUICommand } from "./bindings.ts";
-  import { attachmentsOf, control, isSnippet, registerControls } from "../runtime.ts";
+  import { control, isSnippet, linkedAttributes, registerControls } from "../runtime.ts";
   import type { XamlUICommandComponentProps } from "./controls/XamlUICommand.svelte.ts";
   import { connectXamlUICommand } from "./controls/XamlUICommand.svelte.ts";
 
   let { class: className, style, ...rest }: XamlUICommandComponentProps = $props();
   const bound = {};
   registerControls({ "xaml-ui-command": XamlUICommand });
+  const link = control((native: XamlUICommand) => untrack(() => connectXamlUICommand(native, rest, bound)));
 </script>
 
-<xaml-ui-command {...attachmentsOf(rest)} class={className} {style} {@attach control((native: XamlUICommand) => untrack(() => connectXamlUICommand(native, rest, bound)))}>
+<xaml-ui-command {...linkedAttributes({ props: rest, link })} class={className} {style}>
   {#if isSnippet(rest.command)}
     <property name="command">{@render rest.command()}</property>
   {/if}

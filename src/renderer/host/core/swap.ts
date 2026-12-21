@@ -1,7 +1,7 @@
 import type { FragmentNode } from "#src/renderer/tree/tree.js";
 import type { ParentSlotHandler, Replacement, WinuiElement, WinuiNative } from "./host-types.ts";
 import { hostOf, placeHost, release } from "./lifecycle.ts";
-import { controlsOf, isFrameworkElement, registeredControl } from "./registry.ts";
+import { isFrameworkElement, ownControlOf, registeredControl } from "./registry.ts";
 import type { FrameworkElement } from "#src/winui.js";
 import type { NativeValue } from "#src/winrt/native-value.js";
 import { call, isRecord, read, write } from "#src/renderer/host/values/reflect.js";
@@ -23,7 +23,7 @@ export function releaseFragment(fragment: FragmentNode<WinuiNative>) {
 
 /** The first control of a node. */
 export function firstControl(parent: FragmentNode<WinuiNative> | WinuiElement) {
-  return parent.children.flatMap(controlsOf).find(isFrameworkElement) ?? null;
+  return parent.children.flatMap(ownControlOf).find(isFrameworkElement) ?? null;
 }
 
 /**

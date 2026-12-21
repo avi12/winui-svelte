@@ -3,16 +3,17 @@
 <script lang="ts">
   import { untrack } from "svelte";
   import { ComboBoxItem, ToolTipService } from "./bindings.ts";
-  import { attachmentsOf, control, isSnippet, registerControls } from "../runtime.ts";
+  import { control, isSnippet, linkedAttributes, registerControls } from "../runtime.ts";
   import type { ComboBoxItemComponentProps } from "./controls/ComboBoxItem.svelte.ts";
   import { connectComboBoxItem } from "./controls/ComboBoxItem.svelte.ts";
 
   let { children, class: className, style, ...rest }: ComboBoxItemComponentProps = $props();
   const bound = {};
   registerControls({ "combo-box-item": ComboBoxItem, "tool-tip-service": ToolTipService });
+  const link = control((native: ComboBoxItem) => untrack(() => connectComboBoxItem(native, rest, bound)));
 </script>
 
-<combo-box-item {...attachmentsOf(rest)} class={className} {style} {@attach control((native: ComboBoxItem) => untrack(() => connectComboBoxItem(native, rest, bound)))}>
+<combo-box-item {...linkedAttributes({ props: rest, link })} class={className} {style}>
   {#if children}
     <property name="content">{@render children()}</property>
   {:else if isSnippet(rest.content)}

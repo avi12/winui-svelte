@@ -6,7 +6,7 @@
   import { attachFlyout } from "../hand-written/overlay/overlay-host.svelte.ts";
   import type { FlyoutOverlayComponentProps } from "../hand-written/overlay/overlay-props.ts";
   import type { PlacedControl } from "../runtime.ts";
-  import { attachmentsOf, placedControl, isSnippet, registerControls } from "../runtime.ts";
+  import { isSnippet, linkedAttributes, placedControl, registerControls } from "../runtime.ts";
   import type { MenuBarItemFlyoutComponentProps } from "./controls/MenuBarItemFlyout.svelte.ts";
   import { connectMenuBarItemFlyout } from "./controls/MenuBarItemFlyout.svelte.ts";
 
@@ -29,9 +29,10 @@
       disconnectProperties();
     };
   }
+  const link = placedControl((placed: PlacedControl<MenuBarItemFlyout>) => untrack(() => connect(placed)));
 </script>
 
-<menu-bar-item-flyout {...attachmentsOf(rest)} class={className} {style} {@attach placedControl((placed: PlacedControl<MenuBarItemFlyout>) => untrack(() => connect(placed)))}>
+<menu-bar-item-flyout {...linkedAttributes({ props: rest, link })} class={className} {style}>
   {#if children}
     <property name="items">{@render children()}</property>
   {/if}

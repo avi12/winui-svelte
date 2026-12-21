@@ -3,16 +3,17 @@
 <script lang="ts">
   import { untrack } from "svelte";
   import { DiscreteObjectKeyFrame } from "./bindings.ts";
-  import { attachmentsOf, control, isSnippet, registerControls } from "../runtime.ts";
+  import { control, isSnippet, linkedAttributes, registerControls } from "../runtime.ts";
   import type { DiscreteObjectKeyFrameComponentProps } from "./controls/DiscreteObjectKeyFrame.svelte.ts";
   import { connectDiscreteObjectKeyFrame } from "./controls/DiscreteObjectKeyFrame.svelte.ts";
 
   let { class: className, style, ...rest }: DiscreteObjectKeyFrameComponentProps = $props();
   const bound = {};
   registerControls({ "discrete-object-key-frame": DiscreteObjectKeyFrame });
+  const link = control((native: DiscreteObjectKeyFrame) => untrack(() => connectDiscreteObjectKeyFrame(native, rest, bound)));
 </script>
 
-<discrete-object-key-frame {...attachmentsOf(rest)} class={className} {style} {@attach control((native: DiscreteObjectKeyFrame) => untrack(() => connectDiscreteObjectKeyFrame(native, rest, bound)))}>
+<discrete-object-key-frame {...linkedAttributes({ props: rest, link })} class={className} {style}>
   {#if isSnippet(rest.value)}
     <property name="value">{@render rest.value()}</property>
   {/if}

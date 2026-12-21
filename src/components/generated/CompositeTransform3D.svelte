@@ -3,13 +3,14 @@
 <script lang="ts">
   import { untrack } from "svelte";
   import { CompositeTransform3D } from "./bindings.ts";
-  import { attachmentsOf, control, registerControls } from "../runtime.ts";
+  import { control, linkedAttributes, registerControls } from "../runtime.ts";
   import type { CompositeTransform3DComponentProps } from "./controls/CompositeTransform3D.svelte.ts";
   import { connectCompositeTransform3D } from "./controls/CompositeTransform3D.svelte.ts";
 
   let { class: className, style, ...rest }: CompositeTransform3DComponentProps = $props();
   const bound = {};
   registerControls({ "composite-transform3-d": CompositeTransform3D });
+  const link = control((native: CompositeTransform3D) => untrack(() => connectCompositeTransform3D(native, rest, bound)));
 </script>
 
-<composite-transform3-d {...attachmentsOf(rest)} class={className} {style} {@attach control((native: CompositeTransform3D) => untrack(() => connectCompositeTransform3D(native, rest, bound)))}></composite-transform3-d>
+<composite-transform3-d {...linkedAttributes({ props: rest, link })} class={className} {style}></composite-transform3-d>

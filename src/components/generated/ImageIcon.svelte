@@ -3,16 +3,17 @@
 <script lang="ts">
   import { untrack } from "svelte";
   import { ImageIcon, ToolTipService } from "./bindings.ts";
-  import { attachmentsOf, control, isSnippet, registerControls } from "../runtime.ts";
+  import { control, isSnippet, linkedAttributes, registerControls } from "../runtime.ts";
   import type { ImageIconComponentProps } from "./controls/ImageIcon.svelte.ts";
   import { connectImageIcon } from "./controls/ImageIcon.svelte.ts";
 
   let { class: className, style, ...rest }: ImageIconComponentProps = $props();
   const bound = {};
   registerControls({ "image-icon": ImageIcon, "tool-tip-service": ToolTipService });
+  const link = control((native: ImageIcon) => untrack(() => connectImageIcon(native, rest, bound)));
 </script>
 
-<image-icon {...attachmentsOf(rest)} class={className} {style} {@attach control((native: ImageIcon) => untrack(() => connectImageIcon(native, rest, bound)))}>
+<image-icon {...linkedAttributes({ props: rest, link })} class={className} {style}>
   {#if isSnippet(rest.cacheMode)}
     <property name="cacheMode">{@render rest.cacheMode()}</property>
   {/if}

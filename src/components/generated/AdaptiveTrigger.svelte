@@ -3,13 +3,14 @@
 <script lang="ts">
   import { untrack } from "svelte";
   import { AdaptiveTrigger } from "./bindings.ts";
-  import { attachmentsOf, control, registerControls } from "../runtime.ts";
+  import { control, linkedAttributes, registerControls } from "../runtime.ts";
   import type { AdaptiveTriggerComponentProps } from "./controls/AdaptiveTrigger.svelte.ts";
   import { connectAdaptiveTrigger } from "./controls/AdaptiveTrigger.svelte.ts";
 
   let { class: className, style, ...rest }: AdaptiveTriggerComponentProps = $props();
   const bound = {};
   registerControls({ "adaptive-trigger": AdaptiveTrigger });
+  const link = control((native: AdaptiveTrigger) => untrack(() => connectAdaptiveTrigger(native, rest, bound)));
 </script>
 
-<adaptive-trigger {...attachmentsOf(rest)} class={className} {style} {@attach control((native: AdaptiveTrigger) => untrack(() => connectAdaptiveTrigger(native, rest, bound)))}></adaptive-trigger>
+<adaptive-trigger {...linkedAttributes({ props: rest, link })} class={className} {style}></adaptive-trigger>

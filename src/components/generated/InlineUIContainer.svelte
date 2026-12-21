@@ -3,16 +3,17 @@
 <script lang="ts">
   import { untrack } from "svelte";
   import { InlineUIContainer } from "./bindings.ts";
-  import { attachmentsOf, control, isSnippet, registerControls } from "../runtime.ts";
+  import { control, isSnippet, linkedAttributes, registerControls } from "../runtime.ts";
   import type { InlineUIContainerComponentProps } from "./controls/InlineUIContainer.svelte.ts";
   import { connectInlineUIContainer } from "./controls/InlineUIContainer.svelte.ts";
 
   let { children, class: className, style, ...rest }: InlineUIContainerComponentProps = $props();
   const bound = {};
   registerControls({ "inline-ui-container": InlineUIContainer });
+  const link = control((native: InlineUIContainer) => untrack(() => connectInlineUIContainer(native, rest, bound)));
 </script>
 
-<inline-ui-container {...attachmentsOf(rest)} class={className} {style} {@attach control((native: InlineUIContainer) => untrack(() => connectInlineUIContainer(native, rest, bound)))}>
+<inline-ui-container {...linkedAttributes({ props: rest, link })} class={className} {style}>
   {#if children}
     <property name="child">{@render children()}</property>
   {:else if isSnippet(rest.child)}

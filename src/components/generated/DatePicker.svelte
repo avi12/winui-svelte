@@ -3,7 +3,7 @@
 <script lang="ts">
   import { untrack } from "svelte";
   import { DatePicker, ToolTipService } from "./bindings.ts";
-  import { attachmentsOf, control, isSnippet, registerControls } from "../runtime.ts";
+  import { control, isSnippet, linkedAttributes, registerControls } from "../runtime.ts";
   import type { DatePickerComponentProps } from "./controls/DatePicker.svelte.ts";
   import { connectDatePicker } from "./controls/DatePicker.svelte.ts";
 
@@ -23,9 +23,10 @@
     }
   };
   registerControls({ "date-picker": DatePicker, "tool-tip-service": ToolTipService });
+  const link = control((native: DatePicker) => untrack(() => connectDatePicker(native, rest, bound)));
 </script>
 
-<date-picker {...attachmentsOf(rest)} class={className} {style} {@attach control((native: DatePicker) => untrack(() => connectDatePicker(native, rest, bound)))}>
+<date-picker {...linkedAttributes({ props: rest, link })} class={className} {style}>
   {#if children}
     <property name="header">{@render children()}</property>
   {:else if isSnippet(rest.header)}

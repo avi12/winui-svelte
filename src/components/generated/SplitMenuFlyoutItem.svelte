@@ -2,16 +2,17 @@
 <script lang="ts">
   import { untrack } from "svelte";
   import { SplitMenuFlyoutItem, ToolTipService } from "./bindings.ts";
-  import { attachmentsOf, control, isSnippet, registerControls } from "../runtime.ts";
+  import { control, isSnippet, linkedAttributes, registerControls } from "../runtime.ts";
   import type { SplitMenuFlyoutItemComponentProps } from "./controls/SplitMenuFlyoutItem.svelte.ts";
   import { connectSplitMenuFlyoutItem } from "./controls/SplitMenuFlyoutItem.svelte.ts";
 
   let { children, class: className, style, ...rest }: SplitMenuFlyoutItemComponentProps = $props();
   const bound = {};
   registerControls({ "split-menu-flyout-item": SplitMenuFlyoutItem, "tool-tip-service": ToolTipService });
+  const link = control((native: SplitMenuFlyoutItem) => untrack(() => connectSplitMenuFlyoutItem(native, rest, bound)));
 </script>
 
-<split-menu-flyout-item {...attachmentsOf(rest)} class={className} {style} {@attach control((native: SplitMenuFlyoutItem) => untrack(() => connectSplitMenuFlyoutItem(native, rest, bound)))}>
+<split-menu-flyout-item {...linkedAttributes({ props: rest, link })} class={className} {style}>
   {#if children}
     <property name="items">{@render children()}</property>
   {/if}

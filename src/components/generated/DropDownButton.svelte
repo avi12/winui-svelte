@@ -3,16 +3,17 @@
 <script lang="ts">
   import { untrack } from "svelte";
   import { DropDownButton, ToolTipService } from "./bindings.ts";
-  import { attachmentsOf, control, isSnippet, registerControls } from "../runtime.ts";
+  import { control, isSnippet, linkedAttributes, registerControls } from "../runtime.ts";
   import type { DropDownButtonComponentProps } from "./controls/DropDownButton.svelte.ts";
   import { connectDropDownButton } from "./controls/DropDownButton.svelte.ts";
 
   let { children, class: className, style, ...rest }: DropDownButtonComponentProps = $props();
   const bound = {};
   registerControls({ "drop-down-button": DropDownButton, "tool-tip-service": ToolTipService });
+  const link = control((native: DropDownButton) => untrack(() => connectDropDownButton(native, rest, bound)));
 </script>
 
-<drop-down-button {...attachmentsOf(rest)} class={className} {style} {@attach control((native: DropDownButton) => untrack(() => connectDropDownButton(native, rest, bound)))}>
+<drop-down-button {...linkedAttributes({ props: rest, link })} class={className} {style}>
   {#if children}
     <property name="content">{@render children()}</property>
   {:else if isSnippet(rest.content)}

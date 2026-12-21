@@ -3,13 +3,14 @@
 <script lang="ts">
   import { untrack } from "svelte";
   import { BitmapCache } from "./bindings.ts";
-  import { attachmentsOf, control, registerControls } from "../runtime.ts";
+  import { control, linkedAttributes, registerControls } from "../runtime.ts";
   import type { BitmapCacheComponentProps } from "./controls/BitmapCache.svelte.ts";
   import { connectBitmapCache } from "./controls/BitmapCache.svelte.ts";
 
   let { class: className, style, ...rest }: BitmapCacheComponentProps = $props();
   const bound = {};
   registerControls({ "bitmap-cache": BitmapCache });
+  const link = control((native: BitmapCache) => untrack(() => connectBitmapCache(native, rest, bound)));
 </script>
 
-<bitmap-cache {...attachmentsOf(rest)} class={className} {style} {@attach control((native: BitmapCache) => untrack(() => connectBitmapCache(native, rest, bound)))}></bitmap-cache>
+<bitmap-cache {...linkedAttributes({ props: rest, link })} class={className} {style}></bitmap-cache>

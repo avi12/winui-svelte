@@ -3,16 +3,17 @@
 <script lang="ts">
   import { untrack } from "svelte";
   import { ToolTipService, VirtualizingStackPanel } from "./bindings.ts";
-  import { attachmentsOf, control, isSnippet, registerControls } from "../runtime.ts";
+  import { control, isSnippet, linkedAttributes, registerControls } from "../runtime.ts";
   import type { VirtualizingStackPanelComponentProps } from "./controls/VirtualizingStackPanel.svelte.ts";
   import { connectVirtualizingStackPanel } from "./controls/VirtualizingStackPanel.svelte.ts";
 
   let { children, class: className, style, ...rest }: VirtualizingStackPanelComponentProps = $props();
   const bound = {};
   registerControls({ "virtualizing-stack-panel": VirtualizingStackPanel, "tool-tip-service": ToolTipService });
+  const link = control((native: VirtualizingStackPanel) => untrack(() => connectVirtualizingStackPanel(native, rest, bound)));
 </script>
 
-<virtualizing-stack-panel {...attachmentsOf(rest)} class={className} {style} {@attach control((native: VirtualizingStackPanel) => untrack(() => connectVirtualizingStackPanel(native, rest, bound)))}>
+<virtualizing-stack-panel {...linkedAttributes({ props: rest, link })} class={className} {style}>
   {#if children}
     <property name="children">{@render children()}</property>
   {/if}

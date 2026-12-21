@@ -3,16 +3,17 @@
 <script lang="ts">
   import { untrack } from "svelte";
   import { ColorAnimationUsingKeyFrames } from "./bindings.ts";
-  import { attachmentsOf, control, registerControls } from "../runtime.ts";
+  import { control, linkedAttributes, registerControls } from "../runtime.ts";
   import type { ColorAnimationUsingKeyFramesComponentProps } from "./controls/ColorAnimationUsingKeyFrames.svelte.ts";
   import { connectColorAnimationUsingKeyFrames } from "./controls/ColorAnimationUsingKeyFrames.svelte.ts";
 
   let { children, class: className, style, ...rest }: ColorAnimationUsingKeyFramesComponentProps = $props();
   const bound = {};
   registerControls({ "color-animation-using-key-frames": ColorAnimationUsingKeyFrames });
+  const link = control((native: ColorAnimationUsingKeyFrames) => untrack(() => connectColorAnimationUsingKeyFrames(native, rest, bound)));
 </script>
 
-<color-animation-using-key-frames {...attachmentsOf(rest)} class={className} {style} {@attach control((native: ColorAnimationUsingKeyFrames) => untrack(() => connectColorAnimationUsingKeyFrames(native, rest, bound)))}>
+<color-animation-using-key-frames {...linkedAttributes({ props: rest, link })} class={className} {style}>
   {#if children}
     <property name="keyFrames">{@render children()}</property>
   {/if}

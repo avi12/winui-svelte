@@ -3,7 +3,7 @@
 <script lang="ts">
   import { untrack } from "svelte";
   import { CommandBar, ToolTipService } from "./bindings.ts";
-  import { attachmentsOf, control, isSnippet, registerControls } from "../runtime.ts";
+  import { control, isSnippet, linkedAttributes, registerControls } from "../runtime.ts";
   import type { CommandBarComponentProps } from "./controls/CommandBar.svelte.ts";
   import { connectCommandBar } from "./controls/CommandBar.svelte.ts";
 
@@ -17,9 +17,10 @@
     }
   };
   registerControls({ "command-bar": CommandBar, "tool-tip-service": ToolTipService });
+  const link = control((native: CommandBar) => untrack(() => connectCommandBar(native, rest, bound)));
 </script>
 
-<command-bar {...attachmentsOf(rest)} class={className} {style} {@attach control((native: CommandBar) => untrack(() => connectCommandBar(native, rest, bound)))}>
+<command-bar {...linkedAttributes({ props: rest, link })} class={className} {style}>
   {#if children}
     <property name="primaryCommands">{@render children()}</property>
   {/if}

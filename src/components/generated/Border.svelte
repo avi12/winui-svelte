@@ -3,16 +3,17 @@
 <script lang="ts">
   import { untrack } from "svelte";
   import { Border, ToolTipService } from "./bindings.ts";
-  import { attachmentsOf, control, isSnippet, registerControls } from "../runtime.ts";
+  import { control, isSnippet, linkedAttributes, registerControls } from "../runtime.ts";
   import type { BorderComponentProps } from "./controls/Border.svelte.ts";
   import { connectBorder } from "./controls/Border.svelte.ts";
 
   let { children, class: className, style, ...rest }: BorderComponentProps = $props();
   const bound = {};
   registerControls({ "border": Border, "tool-tip-service": ToolTipService });
+  const link = control((native: Border) => untrack(() => connectBorder(native, rest, bound)));
 </script>
 
-<border {...attachmentsOf(rest)} class={className} {style} {@attach control((native: Border) => untrack(() => connectBorder(native, rest, bound)))}>
+<border {...linkedAttributes({ props: rest, link })} class={className} {style}>
   {#if children}
     <property name="child">{@render children()}</property>
   {:else if isSnippet(rest.child)}

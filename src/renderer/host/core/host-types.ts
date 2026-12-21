@@ -43,6 +43,9 @@ export interface WinuiNative {
   // Whether the element had children of its own (not <property> elements) at
   // the last sync, so taking the last of them out still empties the slot.
   hasLooseChildren: boolean;
+  // Whether the element waits for its component to link the control (see
+  // link-hold.ts): until then its parent leaves it out.
+  isAwaitingLink: boolean;
 }
 
 /** An element node of the WinUI renderer. */

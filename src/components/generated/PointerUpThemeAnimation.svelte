@@ -3,13 +3,14 @@
 <script lang="ts">
   import { untrack } from "svelte";
   import { PointerUpThemeAnimation } from "./bindings.ts";
-  import { attachmentsOf, control, registerControls } from "../runtime.ts";
+  import { control, linkedAttributes, registerControls } from "../runtime.ts";
   import type { PointerUpThemeAnimationComponentProps } from "./controls/PointerUpThemeAnimation.svelte.ts";
   import { connectPointerUpThemeAnimation } from "./controls/PointerUpThemeAnimation.svelte.ts";
 
   let { class: className, style, ...rest }: PointerUpThemeAnimationComponentProps = $props();
   const bound = {};
   registerControls({ "pointer-up-theme-animation": PointerUpThemeAnimation });
+  const link = control((native: PointerUpThemeAnimation) => untrack(() => connectPointerUpThemeAnimation(native, rest, bound)));
 </script>
 
-<pointer-up-theme-animation {...attachmentsOf(rest)} class={className} {style} {@attach control((native: PointerUpThemeAnimation) => untrack(() => connectPointerUpThemeAnimation(native, rest, bound)))}></pointer-up-theme-animation>
+<pointer-up-theme-animation {...linkedAttributes({ props: rest, link })} class={className} {style}></pointer-up-theme-animation>

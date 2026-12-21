@@ -3,16 +3,17 @@
 <script lang="ts">
   import { untrack } from "svelte";
   import { Span } from "./bindings.ts";
-  import { attachmentsOf, control, isSnippet, registerControls } from "../runtime.ts";
+  import { control, isSnippet, linkedAttributes, registerControls } from "../runtime.ts";
   import type { SpanComponentProps } from "./controls/Span.svelte.ts";
   import { connectSpan } from "./controls/Span.svelte.ts";
 
   let { children, class: className, style, ...rest }: SpanComponentProps = $props();
   const bound = {};
   registerControls({ "span": Span });
+  const link = control((native: Span) => untrack(() => connectSpan(native, rest, bound)));
 </script>
 
-<span {...attachmentsOf(rest)} class={className} {style} {@attach control((native: Span) => untrack(() => connectSpan(native, rest, bound)))}>
+<span {...linkedAttributes({ props: rest, link })} class={className} {style}>
   {#if children}
     <property name="inlines">{@render children()}</property>
   {/if}

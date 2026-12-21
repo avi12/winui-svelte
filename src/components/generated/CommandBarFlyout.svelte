@@ -6,7 +6,7 @@
   import { attachFlyout } from "../hand-written/overlay/overlay-host.svelte.ts";
   import type { FlyoutOverlayComponentProps } from "../hand-written/overlay/overlay-props.ts";
   import type { PlacedControl } from "../runtime.ts";
-  import { attachmentsOf, placedControl, isSnippet, registerControls } from "../runtime.ts";
+  import { isSnippet, linkedAttributes, placedControl, registerControls } from "../runtime.ts";
   import type { CommandBarFlyoutComponentProps } from "./controls/CommandBarFlyout.svelte.ts";
   import { connectCommandBarFlyout } from "./controls/CommandBarFlyout.svelte.ts";
 
@@ -29,9 +29,10 @@
       disconnectProperties();
     };
   }
+  const link = placedControl((placed: PlacedControl<CommandBarFlyout>) => untrack(() => connect(placed)));
 </script>
 
-<command-bar-flyout {...attachmentsOf(rest)} class={className} {style} {@attach placedControl((placed: PlacedControl<CommandBarFlyout>) => untrack(() => connect(placed)))}>
+<command-bar-flyout {...linkedAttributes({ props: rest, link })} class={className} {style}>
   {#if isSnippet(rest.systemBackdrop)}
     <property name="systemBackdrop">{@render rest.systemBackdrop()}</property>
   {/if}

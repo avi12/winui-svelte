@@ -3,16 +3,17 @@
 <script lang="ts">
   import { untrack } from "svelte";
   import { Polygon, ToolTipService } from "./bindings.ts";
-  import { attachmentsOf, control, isSnippet, registerControls } from "../runtime.ts";
+  import { control, isSnippet, linkedAttributes, registerControls } from "../runtime.ts";
   import type { PolygonComponentProps } from "./controls/Polygon.svelte.ts";
   import { connectPolygon } from "./controls/Polygon.svelte.ts";
 
   let { class: className, style, ...rest }: PolygonComponentProps = $props();
   const bound = {};
   registerControls({ "polygon": Polygon, "tool-tip-service": ToolTipService });
+  const link = control((native: Polygon) => untrack(() => connectPolygon(native, rest, bound)));
 </script>
 
-<polygon {...attachmentsOf(rest)} class={className} {style} {@attach control((native: Polygon) => untrack(() => connectPolygon(native, rest, bound)))}>
+<polygon {...linkedAttributes({ props: rest, link })} class={className} {style}>
   {#if isSnippet(rest.cacheMode)}
     <property name="cacheMode">{@render rest.cacheMode()}</property>
   {/if}

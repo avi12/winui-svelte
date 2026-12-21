@@ -3,16 +3,17 @@
 <script lang="ts">
   import { untrack } from "svelte";
   import { NavigationViewItemSeparator, ToolTipService } from "./bindings.ts";
-  import { attachmentsOf, control, isSnippet, registerControls } from "../runtime.ts";
+  import { control, isSnippet, linkedAttributes, registerControls } from "../runtime.ts";
   import type { NavigationViewItemSeparatorComponentProps } from "./controls/NavigationViewItemSeparator.svelte.ts";
   import { connectNavigationViewItemSeparator } from "./controls/NavigationViewItemSeparator.svelte.ts";
 
   let { children, class: className, style, ...rest }: NavigationViewItemSeparatorComponentProps = $props();
   const bound = {};
   registerControls({ "navigation-view-item-separator": NavigationViewItemSeparator, "tool-tip-service": ToolTipService });
+  const link = control((native: NavigationViewItemSeparator) => untrack(() => connectNavigationViewItemSeparator(native, rest, bound)));
 </script>
 
-<navigation-view-item-separator {...attachmentsOf(rest)} class={className} {style} {@attach control((native: NavigationViewItemSeparator) => untrack(() => connectNavigationViewItemSeparator(native, rest, bound)))}>
+<navigation-view-item-separator {...linkedAttributes({ props: rest, link })} class={className} {style}>
   {#if children}
     <property name="content">{@render children()}</property>
   {:else if isSnippet(rest.content)}

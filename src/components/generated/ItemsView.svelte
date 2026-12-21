@@ -5,7 +5,7 @@
   import { ItemsView, ToolTipService } from "./bindings.ts";
   import { attachItemsView } from "../hand-written/items/items-view-host.svelte.ts";
   import type { SelectableRepeaterComponentProps } from "../hand-written/items/items-props.ts";
-  import { attachmentsOf, control, isSnippet, registerControls } from "../runtime.ts";
+  import { control, isSnippet, linkedAttributes, registerControls } from "../runtime.ts";
   import type { ItemsViewComponentProps } from "./controls/ItemsView.svelte.ts";
   import { connectItemsView } from "./controls/ItemsView.svelte.ts";
 
@@ -34,9 +34,10 @@
       disconnectProperties();
     };
   }
+  const link = control((native: ItemsView) => untrack(() => connect(native)));
 </script>
 
-<items-view {...attachmentsOf(rest)} class={className} {style} {@attach control((native: ItemsView) => untrack(() => connect(native)))}>
+<items-view {...linkedAttributes({ props: rest, link })} class={className} {style}>
   {#if isSnippet(rest.cacheMode)}
     <property name="cacheMode">{@render rest.cacheMode()}</property>
   {/if}

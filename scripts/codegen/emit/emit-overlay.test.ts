@@ -45,8 +45,9 @@ test("ContentDialog binds open, keeps its children and connects the dialog host"
   assert.match(component, /connectContentDialog\(placed\.control, rest, bound\)/u);
   assert.match(component, /attachDialog\(\{ placed, props: rest, bound \}\)/u);
   assert.match(component, /overlay\.dispose\(\);/u);
-  assert.match(component, /\{@attach placedControl\(\(placed: PlacedControl<ContentDialog>\) => untrack\(\(\) => connect\(placed\)\)\)\}/u);
-  assert.match(component, /import \{ attachmentsOf, placedControl, registerControls \} from "\.\.\/runtime\.ts";/u);
+  assert.match(component, /const link = placedControl\(\(placed: PlacedControl<ContentDialog>\) => untrack\(\(\) => connect\(placed\)\)\);/u);
+  assert.match(component, /\{\.\.\.linkedAttributes\(\{ props: rest, link \}\)\}/u);
+  assert.match(component, /import \{ linkedAttributes, placedControl, registerControls \} from "\.\.\/runtime\.ts";/u);
   assert.doesNotMatch(component, /generics|attachFlyout|attachItems/u);
 });
 
@@ -94,6 +95,6 @@ test("a class that opens from no state is a plain component", () => {
   });
   const component = emitComponent(level);
   assert.doesNotMatch(component, /open|placedControl|PlacedControl|Overlay/u);
-  assert.match(component, /import \{ attachmentsOf, control, registerControls \} from "\.\.\/runtime\.ts";/u);
+  assert.match(component, /import \{ control, linkedAttributes, registerControls \} from "\.\.\/runtime\.ts";/u);
   assert.doesNotMatch(emitDeclaration(level), /Overlay|"open"/u);
 });

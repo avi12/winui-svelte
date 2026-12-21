@@ -3,7 +3,7 @@
 <script lang="ts">
   import { untrack } from "svelte";
   import { CheckBox, ToolTipService } from "./bindings.ts";
-  import { attachmentsOf, control, isSnippet, registerControls } from "../runtime.ts";
+  import { control, isSnippet, linkedAttributes, registerControls } from "../runtime.ts";
   import type { CheckBoxComponentProps } from "./controls/CheckBox.svelte.ts";
   import { connectCheckBox } from "./controls/CheckBox.svelte.ts";
 
@@ -17,9 +17,10 @@
     }
   };
   registerControls({ "check-box": CheckBox, "tool-tip-service": ToolTipService });
+  const link = control((native: CheckBox) => untrack(() => connectCheckBox(native, rest, bound)));
 </script>
 
-<check-box {...attachmentsOf(rest)} class={className} {style} {@attach control((native: CheckBox) => untrack(() => connectCheckBox(native, rest, bound)))}>
+<check-box {...linkedAttributes({ props: rest, link })} class={className} {style}>
   {#if children}
     <property name="content">{@render children()}</property>
   {:else if isSnippet(rest.content)}

@@ -3,13 +3,14 @@
 <script lang="ts">
   import { untrack } from "svelte";
   import { DiscreteColorKeyFrame } from "./bindings.ts";
-  import { attachmentsOf, control, registerControls } from "../runtime.ts";
+  import { control, linkedAttributes, registerControls } from "../runtime.ts";
   import type { DiscreteColorKeyFrameComponentProps } from "./controls/DiscreteColorKeyFrame.svelte.ts";
   import { connectDiscreteColorKeyFrame } from "./controls/DiscreteColorKeyFrame.svelte.ts";
 
   let { class: className, style, ...rest }: DiscreteColorKeyFrameComponentProps = $props();
   const bound = {};
   registerControls({ "discrete-color-key-frame": DiscreteColorKeyFrame });
+  const link = control((native: DiscreteColorKeyFrame) => untrack(() => connectDiscreteColorKeyFrame(native, rest, bound)));
 </script>
 
-<discrete-color-key-frame {...attachmentsOf(rest)} class={className} {style} {@attach control((native: DiscreteColorKeyFrame) => untrack(() => connectDiscreteColorKeyFrame(native, rest, bound)))}></discrete-color-key-frame>
+<discrete-color-key-frame {...linkedAttributes({ props: rest, link })} class={className} {style}></discrete-color-key-frame>

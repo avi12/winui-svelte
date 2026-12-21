@@ -3,13 +3,14 @@
 <script lang="ts">
   import { untrack } from "svelte";
   import { CircleEase } from "./bindings.ts";
-  import { attachmentsOf, control, registerControls } from "../runtime.ts";
+  import { control, linkedAttributes, registerControls } from "../runtime.ts";
   import type { CircleEaseComponentProps } from "./controls/CircleEase.svelte.ts";
   import { connectCircleEase } from "./controls/CircleEase.svelte.ts";
 
   let { class: className, style, ...rest }: CircleEaseComponentProps = $props();
   const bound = {};
   registerControls({ "circle-ease": CircleEase });
+  const link = control((native: CircleEase) => untrack(() => connectCircleEase(native, rest, bound)));
 </script>
 
-<circle-ease {...attachmentsOf(rest)} class={className} {style} {@attach control((native: CircleEase) => untrack(() => connectCircleEase(native, rest, bound)))}></circle-ease>
+<circle-ease {...linkedAttributes({ props: rest, link })} class={className} {style}></circle-ease>

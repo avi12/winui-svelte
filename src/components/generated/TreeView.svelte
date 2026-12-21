@@ -5,7 +5,7 @@
   import { ToolTipService, TreeView } from "./bindings.ts";
   import { attachTree } from "../hand-written/items/tree-host.svelte.ts";
   import type { TreeComponentProps } from "../hand-written/items/items-props.ts";
-  import { attachmentsOf, control, isSnippet, registerControls } from "../runtime.ts";
+  import { control, isSnippet, linkedAttributes, registerControls } from "../runtime.ts";
   import type { TreeViewComponentProps } from "./controls/TreeView.svelte.ts";
   import { connectTreeView } from "./controls/TreeView.svelte.ts";
 
@@ -40,9 +40,10 @@
       disconnectProperties();
     };
   }
+  const link = control((native: TreeView) => untrack(() => connect(native)));
 </script>
 
-<tree-view {...attachmentsOf(rest)} class={className} {style} {@attach control((native: TreeView) => untrack(() => connect(native)))}>
+<tree-view {...linkedAttributes({ props: rest, link })} class={className} {style}>
   {#if isSnippet(rest.cacheMode)}
     <property name="cacheMode">{@render rest.cacheMode()}</property>
   {/if}

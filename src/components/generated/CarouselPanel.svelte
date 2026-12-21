@@ -3,16 +3,17 @@
 <script lang="ts">
   import { untrack } from "svelte";
   import { CarouselPanel, ToolTipService } from "./bindings.ts";
-  import { attachmentsOf, control, isSnippet, registerControls } from "../runtime.ts";
+  import { control, isSnippet, linkedAttributes, registerControls } from "../runtime.ts";
   import type { CarouselPanelComponentProps } from "./controls/CarouselPanel.svelte.ts";
   import { connectCarouselPanel } from "./controls/CarouselPanel.svelte.ts";
 
   let { children, class: className, style, ...rest }: CarouselPanelComponentProps = $props();
   const bound = {};
   registerControls({ "carousel-panel": CarouselPanel, "tool-tip-service": ToolTipService });
+  const link = control((native: CarouselPanel) => untrack(() => connectCarouselPanel(native, rest, bound)));
 </script>
 
-<carousel-panel {...attachmentsOf(rest)} class={className} {style} {@attach control((native: CarouselPanel) => untrack(() => connectCarouselPanel(native, rest, bound)))}>
+<carousel-panel {...linkedAttributes({ props: rest, link })} class={className} {style}>
   {#if children}
     <property name="children">{@render children()}</property>
   {/if}

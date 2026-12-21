@@ -3,13 +3,14 @@
 <script lang="ts">
   import { untrack } from "svelte";
   import { PopInThemeAnimation } from "./bindings.ts";
-  import { attachmentsOf, control, registerControls } from "../runtime.ts";
+  import { control, linkedAttributes, registerControls } from "../runtime.ts";
   import type { PopInThemeAnimationComponentProps } from "./controls/PopInThemeAnimation.svelte.ts";
   import { connectPopInThemeAnimation } from "./controls/PopInThemeAnimation.svelte.ts";
 
   let { class: className, style, ...rest }: PopInThemeAnimationComponentProps = $props();
   const bound = {};
   registerControls({ "pop-in-theme-animation": PopInThemeAnimation });
+  const link = control((native: PopInThemeAnimation) => untrack(() => connectPopInThemeAnimation(native, rest, bound)));
 </script>
 
-<pop-in-theme-animation {...attachmentsOf(rest)} class={className} {style} {@attach control((native: PopInThemeAnimation) => untrack(() => connectPopInThemeAnimation(native, rest, bound)))}></pop-in-theme-animation>
+<pop-in-theme-animation {...linkedAttributes({ props: rest, link })} class={className} {style}></pop-in-theme-animation>

@@ -3,7 +3,7 @@
 <script lang="ts">
   import { untrack } from "svelte";
   import { RadioButton, ToolTipService } from "./bindings.ts";
-  import { attachmentsOf, control, isSnippet, registerControls } from "../runtime.ts";
+  import { control, isSnippet, linkedAttributes, registerControls } from "../runtime.ts";
   import type { RadioButtonComponentProps } from "./controls/RadioButton.svelte.ts";
   import { connectRadioButton } from "./controls/RadioButton.svelte.ts";
 
@@ -17,9 +17,10 @@
     }
   };
   registerControls({ "radio-button": RadioButton, "tool-tip-service": ToolTipService });
+  const link = control((native: RadioButton) => untrack(() => connectRadioButton(native, rest, bound)));
 </script>
 
-<radio-button {...attachmentsOf(rest)} class={className} {style} {@attach control((native: RadioButton) => untrack(() => connectRadioButton(native, rest, bound)))}>
+<radio-button {...linkedAttributes({ props: rest, link })} class={className} {style}>
   {#if children}
     <property name="content">{@render children()}</property>
   {:else if isSnippet(rest.content)}

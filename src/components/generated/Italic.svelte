@@ -3,16 +3,17 @@
 <script lang="ts">
   import { untrack } from "svelte";
   import { Italic } from "./bindings.ts";
-  import { attachmentsOf, control, isSnippet, registerControls } from "../runtime.ts";
+  import { control, isSnippet, linkedAttributes, registerControls } from "../runtime.ts";
   import type { ItalicComponentProps } from "./controls/Italic.svelte.ts";
   import { connectItalic } from "./controls/Italic.svelte.ts";
 
   let { children, class: className, style, ...rest }: ItalicComponentProps = $props();
   const bound = {};
   registerControls({ "italic": Italic });
+  const link = control((native: Italic) => untrack(() => connectItalic(native, rest, bound)));
 </script>
 
-<italic {...attachmentsOf(rest)} class={className} {style} {@attach control((native: Italic) => untrack(() => connectItalic(native, rest, bound)))}>
+<italic {...linkedAttributes({ props: rest, link })} class={className} {style}>
   {#if children}
     <property name="inlines">{@render children()}</property>
   {/if}

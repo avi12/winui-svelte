@@ -3,16 +3,17 @@
 <script lang="ts">
   import { untrack } from "svelte";
   import { ThemeShadow } from "./bindings.ts";
-  import { attachmentsOf, control, registerControls } from "../runtime.ts";
+  import { control, linkedAttributes, registerControls } from "../runtime.ts";
   import type { ThemeShadowComponentProps } from "./controls/ThemeShadow.svelte.ts";
   import { connectThemeShadow } from "./controls/ThemeShadow.svelte.ts";
 
   let { class: className, style, ...rest }: ThemeShadowComponentProps = $props();
   const bound = {};
   registerControls({ "theme-shadow": ThemeShadow });
+  const link = control((native: ThemeShadow) => untrack(() => connectThemeShadow(native, rest, bound)));
 </script>
 
-<theme-shadow {...attachmentsOf(rest)} class={className} {style} {@attach control((native: ThemeShadow) => untrack(() => connectThemeShadow(native, rest, bound)))}>
+<theme-shadow {...linkedAttributes({ props: rest, link })} class={className} {style}>
   {#if rest.receivers}
     <property name="receivers">{@render rest.receivers()}</property>
   {/if}

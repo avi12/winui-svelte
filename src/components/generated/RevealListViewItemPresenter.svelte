@@ -3,16 +3,17 @@
 <script lang="ts">
   import { untrack } from "svelte";
   import { RevealListViewItemPresenter, ToolTipService } from "./bindings.ts";
-  import { attachmentsOf, control, isSnippet, registerControls } from "../runtime.ts";
+  import { control, isSnippet, linkedAttributes, registerControls } from "../runtime.ts";
   import type { RevealListViewItemPresenterComponentProps } from "./controls/RevealListViewItemPresenter.svelte.ts";
   import { connectRevealListViewItemPresenter } from "./controls/RevealListViewItemPresenter.svelte.ts";
 
   let { children, class: className, style, ...rest }: RevealListViewItemPresenterComponentProps = $props();
   const bound = {};
   registerControls({ "reveal-list-view-item-presenter": RevealListViewItemPresenter, "tool-tip-service": ToolTipService });
+  const link = control((native: RevealListViewItemPresenter) => untrack(() => connectRevealListViewItemPresenter(native, rest, bound)));
 </script>
 
-<reveal-list-view-item-presenter {...attachmentsOf(rest)} class={className} {style} {@attach control((native: RevealListViewItemPresenter) => untrack(() => connectRevealListViewItemPresenter(native, rest, bound)))}>
+<reveal-list-view-item-presenter {...linkedAttributes({ props: rest, link })} class={className} {style}>
   {#if children}
     <property name="content">{@render children()}</property>
   {:else if isSnippet(rest.content)}

@@ -3,16 +3,17 @@
 <script lang="ts">
   import { untrack } from "svelte";
   import { NavigationThemeTransition, TransitionCollection } from "./bindings.ts";
-  import { attachmentsOf, control, isSnippet, registerControls } from "../runtime.ts";
+  import { control, isSnippet, linkedAttributes, registerControls } from "../runtime.ts";
   import type { NavigationThemeTransitionComponentProps } from "./controls/NavigationThemeTransition.svelte.ts";
   import { connectNavigationThemeTransition } from "./controls/NavigationThemeTransition.svelte.ts";
 
   let { children, class: className, style, ...rest }: NavigationThemeTransitionComponentProps = $props();
   const bound = {};
   registerControls({ "navigation-theme-transition": NavigationThemeTransition, "transition-collection": TransitionCollection });
+  const link = control((native: NavigationThemeTransition) => untrack(() => connectNavigationThemeTransition(native, rest, bound)));
 </script>
 
-<navigation-theme-transition {...attachmentsOf(rest)} class={className} {style} {@attach control((native: NavigationThemeTransition) => untrack(() => connectNavigationThemeTransition(native, rest, bound)))}>
+<navigation-theme-transition {...linkedAttributes({ props: rest, link })} class={className} {style}>
   {#if children}
     <property name="defaultNavigationTransitionInfo">{@render children()}</property>
   {:else if isSnippet(rest.defaultNavigationTransitionInfo)}

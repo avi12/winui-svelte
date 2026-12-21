@@ -3,13 +3,14 @@
 <script lang="ts">
   import { untrack } from "svelte";
   import { RatingItemFontInfo } from "./bindings.ts";
-  import { attachmentsOf, control, registerControls } from "../runtime.ts";
+  import { control, linkedAttributes, registerControls } from "../runtime.ts";
   import type { RatingItemFontInfoComponentProps } from "./controls/RatingItemFontInfo.svelte.ts";
   import { connectRatingItemFontInfo } from "./controls/RatingItemFontInfo.svelte.ts";
 
   let { class: className, style, ...rest }: RatingItemFontInfoComponentProps = $props();
   const bound = {};
   registerControls({ "rating-item-font-info": RatingItemFontInfo });
+  const link = control((native: RatingItemFontInfo) => untrack(() => connectRatingItemFontInfo(native, rest, bound)));
 </script>
 
-<rating-item-font-info {...attachmentsOf(rest)} class={className} {style} {@attach control((native: RatingItemFontInfo) => untrack(() => connectRatingItemFontInfo(native, rest, bound)))}></rating-item-font-info>
+<rating-item-font-info {...linkedAttributes({ props: rest, link })} class={className} {style}></rating-item-font-info>

@@ -3,16 +3,17 @@
 <script lang="ts">
   import { untrack } from "svelte";
   import { Paragraph } from "./bindings.ts";
-  import { attachmentsOf, control, isSnippet, registerControls } from "../runtime.ts";
+  import { control, isSnippet, linkedAttributes, registerControls } from "../runtime.ts";
   import type { ParagraphComponentProps } from "./controls/Paragraph.svelte.ts";
   import { connectParagraph } from "./controls/Paragraph.svelte.ts";
 
   let { children, class: className, style, ...rest }: ParagraphComponentProps = $props();
   const bound = {};
   registerControls({ "paragraph": Paragraph });
+  const link = control((native: Paragraph) => untrack(() => connectParagraph(native, rest, bound)));
 </script>
 
-<paragraph {...attachmentsOf(rest)} class={className} {style} {@attach control((native: Paragraph) => untrack(() => connectParagraph(native, rest, bound)))}>
+<paragraph {...linkedAttributes({ props: rest, link })} class={className} {style}>
   {#if children}
     <property name="inlines">{@render children()}</property>
   {/if}

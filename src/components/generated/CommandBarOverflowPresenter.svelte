@@ -3,16 +3,17 @@
 <script lang="ts">
   import { untrack } from "svelte";
   import { CommandBarOverflowPresenter, ToolTipService } from "./bindings.ts";
-  import { attachmentsOf, control, isSnippet, registerControls } from "../runtime.ts";
+  import { control, isSnippet, linkedAttributes, registerControls } from "../runtime.ts";
   import type { CommandBarOverflowPresenterComponentProps } from "./controls/CommandBarOverflowPresenter.svelte.ts";
   import { connectCommandBarOverflowPresenter } from "./controls/CommandBarOverflowPresenter.svelte.ts";
 
   let { children, class: className, style, ...rest }: CommandBarOverflowPresenterComponentProps = $props();
   const bound = {};
   registerControls({ "command-bar-overflow-presenter": CommandBarOverflowPresenter, "tool-tip-service": ToolTipService });
+  const link = control((native: CommandBarOverflowPresenter) => untrack(() => connectCommandBarOverflowPresenter(native, rest, bound)));
 </script>
 
-<command-bar-overflow-presenter {...attachmentsOf(rest)} class={className} {style} {@attach control((native: CommandBarOverflowPresenter) => untrack(() => connectCommandBarOverflowPresenter(native, rest, bound)))}>
+<command-bar-overflow-presenter {...linkedAttributes({ props: rest, link })} class={className} {style}>
   {#if children}
     <property name="items">{@render children()}</property>
   {/if}

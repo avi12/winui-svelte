@@ -3,16 +3,17 @@
 <script lang="ts">
   import { untrack } from "svelte";
   import { TextHighlighter } from "./bindings.ts";
-  import { attachmentsOf, control, isSnippet, registerControls } from "../runtime.ts";
+  import { control, isSnippet, linkedAttributes, registerControls } from "../runtime.ts";
   import type { TextHighlighterComponentProps } from "./controls/TextHighlighter.svelte.ts";
   import { connectTextHighlighter } from "./controls/TextHighlighter.svelte.ts";
 
   let { class: className, style, ...rest }: TextHighlighterComponentProps = $props();
   const bound = {};
   registerControls({ "text-highlighter": TextHighlighter });
+  const link = control((native: TextHighlighter) => untrack(() => connectTextHighlighter(native, rest, bound)));
 </script>
 
-<text-highlighter {...attachmentsOf(rest)} class={className} {style} {@attach control((native: TextHighlighter) => untrack(() => connectTextHighlighter(native, rest, bound)))}>
+<text-highlighter {...linkedAttributes({ props: rest, link })} class={className} {style}>
   {#if isSnippet(rest.background)}
     <property name="background">{@render rest.background()}</property>
   {/if}

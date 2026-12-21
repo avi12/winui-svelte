@@ -3,7 +3,7 @@
 <script lang="ts">
   import { untrack } from "svelte";
   import { TabViewListView, ToolTipService } from "./bindings.ts";
-  import { attachmentsOf, control, isSnippet, registerControls } from "../runtime.ts";
+  import { control, isSnippet, linkedAttributes, registerControls } from "../runtime.ts";
   import type { TabViewListViewComponentProps } from "./controls/TabViewListView.svelte.ts";
   import { connectTabViewListView } from "./controls/TabViewListView.svelte.ts";
 
@@ -29,9 +29,10 @@
     }
   };
   registerControls({ "tab-view-list-view": TabViewListView, "tool-tip-service": ToolTipService });
+  const link = control((native: TabViewListView) => untrack(() => connectTabViewListView(native, rest, bound)));
 </script>
 
-<tab-view-list-view {...attachmentsOf(rest)} class={className} {style} {@attach control((native: TabViewListView) => untrack(() => connectTabViewListView(native, rest, bound)))}>
+<tab-view-list-view {...linkedAttributes({ props: rest, link })} class={className} {style}>
   {#if children}
     <property name="items">{@render children()}</property>
   {/if}

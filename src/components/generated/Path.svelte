@@ -3,16 +3,17 @@
 <script lang="ts">
   import { untrack } from "svelte";
   import { Path, ToolTipService } from "./bindings.ts";
-  import { attachmentsOf, control, isSnippet, registerControls } from "../runtime.ts";
+  import { control, isSnippet, linkedAttributes, registerControls } from "../runtime.ts";
   import type { PathComponentProps } from "./controls/Path.svelte.ts";
   import { connectPath } from "./controls/Path.svelte.ts";
 
   let { class: className, style, ...rest }: PathComponentProps = $props();
   const bound = {};
   registerControls({ "path": Path, "tool-tip-service": ToolTipService });
+  const link = control((native: Path) => untrack(() => connectPath(native, rest, bound)));
 </script>
 
-<path {...attachmentsOf(rest)} class={className} {style} {@attach control((native: Path) => untrack(() => connectPath(native, rest, bound)))}>
+<path {...linkedAttributes({ props: rest, link })} class={className} {style}>
   {#if isSnippet(rest.cacheMode)}
     <property name="cacheMode">{@render rest.cacheMode()}</property>
   {/if}

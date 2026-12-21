@@ -3,16 +3,17 @@
 <script lang="ts">
   import { untrack } from "svelte";
   import { InfoBadge, ToolTipService } from "./bindings.ts";
-  import { attachmentsOf, control, isSnippet, registerControls } from "../runtime.ts";
+  import { control, isSnippet, linkedAttributes, registerControls } from "../runtime.ts";
   import type { InfoBadgeComponentProps } from "./controls/InfoBadge.svelte.ts";
   import { connectInfoBadge } from "./controls/InfoBadge.svelte.ts";
 
   let { class: className, style, ...rest }: InfoBadgeComponentProps = $props();
   const bound = {};
   registerControls({ "info-badge": InfoBadge, "tool-tip-service": ToolTipService });
+  const link = control((native: InfoBadge) => untrack(() => connectInfoBadge(native, rest, bound)));
 </script>
 
-<info-badge {...attachmentsOf(rest)} class={className} {style} {@attach control((native: InfoBadge) => untrack(() => connectInfoBadge(native, rest, bound)))}>
+<info-badge {...linkedAttributes({ props: rest, link })} class={className} {style}>
   {#if isSnippet(rest.cacheMode)}
     <property name="cacheMode">{@render rest.cacheMode()}</property>
   {/if}

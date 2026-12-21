@@ -3,13 +3,14 @@
 <script lang="ts">
   import { untrack } from "svelte";
   import { PaneThemeTransition, TransitionCollection } from "./bindings.ts";
-  import { attachmentsOf, control, registerControls } from "../runtime.ts";
+  import { control, linkedAttributes, registerControls } from "../runtime.ts";
   import type { PaneThemeTransitionComponentProps } from "./controls/PaneThemeTransition.svelte.ts";
   import { connectPaneThemeTransition } from "./controls/PaneThemeTransition.svelte.ts";
 
   let { class: className, style, ...rest }: PaneThemeTransitionComponentProps = $props();
   const bound = {};
   registerControls({ "pane-theme-transition": PaneThemeTransition, "transition-collection": TransitionCollection });
+  const link = control((native: PaneThemeTransition) => untrack(() => connectPaneThemeTransition(native, rest, bound)));
 </script>
 
-<pane-theme-transition {...attachmentsOf(rest)} class={className} {style} {@attach control((native: PaneThemeTransition) => untrack(() => connectPaneThemeTransition(native, rest, bound)))}></pane-theme-transition>
+<pane-theme-transition {...linkedAttributes({ props: rest, link })} class={className} {style}></pane-theme-transition>

@@ -3,13 +3,14 @@
 <script lang="ts">
   import { untrack } from "svelte";
   import { QuadraticBezierSegment } from "./bindings.ts";
-  import { attachmentsOf, control, registerControls } from "../runtime.ts";
+  import { control, linkedAttributes, registerControls } from "../runtime.ts";
   import type { QuadraticBezierSegmentComponentProps } from "./controls/QuadraticBezierSegment.svelte.ts";
   import { connectQuadraticBezierSegment } from "./controls/QuadraticBezierSegment.svelte.ts";
 
   let { class: className, style, ...rest }: QuadraticBezierSegmentComponentProps = $props();
   const bound = {};
   registerControls({ "quadratic-bezier-segment": QuadraticBezierSegment });
+  const link = control((native: QuadraticBezierSegment) => untrack(() => connectQuadraticBezierSegment(native, rest, bound)));
 </script>
 
-<quadratic-bezier-segment {...attachmentsOf(rest)} class={className} {style} {@attach control((native: QuadraticBezierSegment) => untrack(() => connectQuadraticBezierSegment(native, rest, bound)))}></quadratic-bezier-segment>
+<quadratic-bezier-segment {...linkedAttributes({ props: rest, link })} class={className} {style}></quadratic-bezier-segment>

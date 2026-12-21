@@ -3,16 +3,17 @@
 <script lang="ts">
   import { untrack } from "svelte";
   import { VisualTransition } from "./bindings.ts";
-  import { attachmentsOf, control, isSnippet, registerControls } from "../runtime.ts";
+  import { control, isSnippet, linkedAttributes, registerControls } from "../runtime.ts";
   import type { VisualTransitionComponentProps } from "./controls/VisualTransition.svelte.ts";
   import { connectVisualTransition } from "./controls/VisualTransition.svelte.ts";
 
   let { children, class: className, style, ...rest }: VisualTransitionComponentProps = $props();
   const bound = {};
   registerControls({ "visual-transition": VisualTransition });
+  const link = control((native: VisualTransition) => untrack(() => connectVisualTransition(native, rest, bound)));
 </script>
 
-<visual-transition {...attachmentsOf(rest)} class={className} {style} {@attach control((native: VisualTransition) => untrack(() => connectVisualTransition(native, rest, bound)))}>
+<visual-transition {...linkedAttributes({ props: rest, link })} class={className} {style}>
   {#if children}
     <property name="storyboard">{@render children()}</property>
   {:else if isSnippet(rest.storyboard)}

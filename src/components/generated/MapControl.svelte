@@ -3,16 +3,17 @@
 <script lang="ts">
   import { untrack } from "svelte";
   import { MapControl, ToolTipService } from "./bindings.ts";
-  import { attachmentsOf, control, isSnippet, registerControls } from "../runtime.ts";
+  import { control, isSnippet, linkedAttributes, registerControls } from "../runtime.ts";
   import type { MapControlComponentProps } from "./controls/MapControl.svelte.ts";
   import { connectMapControl } from "./controls/MapControl.svelte.ts";
 
   let { class: className, style, ...rest }: MapControlComponentProps = $props();
   const bound = {};
   registerControls({ "map-control": MapControl, "tool-tip-service": ToolTipService });
+  const link = control((native: MapControl) => untrack(() => connectMapControl(native, rest, bound)));
 </script>
 
-<map-control {...attachmentsOf(rest)} class={className} {style} {@attach control((native: MapControl) => untrack(() => connectMapControl(native, rest, bound)))}>
+<map-control {...linkedAttributes({ props: rest, link })} class={className} {style}>
   {#if isSnippet(rest.cacheMode)}
     <property name="cacheMode">{@render rest.cacheMode()}</property>
   {/if}

@@ -3,16 +3,17 @@
 <script lang="ts">
   import { untrack } from "svelte";
   import { RadioMenuFlyoutItem, ToolTipService } from "./bindings.ts";
-  import { attachmentsOf, control, isSnippet, registerControls } from "../runtime.ts";
+  import { control, isSnippet, linkedAttributes, registerControls } from "../runtime.ts";
   import type { RadioMenuFlyoutItemComponentProps } from "./controls/RadioMenuFlyoutItem.svelte.ts";
   import { connectRadioMenuFlyoutItem } from "./controls/RadioMenuFlyoutItem.svelte.ts";
 
   let { children, class: className, style, ...rest }: RadioMenuFlyoutItemComponentProps = $props();
   const bound = {};
   registerControls({ "radio-menu-flyout-item": RadioMenuFlyoutItem, "tool-tip-service": ToolTipService });
+  const link = control((native: RadioMenuFlyoutItem) => untrack(() => connectRadioMenuFlyoutItem(native, rest, bound)));
 </script>
 
-<radio-menu-flyout-item {...attachmentsOf(rest)} class={className} {style} {@attach control((native: RadioMenuFlyoutItem) => untrack(() => connectRadioMenuFlyoutItem(native, rest, bound)))}>
+<radio-menu-flyout-item {...linkedAttributes({ props: rest, link })} class={className} {style}>
   {#if children}
     <property name="text">{@render children()}</property>
   {/if}

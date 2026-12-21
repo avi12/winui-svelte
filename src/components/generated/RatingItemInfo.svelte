@@ -3,13 +3,14 @@
 <script lang="ts">
   import { untrack } from "svelte";
   import { RatingItemInfo } from "./bindings.ts";
-  import { attachmentsOf, control, registerControls } from "../runtime.ts";
+  import { control, linkedAttributes, registerControls } from "../runtime.ts";
   import type { RatingItemInfoComponentProps } from "./controls/RatingItemInfo.svelte.ts";
   import { connectRatingItemInfo } from "./controls/RatingItemInfo.svelte.ts";
 
   let { class: className, style, ...rest }: RatingItemInfoComponentProps = $props();
   const bound = {};
   registerControls({ "rating-item-info": RatingItemInfo });
+  const link = control((native: RatingItemInfo) => untrack(() => connectRatingItemInfo(native, rest, bound)));
 </script>
 
-<rating-item-info {...attachmentsOf(rest)} class={className} {style} {@attach control((native: RatingItemInfo) => untrack(() => connectRatingItemInfo(native, rest, bound)))}></rating-item-info>
+<rating-item-info {...linkedAttributes({ props: rest, link })} class={className} {style}></rating-item-info>

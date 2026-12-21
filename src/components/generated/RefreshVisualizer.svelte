@@ -3,16 +3,17 @@
 <script lang="ts">
   import { untrack } from "svelte";
   import { RefreshVisualizer, ToolTipService } from "./bindings.ts";
-  import { attachmentsOf, control, isSnippet, registerControls } from "../runtime.ts";
+  import { control, isSnippet, linkedAttributes, registerControls } from "../runtime.ts";
   import type { RefreshVisualizerComponentProps } from "./controls/RefreshVisualizer.svelte.ts";
   import { connectRefreshVisualizer } from "./controls/RefreshVisualizer.svelte.ts";
 
   let { class: className, style, ...rest }: RefreshVisualizerComponentProps = $props();
   const bound = {};
   registerControls({ "refresh-visualizer": RefreshVisualizer, "tool-tip-service": ToolTipService });
+  const link = control((native: RefreshVisualizer) => untrack(() => connectRefreshVisualizer(native, rest, bound)));
 </script>
 
-<refresh-visualizer {...attachmentsOf(rest)} class={className} {style} {@attach control((native: RefreshVisualizer) => untrack(() => connectRefreshVisualizer(native, rest, bound)))}>
+<refresh-visualizer {...linkedAttributes({ props: rest, link })} class={className} {style}>
   {#if isSnippet(rest.cacheMode)}
     <property name="cacheMode">{@render rest.cacheMode()}</property>
   {/if}

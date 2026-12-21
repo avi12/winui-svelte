@@ -3,16 +3,17 @@
 <script lang="ts">
   import { untrack } from "svelte";
   import { EasingColorKeyFrame } from "./bindings.ts";
-  import { attachmentsOf, control, isSnippet, registerControls } from "../runtime.ts";
+  import { control, isSnippet, linkedAttributes, registerControls } from "../runtime.ts";
   import type { EasingColorKeyFrameComponentProps } from "./controls/EasingColorKeyFrame.svelte.ts";
   import { connectEasingColorKeyFrame } from "./controls/EasingColorKeyFrame.svelte.ts";
 
   let { class: className, style, ...rest }: EasingColorKeyFrameComponentProps = $props();
   const bound = {};
   registerControls({ "easing-color-key-frame": EasingColorKeyFrame });
+  const link = control((native: EasingColorKeyFrame) => untrack(() => connectEasingColorKeyFrame(native, rest, bound)));
 </script>
 
-<easing-color-key-frame {...attachmentsOf(rest)} class={className} {style} {@attach control((native: EasingColorKeyFrame) => untrack(() => connectEasingColorKeyFrame(native, rest, bound)))}>
+<easing-color-key-frame {...linkedAttributes({ props: rest, link })} class={className} {style}>
   {#if isSnippet(rest.easingFunction)}
     <property name="easingFunction">{@render rest.easingFunction()}</property>
   {/if}

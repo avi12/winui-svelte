@@ -3,13 +3,14 @@
 <script lang="ts">
   import { untrack } from "svelte";
   import { BitmapImage } from "./bindings.ts";
-  import { attachmentsOf, control, registerControls } from "../runtime.ts";
+  import { control, linkedAttributes, registerControls } from "../runtime.ts";
   import type { BitmapImageComponentProps } from "./controls/BitmapImage.svelte.ts";
   import { connectBitmapImage } from "./controls/BitmapImage.svelte.ts";
 
   let { class: className, style, ...rest }: BitmapImageComponentProps = $props();
   const bound = {};
   registerControls({ "bitmap-image": BitmapImage });
+  const link = control((native: BitmapImage) => untrack(() => connectBitmapImage(native, rest, bound)));
 </script>
 
-<bitmap-image {...attachmentsOf(rest)} class={className} {style} {@attach control((native: BitmapImage) => untrack(() => connectBitmapImage(native, rest, bound)))}></bitmap-image>
+<bitmap-image {...linkedAttributes({ props: rest, link })} class={className} {style}></bitmap-image>

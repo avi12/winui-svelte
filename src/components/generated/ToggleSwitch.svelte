@@ -3,7 +3,7 @@
 <script lang="ts">
   import { untrack } from "svelte";
   import { ToggleSwitch, ToolTipService } from "./bindings.ts";
-  import { attachmentsOf, control, isSnippet, registerControls } from "../runtime.ts";
+  import { control, isSnippet, linkedAttributes, registerControls } from "../runtime.ts";
   import type { ToggleSwitchComponentProps } from "./controls/ToggleSwitch.svelte.ts";
   import { connectToggleSwitch } from "./controls/ToggleSwitch.svelte.ts";
 
@@ -17,9 +17,10 @@
     }
   };
   registerControls({ "toggle-switch": ToggleSwitch, "tool-tip-service": ToolTipService });
+  const link = control((native: ToggleSwitch) => untrack(() => connectToggleSwitch(native, rest, bound)));
 </script>
 
-<toggle-switch {...attachmentsOf(rest)} class={className} {style} {@attach control((native: ToggleSwitch) => untrack(() => connectToggleSwitch(native, rest, bound)))}>
+<toggle-switch {...linkedAttributes({ props: rest, link })} class={className} {style}>
   {#if children}
     <property name="header">{@render children()}</property>
   {:else if isSnippet(rest.header)}

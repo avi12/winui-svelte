@@ -3,7 +3,7 @@
 <script lang="ts">
   import { untrack } from "svelte";
   import { Expander, ToolTipService } from "./bindings.ts";
-  import { attachmentsOf, control, isSnippet, registerControls } from "../runtime.ts";
+  import { control, isSnippet, linkedAttributes, registerControls } from "../runtime.ts";
   import type { ExpanderComponentProps } from "./controls/Expander.svelte.ts";
   import { connectExpander } from "./controls/Expander.svelte.ts";
 
@@ -17,9 +17,10 @@
     }
   };
   registerControls({ "expander": Expander, "tool-tip-service": ToolTipService });
+  const link = control((native: Expander) => untrack(() => connectExpander(native, rest, bound)));
 </script>
 
-<expander {...attachmentsOf(rest)} class={className} {style} {@attach control((native: Expander) => untrack(() => connectExpander(native, rest, bound)))}>
+<expander {...linkedAttributes({ props: rest, link })} class={className} {style}>
   {#if children}
     <property name="content">{@render children()}</property>
   {:else if isSnippet(rest.content)}

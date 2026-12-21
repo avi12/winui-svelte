@@ -3,7 +3,7 @@
 <script lang="ts">
   import { untrack } from "svelte";
   import { TimePicker, ToolTipService } from "./bindings.ts";
-  import { attachmentsOf, control, isSnippet, registerControls } from "../runtime.ts";
+  import { control, isSnippet, linkedAttributes, registerControls } from "../runtime.ts";
   import type { TimePickerComponentProps } from "./controls/TimePicker.svelte.ts";
   import { connectTimePicker } from "./controls/TimePicker.svelte.ts";
 
@@ -23,9 +23,10 @@
     }
   };
   registerControls({ "time-picker": TimePicker, "tool-tip-service": ToolTipService });
+  const link = control((native: TimePicker) => untrack(() => connectTimePicker(native, rest, bound)));
 </script>
 
-<time-picker {...attachmentsOf(rest)} class={className} {style} {@attach control((native: TimePicker) => untrack(() => connectTimePicker(native, rest, bound)))}>
+<time-picker {...linkedAttributes({ props: rest, link })} class={className} {style}>
   {#if children}
     <property name="header">{@render children()}</property>
   {:else if isSnippet(rest.header)}

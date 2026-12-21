@@ -3,13 +3,14 @@
 <script lang="ts">
   import { untrack } from "svelte";
   import { EdgeUIThemeTransition, TransitionCollection } from "./bindings.ts";
-  import { attachmentsOf, control, registerControls } from "../runtime.ts";
+  import { control, linkedAttributes, registerControls } from "../runtime.ts";
   import type { EdgeUIThemeTransitionComponentProps } from "./controls/EdgeUIThemeTransition.svelte.ts";
   import { connectEdgeUIThemeTransition } from "./controls/EdgeUIThemeTransition.svelte.ts";
 
   let { class: className, style, ...rest }: EdgeUIThemeTransitionComponentProps = $props();
   const bound = {};
   registerControls({ "edge-ui-theme-transition": EdgeUIThemeTransition, "transition-collection": TransitionCollection });
+  const link = control((native: EdgeUIThemeTransition) => untrack(() => connectEdgeUIThemeTransition(native, rest, bound)));
 </script>
 
-<edge-ui-theme-transition {...attachmentsOf(rest)} class={className} {style} {@attach control((native: EdgeUIThemeTransition) => untrack(() => connectEdgeUIThemeTransition(native, rest, bound)))}></edge-ui-theme-transition>
+<edge-ui-theme-transition {...linkedAttributes({ props: rest, link })} class={className} {style}></edge-ui-theme-transition>

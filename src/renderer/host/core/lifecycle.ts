@@ -227,6 +227,7 @@ export function createNative(name: string) {
     styled: null,
     placed: [],
     properties: new Map(),
-    hasLooseChildren: false
+    hasLooseChildren: false,
+    isAwaitingLink: false
   };
 }

@@ -3,13 +3,14 @@
 <script lang="ts">
   import { untrack } from "svelte";
   import { DesktopAcrylicBackdrop } from "./bindings.ts";
-  import { attachmentsOf, control, registerControls } from "../runtime.ts";
+  import { control, linkedAttributes, registerControls } from "../runtime.ts";
   import type { DesktopAcrylicBackdropComponentProps } from "./controls/DesktopAcrylicBackdrop.svelte.ts";
   import { connectDesktopAcrylicBackdrop } from "./controls/DesktopAcrylicBackdrop.svelte.ts";
 
   let { class: className, style, ...rest }: DesktopAcrylicBackdropComponentProps = $props();
   const bound = {};
   registerControls({ "desktop-acrylic-backdrop": DesktopAcrylicBackdrop });
+  const link = control((native: DesktopAcrylicBackdrop) => untrack(() => connectDesktopAcrylicBackdrop(native, rest, bound)));
 </script>
 
-<desktop-acrylic-backdrop {...attachmentsOf(rest)} class={className} {style} {@attach control((native: DesktopAcrylicBackdrop) => untrack(() => connectDesktopAcrylicBackdrop(native, rest, bound)))}></desktop-acrylic-backdrop>
+<desktop-acrylic-backdrop {...linkedAttributes({ props: rest, link })} class={className} {style}></desktop-acrylic-backdrop>

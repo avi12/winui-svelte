@@ -3,13 +3,14 @@
 <script lang="ts">
   import { untrack } from "svelte";
   import { BounceEase } from "./bindings.ts";
-  import { attachmentsOf, control, registerControls } from "../runtime.ts";
+  import { control, linkedAttributes, registerControls } from "../runtime.ts";
   import type { BounceEaseComponentProps } from "./controls/BounceEase.svelte.ts";
   import { connectBounceEase } from "./controls/BounceEase.svelte.ts";
 
   let { class: className, style, ...rest }: BounceEaseComponentProps = $props();
   const bound = {};
   registerControls({ "bounce-ease": BounceEase });
+  const link = control((native: BounceEase) => untrack(() => connectBounceEase(native, rest, bound)));
 </script>
 
-<bounce-ease {...attachmentsOf(rest)} class={className} {style} {@attach control((native: BounceEase) => untrack(() => connectBounceEase(native, rest, bound)))}></bounce-ease>
+<bounce-ease {...linkedAttributes({ props: rest, link })} class={className} {style}></bounce-ease>

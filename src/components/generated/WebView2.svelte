@@ -3,16 +3,17 @@
 <script lang="ts">
   import { untrack } from "svelte";
   import { ToolTipService, WebView2 } from "./bindings.ts";
-  import { attachmentsOf, control, isSnippet, registerControls } from "../runtime.ts";
+  import { control, isSnippet, linkedAttributes, registerControls } from "../runtime.ts";
   import type { WebView2ComponentProps } from "./controls/WebView2.svelte.ts";
   import { connectWebView2 } from "./controls/WebView2.svelte.ts";
 
   let { class: className, style, ...rest }: WebView2ComponentProps = $props();
   const bound = {};
   registerControls({ "web-view2": WebView2, "tool-tip-service": ToolTipService });
+  const link = control((native: WebView2) => untrack(() => connectWebView2(native, rest, bound)));
 </script>
 
-<web-view2 {...attachmentsOf(rest)} class={className} {style} {@attach control((native: WebView2) => untrack(() => connectWebView2(native, rest, bound)))}>
+<web-view2 {...linkedAttributes({ props: rest, link })} class={className} {style}>
   {#if isSnippet(rest.cacheMode)}
     <property name="cacheMode">{@render rest.cacheMode()}</property>
   {/if}

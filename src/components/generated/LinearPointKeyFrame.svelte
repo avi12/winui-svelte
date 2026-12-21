@@ -3,13 +3,14 @@
 <script lang="ts">
   import { untrack } from "svelte";
   import { LinearPointKeyFrame } from "./bindings.ts";
-  import { attachmentsOf, control, registerControls } from "../runtime.ts";
+  import { control, linkedAttributes, registerControls } from "../runtime.ts";
   import type { LinearPointKeyFrameComponentProps } from "./controls/LinearPointKeyFrame.svelte.ts";
   import { connectLinearPointKeyFrame } from "./controls/LinearPointKeyFrame.svelte.ts";
 
   let { class: className, style, ...rest }: LinearPointKeyFrameComponentProps = $props();
   const bound = {};
   registerControls({ "linear-point-key-frame": LinearPointKeyFrame });
+  const link = control((native: LinearPointKeyFrame) => untrack(() => connectLinearPointKeyFrame(native, rest, bound)));
 </script>
 
-<linear-point-key-frame {...attachmentsOf(rest)} class={className} {style} {@attach control((native: LinearPointKeyFrame) => untrack(() => connectLinearPointKeyFrame(native, rest, bound)))}></linear-point-key-frame>
+<linear-point-key-frame {...linkedAttributes({ props: rest, link })} class={className} {style}></linear-point-key-frame>

@@ -3,16 +3,17 @@
 <script lang="ts">
   import { untrack } from "svelte";
   import { PolyQuadraticBezierSegment } from "./bindings.ts";
-  import { attachmentsOf, control, registerControls } from "../runtime.ts";
+  import { control, linkedAttributes, registerControls } from "../runtime.ts";
   import type { PolyQuadraticBezierSegmentComponentProps } from "./controls/PolyQuadraticBezierSegment.svelte.ts";
   import { connectPolyQuadraticBezierSegment } from "./controls/PolyQuadraticBezierSegment.svelte.ts";
 
   let { children, class: className, style, ...rest }: PolyQuadraticBezierSegmentComponentProps = $props();
   const bound = {};
   registerControls({ "poly-quadratic-bezier-segment": PolyQuadraticBezierSegment });
+  const link = control((native: PolyQuadraticBezierSegment) => untrack(() => connectPolyQuadraticBezierSegment(native, rest, bound)));
 </script>
 
-<poly-quadratic-bezier-segment {...attachmentsOf(rest)} class={className} {style} {@attach control((native: PolyQuadraticBezierSegment) => untrack(() => connectPolyQuadraticBezierSegment(native, rest, bound)))}>
+<poly-quadratic-bezier-segment {...linkedAttributes({ props: rest, link })} class={className} {style}>
   {#if children}
     <property name="points">{@render children()}</property>
   {/if}

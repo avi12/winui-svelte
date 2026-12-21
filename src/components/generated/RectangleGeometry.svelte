@@ -3,16 +3,17 @@
 <script lang="ts">
   import { untrack } from "svelte";
   import { RectangleGeometry } from "./bindings.ts";
-  import { attachmentsOf, control, isSnippet, registerControls } from "../runtime.ts";
+  import { control, isSnippet, linkedAttributes, registerControls } from "../runtime.ts";
   import type { RectangleGeometryComponentProps } from "./controls/RectangleGeometry.svelte.ts";
   import { connectRectangleGeometry } from "./controls/RectangleGeometry.svelte.ts";
 
   let { class: className, style, ...rest }: RectangleGeometryComponentProps = $props();
   const bound = {};
   registerControls({ "rectangle-geometry": RectangleGeometry });
+  const link = control((native: RectangleGeometry) => untrack(() => connectRectangleGeometry(native, rest, bound)));
 </script>
 
-<rectangle-geometry {...attachmentsOf(rest)} class={className} {style} {@attach control((native: RectangleGeometry) => untrack(() => connectRectangleGeometry(native, rest, bound)))}>
+<rectangle-geometry {...linkedAttributes({ props: rest, link })} class={className} {style}>
   {#if isSnippet(rest.transform)}
     <property name="transform">{@render rest.transform()}</property>
   {/if}

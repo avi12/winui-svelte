@@ -3,13 +3,14 @@
 <script lang="ts">
   import { untrack } from "svelte";
   import { DiscretePointKeyFrame } from "./bindings.ts";
-  import { attachmentsOf, control, registerControls } from "../runtime.ts";
+  import { control, linkedAttributes, registerControls } from "../runtime.ts";
   import type { DiscretePointKeyFrameComponentProps } from "./controls/DiscretePointKeyFrame.svelte.ts";
   import { connectDiscretePointKeyFrame } from "./controls/DiscretePointKeyFrame.svelte.ts";
 
   let { class: className, style, ...rest }: DiscretePointKeyFrameComponentProps = $props();
   const bound = {};
   registerControls({ "discrete-point-key-frame": DiscretePointKeyFrame });
+  const link = control((native: DiscretePointKeyFrame) => untrack(() => connectDiscretePointKeyFrame(native, rest, bound)));
 </script>
 
-<discrete-point-key-frame {...attachmentsOf(rest)} class={className} {style} {@attach control((native: DiscretePointKeyFrame) => untrack(() => connectDiscretePointKeyFrame(native, rest, bound)))}></discrete-point-key-frame>
+<discrete-point-key-frame {...linkedAttributes({ props: rest, link })} class={className} {style}></discrete-point-key-frame>

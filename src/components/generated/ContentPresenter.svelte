@@ -3,16 +3,17 @@
 <script lang="ts">
   import { untrack } from "svelte";
   import { ContentPresenter, ToolTipService } from "./bindings.ts";
-  import { attachmentsOf, control, isSnippet, registerControls } from "../runtime.ts";
+  import { control, isSnippet, linkedAttributes, registerControls } from "../runtime.ts";
   import type { ContentPresenterComponentProps } from "./controls/ContentPresenter.svelte.ts";
   import { connectContentPresenter } from "./controls/ContentPresenter.svelte.ts";
 
   let { children, class: className, style, ...rest }: ContentPresenterComponentProps = $props();
   const bound = {};
   registerControls({ "content-presenter": ContentPresenter, "tool-tip-service": ToolTipService });
+  const link = control((native: ContentPresenter) => untrack(() => connectContentPresenter(native, rest, bound)));
 </script>
 
-<content-presenter {...attachmentsOf(rest)} class={className} {style} {@attach control((native: ContentPresenter) => untrack(() => connectContentPresenter(native, rest, bound)))}>
+<content-presenter {...linkedAttributes({ props: rest, link })} class={className} {style}>
   {#if children}
     <property name="content">{@render children()}</property>
   {:else if isSnippet(rest.content)}

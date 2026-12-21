@@ -3,16 +3,17 @@
 <script lang="ts">
   import { untrack } from "svelte";
   import { PointAnimationUsingKeyFrames } from "./bindings.ts";
-  import { attachmentsOf, control, registerControls } from "../runtime.ts";
+  import { control, linkedAttributes, registerControls } from "../runtime.ts";
   import type { PointAnimationUsingKeyFramesComponentProps } from "./controls/PointAnimationUsingKeyFrames.svelte.ts";
   import { connectPointAnimationUsingKeyFrames } from "./controls/PointAnimationUsingKeyFrames.svelte.ts";
 
   let { children, class: className, style, ...rest }: PointAnimationUsingKeyFramesComponentProps = $props();
   const bound = {};
   registerControls({ "point-animation-using-key-frames": PointAnimationUsingKeyFrames });
+  const link = control((native: PointAnimationUsingKeyFrames) => untrack(() => connectPointAnimationUsingKeyFrames(native, rest, bound)));
 </script>
 
-<point-animation-using-key-frames {...attachmentsOf(rest)} class={className} {style} {@attach control((native: PointAnimationUsingKeyFrames) => untrack(() => connectPointAnimationUsingKeyFrames(native, rest, bound)))}>
+<point-animation-using-key-frames {...linkedAttributes({ props: rest, link })} class={className} {style}>
   {#if children}
     <property name="keyFrames">{@render children()}</property>
   {/if}

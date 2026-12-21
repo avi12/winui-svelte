@@ -3,13 +3,14 @@
 <script lang="ts">
   import { untrack } from "svelte";
   import { SlideNavigationTransitionInfo } from "./bindings.ts";
-  import { attachmentsOf, control, registerControls } from "../runtime.ts";
+  import { control, linkedAttributes, registerControls } from "../runtime.ts";
   import type { SlideNavigationTransitionInfoComponentProps } from "./controls/SlideNavigationTransitionInfo.svelte.ts";
   import { connectSlideNavigationTransitionInfo } from "./controls/SlideNavigationTransitionInfo.svelte.ts";
 
   let { class: className, style, ...rest }: SlideNavigationTransitionInfoComponentProps = $props();
   const bound = {};
   registerControls({ "slide-navigation-transition-info": SlideNavigationTransitionInfo });
+  const link = control((native: SlideNavigationTransitionInfo) => untrack(() => connectSlideNavigationTransitionInfo(native, rest, bound)));
 </script>
 
-<slide-navigation-transition-info {...attachmentsOf(rest)} class={className} {style} {@attach control((native: SlideNavigationTransitionInfo) => untrack(() => connectSlideNavigationTransitionInfo(native, rest, bound)))}></slide-navigation-transition-info>
+<slide-navigation-transition-info {...linkedAttributes({ props: rest, link })} class={className} {style}></slide-navigation-transition-info>

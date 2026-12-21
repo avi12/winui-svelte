@@ -3,16 +3,17 @@
 <script lang="ts">
   import { untrack } from "svelte";
   import { Ellipse, ToolTipService } from "./bindings.ts";
-  import { attachmentsOf, control, isSnippet, registerControls } from "../runtime.ts";
+  import { control, isSnippet, linkedAttributes, registerControls } from "../runtime.ts";
   import type { EllipseComponentProps } from "./controls/Ellipse.svelte.ts";
   import { connectEllipse } from "./controls/Ellipse.svelte.ts";
 
   let { class: className, style, ...rest }: EllipseComponentProps = $props();
   const bound = {};
   registerControls({ "ellipse": Ellipse, "tool-tip-service": ToolTipService });
+  const link = control((native: Ellipse) => untrack(() => connectEllipse(native, rest, bound)));
 </script>
 
-<ellipse {...attachmentsOf(rest)} class={className} {style} {@attach control((native: Ellipse) => untrack(() => connectEllipse(native, rest, bound)))}>
+<ellipse {...linkedAttributes({ props: rest, link })} class={className} {style}>
   {#if isSnippet(rest.cacheMode)}
     <property name="cacheMode">{@render rest.cacheMode()}</property>
   {/if}

@@ -3,16 +3,17 @@
 <script lang="ts">
   import { untrack } from "svelte";
   import { CalendarViewDayItem, ToolTipService } from "./bindings.ts";
-  import { attachmentsOf, control, isSnippet, registerControls } from "../runtime.ts";
+  import { control, isSnippet, linkedAttributes, registerControls } from "../runtime.ts";
   import type { CalendarViewDayItemComponentProps } from "./controls/CalendarViewDayItem.svelte.ts";
   import { connectCalendarViewDayItem } from "./controls/CalendarViewDayItem.svelte.ts";
 
   let { class: className, style, ...rest }: CalendarViewDayItemComponentProps = $props();
   const bound = {};
   registerControls({ "calendar-view-day-item": CalendarViewDayItem, "tool-tip-service": ToolTipService });
+  const link = control((native: CalendarViewDayItem) => untrack(() => connectCalendarViewDayItem(native, rest, bound)));
 </script>
 
-<calendar-view-day-item {...attachmentsOf(rest)} class={className} {style} {@attach control((native: CalendarViewDayItem) => untrack(() => connectCalendarViewDayItem(native, rest, bound)))}>
+<calendar-view-day-item {...linkedAttributes({ props: rest, link })} class={className} {style}>
   {#if isSnippet(rest.cacheMode)}
     <property name="cacheMode">{@render rest.cacheMode()}</property>
   {/if}

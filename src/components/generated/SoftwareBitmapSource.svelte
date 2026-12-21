@@ -3,13 +3,14 @@
 <script lang="ts">
   import { untrack } from "svelte";
   import { SoftwareBitmapSource } from "./bindings.ts";
-  import { attachmentsOf, control, registerControls } from "../runtime.ts";
+  import { control, linkedAttributes, registerControls } from "../runtime.ts";
   import type { SoftwareBitmapSourceComponentProps } from "./controls/SoftwareBitmapSource.svelte.ts";
   import { connectSoftwareBitmapSource } from "./controls/SoftwareBitmapSource.svelte.ts";
 
   let { class: className, style, ...rest }: SoftwareBitmapSourceComponentProps = $props();
   const bound = {};
   registerControls({ "software-bitmap-source": SoftwareBitmapSource });
+  const link = control((native: SoftwareBitmapSource) => untrack(() => connectSoftwareBitmapSource(native, rest, bound)));
 </script>
 
-<software-bitmap-source {...attachmentsOf(rest)} class={className} {style} {@attach control((native: SoftwareBitmapSource) => untrack(() => connectSoftwareBitmapSource(native, rest, bound)))}></software-bitmap-source>
+<software-bitmap-source {...linkedAttributes({ props: rest, link })} class={className} {style}></software-bitmap-source>

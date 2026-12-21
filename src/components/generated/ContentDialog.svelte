@@ -6,7 +6,7 @@
   import { attachDialog } from "../hand-written/overlay/overlay-host.svelte.ts";
   import type { DialogOverlayComponentProps } from "../hand-written/overlay/overlay-props.ts";
   import type { PlacedControl } from "../runtime.ts";
-  import { attachmentsOf, placedControl, isSnippet, registerControls } from "../runtime.ts";
+  import { isSnippet, linkedAttributes, placedControl, registerControls } from "../runtime.ts";
   import type { ContentDialogComponentProps } from "./controls/ContentDialog.svelte.ts";
   import { connectContentDialog } from "./controls/ContentDialog.svelte.ts";
 
@@ -29,9 +29,10 @@
       disconnectProperties();
     };
   }
+  const link = placedControl((placed: PlacedControl<ContentDialog>) => untrack(() => connect(placed)));
 </script>
 
-<content-dialog {...attachmentsOf(rest)} class={className} {style} {@attach placedControl((placed: PlacedControl<ContentDialog>) => untrack(() => connect(placed)))}>
+<content-dialog {...linkedAttributes({ props: rest, link })} class={className} {style}>
   {#if children}
     <property name="content">{@render children()}</property>
   {:else if isSnippet(rest.content)}

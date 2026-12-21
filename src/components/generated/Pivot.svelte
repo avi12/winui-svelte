@@ -3,7 +3,7 @@
 <script lang="ts">
   import { untrack } from "svelte";
   import { Pivot, ToolTipService } from "./bindings.ts";
-  import { attachmentsOf, control, isSnippet, registerControls } from "../runtime.ts";
+  import { control, isSnippet, linkedAttributes, registerControls } from "../runtime.ts";
   import type { PivotComponentProps } from "./controls/Pivot.svelte.ts";
   import { connectPivot } from "./controls/Pivot.svelte.ts";
 
@@ -23,9 +23,10 @@
     }
   };
   registerControls({ "pivot": Pivot, "tool-tip-service": ToolTipService });
+  const link = control((native: Pivot) => untrack(() => connectPivot(native, rest, bound)));
 </script>
 
-<pivot {...attachmentsOf(rest)} class={className} {style} {@attach control((native: Pivot) => untrack(() => connectPivot(native, rest, bound)))}>
+<pivot {...linkedAttributes({ props: rest, link })} class={className} {style}>
   {#if children}
     <property name="items">{@render children()}</property>
   {/if}

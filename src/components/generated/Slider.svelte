@@ -3,7 +3,7 @@
 <script lang="ts">
   import { untrack } from "svelte";
   import { Slider, ToolTipService } from "./bindings.ts";
-  import { attachmentsOf, control, isSnippet, registerControls } from "../runtime.ts";
+  import { control, isSnippet, linkedAttributes, registerControls } from "../runtime.ts";
   import type { SliderComponentProps } from "./controls/Slider.svelte.ts";
   import { connectSlider } from "./controls/Slider.svelte.ts";
 
@@ -17,9 +17,10 @@
     }
   };
   registerControls({ "slider": Slider, "tool-tip-service": ToolTipService });
+  const link = control((native: Slider) => untrack(() => connectSlider(native, rest, bound)));
 </script>
 
-<slider {...attachmentsOf(rest)} class={className} {style} {@attach control((native: Slider) => untrack(() => connectSlider(native, rest, bound)))}>
+<slider {...linkedAttributes({ props: rest, link })} class={className} {style}>
   {#if isSnippet(rest.cacheMode)}
     <property name="cacheMode">{@render rest.cacheMode()}</property>
   {/if}

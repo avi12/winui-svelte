@@ -3,7 +3,7 @@
 <script lang="ts">
   import { untrack } from "svelte";
   import { ScrollViewer, ToolTipService } from "./bindings.ts";
-  import { attachmentsOf, control, isSnippet, registerControls } from "../runtime.ts";
+  import { control, isSnippet, linkedAttributes, registerControls } from "../runtime.ts";
   import type { ScrollViewerComponentProps } from "./controls/ScrollViewer.svelte.ts";
   import { connectScrollViewer } from "./controls/ScrollViewer.svelte.ts";
 
@@ -29,9 +29,10 @@
     }
   };
   registerControls({ "scroll-viewer": ScrollViewer, "tool-tip-service": ToolTipService });
+  const link = control((native: ScrollViewer) => untrack(() => connectScrollViewer(native, rest, bound)));
 </script>
 
-<scroll-viewer {...attachmentsOf(rest)} class={className} {style} {@attach control((native: ScrollViewer) => untrack(() => connectScrollViewer(native, rest, bound)))}>
+<scroll-viewer {...linkedAttributes({ props: rest, link })} class={className} {style}>
   {#if children}
     <property name="content">{@render children()}</property>
   {:else if isSnippet(rest.content)}

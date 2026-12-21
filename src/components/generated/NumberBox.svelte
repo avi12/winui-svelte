@@ -3,7 +3,7 @@
 <script lang="ts">
   import { untrack } from "svelte";
   import { NumberBox, ToolTipService } from "./bindings.ts";
-  import { attachmentsOf, control, isSnippet, registerControls } from "../runtime.ts";
+  import { control, isSnippet, linkedAttributes, registerControls } from "../runtime.ts";
   import type { NumberBoxComponentProps } from "./controls/NumberBox.svelte.ts";
   import { connectNumberBox } from "./controls/NumberBox.svelte.ts";
 
@@ -17,9 +17,10 @@
     }
   };
   registerControls({ "number-box": NumberBox, "tool-tip-service": ToolTipService });
+  const link = control((native: NumberBox) => untrack(() => connectNumberBox(native, rest, bound)));
 </script>
 
-<number-box {...attachmentsOf(rest)} class={className} {style} {@attach control((native: NumberBox) => untrack(() => connectNumberBox(native, rest, bound)))}>
+<number-box {...linkedAttributes({ props: rest, link })} class={className} {style}>
   {#if isSnippet(rest.cacheMode)}
     <property name="cacheMode">{@render rest.cacheMode()}</property>
   {/if}

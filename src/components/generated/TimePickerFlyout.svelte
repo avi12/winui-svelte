@@ -6,7 +6,7 @@
   import { attachFlyout } from "../hand-written/overlay/overlay-host.svelte.ts";
   import type { FlyoutOverlayComponentProps } from "../hand-written/overlay/overlay-props.ts";
   import type { PlacedControl } from "../runtime.ts";
-  import { attachmentsOf, placedControl, isSnippet, registerControls } from "../runtime.ts";
+  import { isSnippet, linkedAttributes, placedControl, registerControls } from "../runtime.ts";
   import type { TimePickerFlyoutComponentProps } from "./controls/TimePickerFlyout.svelte.ts";
   import { connectTimePickerFlyout } from "./controls/TimePickerFlyout.svelte.ts";
 
@@ -29,9 +29,10 @@
       disconnectProperties();
     };
   }
+  const link = placedControl((placed: PlacedControl<TimePickerFlyout>) => untrack(() => connect(placed)));
 </script>
 
-<time-picker-flyout {...attachmentsOf(rest)} class={className} {style} {@attach placedControl((placed: PlacedControl<TimePickerFlyout>) => untrack(() => connect(placed)))}>
+<time-picker-flyout {...linkedAttributes({ props: rest, link })} class={className} {style}>
   {#if isSnippet(rest.systemBackdrop)}
     <property name="systemBackdrop">{@render rest.systemBackdrop()}</property>
   {/if}

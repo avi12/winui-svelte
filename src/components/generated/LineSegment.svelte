@@ -3,13 +3,14 @@
 <script lang="ts">
   import { untrack } from "svelte";
   import { LineSegment } from "./bindings.ts";
-  import { attachmentsOf, control, registerControls } from "../runtime.ts";
+  import { control, linkedAttributes, registerControls } from "../runtime.ts";
   import type { LineSegmentComponentProps } from "./controls/LineSegment.svelte.ts";
   import { connectLineSegment } from "./controls/LineSegment.svelte.ts";
 
   let { class: className, style, ...rest }: LineSegmentComponentProps = $props();
   const bound = {};
   registerControls({ "line-segment": LineSegment });
+  const link = control((native: LineSegment) => untrack(() => connectLineSegment(native, rest, bound)));
 </script>
 
-<line-segment {...attachmentsOf(rest)} class={className} {style} {@attach control((native: LineSegment) => untrack(() => connectLineSegment(native, rest, bound)))}></line-segment>
+<line-segment {...linkedAttributes({ props: rest, link })} class={className} {style}></line-segment>

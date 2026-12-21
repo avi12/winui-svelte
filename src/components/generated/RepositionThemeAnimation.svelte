@@ -3,13 +3,14 @@
 <script lang="ts">
   import { untrack } from "svelte";
   import { RepositionThemeAnimation } from "./bindings.ts";
-  import { attachmentsOf, control, registerControls } from "../runtime.ts";
+  import { control, linkedAttributes, registerControls } from "../runtime.ts";
   import type { RepositionThemeAnimationComponentProps } from "./controls/RepositionThemeAnimation.svelte.ts";
   import { connectRepositionThemeAnimation } from "./controls/RepositionThemeAnimation.svelte.ts";
 
   let { class: className, style, ...rest }: RepositionThemeAnimationComponentProps = $props();
   const bound = {};
   registerControls({ "reposition-theme-animation": RepositionThemeAnimation });
+  const link = control((native: RepositionThemeAnimation) => untrack(() => connectRepositionThemeAnimation(native, rest, bound)));
 </script>
 
-<reposition-theme-animation {...attachmentsOf(rest)} class={className} {style} {@attach control((native: RepositionThemeAnimation) => untrack(() => connectRepositionThemeAnimation(native, rest, bound)))}></reposition-theme-animation>
+<reposition-theme-animation {...linkedAttributes({ props: rest, link })} class={className} {style}></reposition-theme-animation>

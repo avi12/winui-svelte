@@ -3,13 +3,14 @@
 <script lang="ts">
   import { untrack } from "svelte";
   import { RotateTransform } from "./bindings.ts";
-  import { attachmentsOf, control, registerControls } from "../runtime.ts";
+  import { control, linkedAttributes, registerControls } from "../runtime.ts";
   import type { RotateTransformComponentProps } from "./controls/RotateTransform.svelte.ts";
   import { connectRotateTransform } from "./controls/RotateTransform.svelte.ts";
 
   let { class: className, style, ...rest }: RotateTransformComponentProps = $props();
   const bound = {};
   registerControls({ "rotate-transform": RotateTransform });
+  const link = control((native: RotateTransform) => untrack(() => connectRotateTransform(native, rest, bound)));
 </script>
 
-<rotate-transform {...attachmentsOf(rest)} class={className} {style} {@attach control((native: RotateTransform) => untrack(() => connectRotateTransform(native, rest, bound)))}></rotate-transform>
+<rotate-transform {...linkedAttributes({ props: rest, link })} class={className} {style}></rotate-transform>

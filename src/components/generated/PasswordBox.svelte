@@ -3,7 +3,7 @@
 <script lang="ts">
   import { untrack } from "svelte";
   import { PasswordBox, ToolTipService } from "./bindings.ts";
-  import { attachmentsOf, control, isSnippet, registerControls } from "../runtime.ts";
+  import { control, isSnippet, linkedAttributes, registerControls } from "../runtime.ts";
   import type { PasswordBoxComponentProps } from "./controls/PasswordBox.svelte.ts";
   import { connectPasswordBox } from "./controls/PasswordBox.svelte.ts";
 
@@ -17,9 +17,10 @@
     }
   };
   registerControls({ "password-box": PasswordBox, "tool-tip-service": ToolTipService });
+  const link = control((native: PasswordBox) => untrack(() => connectPasswordBox(native, rest, bound)));
 </script>
 
-<password-box {...attachmentsOf(rest)} class={className} {style} {@attach control((native: PasswordBox) => untrack(() => connectPasswordBox(native, rest, bound)))}>
+<password-box {...linkedAttributes({ props: rest, link })} class={className} {style}>
   {#if isSnippet(rest.cacheMode)}
     <property name="cacheMode">{@render rest.cacheMode()}</property>
   {/if}

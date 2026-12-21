@@ -3,7 +3,7 @@
 <script lang="ts">
   import { untrack } from "svelte";
   import { Popup, ToolTipService } from "./bindings.ts";
-  import { attachmentsOf, control, isSnippet, registerControls } from "../runtime.ts";
+  import { control, isSnippet, linkedAttributes, registerControls } from "../runtime.ts";
   import type { PopupComponentProps } from "./controls/Popup.svelte.ts";
   import { connectPopup } from "./controls/Popup.svelte.ts";
 
@@ -23,9 +23,10 @@
     }
   };
   registerControls({ "popup": Popup, "tool-tip-service": ToolTipService });
+  const link = control((native: Popup) => untrack(() => connectPopup(native, rest, bound)));
 </script>
 
-<popup {...attachmentsOf(rest)} class={className} {style} {@attach control((native: Popup) => untrack(() => connectPopup(native, rest, bound)))}>
+<popup {...linkedAttributes({ props: rest, link })} class={className} {style}>
   {#if children}
     <property name="child">{@render children()}</property>
   {:else if isSnippet(rest.child)}

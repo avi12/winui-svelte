@@ -5,7 +5,7 @@
   import { BreadcrumbBar, ToolTipService } from "./bindings.ts";
   import { attachRepeaterItems, RepeaterElement } from "../hand-written/items/repeater-host.svelte.ts";
   import type { RepeaterComponentProps } from "../hand-written/items/items-props.ts";
-  import { attachmentsOf, control, isSnippet, registerControls } from "../runtime.ts";
+  import { control, isSnippet, linkedAttributes, registerControls } from "../runtime.ts";
   import type { BreadcrumbBarComponentProps } from "./controls/BreadcrumbBar.svelte.ts";
   import { connectBreadcrumbBar } from "./controls/BreadcrumbBar.svelte.ts";
 
@@ -21,9 +21,10 @@
       disconnectProperties();
     };
   }
+  const link = control((native: BreadcrumbBar) => untrack(() => connect(native)));
 </script>
 
-<breadcrumb-bar {...attachmentsOf(rest)} class={className} {style} {@attach control((native: BreadcrumbBar) => untrack(() => connect(native)))}>
+<breadcrumb-bar {...linkedAttributes({ props: rest, link })} class={className} {style}>
   {#if isSnippet(rest.cacheMode)}
     <property name="cacheMode">{@render rest.cacheMode()}</property>
   {/if}

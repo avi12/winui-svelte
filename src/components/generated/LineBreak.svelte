@@ -3,16 +3,17 @@
 <script lang="ts">
   import { untrack } from "svelte";
   import { LineBreak } from "./bindings.ts";
-  import { attachmentsOf, control, isSnippet, registerControls } from "../runtime.ts";
+  import { control, isSnippet, linkedAttributes, registerControls } from "../runtime.ts";
   import type { LineBreakComponentProps } from "./controls/LineBreak.svelte.ts";
   import { connectLineBreak } from "./controls/LineBreak.svelte.ts";
 
   let { class: className, style, ...rest }: LineBreakComponentProps = $props();
   const bound = {};
   registerControls({ "line-break": LineBreak });
+  const link = control((native: LineBreak) => untrack(() => connectLineBreak(native, rest, bound)));
 </script>
 
-<line-break {...attachmentsOf(rest)} class={className} {style} {@attach control((native: LineBreak) => untrack(() => connectLineBreak(native, rest, bound)))}>
+<line-break {...linkedAttributes({ props: rest, link })} class={className} {style}>
   {#if isSnippet(rest.foreground)}
     <property name="foreground">{@render rest.foreground()}</property>
   {/if}

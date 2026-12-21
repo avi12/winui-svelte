@@ -3,13 +3,14 @@
 <script lang="ts">
   import { untrack } from "svelte";
   import { LinearColorKeyFrame } from "./bindings.ts";
-  import { attachmentsOf, control, registerControls } from "../runtime.ts";
+  import { control, linkedAttributes, registerControls } from "../runtime.ts";
   import type { LinearColorKeyFrameComponentProps } from "./controls/LinearColorKeyFrame.svelte.ts";
   import { connectLinearColorKeyFrame } from "./controls/LinearColorKeyFrame.svelte.ts";
 
   let { class: className, style, ...rest }: LinearColorKeyFrameComponentProps = $props();
   const bound = {};
   registerControls({ "linear-color-key-frame": LinearColorKeyFrame });
+  const link = control((native: LinearColorKeyFrame) => untrack(() => connectLinearColorKeyFrame(native, rest, bound)));
 </script>
 
-<linear-color-key-frame {...attachmentsOf(rest)} class={className} {style} {@attach control((native: LinearColorKeyFrame) => untrack(() => connectLinearColorKeyFrame(native, rest, bound)))}></linear-color-key-frame>
+<linear-color-key-frame {...linkedAttributes({ props: rest, link })} class={className} {style}></linear-color-key-frame>

@@ -3,16 +3,17 @@
 <script lang="ts">
   import { untrack } from "svelte";
   import { FlyoutPresenter, ToolTipService } from "./bindings.ts";
-  import { attachmentsOf, control, isSnippet, registerControls } from "../runtime.ts";
+  import { control, isSnippet, linkedAttributes, registerControls } from "../runtime.ts";
   import type { FlyoutPresenterComponentProps } from "./controls/FlyoutPresenter.svelte.ts";
   import { connectFlyoutPresenter } from "./controls/FlyoutPresenter.svelte.ts";
 
   let { children, class: className, style, ...rest }: FlyoutPresenterComponentProps = $props();
   const bound = {};
   registerControls({ "flyout-presenter": FlyoutPresenter, "tool-tip-service": ToolTipService });
+  const link = control((native: FlyoutPresenter) => untrack(() => connectFlyoutPresenter(native, rest, bound)));
 </script>
 
-<flyout-presenter {...attachmentsOf(rest)} class={className} {style} {@attach control((native: FlyoutPresenter) => untrack(() => connectFlyoutPresenter(native, rest, bound)))}>
+<flyout-presenter {...linkedAttributes({ props: rest, link })} class={className} {style}>
   {#if children}
     <property name="content">{@render children()}</property>
   {:else if isSnippet(rest.content)}

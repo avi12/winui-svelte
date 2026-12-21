@@ -3,13 +3,14 @@
 <script lang="ts">
   import { untrack } from "svelte";
   import { MicaBackdrop } from "./bindings.ts";
-  import { attachmentsOf, control, registerControls } from "../runtime.ts";
+  import { control, linkedAttributes, registerControls } from "../runtime.ts";
   import type { MicaBackdropComponentProps } from "./controls/MicaBackdrop.svelte.ts";
   import { connectMicaBackdrop } from "./controls/MicaBackdrop.svelte.ts";
 
   let { class: className, style, ...rest }: MicaBackdropComponentProps = $props();
   const bound = {};
   registerControls({ "mica-backdrop": MicaBackdrop });
+  const link = control((native: MicaBackdrop) => untrack(() => connectMicaBackdrop(native, rest, bound)));
 </script>
 
-<mica-backdrop {...attachmentsOf(rest)} class={className} {style} {@attach control((native: MicaBackdrop) => untrack(() => connectMicaBackdrop(native, rest, bound)))}></mica-backdrop>
+<mica-backdrop {...linkedAttributes({ props: rest, link })} class={className} {style}></mica-backdrop>

@@ -3,13 +3,14 @@
 <script lang="ts">
   import { untrack } from "svelte";
   import { QuinticEase } from "./bindings.ts";
-  import { attachmentsOf, control, registerControls } from "../runtime.ts";
+  import { control, linkedAttributes, registerControls } from "../runtime.ts";
   import type { QuinticEaseComponentProps } from "./controls/QuinticEase.svelte.ts";
   import { connectQuinticEase } from "./controls/QuinticEase.svelte.ts";
 
   let { class: className, style, ...rest }: QuinticEaseComponentProps = $props();
   const bound = {};
   registerControls({ "quintic-ease": QuinticEase });
+  const link = control((native: QuinticEase) => untrack(() => connectQuinticEase(native, rest, bound)));
 </script>
 
-<quintic-ease {...attachmentsOf(rest)} class={className} {style} {@attach control((native: QuinticEase) => untrack(() => connectQuinticEase(native, rest, bound)))}></quintic-ease>
+<quintic-ease {...linkedAttributes({ props: rest, link })} class={className} {style}></quintic-ease>

@@ -3,16 +3,17 @@
 <script lang="ts">
   import { untrack } from "svelte";
   import { ImageBrush } from "./bindings.ts";
-  import { attachmentsOf, control, isSnippet, registerControls } from "../runtime.ts";
+  import { control, isSnippet, linkedAttributes, registerControls } from "../runtime.ts";
   import type { ImageBrushComponentProps } from "./controls/ImageBrush.svelte.ts";
   import { connectImageBrush } from "./controls/ImageBrush.svelte.ts";
 
   let { class: className, style, ...rest }: ImageBrushComponentProps = $props();
   const bound = {};
   registerControls({ "image-brush": ImageBrush });
+  const link = control((native: ImageBrush) => untrack(() => connectImageBrush(native, rest, bound)));
 </script>
 
-<image-brush {...attachmentsOf(rest)} class={className} {style} {@attach control((native: ImageBrush) => untrack(() => connectImageBrush(native, rest, bound)))}>
+<image-brush {...linkedAttributes({ props: rest, link })} class={className} {style}>
   {#if isSnippet(rest.relativeTransform)}
     <property name="relativeTransform">{@render rest.relativeTransform()}</property>
   {/if}

@@ -3,16 +3,17 @@
 <script lang="ts">
   import { untrack } from "svelte";
   import { DoubleAnimationUsingKeyFrames } from "./bindings.ts";
-  import { attachmentsOf, control, registerControls } from "../runtime.ts";
+  import { control, linkedAttributes, registerControls } from "../runtime.ts";
   import type { DoubleAnimationUsingKeyFramesComponentProps } from "./controls/DoubleAnimationUsingKeyFrames.svelte.ts";
   import { connectDoubleAnimationUsingKeyFrames } from "./controls/DoubleAnimationUsingKeyFrames.svelte.ts";
 
   let { children, class: className, style, ...rest }: DoubleAnimationUsingKeyFramesComponentProps = $props();
   const bound = {};
   registerControls({ "double-animation-using-key-frames": DoubleAnimationUsingKeyFrames });
+  const link = control((native: DoubleAnimationUsingKeyFrames) => untrack(() => connectDoubleAnimationUsingKeyFrames(native, rest, bound)));
 </script>
 
-<double-animation-using-key-frames {...attachmentsOf(rest)} class={className} {style} {@attach control((native: DoubleAnimationUsingKeyFrames) => untrack(() => connectDoubleAnimationUsingKeyFrames(native, rest, bound)))}>
+<double-animation-using-key-frames {...linkedAttributes({ props: rest, link })} class={className} {style}>
   {#if children}
     <property name="keyFrames">{@render children()}</property>
   {/if}

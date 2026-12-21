@@ -5,6 +5,6 @@
 // the components it uses.
 
 export type { PlacedControl } from "#src/renderer/host/control.js";
-export { attachmentsOf, control, placedControl } from "#src/renderer/host/control.js";
+export { control, linkedAttributes, placedControl } from "#src/renderer/host/control.js";
 export { registerControls } from "#src/renderer/host/host.js";
 export { isSnippet } from "./runtime.svelte.ts";

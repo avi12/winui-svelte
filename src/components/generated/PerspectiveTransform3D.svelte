@@ -3,13 +3,14 @@
 <script lang="ts">
   import { untrack } from "svelte";
   import { PerspectiveTransform3D } from "./bindings.ts";
-  import { attachmentsOf, control, registerControls } from "../runtime.ts";
+  import { control, linkedAttributes, registerControls } from "../runtime.ts";
   import type { PerspectiveTransform3DComponentProps } from "./controls/PerspectiveTransform3D.svelte.ts";
   import { connectPerspectiveTransform3D } from "./controls/PerspectiveTransform3D.svelte.ts";
 
   let { class: className, style, ...rest }: PerspectiveTransform3DComponentProps = $props();
   const bound = {};
   registerControls({ "perspective-transform3-d": PerspectiveTransform3D });
+  const link = control((native: PerspectiveTransform3D) => untrack(() => connectPerspectiveTransform3D(native, rest, bound)));
 </script>
 
-<perspective-transform3-d {...attachmentsOf(rest)} class={className} {style} {@attach control((native: PerspectiveTransform3D) => untrack(() => connectPerspectiveTransform3D(native, rest, bound)))}></perspective-transform3-d>
+<perspective-transform3-d {...linkedAttributes({ props: rest, link })} class={className} {style}></perspective-transform3-d>

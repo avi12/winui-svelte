@@ -3,13 +3,14 @@
 <script lang="ts">
   import { untrack } from "svelte";
   import { SplitCloseThemeAnimation } from "./bindings.ts";
-  import { attachmentsOf, control, registerControls } from "../runtime.ts";
+  import { control, linkedAttributes, registerControls } from "../runtime.ts";
   import type { SplitCloseThemeAnimationComponentProps } from "./controls/SplitCloseThemeAnimation.svelte.ts";
   import { connectSplitCloseThemeAnimation } from "./controls/SplitCloseThemeAnimation.svelte.ts";
 
   let { class: className, style, ...rest }: SplitCloseThemeAnimationComponentProps = $props();
   const bound = {};
   registerControls({ "split-close-theme-animation": SplitCloseThemeAnimation });
+  const link = control((native: SplitCloseThemeAnimation) => untrack(() => connectSplitCloseThemeAnimation(native, rest, bound)));
 </script>
 
-<split-close-theme-animation {...attachmentsOf(rest)} class={className} {style} {@attach control((native: SplitCloseThemeAnimation) => untrack(() => connectSplitCloseThemeAnimation(native, rest, bound)))}></split-close-theme-animation>
+<split-close-theme-animation {...linkedAttributes({ props: rest, link })} class={className} {style}></split-close-theme-animation>

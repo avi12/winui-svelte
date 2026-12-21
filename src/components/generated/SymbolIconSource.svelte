@@ -3,16 +3,17 @@
 <script lang="ts">
   import { untrack } from "svelte";
   import { SymbolIconSource } from "./bindings.ts";
-  import { attachmentsOf, control, isSnippet, registerControls } from "../runtime.ts";
+  import { control, isSnippet, linkedAttributes, registerControls } from "../runtime.ts";
   import type { SymbolIconSourceComponentProps } from "./controls/SymbolIconSource.svelte.ts";
   import { connectSymbolIconSource } from "./controls/SymbolIconSource.svelte.ts";
 
   let { class: className, style, ...rest }: SymbolIconSourceComponentProps = $props();
   const bound = {};
   registerControls({ "symbol-icon-source": SymbolIconSource });
+  const link = control((native: SymbolIconSource) => untrack(() => connectSymbolIconSource(native, rest, bound)));
 </script>
 
-<symbol-icon-source {...attachmentsOf(rest)} class={className} {style} {@attach control((native: SymbolIconSource) => untrack(() => connectSymbolIconSource(native, rest, bound)))}>
+<symbol-icon-source {...linkedAttributes({ props: rest, link })} class={className} {style}>
   {#if isSnippet(rest.foreground)}
     <property name="foreground">{@render rest.foreground()}</property>
   {/if}

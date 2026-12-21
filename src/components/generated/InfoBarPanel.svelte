@@ -3,16 +3,17 @@
 <script lang="ts">
   import { untrack } from "svelte";
   import { InfoBarPanel, ToolTipService } from "./bindings.ts";
-  import { attachmentsOf, control, isSnippet, registerControls } from "../runtime.ts";
+  import { control, isSnippet, linkedAttributes, registerControls } from "../runtime.ts";
   import type { InfoBarPanelComponentProps } from "./controls/InfoBarPanel.svelte.ts";
   import { connectInfoBarPanel } from "./controls/InfoBarPanel.svelte.ts";
 
   let { children, class: className, style, ...rest }: InfoBarPanelComponentProps = $props();
   const bound = {};
   registerControls({ "info-bar-panel": InfoBarPanel, "tool-tip-service": ToolTipService });
+  const link = control((native: InfoBarPanel) => untrack(() => connectInfoBarPanel(native, rest, bound)));
 </script>
 
-<info-bar-panel {...attachmentsOf(rest)} class={className} {style} {@attach control((native: InfoBarPanel) => untrack(() => connectInfoBarPanel(native, rest, bound)))}>
+<info-bar-panel {...linkedAttributes({ props: rest, link })} class={className} {style}>
   {#if children}
     <property name="children">{@render children()}</property>
   {/if}

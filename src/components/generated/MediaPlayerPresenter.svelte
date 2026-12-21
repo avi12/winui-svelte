@@ -3,16 +3,17 @@
 <script lang="ts">
   import { untrack } from "svelte";
   import { MediaPlayerPresenter, ToolTipService } from "./bindings.ts";
-  import { attachmentsOf, control, isSnippet, registerControls } from "../runtime.ts";
+  import { control, isSnippet, linkedAttributes, registerControls } from "../runtime.ts";
   import type { MediaPlayerPresenterComponentProps } from "./controls/MediaPlayerPresenter.svelte.ts";
   import { connectMediaPlayerPresenter } from "./controls/MediaPlayerPresenter.svelte.ts";
 
   let { class: className, style, ...rest }: MediaPlayerPresenterComponentProps = $props();
   const bound = {};
   registerControls({ "media-player-presenter": MediaPlayerPresenter, "tool-tip-service": ToolTipService });
+  const link = control((native: MediaPlayerPresenter) => untrack(() => connectMediaPlayerPresenter(native, rest, bound)));
 </script>
 
-<media-player-presenter {...attachmentsOf(rest)} class={className} {style} {@attach control((native: MediaPlayerPresenter) => untrack(() => connectMediaPlayerPresenter(native, rest, bound)))}>
+<media-player-presenter {...linkedAttributes({ props: rest, link })} class={className} {style}>
   {#if isSnippet(rest.cacheMode)}
     <property name="cacheMode">{@render rest.cacheMode()}</property>
   {/if}

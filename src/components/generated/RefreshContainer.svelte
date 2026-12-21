@@ -3,16 +3,17 @@
 <script lang="ts">
   import { untrack } from "svelte";
   import { RefreshContainer, ToolTipService } from "./bindings.ts";
-  import { attachmentsOf, control, isSnippet, registerControls } from "../runtime.ts";
+  import { control, isSnippet, linkedAttributes, registerControls } from "../runtime.ts";
   import type { RefreshContainerComponentProps } from "./controls/RefreshContainer.svelte.ts";
   import { connectRefreshContainer } from "./controls/RefreshContainer.svelte.ts";
 
   let { children, class: className, style, ...rest }: RefreshContainerComponentProps = $props();
   const bound = {};
   registerControls({ "refresh-container": RefreshContainer, "tool-tip-service": ToolTipService });
+  const link = control((native: RefreshContainer) => untrack(() => connectRefreshContainer(native, rest, bound)));
 </script>
 
-<refresh-container {...attachmentsOf(rest)} class={className} {style} {@attach control((native: RefreshContainer) => untrack(() => connectRefreshContainer(native, rest, bound)))}>
+<refresh-container {...linkedAttributes({ props: rest, link })} class={className} {style}>
   {#if children}
     <property name="content">{@render children()}</property>
   {:else if isSnippet(rest.content)}

@@ -3,16 +3,17 @@
 <script lang="ts">
   import { untrack } from "svelte";
   import { TickBar, ToolTipService } from "./bindings.ts";
-  import { attachmentsOf, control, isSnippet, registerControls } from "../runtime.ts";
+  import { control, isSnippet, linkedAttributes, registerControls } from "../runtime.ts";
   import type { TickBarComponentProps } from "./controls/TickBar.svelte.ts";
   import { connectTickBar } from "./controls/TickBar.svelte.ts";
 
   let { class: className, style, ...rest }: TickBarComponentProps = $props();
   const bound = {};
   registerControls({ "tick-bar": TickBar, "tool-tip-service": ToolTipService });
+  const link = control((native: TickBar) => untrack(() => connectTickBar(native, rest, bound)));
 </script>
 
-<tick-bar {...attachmentsOf(rest)} class={className} {style} {@attach control((native: TickBar) => untrack(() => connectTickBar(native, rest, bound)))}>
+<tick-bar {...linkedAttributes({ props: rest, link })} class={className} {style}>
   {#if isSnippet(rest.cacheMode)}
     <property name="cacheMode">{@render rest.cacheMode()}</property>
   {/if}

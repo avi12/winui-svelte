@@ -3,16 +3,17 @@
 <script lang="ts">
   import { untrack } from "svelte";
   import { TreeViewNode } from "./bindings.ts";
-  import { attachmentsOf, control, isSnippet, registerControls } from "../runtime.ts";
+  import { control, isSnippet, linkedAttributes, registerControls } from "../runtime.ts";
   import type { TreeViewNodeComponentProps } from "./controls/TreeViewNode.svelte.ts";
   import { connectTreeViewNode } from "./controls/TreeViewNode.svelte.ts";
 
   let { class: className, style, ...rest }: TreeViewNodeComponentProps = $props();
   const bound = {};
   registerControls({ "tree-view-node": TreeViewNode });
+  const link = control((native: TreeViewNode) => untrack(() => connectTreeViewNode(native, rest, bound)));
 </script>
 
-<tree-view-node {...attachmentsOf(rest)} class={className} {style} {@attach control((native: TreeViewNode) => untrack(() => connectTreeViewNode(native, rest, bound)))}>
+<tree-view-node {...linkedAttributes({ props: rest, link })} class={className} {style}>
   {#if isSnippet(rest.content)}
     <property name="content">{@render rest.content()}</property>
   {/if}

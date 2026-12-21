@@ -3,16 +3,17 @@
 <script lang="ts">
   import { untrack } from "svelte";
   import { Glyphs, ToolTipService } from "./bindings.ts";
-  import { attachmentsOf, control, isSnippet, registerControls } from "../runtime.ts";
+  import { control, isSnippet, linkedAttributes, registerControls } from "../runtime.ts";
   import type { GlyphsComponentProps } from "./controls/Glyphs.svelte.ts";
   import { connectGlyphs } from "./controls/Glyphs.svelte.ts";
 
   let { class: className, style, ...rest }: GlyphsComponentProps = $props();
   const bound = {};
   registerControls({ "glyphs": Glyphs, "tool-tip-service": ToolTipService });
+  const link = control((native: Glyphs) => untrack(() => connectGlyphs(native, rest, bound)));
 </script>
 
-<glyphs {...attachmentsOf(rest)} class={className} {style} {@attach control((native: Glyphs) => untrack(() => connectGlyphs(native, rest, bound)))}>
+<glyphs {...linkedAttributes({ props: rest, link })} class={className} {style}>
   {#if isSnippet(rest.cacheMode)}
     <property name="cacheMode">{@render rest.cacheMode()}</property>
   {/if}

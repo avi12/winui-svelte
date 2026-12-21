@@ -160,10 +160,12 @@ export function emitComponent(level: ClassModel) {
   });
   const bound = bagOf(bindables);
   const connect = isHosted ? "connect(native)" : `connect${name}(native, rest, bound)`;
-  const attachment = isOverlay
-    ? `{@attach placedControl((placed: PlacedControl<${name}>) => untrack(() => connect(placed)))}`
-    : `{@attach control((native: ${name}) => untrack(() => ${connect}))}`;
-  const open = `<${level.tag} {...attachmentsOf(rest)} class={className} {style} ${attachment}`;
+  // Made once, in the script: the spread is evaluated again whenever a prop
+  // changes, and a new attachment there would link the control again.
+  const link = isOverlay
+    ? `placedControl((placed: PlacedControl<${name}>) => untrack(() => connect(placed)))`
+    : `control((native: ${name}) => untrack(() => ${connect}))`;
+  const open = `<${level.tag} {...linkedAttributes({ props: rest, link })} class={className} {style}`;
   const inner = slotMarkup({
     level,
     bindables,
@@ -183,7 +185,7 @@ export function emitComponent(level: ClassModel) {
   });
   const registered = registeredClasses(level);
   const runtimeNames = [
-    "attachmentsOf",
+    "linkedAttributes",
     isOverlay ? "placedControl" : "control",
     ...isSnippetUsed ? ["isSnippet"] : [],
     "registerControls"
@@ -203,7 +205,7 @@ export function emitComponent(level: ClassModel) {
       `  import type { ${overlay.props} } from "${OVERLAY_FOLDER}/overlay-props.ts";`,
       `  import type { PlacedControl } from "${sharedRoot(level)}../runtime.ts";`
     ] : [],
-    `  import { ${runtimeNames.join(", ")} } from "${sharedRoot(level)}../runtime.ts";`,
+    `  import { ${sorted(runtimeNames).join(", ")} } from "${sharedRoot(level)}../runtime.ts";`,
     ...constructed === undefined ? [] : [`  import { ${constructed.helper} } from "${sharedRoot(level)}../constructed.ts";`],
     `  import type { ${name}ComponentProps } from "./controls/${name}.svelte.ts";`,
     `  import { connect${name} } from "./controls/${name}.svelte.ts";`,
@@ -222,6 +224,7 @@ export function emitComponent(level: ClassModel) {
       name,
       overlay
     }) : [],
+    `  const link = ${link};`,
     "</script>",
     "",
     markup

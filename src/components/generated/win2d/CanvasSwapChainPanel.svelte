@@ -3,16 +3,17 @@
 <script lang="ts">
   import { untrack } from "svelte";
   import { CanvasSwapChainPanel, ToolTipService } from "./bindings.ts";
-  import { attachmentsOf, control, isSnippet, registerControls } from "../../runtime.ts";
+  import { control, isSnippet, linkedAttributes, registerControls } from "../../runtime.ts";
   import type { CanvasSwapChainPanelComponentProps } from "./controls/CanvasSwapChainPanel.svelte.ts";
   import { connectCanvasSwapChainPanel } from "./controls/CanvasSwapChainPanel.svelte.ts";
 
   let { children, class: className, style, ...rest }: CanvasSwapChainPanelComponentProps = $props();
   const bound = {};
   registerControls({ "canvas-swap-chain-panel": CanvasSwapChainPanel, "tool-tip-service": ToolTipService });
+  const link = control((native: CanvasSwapChainPanel) => untrack(() => connectCanvasSwapChainPanel(native, rest, bound)));
 </script>
 
-<canvas-swap-chain-panel {...attachmentsOf(rest)} class={className} {style} {@attach control((native: CanvasSwapChainPanel) => untrack(() => connectCanvasSwapChainPanel(native, rest, bound)))}>
+<canvas-swap-chain-panel {...linkedAttributes({ props: rest, link })} class={className} {style}>
   {#if children}
     <property name="children">{@render children()}</property>
   {/if}

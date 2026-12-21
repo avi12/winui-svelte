@@ -1,5 +1,8 @@
 import { isRecord, read } from "./values/reflect.ts";
 import { rerunOnSwap } from "./swap-rerun.ts";
+import { releaseLinked } from "./core/link-hold.ts";
+import { LINK_ATTRIBUTE } from "./core/registry.ts";
+import { createAttachmentKey } from "svelte/attachments";
 import type { NativeValue } from "#src/winrt/native-value.js";
 
 // The element's native control, handed to code. Svelte runs an attachment in
@@ -51,10 +54,14 @@ function attachmentOf<Control extends object>({ handler, run }: {
     const native = nativeControl(node);
     const isControlMade = isObject(native) && isTypedControl<Control>(native);
     if (isControlMade) {
-      return run({
-        native,
-        node
-      });
+      try {
+        return run({
+          native,
+          node
+        });
+      } finally {
+        releaseLinked(node);
+      }
     }
   };
 }
@@ -121,15 +128,10 @@ export function placedControl<Control extends object>(
   });
 }
 
-/**
- * Svelte hands a component the attachments written on it as symbol-keyed
- * props. A component spreads these onto its element, as web Svelte does, so
- * an `@attach` on `<TextBlock>` reaches the TextBlock's control.
- *
- * @param props - The component's props.
- * @returns The attachments among them.
- */
-export function attachmentsOf(props: Partial<Record<symbol, NodeAttachment>>) {
+// Svelte hands a component the attachments written on it as symbol-keyed
+// props. A component spreads these onto its element, as web Svelte does, so
+// an `@attach` on `<TextBlock>` reaches the TextBlock's control.
+function attachmentsOf(props: Partial<Record<symbol, NodeAttachment>>) {
   const attachments: Record<symbol, NodeAttachment> = {};
   for (const key of Object.getOwnPropertySymbols(props)) {
     const attachment = props[key];
@@ -139,6 +141,32 @@ export function attachmentsOf(props: Partial<Record<symbol, NodeAttachment>>) {
     }
   }
   return attachments;
+}
+
+// The key of the attachment that links a generated component's control: one
+// for every element, made on first use.
+let linkKey: symbol | undefined;
+
+/**
+ * What a generated component spreads on its element: `link`, the attachment
+ * that links the control, first, so the app's own attachments (from `props`)
+ * get a control that holds its props and is in its parent; and the attribute
+ * that keeps the control out of its parent until `link` has run, so WinUI
+ * never shows it without its props (link-hold.ts).
+ *
+ * @param options - The component's props, and the attachment that links its control, made once.
+ * @returns The attribute and the attachments to spread on the element.
+ */
+export function linkedAttributes({ props, link }: {
+  props: Partial<Record<symbol, NodeAttachment>>;
+  link: NodeAttachment;
+}) {
+  linkKey ??= createAttachmentKey();
+  return {
+    [LINK_ATTRIBUTE]: true,
+    [linkKey]: link,
+    ...attachmentsOf(props)
+  };
 }
 
 /**

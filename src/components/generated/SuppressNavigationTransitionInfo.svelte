@@ -3,13 +3,14 @@
 <script lang="ts">
   import { untrack } from "svelte";
   import { SuppressNavigationTransitionInfo } from "./bindings.ts";
-  import { attachmentsOf, control, registerControls } from "../runtime.ts";
+  import { control, linkedAttributes, registerControls } from "../runtime.ts";
   import type { SuppressNavigationTransitionInfoComponentProps } from "./controls/SuppressNavigationTransitionInfo.svelte.ts";
   import { connectSuppressNavigationTransitionInfo } from "./controls/SuppressNavigationTransitionInfo.svelte.ts";
 
   let { class: className, style, ...rest }: SuppressNavigationTransitionInfoComponentProps = $props();
   const bound = {};
   registerControls({ "suppress-navigation-transition-info": SuppressNavigationTransitionInfo });
+  const link = control((native: SuppressNavigationTransitionInfo) => untrack(() => connectSuppressNavigationTransitionInfo(native, rest, bound)));
 </script>
 
-<suppress-navigation-transition-info {...attachmentsOf(rest)} class={className} {style} {@attach control((native: SuppressNavigationTransitionInfo) => untrack(() => connectSuppressNavigationTransitionInfo(native, rest, bound)))}></suppress-navigation-transition-info>
+<suppress-navigation-transition-info {...linkedAttributes({ props: rest, link })} class={className} {style}></suppress-navigation-transition-info>

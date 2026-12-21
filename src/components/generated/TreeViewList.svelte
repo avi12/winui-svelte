@@ -3,7 +3,7 @@
 <script lang="ts">
   import { untrack } from "svelte";
   import { ToolTipService, TreeViewList } from "./bindings.ts";
-  import { attachmentsOf, control, isSnippet, registerControls } from "../runtime.ts";
+  import { control, isSnippet, linkedAttributes, registerControls } from "../runtime.ts";
   import type { TreeViewListComponentProps } from "./controls/TreeViewList.svelte.ts";
   import { connectTreeViewList } from "./controls/TreeViewList.svelte.ts";
 
@@ -29,9 +29,10 @@
     }
   };
   registerControls({ "tree-view-list": TreeViewList, "tool-tip-service": ToolTipService });
+  const link = control((native: TreeViewList) => untrack(() => connectTreeViewList(native, rest, bound)));
 </script>
 
-<tree-view-list {...attachmentsOf(rest)} class={className} {style} {@attach control((native: TreeViewList) => untrack(() => connectTreeViewList(native, rest, bound)))}>
+<tree-view-list {...linkedAttributes({ props: rest, link })} class={className} {style}>
   {#if children}
     <property name="items">{@render children()}</property>
   {/if}

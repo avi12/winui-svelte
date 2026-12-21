@@ -3,16 +3,17 @@
 <script lang="ts">
   import { untrack } from "svelte";
   import { ProgressRing, ToolTipService } from "./bindings.ts";
-  import { attachmentsOf, control, isSnippet, registerControls } from "../runtime.ts";
+  import { control, isSnippet, linkedAttributes, registerControls } from "../runtime.ts";
   import type { ProgressRingComponentProps } from "./controls/ProgressRing.svelte.ts";
   import { connectProgressRing } from "./controls/ProgressRing.svelte.ts";
 
   let { class: className, style, ...rest }: ProgressRingComponentProps = $props();
   const bound = {};
   registerControls({ "progress-ring": ProgressRing, "tool-tip-service": ToolTipService });
+  const link = control((native: ProgressRing) => untrack(() => connectProgressRing(native, rest, bound)));
 </script>
 
-<progress-ring {...attachmentsOf(rest)} class={className} {style} {@attach control((native: ProgressRing) => untrack(() => connectProgressRing(native, rest, bound)))}>
+<progress-ring {...linkedAttributes({ props: rest, link })} class={className} {style}>
   {#if isSnippet(rest.cacheMode)}
     <property name="cacheMode">{@render rest.cacheMode()}</property>
   {/if}

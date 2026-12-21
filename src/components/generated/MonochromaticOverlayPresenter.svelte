@@ -3,16 +3,17 @@
 <script lang="ts">
   import { untrack } from "svelte";
   import { MonochromaticOverlayPresenter, ToolTipService } from "./bindings.ts";
-  import { attachmentsOf, control, isSnippet, registerControls } from "../runtime.ts";
+  import { control, isSnippet, linkedAttributes, registerControls } from "../runtime.ts";
   import type { MonochromaticOverlayPresenterComponentProps } from "./controls/MonochromaticOverlayPresenter.svelte.ts";
   import { connectMonochromaticOverlayPresenter } from "./controls/MonochromaticOverlayPresenter.svelte.ts";
 
   let { children, class: className, style, ...rest }: MonochromaticOverlayPresenterComponentProps = $props();
   const bound = {};
   registerControls({ "monochromatic-overlay-presenter": MonochromaticOverlayPresenter, "tool-tip-service": ToolTipService });
+  const link = control((native: MonochromaticOverlayPresenter) => untrack(() => connectMonochromaticOverlayPresenter(native, rest, bound)));
 </script>
 
-<monochromatic-overlay-presenter {...attachmentsOf(rest)} class={className} {style} {@attach control((native: MonochromaticOverlayPresenter) => untrack(() => connectMonochromaticOverlayPresenter(native, rest, bound)))}>
+<monochromatic-overlay-presenter {...linkedAttributes({ props: rest, link })} class={className} {style}>
   {#if children}
     <property name="children">{@render children()}</property>
   {/if}

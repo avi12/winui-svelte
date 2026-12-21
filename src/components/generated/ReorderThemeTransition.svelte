@@ -3,13 +3,14 @@
 <script lang="ts">
   import { untrack } from "svelte";
   import { ReorderThemeTransition, TransitionCollection } from "./bindings.ts";
-  import { attachmentsOf, control, registerControls } from "../runtime.ts";
+  import { control, linkedAttributes, registerControls } from "../runtime.ts";
   import type { ReorderThemeTransitionComponentProps } from "./controls/ReorderThemeTransition.svelte.ts";
   import { connectReorderThemeTransition } from "./controls/ReorderThemeTransition.svelte.ts";
 
   let { class: className, style, ...rest }: ReorderThemeTransitionComponentProps = $props();
   const bound = {};
   registerControls({ "reorder-theme-transition": ReorderThemeTransition, "transition-collection": TransitionCollection });
+  const link = control((native: ReorderThemeTransition) => untrack(() => connectReorderThemeTransition(native, rest, bound)));
 </script>
 
-<reorder-theme-transition {...attachmentsOf(rest)} class={className} {style} {@attach control((native: ReorderThemeTransition) => untrack(() => connectReorderThemeTransition(native, rest, bound)))}></reorder-theme-transition>
+<reorder-theme-transition {...linkedAttributes({ props: rest, link })} class={className} {style}></reorder-theme-transition>

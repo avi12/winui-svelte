@@ -3,13 +3,14 @@
 <script lang="ts">
   import { untrack } from "svelte";
   import { ExponentialEase } from "./bindings.ts";
-  import { attachmentsOf, control, registerControls } from "../runtime.ts";
+  import { control, linkedAttributes, registerControls } from "../runtime.ts";
   import type { ExponentialEaseComponentProps } from "./controls/ExponentialEase.svelte.ts";
   import { connectExponentialEase } from "./controls/ExponentialEase.svelte.ts";
 
   let { class: className, style, ...rest }: ExponentialEaseComponentProps = $props();
   const bound = {};
   registerControls({ "exponential-ease": ExponentialEase });
+  const link = control((native: ExponentialEase) => untrack(() => connectExponentialEase(native, rest, bound)));
 </script>
 
-<exponential-ease {...attachmentsOf(rest)} class={className} {style} {@attach control((native: ExponentialEase) => untrack(() => connectExponentialEase(native, rest, bound)))}></exponential-ease>
+<exponential-ease {...linkedAttributes({ props: rest, link })} class={className} {style}></exponential-ease>

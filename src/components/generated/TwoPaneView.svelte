@@ -3,7 +3,7 @@
 <script lang="ts">
   import { untrack } from "svelte";
   import { ToolTipService, TwoPaneView } from "./bindings.ts";
-  import { attachmentsOf, control, isSnippet, registerControls } from "../runtime.ts";
+  import { control, isSnippet, linkedAttributes, registerControls } from "../runtime.ts";
   import type { TwoPaneViewComponentProps } from "./controls/TwoPaneView.svelte.ts";
   import { connectTwoPaneView } from "./controls/TwoPaneView.svelte.ts";
 
@@ -17,9 +17,10 @@
     }
   };
   registerControls({ "two-pane-view": TwoPaneView, "tool-tip-service": ToolTipService });
+  const link = control((native: TwoPaneView) => untrack(() => connectTwoPaneView(native, rest, bound)));
 </script>
 
-<two-pane-view {...attachmentsOf(rest)} class={className} {style} {@attach control((native: TwoPaneView) => untrack(() => connectTwoPaneView(native, rest, bound)))}>
+<two-pane-view {...linkedAttributes({ props: rest, link })} class={className} {style}>
   {#if isSnippet(rest.cacheMode)}
     <property name="cacheMode">{@render rest.cacheMode()}</property>
   {/if}

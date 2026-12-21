@@ -3,16 +3,17 @@
 <script lang="ts">
   import { untrack } from "svelte";
   import { LineGeometry } from "./bindings.ts";
-  import { attachmentsOf, control, isSnippet, registerControls } from "../runtime.ts";
+  import { control, isSnippet, linkedAttributes, registerControls } from "../runtime.ts";
   import type { LineGeometryComponentProps } from "./controls/LineGeometry.svelte.ts";
   import { connectLineGeometry } from "./controls/LineGeometry.svelte.ts";
 
   let { class: className, style, ...rest }: LineGeometryComponentProps = $props();
   const bound = {};
   registerControls({ "line-geometry": LineGeometry });
+  const link = control((native: LineGeometry) => untrack(() => connectLineGeometry(native, rest, bound)));
 </script>
 
-<line-geometry {...attachmentsOf(rest)} class={className} {style} {@attach control((native: LineGeometry) => untrack(() => connectLineGeometry(native, rest, bound)))}>
+<line-geometry {...linkedAttributes({ props: rest, link })} class={className} {style}>
   {#if isSnippet(rest.transform)}
     <property name="transform">{@render rest.transform()}</property>
   {/if}

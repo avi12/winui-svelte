@@ -3,16 +3,17 @@
 <script lang="ts">
   import { untrack } from "svelte";
   import { AnnotatedScrollBar, ToolTipService } from "./bindings.ts";
-  import { attachmentsOf, control, isSnippet, registerControls } from "../runtime.ts";
+  import { control, isSnippet, linkedAttributes, registerControls } from "../runtime.ts";
   import type { AnnotatedScrollBarComponentProps } from "./controls/AnnotatedScrollBar.svelte.ts";
   import { connectAnnotatedScrollBar } from "./controls/AnnotatedScrollBar.svelte.ts";
 
   let { class: className, style, ...rest }: AnnotatedScrollBarComponentProps = $props();
   const bound = {};
   registerControls({ "annotated-scroll-bar": AnnotatedScrollBar, "tool-tip-service": ToolTipService });
+  const link = control((native: AnnotatedScrollBar) => untrack(() => connectAnnotatedScrollBar(native, rest, bound)));
 </script>
 
-<annotated-scroll-bar {...attachmentsOf(rest)} class={className} {style} {@attach control((native: AnnotatedScrollBar) => untrack(() => connectAnnotatedScrollBar(native, rest, bound)))}>
+<annotated-scroll-bar {...linkedAttributes({ props: rest, link })} class={className} {style}>
   {#if isSnippet(rest.cacheMode)}
     <property name="cacheMode">{@render rest.cacheMode()}</property>
   {/if}

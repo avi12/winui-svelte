@@ -3,16 +3,17 @@
 <script lang="ts">
   import { untrack } from "svelte";
   import { LinearGradientBrush } from "./bindings.ts";
-  import { attachmentsOf, control, isSnippet, registerControls } from "../runtime.ts";
+  import { control, isSnippet, linkedAttributes, registerControls } from "../runtime.ts";
   import type { LinearGradientBrushComponentProps } from "./controls/LinearGradientBrush.svelte.ts";
   import { connectLinearGradientBrush } from "./controls/LinearGradientBrush.svelte.ts";
 
   let { children, class: className, style, ...rest }: LinearGradientBrushComponentProps = $props();
   const bound = {};
   registerControls({ "linear-gradient-brush": LinearGradientBrush });
+  const link = control((native: LinearGradientBrush) => untrack(() => connectLinearGradientBrush(native, rest, bound)));
 </script>
 
-<linear-gradient-brush {...attachmentsOf(rest)} class={className} {style} {@attach control((native: LinearGradientBrush) => untrack(() => connectLinearGradientBrush(native, rest, bound)))}>
+<linear-gradient-brush {...linkedAttributes({ props: rest, link })} class={className} {style}>
   {#if children}
     <property name="gradientStops">{@render children()}</property>
   {/if}

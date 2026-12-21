@@ -3,16 +3,17 @@
 <script lang="ts">
   import { untrack } from "svelte";
   import { ItemsRepeaterScrollHost, ToolTipService } from "./bindings.ts";
-  import { attachmentsOf, control, isSnippet, registerControls } from "../runtime.ts";
+  import { control, isSnippet, linkedAttributes, registerControls } from "../runtime.ts";
   import type { ItemsRepeaterScrollHostComponentProps } from "./controls/ItemsRepeaterScrollHost.svelte.ts";
   import { connectItemsRepeaterScrollHost } from "./controls/ItemsRepeaterScrollHost.svelte.ts";
 
   let { class: className, style, ...rest }: ItemsRepeaterScrollHostComponentProps = $props();
   const bound = {};
   registerControls({ "items-repeater-scroll-host": ItemsRepeaterScrollHost, "tool-tip-service": ToolTipService });
+  const link = control((native: ItemsRepeaterScrollHost) => untrack(() => connectItemsRepeaterScrollHost(native, rest, bound)));
 </script>
 
-<items-repeater-scroll-host {...attachmentsOf(rest)} class={className} {style} {@attach control((native: ItemsRepeaterScrollHost) => untrack(() => connectItemsRepeaterScrollHost(native, rest, bound)))}>
+<items-repeater-scroll-host {...linkedAttributes({ props: rest, link })} class={className} {style}>
   {#if isSnippet(rest.cacheMode)}
     <property name="cacheMode">{@render rest.cacheMode()}</property>
   {/if}

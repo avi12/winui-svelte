@@ -3,16 +3,17 @@
 <script lang="ts">
   import { untrack } from "svelte";
   import { SplitButton, ToolTipService } from "./bindings.ts";
-  import { attachmentsOf, control, isSnippet, registerControls } from "../runtime.ts";
+  import { control, isSnippet, linkedAttributes, registerControls } from "../runtime.ts";
   import type { SplitButtonComponentProps } from "./controls/SplitButton.svelte.ts";
   import { connectSplitButton } from "./controls/SplitButton.svelte.ts";
 
   let { children, class: className, style, ...rest }: SplitButtonComponentProps = $props();
   const bound = {};
   registerControls({ "split-button": SplitButton, "tool-tip-service": ToolTipService });
+  const link = control((native: SplitButton) => untrack(() => connectSplitButton(native, rest, bound)));
 </script>
 
-<split-button {...attachmentsOf(rest)} class={className} {style} {@attach control((native: SplitButton) => untrack(() => connectSplitButton(native, rest, bound)))}>
+<split-button {...linkedAttributes({ props: rest, link })} class={className} {style}>
   {#if children}
     <property name="content">{@render children()}</property>
   {:else if isSnippet(rest.content)}

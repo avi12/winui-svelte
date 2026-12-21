@@ -3,7 +3,7 @@
 <script lang="ts">
   import { untrack } from "svelte";
   import { ColorSpectrum, ToolTipService } from "./bindings.ts";
-  import { attachmentsOf, control, isSnippet, registerControls } from "../runtime.ts";
+  import { control, isSnippet, linkedAttributes, registerControls } from "../runtime.ts";
   import type { ColorSpectrumComponentProps } from "./controls/ColorSpectrum.svelte.ts";
   import { connectColorSpectrum } from "./controls/ColorSpectrum.svelte.ts";
 
@@ -17,9 +17,10 @@
     }
   };
   registerControls({ "color-spectrum": ColorSpectrum, "tool-tip-service": ToolTipService });
+  const link = control((native: ColorSpectrum) => untrack(() => connectColorSpectrum(native, rest, bound)));
 </script>
 
-<color-spectrum {...attachmentsOf(rest)} class={className} {style} {@attach control((native: ColorSpectrum) => untrack(() => connectColorSpectrum(native, rest, bound)))}>
+<color-spectrum {...linkedAttributes({ props: rest, link })} class={className} {style}>
   {#if isSnippet(rest.cacheMode)}
     <property name="cacheMode">{@render rest.cacheMode()}</property>
   {/if}

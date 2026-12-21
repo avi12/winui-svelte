@@ -3,16 +3,17 @@
 <script lang="ts">
   import { untrack } from "svelte";
   import { Thumb, ToolTipService } from "./bindings.ts";
-  import { attachmentsOf, control, isSnippet, registerControls } from "../runtime.ts";
+  import { control, isSnippet, linkedAttributes, registerControls } from "../runtime.ts";
   import type { ThumbComponentProps } from "./controls/Thumb.svelte.ts";
   import { connectThumb } from "./controls/Thumb.svelte.ts";
 
   let { class: className, style, ...rest }: ThumbComponentProps = $props();
   const bound = {};
   registerControls({ "thumb": Thumb, "tool-tip-service": ToolTipService });
+  const link = control((native: Thumb) => untrack(() => connectThumb(native, rest, bound)));
 </script>
 
-<thumb {...attachmentsOf(rest)} class={className} {style} {@attach control((native: Thumb) => untrack(() => connectThumb(native, rest, bound)))}>
+<thumb {...linkedAttributes({ props: rest, link })} class={className} {style}>
   {#if isSnippet(rest.cacheMode)}
     <property name="cacheMode">{@render rest.cacheMode()}</property>
   {/if}

@@ -3,13 +3,14 @@
 <script lang="ts">
   import { untrack } from "svelte";
   import { KeyboardAccelerator } from "./bindings.ts";
-  import { attachmentsOf, control, registerControls } from "../runtime.ts";
+  import { control, linkedAttributes, registerControls } from "../runtime.ts";
   import type { KeyboardAcceleratorComponentProps } from "./controls/KeyboardAccelerator.svelte.ts";
   import { connectKeyboardAccelerator } from "./controls/KeyboardAccelerator.svelte.ts";
 
   let { class: className, style, ...rest }: KeyboardAcceleratorComponentProps = $props();
   const bound = {};
   registerControls({ "keyboard-accelerator": KeyboardAccelerator });
+  const link = control((native: KeyboardAccelerator) => untrack(() => connectKeyboardAccelerator(native, rest, bound)));
 </script>
 
-<keyboard-accelerator {...attachmentsOf(rest)} class={className} {style} {@attach control((native: KeyboardAccelerator) => untrack(() => connectKeyboardAccelerator(native, rest, bound)))}></keyboard-accelerator>
+<keyboard-accelerator {...linkedAttributes({ props: rest, link })} class={className} {style}></keyboard-accelerator>

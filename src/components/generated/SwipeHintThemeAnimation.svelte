@@ -3,13 +3,14 @@
 <script lang="ts">
   import { untrack } from "svelte";
   import { SwipeHintThemeAnimation } from "./bindings.ts";
-  import { attachmentsOf, control, registerControls } from "../runtime.ts";
+  import { control, linkedAttributes, registerControls } from "../runtime.ts";
   import type { SwipeHintThemeAnimationComponentProps } from "./controls/SwipeHintThemeAnimation.svelte.ts";
   import { connectSwipeHintThemeAnimation } from "./controls/SwipeHintThemeAnimation.svelte.ts";
 
   let { class: className, style, ...rest }: SwipeHintThemeAnimationComponentProps = $props();
   const bound = {};
   registerControls({ "swipe-hint-theme-animation": SwipeHintThemeAnimation });
+  const link = control((native: SwipeHintThemeAnimation) => untrack(() => connectSwipeHintThemeAnimation(native, rest, bound)));
 </script>
 
-<swipe-hint-theme-animation {...attachmentsOf(rest)} class={className} {style} {@attach control((native: SwipeHintThemeAnimation) => untrack(() => connectSwipeHintThemeAnimation(native, rest, bound)))}></swipe-hint-theme-animation>
+<swipe-hint-theme-animation {...linkedAttributes({ props: rest, link })} class={className} {style}></swipe-hint-theme-animation>

@@ -3,16 +3,17 @@
 <script lang="ts">
   import { untrack } from "svelte";
   import { AppBarElementContainer, ToolTipService } from "./bindings.ts";
-  import { attachmentsOf, control, isSnippet, registerControls } from "../runtime.ts";
+  import { control, isSnippet, linkedAttributes, registerControls } from "../runtime.ts";
   import type { AppBarElementContainerComponentProps } from "./controls/AppBarElementContainer.svelte.ts";
   import { connectAppBarElementContainer } from "./controls/AppBarElementContainer.svelte.ts";
 
   let { children, class: className, style, ...rest }: AppBarElementContainerComponentProps = $props();
   const bound = {};
   registerControls({ "app-bar-element-container": AppBarElementContainer, "tool-tip-service": ToolTipService });
+  const link = control((native: AppBarElementContainer) => untrack(() => connectAppBarElementContainer(native, rest, bound)));
 </script>
 
-<app-bar-element-container {...attachmentsOf(rest)} class={className} {style} {@attach control((native: AppBarElementContainer) => untrack(() => connectAppBarElementContainer(native, rest, bound)))}>
+<app-bar-element-container {...linkedAttributes({ props: rest, link })} class={className} {style}>
   {#if children}
     <property name="content">{@render children()}</property>
   {:else if isSnippet(rest.content)}

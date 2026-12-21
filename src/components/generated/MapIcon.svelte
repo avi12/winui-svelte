@@ -3,13 +3,14 @@
 <script lang="ts">
   import { untrack } from "svelte";
   import { MapIcon } from "./bindings.ts";
-  import { attachmentsOf, control, registerControls } from "../runtime.ts";
+  import { control, linkedAttributes, registerControls } from "../runtime.ts";
   import type { MapIconComponentProps } from "./controls/MapIcon.svelte.ts";
   import { connectMapIcon } from "./controls/MapIcon.svelte.ts";
 
   let { class: className, style, ...rest }: MapIconComponentProps = $props();
   const bound = {};
   registerControls({ "map-icon": MapIcon });
+  const link = control((native: MapIcon) => untrack(() => connectMapIcon(native, rest, bound)));
 </script>
 
-<map-icon {...attachmentsOf(rest)} class={className} {style} {@attach control((native: MapIcon) => untrack(() => connectMapIcon(native, rest, bound)))}></map-icon>
+<map-icon {...linkedAttributes({ props: rest, link })} class={className} {style}></map-icon>

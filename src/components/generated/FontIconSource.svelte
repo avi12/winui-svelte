@@ -3,16 +3,17 @@
 <script lang="ts">
   import { untrack } from "svelte";
   import { FontIconSource } from "./bindings.ts";
-  import { attachmentsOf, control, isSnippet, registerControls } from "../runtime.ts";
+  import { control, isSnippet, linkedAttributes, registerControls } from "../runtime.ts";
   import type { FontIconSourceComponentProps } from "./controls/FontIconSource.svelte.ts";
   import { connectFontIconSource } from "./controls/FontIconSource.svelte.ts";
 
   let { class: className, style, ...rest }: FontIconSourceComponentProps = $props();
   const bound = {};
   registerControls({ "font-icon-source": FontIconSource });
+  const link = control((native: FontIconSource) => untrack(() => connectFontIconSource(native, rest, bound)));
 </script>
 
-<font-icon-source {...attachmentsOf(rest)} class={className} {style} {@attach control((native: FontIconSource) => untrack(() => connectFontIconSource(native, rest, bound)))}>
+<font-icon-source {...linkedAttributes({ props: rest, link })} class={className} {style}>
   {#if isSnippet(rest.foreground)}
     <property name="foreground">{@render rest.foreground()}</property>
   {/if}

@@ -3,16 +3,17 @@
 <script lang="ts">
   import { untrack } from "svelte";
   import { AnimatedVisualPlayer, ToolTipService } from "./bindings.ts";
-  import { attachmentsOf, control, isSnippet, registerControls } from "../runtime.ts";
+  import { control, isSnippet, linkedAttributes, registerControls } from "../runtime.ts";
   import type { AnimatedVisualPlayerComponentProps } from "./controls/AnimatedVisualPlayer.svelte.ts";
   import { connectAnimatedVisualPlayer } from "./controls/AnimatedVisualPlayer.svelte.ts";
 
   let { class: className, style, ...rest }: AnimatedVisualPlayerComponentProps = $props();
   const bound = {};
   registerControls({ "animated-visual-player": AnimatedVisualPlayer, "tool-tip-service": ToolTipService });
+  const link = control((native: AnimatedVisualPlayer) => untrack(() => connectAnimatedVisualPlayer(native, rest, bound)));
 </script>
 
-<animated-visual-player {...attachmentsOf(rest)} class={className} {style} {@attach control((native: AnimatedVisualPlayer) => untrack(() => connectAnimatedVisualPlayer(native, rest, bound)))}>
+<animated-visual-player {...linkedAttributes({ props: rest, link })} class={className} {style}>
   {#if isSnippet(rest.cacheMode)}
     <property name="cacheMode">{@render rest.cacheMode()}</property>
   {/if}

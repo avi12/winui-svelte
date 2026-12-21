@@ -3,13 +3,14 @@
 <script lang="ts">
   import { untrack } from "svelte";
   import { PopupThemeTransition, TransitionCollection } from "./bindings.ts";
-  import { attachmentsOf, control, registerControls } from "../runtime.ts";
+  import { control, linkedAttributes, registerControls } from "../runtime.ts";
   import type { PopupThemeTransitionComponentProps } from "./controls/PopupThemeTransition.svelte.ts";
   import { connectPopupThemeTransition } from "./controls/PopupThemeTransition.svelte.ts";
 
   let { class: className, style, ...rest }: PopupThemeTransitionComponentProps = $props();
   const bound = {};
   registerControls({ "popup-theme-transition": PopupThemeTransition, "transition-collection": TransitionCollection });
+  const link = control((native: PopupThemeTransition) => untrack(() => connectPopupThemeTransition(native, rest, bound)));
 </script>
 
-<popup-theme-transition {...attachmentsOf(rest)} class={className} {style} {@attach control((native: PopupThemeTransition) => untrack(() => connectPopupThemeTransition(native, rest, bound)))}></popup-theme-transition>
+<popup-theme-transition {...linkedAttributes({ props: rest, link })} class={className} {style}></popup-theme-transition>

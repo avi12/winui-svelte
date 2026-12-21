@@ -3,7 +3,7 @@
 <script lang="ts">
   import { untrack } from "svelte";
   import { InfoBar, ToolTipService } from "./bindings.ts";
-  import { attachmentsOf, control, isSnippet, registerControls } from "../runtime.ts";
+  import { control, isSnippet, linkedAttributes, registerControls } from "../runtime.ts";
   import type { InfoBarComponentProps } from "./controls/InfoBar.svelte.ts";
   import { connectInfoBar } from "./controls/InfoBar.svelte.ts";
 
@@ -17,9 +17,10 @@
     }
   };
   registerControls({ "info-bar": InfoBar, "tool-tip-service": ToolTipService });
+  const link = control((native: InfoBar) => untrack(() => connectInfoBar(native, rest, bound)));
 </script>
 
-<info-bar {...attachmentsOf(rest)} class={className} {style} {@attach control((native: InfoBar) => untrack(() => connectInfoBar(native, rest, bound)))}>
+<info-bar {...linkedAttributes({ props: rest, link })} class={className} {style}>
   {#if isSnippet(rest.cacheMode)}
     <property name="cacheMode">{@render rest.cacheMode()}</property>
   {/if}

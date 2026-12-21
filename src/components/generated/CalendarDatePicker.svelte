@@ -3,7 +3,7 @@
 <script lang="ts">
   import { untrack } from "svelte";
   import { CalendarDatePicker, ToolTipService } from "./bindings.ts";
-  import { attachmentsOf, control, isSnippet, registerControls } from "../runtime.ts";
+  import { control, isSnippet, linkedAttributes, registerControls } from "../runtime.ts";
   import type { CalendarDatePickerComponentProps } from "./controls/CalendarDatePicker.svelte.ts";
   import { connectCalendarDatePicker } from "./controls/CalendarDatePicker.svelte.ts";
 
@@ -17,9 +17,10 @@
     }
   };
   registerControls({ "calendar-date-picker": CalendarDatePicker, "tool-tip-service": ToolTipService });
+  const link = control((native: CalendarDatePicker) => untrack(() => connectCalendarDatePicker(native, rest, bound)));
 </script>
 
-<calendar-date-picker {...attachmentsOf(rest)} class={className} {style} {@attach control((native: CalendarDatePicker) => untrack(() => connectCalendarDatePicker(native, rest, bound)))}>
+<calendar-date-picker {...linkedAttributes({ props: rest, link })} class={className} {style}>
   {#if isSnippet(rest.cacheMode)}
     <property name="cacheMode">{@render rest.cacheMode()}</property>
   {/if}

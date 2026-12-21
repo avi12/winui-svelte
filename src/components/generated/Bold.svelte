@@ -3,16 +3,17 @@
 <script lang="ts">
   import { untrack } from "svelte";
   import { Bold } from "./bindings.ts";
-  import { attachmentsOf, control, isSnippet, registerControls } from "../runtime.ts";
+  import { control, isSnippet, linkedAttributes, registerControls } from "../runtime.ts";
   import type { BoldComponentProps } from "./controls/Bold.svelte.ts";
   import { connectBold } from "./controls/Bold.svelte.ts";
 
   let { children, class: className, style, ...rest }: BoldComponentProps = $props();
   const bound = {};
   registerControls({ "bold": Bold });
+  const link = control((native: Bold) => untrack(() => connectBold(native, rest, bound)));
 </script>
 
-<bold {...attachmentsOf(rest)} class={className} {style} {@attach control((native: Bold) => untrack(() => connectBold(native, rest, bound)))}>
+<bold {...linkedAttributes({ props: rest, link })} class={className} {style}>
   {#if children}
     <property name="inlines">{@render children()}</property>
   {/if}

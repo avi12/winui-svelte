@@ -3,16 +3,17 @@
 <script lang="ts">
   import { untrack } from "svelte";
   import { Matrix3DProjection } from "./bindings.ts";
-  import { attachmentsOf, control, registerControls } from "../runtime.ts";
+  import { control, linkedAttributes, registerControls } from "../runtime.ts";
   import type { Matrix3DProjectionComponentProps } from "./controls/Matrix3DProjection.svelte.ts";
   import { connectMatrix3DProjection } from "./controls/Matrix3DProjection.svelte.ts";
 
   let { children, class: className, style, ...rest }: Matrix3DProjectionComponentProps = $props();
   const bound = {};
   registerControls({ "matrix3-d-projection": Matrix3DProjection });
+  const link = control((native: Matrix3DProjection) => untrack(() => connectMatrix3DProjection(native, rest, bound)));
 </script>
 
-<matrix3-d-projection {...attachmentsOf(rest)} class={className} {style} {@attach control((native: Matrix3DProjection) => untrack(() => connectMatrix3DProjection(native, rest, bound)))}>
+<matrix3-d-projection {...linkedAttributes({ props: rest, link })} class={className} {style}>
   {#if children}
     <property name="projectionMatrix">{@render children()}</property>
   {/if}

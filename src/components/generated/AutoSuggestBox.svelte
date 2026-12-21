@@ -3,7 +3,7 @@
 <script lang="ts">
   import { untrack } from "svelte";
   import { AutoSuggestBox, ToolTipService } from "./bindings.ts";
-  import { attachmentsOf, control, isSnippet, registerControls } from "../runtime.ts";
+  import { control, isSnippet, linkedAttributes, registerControls } from "../runtime.ts";
   import type { AutoSuggestBoxComponentProps } from "./controls/AutoSuggestBox.svelte.ts";
   import { connectAutoSuggestBox } from "./controls/AutoSuggestBox.svelte.ts";
 
@@ -17,9 +17,10 @@
     }
   };
   registerControls({ "auto-suggest-box": AutoSuggestBox, "tool-tip-service": ToolTipService });
+  const link = control((native: AutoSuggestBox) => untrack(() => connectAutoSuggestBox(native, rest, bound)));
 </script>
 
-<auto-suggest-box {...attachmentsOf(rest)} class={className} {style} {@attach control((native: AutoSuggestBox) => untrack(() => connectAutoSuggestBox(native, rest, bound)))}>
+<auto-suggest-box {...linkedAttributes({ props: rest, link })} class={className} {style}>
   {#if children}
     <property name="items">{@render children()}</property>
   {/if}

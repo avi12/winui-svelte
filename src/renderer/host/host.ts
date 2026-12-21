@@ -1,7 +1,8 @@
 import type { NativeHost } from "#src/renderer/tree/tree.js";
 import type { WinuiNative } from "#src/renderer/host/core/host-types.js";
 import { applyPropertyNamedOn, createNative, eventMethod, placeHost, release } from "#src/renderer/host/core/lifecycle.js";
-import { HOST_ATTRIBUTE, isPropertyElement } from "#src/renderer/host/core/registry.js";
+import { HOST_ATTRIBUTE, isPropertyElement, LINK_ATTRIBUTE } from "#src/renderer/host/core/registry.js";
+import { holdUntilLinked } from "#src/renderer/host/core/link-hold.js";
 import { sync, syncParent } from "#src/renderer/host/core/sync.js";
 import { applyAttribute, elementAttributes } from "#src/renderer/host/core/apply-attribute.js";
 import { firstControl, rootWatchers } from "#src/renderer/host/core/swap.js";
@@ -20,11 +21,14 @@ const winuiHost: NativeHost<WinuiNative> = {
   create: createNative,
   setAttribute(element, name, value) {
     const isHostAttribute = name === HOST_ATTRIBUTE;
+    const isLinkAttribute = name === LINK_ATTRIBUTE;
     if (isHostAttribute) {
       placeHost({
         element,
         control: value
       });
+    } else if (isLinkAttribute) {
+      holdUntilLinked(element);
     } else if (isPropertyElement(element)) {
       syncParent(element);
     } else {

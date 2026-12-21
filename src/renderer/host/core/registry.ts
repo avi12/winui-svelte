@@ -34,6 +34,10 @@ export const INLINES_PROPERTY = "inlines";
 
 export const HOST_ATTRIBUTE = "element";
 
+// Set by a generated component on its element: the control is placed in its
+// parent only once the component has linked it (link-hold.ts).
+export const LINK_ATTRIBUTE = "linked";
+
 export const CLASS_ATTRIBUTE = "class";
 
 export const INLINE_STYLE_ATTRIBUTE = "style";
@@ -144,10 +148,16 @@ export function isFrameworkElement(value: NativeValue): value is FrameworkElemen
   return isRecord(value) && "margin" in value;
 }
 
-/** The controls of the children of a node. */
-export function controlsOf(node: TreeNode<WinuiNative>) {
+/** The control of a node, as a list: empty for a node with none. */
+export function ownControlOf(node: TreeNode<WinuiNative>) {
   const control = node.type === NodeType.ELEMENT ? node.native.control : null;
   return control === null ? [] : [control];
+}
+
+/** The controls of the children of a node that go in its control: not one still waiting to be linked. */
+export function controlsOf(node: TreeNode<WinuiNative>) {
+  const isAwaitingLink = node.type === NodeType.ELEMENT && node.native.isAwaitingLink;
+  return isAwaitingLink ? [] : ownControlOf(node);
 }
 
 /** Whether a node stands for a property. */

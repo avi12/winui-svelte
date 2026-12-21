@@ -3,7 +3,7 @@
 <script lang="ts">
   import { untrack } from "svelte";
   import { ColorPickerSlider, ToolTipService } from "./bindings.ts";
-  import { attachmentsOf, control, isSnippet, registerControls } from "../runtime.ts";
+  import { control, isSnippet, linkedAttributes, registerControls } from "../runtime.ts";
   import type { ColorPickerSliderComponentProps } from "./controls/ColorPickerSlider.svelte.ts";
   import { connectColorPickerSlider } from "./controls/ColorPickerSlider.svelte.ts";
 
@@ -17,9 +17,10 @@
     }
   };
   registerControls({ "color-picker-slider": ColorPickerSlider, "tool-tip-service": ToolTipService });
+  const link = control((native: ColorPickerSlider) => untrack(() => connectColorPickerSlider(native, rest, bound)));
 </script>
 
-<color-picker-slider {...attachmentsOf(rest)} class={className} {style} {@attach control((native: ColorPickerSlider) => untrack(() => connectColorPickerSlider(native, rest, bound)))}>
+<color-picker-slider {...linkedAttributes({ props: rest, link })} class={className} {style}>
   {#if isSnippet(rest.cacheMode)}
     <property name="cacheMode">{@render rest.cacheMode()}</property>
   {/if}

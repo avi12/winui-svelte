@@ -5,7 +5,7 @@
   import { ListView, ToolTipService } from "./bindings.ts";
   import { attachItems } from "../hand-written/items/items-host.svelte.ts";
   import type { ListComponentProps } from "../hand-written/items/items-props.ts";
-  import { attachmentsOf, control, isSnippet, registerControls } from "../runtime.ts";
+  import { control, isSnippet, linkedAttributes, registerControls } from "../runtime.ts";
   import type { ListViewComponentProps } from "./controls/ListView.svelte.ts";
   import { connectListView } from "./controls/ListView.svelte.ts";
 
@@ -53,9 +53,10 @@
       disconnectProperties();
     };
   }
+  const link = control((native: ListView) => untrack(() => connect(native)));
 </script>
 
-<list-view {...attachmentsOf(rest)} class={className} {style} {@attach control((native: ListView) => untrack(() => connect(native)))}>
+<list-view {...linkedAttributes({ props: rest, link })} class={className} {style}>
   {#if isSnippet(rest.cacheMode)}
     <property name="cacheMode">{@render rest.cacheMode()}</property>
   {/if}

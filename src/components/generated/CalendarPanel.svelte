@@ -3,16 +3,17 @@
 <script lang="ts">
   import { untrack } from "svelte";
   import { CalendarPanel, ToolTipService } from "./bindings.ts";
-  import { attachmentsOf, control, isSnippet, registerControls } from "../runtime.ts";
+  import { control, isSnippet, linkedAttributes, registerControls } from "../runtime.ts";
   import type { CalendarPanelComponentProps } from "./controls/CalendarPanel.svelte.ts";
   import { connectCalendarPanel } from "./controls/CalendarPanel.svelte.ts";
 
   let { children, class: className, style, ...rest }: CalendarPanelComponentProps = $props();
   const bound = {};
   registerControls({ "calendar-panel": CalendarPanel, "tool-tip-service": ToolTipService });
+  const link = control((native: CalendarPanel) => untrack(() => connectCalendarPanel(native, rest, bound)));
 </script>
 
-<calendar-panel {...attachmentsOf(rest)} class={className} {style} {@attach control((native: CalendarPanel) => untrack(() => connectCalendarPanel(native, rest, bound)))}>
+<calendar-panel {...linkedAttributes({ props: rest, link })} class={className} {style}>
   {#if children}
     <property name="children">{@render children()}</property>
   {/if}

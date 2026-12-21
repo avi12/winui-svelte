@@ -3,7 +3,7 @@
 <script lang="ts">
   import { untrack } from "svelte";
   import { ComboBox, ToolTipService } from "./bindings.ts";
-  import { attachmentsOf, control, isSnippet, registerControls } from "../runtime.ts";
+  import { control, isSnippet, linkedAttributes, registerControls } from "../runtime.ts";
   import type { ComboBoxComponentProps } from "./controls/ComboBox.svelte.ts";
   import { connectComboBox } from "./controls/ComboBox.svelte.ts";
 
@@ -35,9 +35,10 @@
     }
   };
   registerControls({ "combo-box": ComboBox, "tool-tip-service": ToolTipService });
+  const link = control((native: ComboBox) => untrack(() => connectComboBox(native, rest, bound)));
 </script>
 
-<combo-box {...attachmentsOf(rest)} class={className} {style} {@attach control((native: ComboBox) => untrack(() => connectComboBox(native, rest, bound)))}>
+<combo-box {...linkedAttributes({ props: rest, link })} class={className} {style}>
   {#if children}
     <property name="items">{@render children()}</property>
   {/if}

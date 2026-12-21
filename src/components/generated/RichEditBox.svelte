@@ -3,16 +3,17 @@
 <script lang="ts">
   import { untrack } from "svelte";
   import { RichEditBox, ToolTipService } from "./bindings.ts";
-  import { attachmentsOf, control, isSnippet, registerControls } from "../runtime.ts";
+  import { control, isSnippet, linkedAttributes, registerControls } from "../runtime.ts";
   import type { RichEditBoxComponentProps } from "./controls/RichEditBox.svelte.ts";
   import { connectRichEditBox } from "./controls/RichEditBox.svelte.ts";
 
   let { class: className, style, ...rest }: RichEditBoxComponentProps = $props();
   const bound = {};
   registerControls({ "rich-edit-box": RichEditBox, "tool-tip-service": ToolTipService });
+  const link = control((native: RichEditBox) => untrack(() => connectRichEditBox(native, rest, bound)));
 </script>
 
-<rich-edit-box {...attachmentsOf(rest)} class={className} {style} {@attach control((native: RichEditBox) => untrack(() => connectRichEditBox(native, rest, bound)))}>
+<rich-edit-box {...linkedAttributes({ props: rest, link })} class={className} {style}>
   {#if isSnippet(rest.cacheMode)}
     <property name="cacheMode">{@render rest.cacheMode()}</property>
   {/if}

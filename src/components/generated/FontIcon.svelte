@@ -3,16 +3,17 @@
 <script lang="ts">
   import { untrack } from "svelte";
   import { FontIcon, ToolTipService } from "./bindings.ts";
-  import { attachmentsOf, control, isSnippet, registerControls } from "../runtime.ts";
+  import { control, isSnippet, linkedAttributes, registerControls } from "../runtime.ts";
   import type { FontIconComponentProps } from "./controls/FontIcon.svelte.ts";
   import { connectFontIcon } from "./controls/FontIcon.svelte.ts";
 
   let { class: className, style, ...rest }: FontIconComponentProps = $props();
   const bound = {};
   registerControls({ "font-icon": FontIcon, "tool-tip-service": ToolTipService });
+  const link = control((native: FontIcon) => untrack(() => connectFontIcon(native, rest, bound)));
 </script>
 
-<font-icon {...attachmentsOf(rest)} class={className} {style} {@attach control((native: FontIcon) => untrack(() => connectFontIcon(native, rest, bound)))}>
+<font-icon {...linkedAttributes({ props: rest, link })} class={className} {style}>
   {#if isSnippet(rest.cacheMode)}
     <property name="cacheMode">{@render rest.cacheMode()}</property>
   {/if}

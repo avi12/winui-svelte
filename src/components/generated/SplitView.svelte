@@ -3,7 +3,7 @@
 <script lang="ts">
   import { untrack } from "svelte";
   import { SplitView, ToolTipService } from "./bindings.ts";
-  import { attachmentsOf, control, isSnippet, registerControls } from "../runtime.ts";
+  import { control, isSnippet, linkedAttributes, registerControls } from "../runtime.ts";
   import type { SplitViewComponentProps } from "./controls/SplitView.svelte.ts";
   import { connectSplitView } from "./controls/SplitView.svelte.ts";
 
@@ -17,9 +17,10 @@
     }
   };
   registerControls({ "split-view": SplitView, "tool-tip-service": ToolTipService });
+  const link = control((native: SplitView) => untrack(() => connectSplitView(native, rest, bound)));
 </script>
 
-<split-view {...attachmentsOf(rest)} class={className} {style} {@attach control((native: SplitView) => untrack(() => connectSplitView(native, rest, bound)))}>
+<split-view {...linkedAttributes({ props: rest, link })} class={className} {style}>
   {#if children}
     <property name="content">{@render children()}</property>
   {:else if isSnippet(rest.content)}

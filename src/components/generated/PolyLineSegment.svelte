@@ -3,16 +3,17 @@
 <script lang="ts">
   import { untrack } from "svelte";
   import { PolyLineSegment } from "./bindings.ts";
-  import { attachmentsOf, control, registerControls } from "../runtime.ts";
+  import { control, linkedAttributes, registerControls } from "../runtime.ts";
   import type { PolyLineSegmentComponentProps } from "./controls/PolyLineSegment.svelte.ts";
   import { connectPolyLineSegment } from "./controls/PolyLineSegment.svelte.ts";
 
   let { children, class: className, style, ...rest }: PolyLineSegmentComponentProps = $props();
   const bound = {};
   registerControls({ "poly-line-segment": PolyLineSegment });
+  const link = control((native: PolyLineSegment) => untrack(() => connectPolyLineSegment(native, rest, bound)));
 </script>
 
-<poly-line-segment {...attachmentsOf(rest)} class={className} {style} {@attach control((native: PolyLineSegment) => untrack(() => connectPolyLineSegment(native, rest, bound)))}>
+<poly-line-segment {...linkedAttributes({ props: rest, link })} class={className} {style}>
   {#if children}
     <property name="points">{@render children()}</property>
   {/if}

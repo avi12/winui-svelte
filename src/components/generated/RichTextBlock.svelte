@@ -3,7 +3,7 @@
 <script lang="ts">
   import { untrack } from "svelte";
   import { RichTextBlock, ToolTipService } from "./bindings.ts";
-  import { attachmentsOf, control, isSnippet, registerControls } from "../runtime.ts";
+  import { control, isSnippet, linkedAttributes, registerControls } from "../runtime.ts";
   import type { RichTextBlockComponentProps } from "./controls/RichTextBlock.svelte.ts";
   import { connectRichTextBlock } from "./controls/RichTextBlock.svelte.ts";
 
@@ -17,9 +17,10 @@
     }
   };
   registerControls({ "rich-text-block": RichTextBlock, "tool-tip-service": ToolTipService });
+  const link = control((native: RichTextBlock) => untrack(() => connectRichTextBlock(native, rest, bound)));
 </script>
 
-<rich-text-block {...attachmentsOf(rest)} class={className} {style} {@attach control((native: RichTextBlock) => untrack(() => connectRichTextBlock(native, rest, bound)))}>
+<rich-text-block {...linkedAttributes({ props: rest, link })} class={className} {style}>
   {#if children}
     <property name="blocks">{@render children()}</property>
   {/if}

@@ -3,13 +3,14 @@
 <script lang="ts">
   import { untrack } from "svelte";
   import { ScaleTransform } from "./bindings.ts";
-  import { attachmentsOf, control, registerControls } from "../runtime.ts";
+  import { control, linkedAttributes, registerControls } from "../runtime.ts";
   import type { ScaleTransformComponentProps } from "./controls/ScaleTransform.svelte.ts";
   import { connectScaleTransform } from "./controls/ScaleTransform.svelte.ts";
 
   let { class: className, style, ...rest }: ScaleTransformComponentProps = $props();
   const bound = {};
   registerControls({ "scale-transform": ScaleTransform });
+  const link = control((native: ScaleTransform) => untrack(() => connectScaleTransform(native, rest, bound)));
 </script>
 
-<scale-transform {...attachmentsOf(rest)} class={className} {style} {@attach control((native: ScaleTransform) => untrack(() => connectScaleTransform(native, rest, bound)))}></scale-transform>
+<scale-transform {...linkedAttributes({ props: rest, link })} class={className} {style}></scale-transform>

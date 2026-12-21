@@ -3,13 +3,14 @@
 <script lang="ts">
   import { untrack } from "svelte";
   import { DragItemThemeAnimation } from "./bindings.ts";
-  import { attachmentsOf, control, registerControls } from "../runtime.ts";
+  import { control, linkedAttributes, registerControls } from "../runtime.ts";
   import type { DragItemThemeAnimationComponentProps } from "./controls/DragItemThemeAnimation.svelte.ts";
   import { connectDragItemThemeAnimation } from "./controls/DragItemThemeAnimation.svelte.ts";
 
   let { class: className, style, ...rest }: DragItemThemeAnimationComponentProps = $props();
   const bound = {};
   registerControls({ "drag-item-theme-animation": DragItemThemeAnimation });
+  const link = control((native: DragItemThemeAnimation) => untrack(() => connectDragItemThemeAnimation(native, rest, bound)));
 </script>
 
-<drag-item-theme-animation {...attachmentsOf(rest)} class={className} {style} {@attach control((native: DragItemThemeAnimation) => untrack(() => connectDragItemThemeAnimation(native, rest, bound)))}></drag-item-theme-animation>
+<drag-item-theme-animation {...linkedAttributes({ props: rest, link })} class={className} {style}></drag-item-theme-animation>

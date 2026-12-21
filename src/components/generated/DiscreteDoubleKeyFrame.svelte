@@ -3,13 +3,14 @@
 <script lang="ts">
   import { untrack } from "svelte";
   import { DiscreteDoubleKeyFrame } from "./bindings.ts";
-  import { attachmentsOf, control, registerControls } from "../runtime.ts";
+  import { control, linkedAttributes, registerControls } from "../runtime.ts";
   import type { DiscreteDoubleKeyFrameComponentProps } from "./controls/DiscreteDoubleKeyFrame.svelte.ts";
   import { connectDiscreteDoubleKeyFrame } from "./controls/DiscreteDoubleKeyFrame.svelte.ts";
 
   let { class: className, style, ...rest }: DiscreteDoubleKeyFrameComponentProps = $props();
   const bound = {};
   registerControls({ "discrete-double-key-frame": DiscreteDoubleKeyFrame });
+  const link = control((native: DiscreteDoubleKeyFrame) => untrack(() => connectDiscreteDoubleKeyFrame(native, rest, bound)));
 </script>
 
-<discrete-double-key-frame {...attachmentsOf(rest)} class={className} {style} {@attach control((native: DiscreteDoubleKeyFrame) => untrack(() => connectDiscreteDoubleKeyFrame(native, rest, bound)))}></discrete-double-key-frame>
+<discrete-double-key-frame {...linkedAttributes({ props: rest, link })} class={className} {style}></discrete-double-key-frame>

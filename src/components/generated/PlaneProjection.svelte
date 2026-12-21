@@ -3,13 +3,14 @@
 <script lang="ts">
   import { untrack } from "svelte";
   import { PlaneProjection } from "./bindings.ts";
-  import { attachmentsOf, control, registerControls } from "../runtime.ts";
+  import { control, linkedAttributes, registerControls } from "../runtime.ts";
   import type { PlaneProjectionComponentProps } from "./controls/PlaneProjection.svelte.ts";
   import { connectPlaneProjection } from "./controls/PlaneProjection.svelte.ts";
 
   let { class: className, style, ...rest }: PlaneProjectionComponentProps = $props();
   const bound = {};
   registerControls({ "plane-projection": PlaneProjection });
+  const link = control((native: PlaneProjection) => untrack(() => connectPlaneProjection(native, rest, bound)));
 </script>
 
-<plane-projection {...attachmentsOf(rest)} class={className} {style} {@attach control((native: PlaneProjection) => untrack(() => connectPlaneProjection(native, rest, bound)))}></plane-projection>
+<plane-projection {...linkedAttributes({ props: rest, link })} class={className} {style}></plane-projection>

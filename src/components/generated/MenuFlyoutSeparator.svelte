@@ -3,16 +3,17 @@
 <script lang="ts">
   import { untrack } from "svelte";
   import { MenuFlyoutSeparator, ToolTipService } from "./bindings.ts";
-  import { attachmentsOf, control, isSnippet, registerControls } from "../runtime.ts";
+  import { control, isSnippet, linkedAttributes, registerControls } from "../runtime.ts";
   import type { MenuFlyoutSeparatorComponentProps } from "./controls/MenuFlyoutSeparator.svelte.ts";
   import { connectMenuFlyoutSeparator } from "./controls/MenuFlyoutSeparator.svelte.ts";
 
   let { class: className, style, ...rest }: MenuFlyoutSeparatorComponentProps = $props();
   const bound = {};
   registerControls({ "menu-flyout-separator": MenuFlyoutSeparator, "tool-tip-service": ToolTipService });
+  const link = control((native: MenuFlyoutSeparator) => untrack(() => connectMenuFlyoutSeparator(native, rest, bound)));
 </script>
 
-<menu-flyout-separator {...attachmentsOf(rest)} class={className} {style} {@attach control((native: MenuFlyoutSeparator) => untrack(() => connectMenuFlyoutSeparator(native, rest, bound)))}>
+<menu-flyout-separator {...linkedAttributes({ props: rest, link })} class={className} {style}>
   {#if isSnippet(rest.cacheMode)}
     <property name="cacheMode">{@render rest.cacheMode()}</property>
   {/if}

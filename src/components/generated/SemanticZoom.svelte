@@ -3,16 +3,17 @@
 <script lang="ts">
   import { untrack } from "svelte";
   import { SemanticZoom, ToolTipService } from "./bindings.ts";
-  import { attachmentsOf, control, isSnippet, registerControls } from "../runtime.ts";
+  import { control, isSnippet, linkedAttributes, registerControls } from "../runtime.ts";
   import type { SemanticZoomComponentProps } from "./controls/SemanticZoom.svelte.ts";
   import { connectSemanticZoom } from "./controls/SemanticZoom.svelte.ts";
 
   let { children, class: className, style, ...rest }: SemanticZoomComponentProps = $props();
   const bound = {};
   registerControls({ "semantic-zoom": SemanticZoom, "tool-tip-service": ToolTipService });
+  const link = control((native: SemanticZoom) => untrack(() => connectSemanticZoom(native, rest, bound)));
 </script>
 
-<semantic-zoom {...attachmentsOf(rest)} class={className} {style} {@attach control((native: SemanticZoom) => untrack(() => connectSemanticZoom(native, rest, bound)))}>
+<semantic-zoom {...linkedAttributes({ props: rest, link })} class={className} {style}>
   {#if children}
     <property name="zoomedInView">{@render children()}</property>
   {:else if isSnippet(rest.zoomedInView)}

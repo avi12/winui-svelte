@@ -3,7 +3,7 @@
 <script lang="ts">
   import { untrack } from "svelte";
   import { TabView, ToolTipService } from "./bindings.ts";
-  import { attachmentsOf, control, isSnippet, registerControls } from "../runtime.ts";
+  import { control, isSnippet, linkedAttributes, registerControls } from "../runtime.ts";
   import type { TabViewComponentProps } from "./controls/TabView.svelte.ts";
   import { connectTabView } from "./controls/TabView.svelte.ts";
 
@@ -23,9 +23,10 @@
     }
   };
   registerControls({ "tab-view": TabView, "tool-tip-service": ToolTipService });
+  const link = control((native: TabView) => untrack(() => connectTabView(native, rest, bound)));
 </script>
 
-<tab-view {...attachmentsOf(rest)} class={className} {style} {@attach control((native: TabView) => untrack(() => connectTabView(native, rest, bound)))}>
+<tab-view {...linkedAttributes({ props: rest, link })} class={className} {style}>
   {#if isSnippet(rest.cacheMode)}
     <property name="cacheMode">{@render rest.cacheMode()}</property>
   {/if}

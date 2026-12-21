@@ -2,16 +2,17 @@
 <script lang="ts">
   import { untrack } from "svelte";
   import { SystemBackdropElement, ToolTipService } from "./bindings.ts";
-  import { attachmentsOf, control, isSnippet, registerControls } from "../runtime.ts";
+  import { control, isSnippet, linkedAttributes, registerControls } from "../runtime.ts";
   import type { SystemBackdropElementComponentProps } from "./controls/SystemBackdropElement.svelte.ts";
   import { connectSystemBackdropElement } from "./controls/SystemBackdropElement.svelte.ts";
 
   let { class: className, style, ...rest }: SystemBackdropElementComponentProps = $props();
   const bound = {};
   registerControls({ "system-backdrop-element": SystemBackdropElement, "tool-tip-service": ToolTipService });
+  const link = control((native: SystemBackdropElement) => untrack(() => connectSystemBackdropElement(native, rest, bound)));
 </script>
 
-<system-backdrop-element {...attachmentsOf(rest)} class={className} {style} {@attach control((native: SystemBackdropElement) => untrack(() => connectSystemBackdropElement(native, rest, bound)))}>
+<system-backdrop-element {...linkedAttributes({ props: rest, link })} class={className} {style}>
   {#if isSnippet(rest.cacheMode)}
     <property name="cacheMode">{@render rest.cacheMode()}</property>
   {/if}

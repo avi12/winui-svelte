@@ -3,16 +3,17 @@
 <script lang="ts">
   import { untrack } from "svelte";
   import { SwipeItems } from "./bindings.ts";
-  import { attachmentsOf, control, registerControls } from "../runtime.ts";
+  import { control, linkedAttributes, registerControls } from "../runtime.ts";
   import type { SwipeItemsComponentProps } from "./controls/SwipeItems.svelte.ts";
   import { connectSwipeItems } from "./controls/SwipeItems.svelte.ts";
 
   let { children, class: className, style, ...rest }: SwipeItemsComponentProps = $props();
   const bound = {};
   registerControls({ "swipe-items": SwipeItems });
+  const link = control((native: SwipeItems) => untrack(() => connectSwipeItems(native, rest, bound)));
 </script>
 
-<swipe-items {...attachmentsOf(rest)} class={className} {style} {@attach control((native: SwipeItems) => untrack(() => connectSwipeItems(native, rest, bound)))}>
+<swipe-items {...linkedAttributes({ props: rest, link })} class={className} {style}>
   {#if children}
     {@render children()}
   {/if}

@@ -5,7 +5,7 @@
   import { ItemsRepeater, ToolTipService } from "./bindings.ts";
   import { attachRepeaterItems, RepeaterElement } from "../hand-written/items/repeater-host.svelte.ts";
   import type { RepeaterComponentProps } from "../hand-written/items/items-props.ts";
-  import { attachmentsOf, control, isSnippet, registerControls } from "../runtime.ts";
+  import { control, isSnippet, linkedAttributes, registerControls } from "../runtime.ts";
   import type { ItemsRepeaterComponentProps } from "./controls/ItemsRepeater.svelte.ts";
   import { connectItemsRepeater } from "./controls/ItemsRepeater.svelte.ts";
 
@@ -21,9 +21,10 @@
       disconnectProperties();
     };
   }
+  const link = control((native: ItemsRepeater) => untrack(() => connect(native)));
 </script>
 
-<items-repeater {...attachmentsOf(rest)} class={className} {style} {@attach control((native: ItemsRepeater) => untrack(() => connect(native)))}>
+<items-repeater {...linkedAttributes({ props: rest, link })} class={className} {style}>
   {#if isSnippet(rest.cacheMode)}
     <property name="cacheMode">{@render rest.cacheMode()}</property>
   {/if}

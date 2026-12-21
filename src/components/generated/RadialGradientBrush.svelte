@@ -3,16 +3,17 @@
 <script lang="ts">
   import { untrack } from "svelte";
   import { RadialGradientBrush } from "./bindings.ts";
-  import { attachmentsOf, control, isSnippet, registerControls } from "../runtime.ts";
+  import { control, isSnippet, linkedAttributes, registerControls } from "../runtime.ts";
   import type { RadialGradientBrushComponentProps } from "./controls/RadialGradientBrush.svelte.ts";
   import { connectRadialGradientBrush } from "./controls/RadialGradientBrush.svelte.ts";
 
   let { class: className, style, ...rest }: RadialGradientBrushComponentProps = $props();
   const bound = {};
   registerControls({ "radial-gradient-brush": RadialGradientBrush });
+  const link = control((native: RadialGradientBrush) => untrack(() => connectRadialGradientBrush(native, rest, bound)));
 </script>
 
-<radial-gradient-brush {...attachmentsOf(rest)} class={className} {style} {@attach control((native: RadialGradientBrush) => untrack(() => connectRadialGradientBrush(native, rest, bound)))}>
+<radial-gradient-brush {...linkedAttributes({ props: rest, link })} class={className} {style}>
   {#if isSnippet(rest.relativeTransform)}
     <property name="relativeTransform">{@render rest.relativeTransform()}</property>
   {/if}

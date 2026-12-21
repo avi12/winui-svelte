@@ -3,16 +3,17 @@
 <script lang="ts">
   import { untrack } from "svelte";
   import { SwipeControl, ToolTipService } from "./bindings.ts";
-  import { attachmentsOf, control, isSnippet, registerControls } from "../runtime.ts";
+  import { control, isSnippet, linkedAttributes, registerControls } from "../runtime.ts";
   import type { SwipeControlComponentProps } from "./controls/SwipeControl.svelte.ts";
   import { connectSwipeControl } from "./controls/SwipeControl.svelte.ts";
 
   let { children, class: className, style, ...rest }: SwipeControlComponentProps = $props();
   const bound = {};
   registerControls({ "swipe-control": SwipeControl, "tool-tip-service": ToolTipService });
+  const link = control((native: SwipeControl) => untrack(() => connectSwipeControl(native, rest, bound)));
 </script>
 
-<swipe-control {...attachmentsOf(rest)} class={className} {style} {@attach control((native: SwipeControl) => untrack(() => connectSwipeControl(native, rest, bound)))}>
+<swipe-control {...linkedAttributes({ props: rest, link })} class={className} {style}>
   {#if children}
     <property name="content">{@render children()}</property>
   {:else if isSnippet(rest.content)}

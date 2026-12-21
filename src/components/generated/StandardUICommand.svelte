@@ -3,16 +3,17 @@
 <script lang="ts">
   import { untrack } from "svelte";
   import { StandardUICommand } from "./bindings.ts";
-  import { attachmentsOf, control, isSnippet, registerControls } from "../runtime.ts";
+  import { control, isSnippet, linkedAttributes, registerControls } from "../runtime.ts";
   import type { StandardUICommandComponentProps } from "./controls/StandardUICommand.svelte.ts";
   import { connectStandardUICommand } from "./controls/StandardUICommand.svelte.ts";
 
   let { class: className, style, ...rest }: StandardUICommandComponentProps = $props();
   const bound = {};
   registerControls({ "standard-ui-command": StandardUICommand });
+  const link = control((native: StandardUICommand) => untrack(() => connectStandardUICommand(native, rest, bound)));
 </script>
 
-<standard-ui-command {...attachmentsOf(rest)} class={className} {style} {@attach control((native: StandardUICommand) => untrack(() => connectStandardUICommand(native, rest, bound)))}>
+<standard-ui-command {...linkedAttributes({ props: rest, link })} class={className} {style}>
   {#if isSnippet(rest.command)}
     <property name="command">{@render rest.command()}</property>
   {/if}

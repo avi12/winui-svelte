@@ -3,7 +3,7 @@
 <script lang="ts">
   import { untrack } from "svelte";
   import { CommandBarFlyoutCommandBar, ToolTipService } from "./bindings.ts";
-  import { attachmentsOf, control, isSnippet, registerControls } from "../runtime.ts";
+  import { control, isSnippet, linkedAttributes, registerControls } from "../runtime.ts";
   import type { CommandBarFlyoutCommandBarComponentProps } from "./controls/CommandBarFlyoutCommandBar.svelte.ts";
   import { connectCommandBarFlyoutCommandBar } from "./controls/CommandBarFlyoutCommandBar.svelte.ts";
 
@@ -17,9 +17,10 @@
     }
   };
   registerControls({ "command-bar-flyout-command-bar": CommandBarFlyoutCommandBar, "tool-tip-service": ToolTipService });
+  const link = control((native: CommandBarFlyoutCommandBar) => untrack(() => connectCommandBarFlyoutCommandBar(native, rest, bound)));
 </script>
 
-<command-bar-flyout-command-bar {...attachmentsOf(rest)} class={className} {style} {@attach control((native: CommandBarFlyoutCommandBar) => untrack(() => connectCommandBarFlyoutCommandBar(native, rest, bound)))}>
+<command-bar-flyout-command-bar {...linkedAttributes({ props: rest, link })} class={className} {style}>
   {#if children}
     <property name="primaryCommands">{@render children()}</property>
   {/if}

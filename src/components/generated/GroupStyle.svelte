@@ -3,13 +3,14 @@
 <script lang="ts">
   import { untrack } from "svelte";
   import { GroupStyle } from "./bindings.ts";
-  import { attachmentsOf, control, registerControls } from "../runtime.ts";
+  import { control, linkedAttributes, registerControls } from "../runtime.ts";
   import type { GroupStyleComponentProps } from "./controls/GroupStyle.svelte.ts";
   import { connectGroupStyle } from "./controls/GroupStyle.svelte.ts";
 
   let { class: className, style, ...rest }: GroupStyleComponentProps = $props();
   const bound = {};
   registerControls({ "group-style": GroupStyle });
+  const link = control((native: GroupStyle) => untrack(() => connectGroupStyle(native, rest, bound)));
 </script>
 
-<group-style {...attachmentsOf(rest)} class={className} {style} {@attach control((native: GroupStyle) => untrack(() => connectGroupStyle(native, rest, bound)))}></group-style>
+<group-style {...linkedAttributes({ props: rest, link })} class={className} {style}></group-style>

@@ -3,7 +3,7 @@
 <script lang="ts">
   import { untrack } from "svelte";
   import { TextBlock, ToolTipService } from "./bindings.ts";
-  import { attachmentsOf, control, isSnippet, registerControls } from "../runtime.ts";
+  import { control, isSnippet, linkedAttributes, registerControls } from "../runtime.ts";
   import type { TextBlockComponentProps } from "./controls/TextBlock.svelte.ts";
   import { connectTextBlock } from "./controls/TextBlock.svelte.ts";
 
@@ -17,9 +17,10 @@
     }
   };
   registerControls({ "text-block": TextBlock, "tool-tip-service": ToolTipService });
+  const link = control((native: TextBlock) => untrack(() => connectTextBlock(native, rest, bound)));
 </script>
 
-<text-block {...attachmentsOf(rest)} class={className} {style} {@attach control((native: TextBlock) => untrack(() => connectTextBlock(native, rest, bound)))}>
+<text-block {...linkedAttributes({ props: rest, link })} class={className} {style}>
   {#if children}
     <property name="inlines">{@render children()}</property>
   {/if}

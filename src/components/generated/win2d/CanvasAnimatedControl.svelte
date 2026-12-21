@@ -3,16 +3,17 @@
 <script lang="ts">
   import { untrack } from "svelte";
   import { CanvasAnimatedControl, ToolTipService } from "./bindings.ts";
-  import { attachmentsOf, control, isSnippet, registerControls } from "../../runtime.ts";
+  import { control, isSnippet, linkedAttributes, registerControls } from "../../runtime.ts";
   import type { CanvasAnimatedControlComponentProps } from "./controls/CanvasAnimatedControl.svelte.ts";
   import { connectCanvasAnimatedControl } from "./controls/CanvasAnimatedControl.svelte.ts";
 
   let { children, class: className, style, ...rest }: CanvasAnimatedControlComponentProps = $props();
   const bound = {};
   registerControls({ "canvas-animated-control": CanvasAnimatedControl, "tool-tip-service": ToolTipService });
+  const link = control((native: CanvasAnimatedControl) => untrack(() => connectCanvasAnimatedControl(native, rest, bound)));
 </script>
 
-<canvas-animated-control {...attachmentsOf(rest)} class={className} {style} {@attach control((native: CanvasAnimatedControl) => untrack(() => connectCanvasAnimatedControl(native, rest, bound)))}>
+<canvas-animated-control {...linkedAttributes({ props: rest, link })} class={className} {style}>
   {#if children}
     <property name="content">{@render children()}</property>
   {:else if isSnippet(rest.content)}

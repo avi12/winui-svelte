@@ -3,16 +3,17 @@
 <script lang="ts">
   import { untrack } from "svelte";
   import { EasingPointKeyFrame } from "./bindings.ts";
-  import { attachmentsOf, control, isSnippet, registerControls } from "../runtime.ts";
+  import { control, isSnippet, linkedAttributes, registerControls } from "../runtime.ts";
   import type { EasingPointKeyFrameComponentProps } from "./controls/EasingPointKeyFrame.svelte.ts";
   import { connectEasingPointKeyFrame } from "./controls/EasingPointKeyFrame.svelte.ts";
 
   let { class: className, style, ...rest }: EasingPointKeyFrameComponentProps = $props();
   const bound = {};
   registerControls({ "easing-point-key-frame": EasingPointKeyFrame });
+  const link = control((native: EasingPointKeyFrame) => untrack(() => connectEasingPointKeyFrame(native, rest, bound)));
 </script>
 
-<easing-point-key-frame {...attachmentsOf(rest)} class={className} {style} {@attach control((native: EasingPointKeyFrame) => untrack(() => connectEasingPointKeyFrame(native, rest, bound)))}>
+<easing-point-key-frame {...linkedAttributes({ props: rest, link })} class={className} {style}>
   {#if isSnippet(rest.easingFunction)}
     <property name="easingFunction">{@render rest.easingFunction()}</property>
   {/if}

@@ -3,16 +3,17 @@
 <script lang="ts">
   import { untrack } from "svelte";
   import { RepeatButton, ToolTipService } from "./bindings.ts";
-  import { attachmentsOf, control, isSnippet, registerControls } from "../runtime.ts";
+  import { control, isSnippet, linkedAttributes, registerControls } from "../runtime.ts";
   import type { RepeatButtonComponentProps } from "./controls/RepeatButton.svelte.ts";
   import { connectRepeatButton } from "./controls/RepeatButton.svelte.ts";
 
   let { children, class: className, style, ...rest }: RepeatButtonComponentProps = $props();
   const bound = {};
   registerControls({ "repeat-button": RepeatButton, "tool-tip-service": ToolTipService });
+  const link = control((native: RepeatButton) => untrack(() => connectRepeatButton(native, rest, bound)));
 </script>
 
-<repeat-button {...attachmentsOf(rest)} class={className} {style} {@attach control((native: RepeatButton) => untrack(() => connectRepeatButton(native, rest, bound)))}>
+<repeat-button {...linkedAttributes({ props: rest, link })} class={className} {style}>
   {#if children}
     <property name="content">{@render children()}</property>
   {:else if isSnippet(rest.content)}

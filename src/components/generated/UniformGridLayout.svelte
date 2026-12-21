@@ -3,13 +3,14 @@
 <script lang="ts">
   import { untrack } from "svelte";
   import { UniformGridLayout } from "./bindings.ts";
-  import { attachmentsOf, control, registerControls } from "../runtime.ts";
+  import { control, linkedAttributes, registerControls } from "../runtime.ts";
   import type { UniformGridLayoutComponentProps } from "./controls/UniformGridLayout.svelte.ts";
   import { connectUniformGridLayout } from "./controls/UniformGridLayout.svelte.ts";
 
   let { class: className, style, ...rest }: UniformGridLayoutComponentProps = $props();
   const bound = {};
   registerControls({ "uniform-grid-layout": UniformGridLayout });
+  const link = control((native: UniformGridLayout) => untrack(() => connectUniformGridLayout(native, rest, bound)));
 </script>
 
-<uniform-grid-layout {...attachmentsOf(rest)} class={className} {style} {@attach control((native: UniformGridLayout) => untrack(() => connectUniformGridLayout(native, rest, bound)))}></uniform-grid-layout>
+<uniform-grid-layout {...linkedAttributes({ props: rest, link })} class={className} {style}></uniform-grid-layout>

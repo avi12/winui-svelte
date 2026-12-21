@@ -3,13 +3,14 @@
 <script lang="ts">
   import { untrack } from "svelte";
   import { RepositionThemeTransition, TransitionCollection } from "./bindings.ts";
-  import { attachmentsOf, control, registerControls } from "../runtime.ts";
+  import { control, linkedAttributes, registerControls } from "../runtime.ts";
   import type { RepositionThemeTransitionComponentProps } from "./controls/RepositionThemeTransition.svelte.ts";
   import { connectRepositionThemeTransition } from "./controls/RepositionThemeTransition.svelte.ts";
 
   let { class: className, style, ...rest }: RepositionThemeTransitionComponentProps = $props();
   const bound = {};
   registerControls({ "reposition-theme-transition": RepositionThemeTransition, "transition-collection": TransitionCollection });
+  const link = control((native: RepositionThemeTransition) => untrack(() => connectRepositionThemeTransition(native, rest, bound)));
 </script>
 
-<reposition-theme-transition {...attachmentsOf(rest)} class={className} {style} {@attach control((native: RepositionThemeTransition) => untrack(() => connectRepositionThemeTransition(native, rest, bound)))}></reposition-theme-transition>
+<reposition-theme-transition {...linkedAttributes({ props: rest, link })} class={className} {style}></reposition-theme-transition>

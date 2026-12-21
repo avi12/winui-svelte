@@ -3,7 +3,7 @@
 <script lang="ts">
   import { untrack } from "svelte";
   import { RichTextBlockOverflow, ToolTipService } from "./bindings.ts";
-  import { attachmentsOf, control, isSnippet, registerControls } from "../runtime.ts";
+  import { control, isSnippet, linkedAttributes, registerControls } from "../runtime.ts";
   import type { RichTextBlockOverflowComponentProps } from "./controls/RichTextBlockOverflow.svelte.ts";
   import { connectRichTextBlockOverflow } from "./controls/RichTextBlockOverflow.svelte.ts";
 
@@ -17,9 +17,10 @@
     }
   };
   registerControls({ "rich-text-block-overflow": RichTextBlockOverflow, "tool-tip-service": ToolTipService });
+  const link = control((native: RichTextBlockOverflow) => untrack(() => connectRichTextBlockOverflow(native, rest, bound)));
 </script>
 
-<rich-text-block-overflow {...attachmentsOf(rest)} class={className} {style} {@attach control((native: RichTextBlockOverflow) => untrack(() => connectRichTextBlockOverflow(native, rest, bound)))}>
+<rich-text-block-overflow {...linkedAttributes({ props: rest, link })} class={className} {style}>
   {#if isSnippet(rest.cacheMode)}
     <property name="cacheMode">{@render rest.cacheMode()}</property>
   {/if}

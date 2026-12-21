@@ -3,16 +3,17 @@
 <script lang="ts">
   import { untrack } from "svelte";
   import { MapElementsLayer } from "./bindings.ts";
-  import { attachmentsOf, control, isSnippet, registerControls } from "../runtime.ts";
+  import { control, isSnippet, linkedAttributes, registerControls } from "../runtime.ts";
   import type { MapElementsLayerComponentProps } from "./controls/MapElementsLayer.svelte.ts";
   import { connectMapElementsLayer } from "./controls/MapElementsLayer.svelte.ts";
 
   let { class: className, style, ...rest }: MapElementsLayerComponentProps = $props();
   const bound = {};
   registerControls({ "map-elements-layer": MapElementsLayer });
+  const link = control((native: MapElementsLayer) => untrack(() => connectMapElementsLayer(native, rest, bound)));
 </script>
 
-<map-elements-layer {...attachmentsOf(rest)} class={className} {style} {@attach control((native: MapElementsLayer) => untrack(() => connectMapElementsLayer(native, rest, bound)))}>
+<map-elements-layer {...linkedAttributes({ props: rest, link })} class={className} {style}>
   {#if isSnippet(rest.mapElements)}
     <property name="mapElements">{@render rest.mapElements()}</property>
   {/if}

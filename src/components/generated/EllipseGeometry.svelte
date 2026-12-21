@@ -3,16 +3,17 @@
 <script lang="ts">
   import { untrack } from "svelte";
   import { EllipseGeometry } from "./bindings.ts";
-  import { attachmentsOf, control, isSnippet, registerControls } from "../runtime.ts";
+  import { control, isSnippet, linkedAttributes, registerControls } from "../runtime.ts";
   import type { EllipseGeometryComponentProps } from "./controls/EllipseGeometry.svelte.ts";
   import { connectEllipseGeometry } from "./controls/EllipseGeometry.svelte.ts";
 
   let { class: className, style, ...rest }: EllipseGeometryComponentProps = $props();
   const bound = {};
   registerControls({ "ellipse-geometry": EllipseGeometry });
+  const link = control((native: EllipseGeometry) => untrack(() => connectEllipseGeometry(native, rest, bound)));
 </script>
 
-<ellipse-geometry {...attachmentsOf(rest)} class={className} {style} {@attach control((native: EllipseGeometry) => untrack(() => connectEllipseGeometry(native, rest, bound)))}>
+<ellipse-geometry {...linkedAttributes({ props: rest, link })} class={className} {style}>
   {#if isSnippet(rest.transform)}
     <property name="transform">{@render rest.transform()}</property>
   {/if}

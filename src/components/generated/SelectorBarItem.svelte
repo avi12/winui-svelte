@@ -3,16 +3,17 @@
 <script lang="ts">
   import { untrack } from "svelte";
   import { SelectorBarItem, ToolTipService } from "./bindings.ts";
-  import { attachmentsOf, control, isSnippet, registerControls } from "../runtime.ts";
+  import { control, isSnippet, linkedAttributes, registerControls } from "../runtime.ts";
   import type { SelectorBarItemComponentProps } from "./controls/SelectorBarItem.svelte.ts";
   import { connectSelectorBarItem } from "./controls/SelectorBarItem.svelte.ts";
 
   let { class: className, style, ...rest }: SelectorBarItemComponentProps = $props();
   const bound = {};
   registerControls({ "selector-bar-item": SelectorBarItem, "tool-tip-service": ToolTipService });
+  const link = control((native: SelectorBarItem) => untrack(() => connectSelectorBarItem(native, rest, bound)));
 </script>
 
-<selector-bar-item {...attachmentsOf(rest)} class={className} {style} {@attach control((native: SelectorBarItem) => untrack(() => connectSelectorBarItem(native, rest, bound)))}>
+<selector-bar-item {...linkedAttributes({ props: rest, link })} class={className} {style}>
   {#if isSnippet(rest.cacheMode)}
     <property name="cacheMode">{@render rest.cacheMode()}</property>
   {/if}

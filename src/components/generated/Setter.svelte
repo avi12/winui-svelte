@@ -3,7 +3,7 @@
 <script lang="ts">
   import { untrack } from "svelte";
   import { Setter } from "./bindings.ts";
-  import { attachmentsOf, control, isSnippet, registerControls } from "../runtime.ts";
+  import { control, isSnippet, linkedAttributes, registerControls } from "../runtime.ts";
   import { setterAt } from "../constructed.ts";
   import type { SetterComponentProps } from "./controls/Setter.svelte.ts";
   import { connectSetter } from "./controls/Setter.svelte.ts";
@@ -11,9 +11,10 @@
   let { target, path, class: className, style, ...rest }: SetterComponentProps = $props();
   const bound = {};
   registerControls({ "setter": setterAt({ type: Setter, target: untrack(() => target), path: untrack(() => path) }) });
+  const link = control((native: Setter) => untrack(() => connectSetter(native, rest, bound)));
 </script>
 
-<setter {...attachmentsOf(rest)} class={className} {style} {@attach control((native: Setter) => untrack(() => connectSetter(native, rest, bound)))}>
+<setter {...linkedAttributes({ props: rest, link })} class={className} {style}>
   {#if isSnippet(rest.value)}
     <property name="value">{@render rest.value()}</property>
   {/if}

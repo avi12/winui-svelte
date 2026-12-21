@@ -3,16 +3,17 @@
 <script lang="ts">
   import { untrack } from "svelte";
   import { ColumnDefinition, Grid, RowDefinition, ToolTipService } from "./bindings.ts";
-  import { attachmentsOf, control, isSnippet, registerControls } from "../runtime.ts";
+  import { control, isSnippet, linkedAttributes, registerControls } from "../runtime.ts";
   import type { GridComponentProps } from "./controls/Grid.svelte.ts";
   import { connectGrid } from "./controls/Grid.svelte.ts";
 
   let { children, class: className, style, ...rest }: GridComponentProps = $props();
   const bound = {};
   registerControls({ "grid": Grid, "column-definition": ColumnDefinition, "row-definition": RowDefinition, "tool-tip-service": ToolTipService });
+  const link = control((native: Grid) => untrack(() => connectGrid(native, rest, bound)));
 </script>
 
-<grid {...attachmentsOf(rest)} class={className} {style} {@attach control((native: Grid) => untrack(() => connectGrid(native, rest, bound)))}>
+<grid {...linkedAttributes({ props: rest, link })} class={className} {style}>
   {#if children}
     <property name="children">{@render children()}</property>
   {/if}

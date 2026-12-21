@@ -3,13 +3,14 @@
 <script lang="ts">
   import { untrack } from "svelte";
   import { RenderTargetBitmap } from "./bindings.ts";
-  import { attachmentsOf, control, registerControls } from "../runtime.ts";
+  import { control, linkedAttributes, registerControls } from "../runtime.ts";
   import type { RenderTargetBitmapComponentProps } from "./controls/RenderTargetBitmap.svelte.ts";
   import { connectRenderTargetBitmap } from "./controls/RenderTargetBitmap.svelte.ts";
 
   let { class: className, style, ...rest }: RenderTargetBitmapComponentProps = $props();
   const bound = {};
   registerControls({ "render-target-bitmap": RenderTargetBitmap });
+  const link = control((native: RenderTargetBitmap) => untrack(() => connectRenderTargetBitmap(native, rest, bound)));
 </script>
 
-<render-target-bitmap {...attachmentsOf(rest)} class={className} {style} {@attach control((native: RenderTargetBitmap) => untrack(() => connectRenderTargetBitmap(native, rest, bound)))}></render-target-bitmap>
+<render-target-bitmap {...linkedAttributes({ props: rest, link })} class={className} {style}></render-target-bitmap>

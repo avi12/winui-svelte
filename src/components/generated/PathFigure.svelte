@@ -3,16 +3,17 @@
 <script lang="ts">
   import { untrack } from "svelte";
   import { PathFigure } from "./bindings.ts";
-  import { attachmentsOf, control, registerControls } from "../runtime.ts";
+  import { control, linkedAttributes, registerControls } from "../runtime.ts";
   import type { PathFigureComponentProps } from "./controls/PathFigure.svelte.ts";
   import { connectPathFigure } from "./controls/PathFigure.svelte.ts";
 
   let { children, class: className, style, ...rest }: PathFigureComponentProps = $props();
   const bound = {};
   registerControls({ "path-figure": PathFigure });
+  const link = control((native: PathFigure) => untrack(() => connectPathFigure(native, rest, bound)));
 </script>
 
-<path-figure {...attachmentsOf(rest)} class={className} {style} {@attach control((native: PathFigure) => untrack(() => connectPathFigure(native, rest, bound)))}>
+<path-figure {...linkedAttributes({ props: rest, link })} class={className} {style}>
   {#if children}
     <property name="segments">{@render children()}</property>
   {/if}

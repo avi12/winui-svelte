@@ -3,13 +3,14 @@
 <script lang="ts">
   import { untrack } from "svelte";
   import { SvgImageSource } from "./bindings.ts";
-  import { attachmentsOf, control, registerControls } from "../runtime.ts";
+  import { control, linkedAttributes, registerControls } from "../runtime.ts";
   import type { SvgImageSourceComponentProps } from "./controls/SvgImageSource.svelte.ts";
   import { connectSvgImageSource } from "./controls/SvgImageSource.svelte.ts";
 
   let { class: className, style, ...rest }: SvgImageSourceComponentProps = $props();
   const bound = {};
   registerControls({ "svg-image-source": SvgImageSource });
+  const link = control((native: SvgImageSource) => untrack(() => connectSvgImageSource(native, rest, bound)));
 </script>
 
-<svg-image-source {...attachmentsOf(rest)} class={className} {style} {@attach control((native: SvgImageSource) => untrack(() => connectSvgImageSource(native, rest, bound)))}></svg-image-source>
+<svg-image-source {...linkedAttributes({ props: rest, link })} class={className} {style}></svg-image-source>

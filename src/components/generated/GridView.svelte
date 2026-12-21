@@ -5,7 +5,7 @@
   import { GridView, ToolTipService } from "./bindings.ts";
   import { attachItems } from "../hand-written/items/items-host.svelte.ts";
   import type { ListComponentProps } from "../hand-written/items/items-props.ts";
-  import { attachmentsOf, control, isSnippet, registerControls } from "../runtime.ts";
+  import { control, isSnippet, linkedAttributes, registerControls } from "../runtime.ts";
   import type { GridViewComponentProps } from "./controls/GridView.svelte.ts";
   import { connectGridView } from "./controls/GridView.svelte.ts";
 
@@ -53,9 +53,10 @@
       disconnectProperties();
     };
   }
+  const link = control((native: GridView) => untrack(() => connect(native)));
 </script>
 
-<grid-view {...attachmentsOf(rest)} class={className} {style} {@attach control((native: GridView) => untrack(() => connect(native)))}>
+<grid-view {...linkedAttributes({ props: rest, link })} class={className} {style}>
   {#if isSnippet(rest.cacheMode)}
     <property name="cacheMode">{@render rest.cacheMode()}</property>
   {/if}

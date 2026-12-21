@@ -3,16 +3,17 @@
 <script lang="ts">
   import { untrack } from "svelte";
   import { GradientStop } from "./bindings.ts";
-  import { attachmentsOf, control, registerControls } from "../runtime.ts";
+  import { control, linkedAttributes, registerControls } from "../runtime.ts";
   import type { GradientStopComponentProps } from "./controls/GradientStop.svelte.ts";
   import { connectGradientStop } from "./controls/GradientStop.svelte.ts";
 
   let { children, class: className, style, ...rest }: GradientStopComponentProps = $props();
   const bound = {};
   registerControls({ "gradient-stop": GradientStop });
+  const link = control((native: GradientStop) => untrack(() => connectGradientStop(native, rest, bound)));
 </script>
 
-<gradient-stop {...attachmentsOf(rest)} class={className} {style} {@attach control((native: GradientStop) => untrack(() => connectGradientStop(native, rest, bound)))}>
+<gradient-stop {...linkedAttributes({ props: rest, link })} class={className} {style}>
   {#if children}
     <property name="color">{@render children()}</property>
   {/if}

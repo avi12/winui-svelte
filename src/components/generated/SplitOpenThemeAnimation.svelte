@@ -3,13 +3,14 @@
 <script lang="ts">
   import { untrack } from "svelte";
   import { SplitOpenThemeAnimation } from "./bindings.ts";
-  import { attachmentsOf, control, registerControls } from "../runtime.ts";
+  import { control, linkedAttributes, registerControls } from "../runtime.ts";
   import type { SplitOpenThemeAnimationComponentProps } from "./controls/SplitOpenThemeAnimation.svelte.ts";
   import { connectSplitOpenThemeAnimation } from "./controls/SplitOpenThemeAnimation.svelte.ts";
 
   let { class: className, style, ...rest }: SplitOpenThemeAnimationComponentProps = $props();
   const bound = {};
   registerControls({ "split-open-theme-animation": SplitOpenThemeAnimation });
+  const link = control((native: SplitOpenThemeAnimation) => untrack(() => connectSplitOpenThemeAnimation(native, rest, bound)));
 </script>
 
-<split-open-theme-animation {...attachmentsOf(rest)} class={className} {style} {@attach control((native: SplitOpenThemeAnimation) => untrack(() => connectSplitOpenThemeAnimation(native, rest, bound)))}></split-open-theme-animation>
+<split-open-theme-animation {...linkedAttributes({ props: rest, link })} class={className} {style}></split-open-theme-animation>

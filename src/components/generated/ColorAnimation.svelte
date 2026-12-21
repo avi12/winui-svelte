@@ -3,16 +3,17 @@
 <script lang="ts">
   import { untrack } from "svelte";
   import { ColorAnimation } from "./bindings.ts";
-  import { attachmentsOf, control, isSnippet, registerControls } from "../runtime.ts";
+  import { control, isSnippet, linkedAttributes, registerControls } from "../runtime.ts";
   import type { ColorAnimationComponentProps } from "./controls/ColorAnimation.svelte.ts";
   import { connectColorAnimation } from "./controls/ColorAnimation.svelte.ts";
 
   let { class: className, style, ...rest }: ColorAnimationComponentProps = $props();
   const bound = {};
   registerControls({ "color-animation": ColorAnimation });
+  const link = control((native: ColorAnimation) => untrack(() => connectColorAnimation(native, rest, bound)));
 </script>
 
-<color-animation {...attachmentsOf(rest)} class={className} {style} {@attach control((native: ColorAnimation) => untrack(() => connectColorAnimation(native, rest, bound)))}>
+<color-animation {...linkedAttributes({ props: rest, link })} class={className} {style}>
   {#if isSnippet(rest.easingFunction)}
     <property name="easingFunction">{@render rest.easingFunction()}</property>
   {/if}

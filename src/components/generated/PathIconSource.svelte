@@ -3,16 +3,17 @@
 <script lang="ts">
   import { untrack } from "svelte";
   import { PathIconSource } from "./bindings.ts";
-  import { attachmentsOf, control, isSnippet, registerControls } from "../runtime.ts";
+  import { control, isSnippet, linkedAttributes, registerControls } from "../runtime.ts";
   import type { PathIconSourceComponentProps } from "./controls/PathIconSource.svelte.ts";
   import { connectPathIconSource } from "./controls/PathIconSource.svelte.ts";
 
   let { class: className, style, ...rest }: PathIconSourceComponentProps = $props();
   const bound = {};
   registerControls({ "path-icon-source": PathIconSource });
+  const link = control((native: PathIconSource) => untrack(() => connectPathIconSource(native, rest, bound)));
 </script>
 
-<path-icon-source {...attachmentsOf(rest)} class={className} {style} {@attach control((native: PathIconSource) => untrack(() => connectPathIconSource(native, rest, bound)))}>
+<path-icon-source {...linkedAttributes({ props: rest, link })} class={className} {style}>
   {#if isSnippet(rest.foreground)}
     <property name="foreground">{@render rest.foreground()}</property>
   {/if}

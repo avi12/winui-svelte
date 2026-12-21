@@ -3,13 +3,14 @@
 <script lang="ts">
   import { untrack } from "svelte";
   import { DrillInThemeAnimation } from "./bindings.ts";
-  import { attachmentsOf, control, registerControls } from "../runtime.ts";
+  import { control, linkedAttributes, registerControls } from "../runtime.ts";
   import type { DrillInThemeAnimationComponentProps } from "./controls/DrillInThemeAnimation.svelte.ts";
   import { connectDrillInThemeAnimation } from "./controls/DrillInThemeAnimation.svelte.ts";
 
   let { class: className, style, ...rest }: DrillInThemeAnimationComponentProps = $props();
   const bound = {};
   registerControls({ "drill-in-theme-animation": DrillInThemeAnimation });
+  const link = control((native: DrillInThemeAnimation) => untrack(() => connectDrillInThemeAnimation(native, rest, bound)));
 </script>
 
-<drill-in-theme-animation {...attachmentsOf(rest)} class={className} {style} {@attach control((native: DrillInThemeAnimation) => untrack(() => connectDrillInThemeAnimation(native, rest, bound)))}></drill-in-theme-animation>
+<drill-in-theme-animation {...linkedAttributes({ props: rest, link })} class={className} {style}></drill-in-theme-animation>

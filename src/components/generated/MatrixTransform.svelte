@@ -3,13 +3,14 @@
 <script lang="ts">
   import { untrack } from "svelte";
   import { MatrixTransform } from "./bindings.ts";
-  import { attachmentsOf, control, registerControls } from "../runtime.ts";
+  import { control, linkedAttributes, registerControls } from "../runtime.ts";
   import type { MatrixTransformComponentProps } from "./controls/MatrixTransform.svelte.ts";
   import { connectMatrixTransform } from "./controls/MatrixTransform.svelte.ts";
 
   let { class: className, style, ...rest }: MatrixTransformComponentProps = $props();
   const bound = {};
   registerControls({ "matrix-transform": MatrixTransform });
+  const link = control((native: MatrixTransform) => untrack(() => connectMatrixTransform(native, rest, bound)));
 </script>
 
-<matrix-transform {...attachmentsOf(rest)} class={className} {style} {@attach control((native: MatrixTransform) => untrack(() => connectMatrixTransform(native, rest, bound)))}></matrix-transform>
+<matrix-transform {...linkedAttributes({ props: rest, link })} class={className} {style}></matrix-transform>

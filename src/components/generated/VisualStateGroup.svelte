@@ -3,7 +3,7 @@
 <script lang="ts">
   import { untrack } from "svelte";
   import { VisualStateGroup } from "./bindings.ts";
-  import { attachmentsOf, control, registerControls } from "../runtime.ts";
+  import { control, linkedAttributes, registerControls } from "../runtime.ts";
   import { namedByXaml } from "../constructed.ts";
   import type { VisualStateGroupComponentProps } from "./controls/VisualStateGroup.svelte.ts";
   import { connectVisualStateGroup } from "./controls/VisualStateGroup.svelte.ts";
@@ -11,9 +11,10 @@
   let { name, children, class: className, style, ...rest }: VisualStateGroupComponentProps = $props();
   const bound = {};
   registerControls({ "visual-state-group": namedByXaml({ type: VisualStateGroup, xamlName: "VisualStateGroup", name: untrack(() => name) }) });
+  const link = control((native: VisualStateGroup) => untrack(() => connectVisualStateGroup(native, rest, bound)));
 </script>
 
-<visual-state-group {...attachmentsOf(rest)} class={className} {style} {@attach control((native: VisualStateGroup) => untrack(() => connectVisualStateGroup(native, rest, bound)))}>
+<visual-state-group {...linkedAttributes({ props: rest, link })} class={className} {style}>
   {#if children}
     <property name="states">{@render children()}</property>
   {/if}

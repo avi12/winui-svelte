@@ -3,13 +3,14 @@
 <script lang="ts">
   import { untrack } from "svelte";
   import { TranslateTransform } from "./bindings.ts";
-  import { attachmentsOf, control, registerControls } from "../runtime.ts";
+  import { control, linkedAttributes, registerControls } from "../runtime.ts";
   import type { TranslateTransformComponentProps } from "./controls/TranslateTransform.svelte.ts";
   import { connectTranslateTransform } from "./controls/TranslateTransform.svelte.ts";
 
   let { class: className, style, ...rest }: TranslateTransformComponentProps = $props();
   const bound = {};
   registerControls({ "translate-transform": TranslateTransform });
+  const link = control((native: TranslateTransform) => untrack(() => connectTranslateTransform(native, rest, bound)));
 </script>
 
-<translate-transform {...attachmentsOf(rest)} class={className} {style} {@attach control((native: TranslateTransform) => untrack(() => connectTranslateTransform(native, rest, bound)))}></translate-transform>
+<translate-transform {...linkedAttributes({ props: rest, link })} class={className} {style}></translate-transform>

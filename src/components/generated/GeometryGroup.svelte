@@ -3,16 +3,17 @@
 <script lang="ts">
   import { untrack } from "svelte";
   import { GeometryGroup } from "./bindings.ts";
-  import { attachmentsOf, control, isSnippet, registerControls } from "../runtime.ts";
+  import { control, isSnippet, linkedAttributes, registerControls } from "../runtime.ts";
   import type { GeometryGroupComponentProps } from "./controls/GeometryGroup.svelte.ts";
   import { connectGeometryGroup } from "./controls/GeometryGroup.svelte.ts";
 
   let { children, class: className, style, ...rest }: GeometryGroupComponentProps = $props();
   const bound = {};
   registerControls({ "geometry-group": GeometryGroup });
+  const link = control((native: GeometryGroup) => untrack(() => connectGeometryGroup(native, rest, bound)));
 </script>
 
-<geometry-group {...attachmentsOf(rest)} class={className} {style} {@attach control((native: GeometryGroup) => untrack(() => connectGeometryGroup(native, rest, bound)))}>
+<geometry-group {...linkedAttributes({ props: rest, link })} class={className} {style}>
   {#if children}
     <property name="children">{@render children()}</property>
   {/if}

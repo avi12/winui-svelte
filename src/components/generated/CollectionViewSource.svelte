@@ -3,13 +3,14 @@
 <script lang="ts">
   import { untrack } from "svelte";
   import { CollectionViewSource } from "./bindings.ts";
-  import { attachmentsOf, control, registerControls } from "../runtime.ts";
+  import { control, linkedAttributes, registerControls } from "../runtime.ts";
   import type { CollectionViewSourceComponentProps } from "./controls/CollectionViewSource.svelte.ts";
   import { connectCollectionViewSource } from "./controls/CollectionViewSource.svelte.ts";
 
   let { class: className, style, ...rest }: CollectionViewSourceComponentProps = $props();
   const bound = {};
   registerControls({ "collection-view-source": CollectionViewSource });
+  const link = control((native: CollectionViewSource) => untrack(() => connectCollectionViewSource(native, rest, bound)));
 </script>
 
-<collection-view-source {...attachmentsOf(rest)} class={className} {style} {@attach control((native: CollectionViewSource) => untrack(() => connectCollectionViewSource(native, rest, bound)))}></collection-view-source>
+<collection-view-source {...linkedAttributes({ props: rest, link })} class={className} {style}></collection-view-source>

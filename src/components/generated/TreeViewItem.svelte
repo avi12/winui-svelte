@@ -3,16 +3,17 @@
 <script lang="ts">
   import { untrack } from "svelte";
   import { ToolTipService, TreeViewItem } from "./bindings.ts";
-  import { attachmentsOf, control, isSnippet, registerControls } from "../runtime.ts";
+  import { control, isSnippet, linkedAttributes, registerControls } from "../runtime.ts";
   import type { TreeViewItemComponentProps } from "./controls/TreeViewItem.svelte.ts";
   import { connectTreeViewItem } from "./controls/TreeViewItem.svelte.ts";
 
   let { children, class: className, style, ...rest }: TreeViewItemComponentProps = $props();
   const bound = {};
   registerControls({ "tree-view-item": TreeViewItem, "tool-tip-service": ToolTipService });
+  const link = control((native: TreeViewItem) => untrack(() => connectTreeViewItem(native, rest, bound)));
 </script>
 
-<tree-view-item {...attachmentsOf(rest)} class={className} {style} {@attach control((native: TreeViewItem) => untrack(() => connectTreeViewItem(native, rest, bound)))}>
+<tree-view-item {...linkedAttributes({ props: rest, link })} class={className} {style}>
   {#if children}
     <property name="content">{@render children()}</property>
   {:else if isSnippet(rest.content)}

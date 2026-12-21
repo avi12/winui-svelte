@@ -3,13 +3,14 @@
 <script lang="ts">
   import { untrack } from "svelte";
   import { DrillInNavigationTransitionInfo } from "./bindings.ts";
-  import { attachmentsOf, control, registerControls } from "../runtime.ts";
+  import { control, linkedAttributes, registerControls } from "../runtime.ts";
   import type { DrillInNavigationTransitionInfoComponentProps } from "./controls/DrillInNavigationTransitionInfo.svelte.ts";
   import { connectDrillInNavigationTransitionInfo } from "./controls/DrillInNavigationTransitionInfo.svelte.ts";
 
   let { class: className, style, ...rest }: DrillInNavigationTransitionInfoComponentProps = $props();
   const bound = {};
   registerControls({ "drill-in-navigation-transition-info": DrillInNavigationTransitionInfo });
+  const link = control((native: DrillInNavigationTransitionInfo) => untrack(() => connectDrillInNavigationTransitionInfo(native, rest, bound)));
 </script>
 
-<drill-in-navigation-transition-info {...attachmentsOf(rest)} class={className} {style} {@attach control((native: DrillInNavigationTransitionInfo) => untrack(() => connectDrillInNavigationTransitionInfo(native, rest, bound)))}></drill-in-navigation-transition-info>
+<drill-in-navigation-transition-info {...linkedAttributes({ props: rest, link })} class={className} {style}></drill-in-navigation-transition-info>

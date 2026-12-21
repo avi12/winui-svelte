@@ -3,16 +3,17 @@
 <script lang="ts">
   import { untrack } from "svelte";
   import { ToggleMenuFlyoutItem, ToolTipService } from "./bindings.ts";
-  import { attachmentsOf, control, isSnippet, registerControls } from "../runtime.ts";
+  import { control, isSnippet, linkedAttributes, registerControls } from "../runtime.ts";
   import type { ToggleMenuFlyoutItemComponentProps } from "./controls/ToggleMenuFlyoutItem.svelte.ts";
   import { connectToggleMenuFlyoutItem } from "./controls/ToggleMenuFlyoutItem.svelte.ts";
 
   let { children, class: className, style, ...rest }: ToggleMenuFlyoutItemComponentProps = $props();
   const bound = {};
   registerControls({ "toggle-menu-flyout-item": ToggleMenuFlyoutItem, "tool-tip-service": ToolTipService });
+  const link = control((native: ToggleMenuFlyoutItem) => untrack(() => connectToggleMenuFlyoutItem(native, rest, bound)));
 </script>
 
-<toggle-menu-flyout-item {...attachmentsOf(rest)} class={className} {style} {@attach control((native: ToggleMenuFlyoutItem) => untrack(() => connectToggleMenuFlyoutItem(native, rest, bound)))}>
+<toggle-menu-flyout-item {...linkedAttributes({ props: rest, link })} class={className} {style}>
   {#if children}
     <property name="text">{@render children()}</property>
   {/if}

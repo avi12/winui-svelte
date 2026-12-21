@@ -3,16 +3,17 @@
 <script lang="ts">
   import { untrack } from "svelte";
   import { GroupItem, ToolTipService } from "./bindings.ts";
-  import { attachmentsOf, control, isSnippet, registerControls } from "../runtime.ts";
+  import { control, isSnippet, linkedAttributes, registerControls } from "../runtime.ts";
   import type { GroupItemComponentProps } from "./controls/GroupItem.svelte.ts";
   import { connectGroupItem } from "./controls/GroupItem.svelte.ts";
 
   let { children, class: className, style, ...rest }: GroupItemComponentProps = $props();
   const bound = {};
   registerControls({ "group-item": GroupItem, "tool-tip-service": ToolTipService });
+  const link = control((native: GroupItem) => untrack(() => connectGroupItem(native, rest, bound)));
 </script>
 
-<group-item {...attachmentsOf(rest)} class={className} {style} {@attach control((native: GroupItem) => untrack(() => connectGroupItem(native, rest, bound)))}>
+<group-item {...linkedAttributes({ props: rest, link })} class={className} {style}>
   {#if children}
     <property name="content">{@render children()}</property>
   {:else if isSnippet(rest.content)}

@@ -3,13 +3,14 @@
 <script lang="ts">
   import { untrack } from "svelte";
   import { SwipeBackThemeAnimation } from "./bindings.ts";
-  import { attachmentsOf, control, registerControls } from "../runtime.ts";
+  import { control, linkedAttributes, registerControls } from "../runtime.ts";
   import type { SwipeBackThemeAnimationComponentProps } from "./controls/SwipeBackThemeAnimation.svelte.ts";
   import { connectSwipeBackThemeAnimation } from "./controls/SwipeBackThemeAnimation.svelte.ts";
 
   let { class: className, style, ...rest }: SwipeBackThemeAnimationComponentProps = $props();
   const bound = {};
   registerControls({ "swipe-back-theme-animation": SwipeBackThemeAnimation });
+  const link = control((native: SwipeBackThemeAnimation) => untrack(() => connectSwipeBackThemeAnimation(native, rest, bound)));
 </script>
 
-<swipe-back-theme-animation {...attachmentsOf(rest)} class={className} {style} {@attach control((native: SwipeBackThemeAnimation) => untrack(() => connectSwipeBackThemeAnimation(native, rest, bound)))}></swipe-back-theme-animation>
+<swipe-back-theme-animation {...linkedAttributes({ props: rest, link })} class={className} {style}></swipe-back-theme-animation>

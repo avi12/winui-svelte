@@ -3,16 +3,17 @@
 <script lang="ts">
   import { untrack } from "svelte";
   import { Hyperlink } from "./bindings.ts";
-  import { attachmentsOf, control, isSnippet, registerControls } from "../runtime.ts";
+  import { control, isSnippet, linkedAttributes, registerControls } from "../runtime.ts";
   import type { HyperlinkComponentProps } from "./controls/Hyperlink.svelte.ts";
   import { connectHyperlink } from "./controls/Hyperlink.svelte.ts";
 
   let { children, class: className, style, ...rest }: HyperlinkComponentProps = $props();
   const bound = {};
   registerControls({ "hyperlink": Hyperlink });
+  const link = control((native: Hyperlink) => untrack(() => connectHyperlink(native, rest, bound)));
 </script>
 
-<hyperlink {...attachmentsOf(rest)} class={className} {style} {@attach control((native: Hyperlink) => untrack(() => connectHyperlink(native, rest, bound)))}>
+<hyperlink {...linkedAttributes({ props: rest, link })} class={className} {style}>
   {#if children}
     <property name="inlines">{@render children()}</property>
   {/if}

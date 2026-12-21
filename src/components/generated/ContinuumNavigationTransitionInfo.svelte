@@ -3,16 +3,17 @@
 <script lang="ts">
   import { untrack } from "svelte";
   import { ContinuumNavigationTransitionInfo } from "./bindings.ts";
-  import { attachmentsOf, control, isSnippet, registerControls } from "../runtime.ts";
+  import { control, isSnippet, linkedAttributes, registerControls } from "../runtime.ts";
   import type { ContinuumNavigationTransitionInfoComponentProps } from "./controls/ContinuumNavigationTransitionInfo.svelte.ts";
   import { connectContinuumNavigationTransitionInfo } from "./controls/ContinuumNavigationTransitionInfo.svelte.ts";
 
   let { class: className, style, ...rest }: ContinuumNavigationTransitionInfoComponentProps = $props();
   const bound = {};
   registerControls({ "continuum-navigation-transition-info": ContinuumNavigationTransitionInfo });
+  const link = control((native: ContinuumNavigationTransitionInfo) => untrack(() => connectContinuumNavigationTransitionInfo(native, rest, bound)));
 </script>
 
-<continuum-navigation-transition-info {...attachmentsOf(rest)} class={className} {style} {@attach control((native: ContinuumNavigationTransitionInfo) => untrack(() => connectContinuumNavigationTransitionInfo(native, rest, bound)))}>
+<continuum-navigation-transition-info {...linkedAttributes({ props: rest, link })} class={className} {style}>
   {#if isSnippet(rest.exitElement)}
     <property name="exitElement">{@render rest.exitElement()}</property>
   {/if}

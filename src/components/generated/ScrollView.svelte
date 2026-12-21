@@ -3,7 +3,7 @@
 <script lang="ts">
   import { untrack } from "svelte";
   import { ScrollView, ToolTipService } from "./bindings.ts";
-  import { attachmentsOf, control, isSnippet, registerControls } from "../runtime.ts";
+  import { control, isSnippet, linkedAttributes, registerControls } from "../runtime.ts";
   import type { ScrollViewComponentProps } from "./controls/ScrollView.svelte.ts";
   import { connectScrollView } from "./controls/ScrollView.svelte.ts";
 
@@ -47,9 +47,10 @@
     }
   };
   registerControls({ "scroll-view": ScrollView, "tool-tip-service": ToolTipService });
+  const link = control((native: ScrollView) => untrack(() => connectScrollView(native, rest, bound)));
 </script>
 
-<scroll-view {...attachmentsOf(rest)} class={className} {style} {@attach control((native: ScrollView) => untrack(() => connectScrollView(native, rest, bound)))}>
+<scroll-view {...linkedAttributes({ props: rest, link })} class={className} {style}>
   {#if isSnippet(rest.cacheMode)}
     <property name="cacheMode">{@render rest.cacheMode()}</property>
   {/if}

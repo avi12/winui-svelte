@@ -3,7 +3,7 @@
 <script lang="ts">
   import { untrack } from "svelte";
   import { ListBox, ToolTipService } from "./bindings.ts";
-  import { attachmentsOf, control, isSnippet, registerControls } from "../runtime.ts";
+  import { control, isSnippet, linkedAttributes, registerControls } from "../runtime.ts";
   import type { ListBoxComponentProps } from "./controls/ListBox.svelte.ts";
   import { connectListBox } from "./controls/ListBox.svelte.ts";
 
@@ -29,9 +29,10 @@
     }
   };
   registerControls({ "list-box": ListBox, "tool-tip-service": ToolTipService });
+  const link = control((native: ListBox) => untrack(() => connectListBox(native, rest, bound)));
 </script>
 
-<list-box {...attachmentsOf(rest)} class={className} {style} {@attach control((native: ListBox) => untrack(() => connectListBox(native, rest, bound)))}>
+<list-box {...linkedAttributes({ props: rest, link })} class={className} {style}>
   {#if children}
     <property name="items">{@render children()}</property>
   {/if}

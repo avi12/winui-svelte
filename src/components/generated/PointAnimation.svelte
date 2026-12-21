@@ -3,16 +3,17 @@
 <script lang="ts">
   import { untrack } from "svelte";
   import { PointAnimation } from "./bindings.ts";
-  import { attachmentsOf, control, isSnippet, registerControls } from "../runtime.ts";
+  import { control, isSnippet, linkedAttributes, registerControls } from "../runtime.ts";
   import type { PointAnimationComponentProps } from "./controls/PointAnimation.svelte.ts";
   import { connectPointAnimation } from "./controls/PointAnimation.svelte.ts";
 
   let { class: className, style, ...rest }: PointAnimationComponentProps = $props();
   const bound = {};
   registerControls({ "point-animation": PointAnimation });
+  const link = control((native: PointAnimation) => untrack(() => connectPointAnimation(native, rest, bound)));
 </script>
 
-<point-animation {...attachmentsOf(rest)} class={className} {style} {@attach control((native: PointAnimation) => untrack(() => connectPointAnimation(native, rest, bound)))}>
+<point-animation {...linkedAttributes({ props: rest, link })} class={className} {style}>
   {#if isSnippet(rest.easingFunction)}
     <property name="easingFunction">{@render rest.easingFunction()}</property>
   {/if}

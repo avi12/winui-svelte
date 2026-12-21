@@ -3,16 +3,17 @@
 <script lang="ts">
   import { untrack } from "svelte";
   import { Storyboard } from "./bindings.ts";
-  import { attachmentsOf, control, registerControls } from "../runtime.ts";
+  import { control, linkedAttributes, registerControls } from "../runtime.ts";
   import type { StoryboardComponentProps } from "./controls/Storyboard.svelte.ts";
   import { connectStoryboard } from "./controls/Storyboard.svelte.ts";
 
   let { children, class: className, style, ...rest }: StoryboardComponentProps = $props();
   const bound = {};
   registerControls({ "storyboard": Storyboard });
+  const link = control((native: Storyboard) => untrack(() => connectStoryboard(native, rest, bound)));
 </script>
 
-<storyboard {...attachmentsOf(rest)} class={className} {style} {@attach control((native: Storyboard) => untrack(() => connectStoryboard(native, rest, bound)))}>
+<storyboard {...linkedAttributes({ props: rest, link })} class={className} {style}>
   {#if children}
     <property name="children">{@render children()}</property>
   {/if}

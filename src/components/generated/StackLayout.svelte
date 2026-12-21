@@ -3,13 +3,14 @@
 <script lang="ts">
   import { untrack } from "svelte";
   import { StackLayout } from "./bindings.ts";
-  import { attachmentsOf, control, registerControls } from "../runtime.ts";
+  import { control, linkedAttributes, registerControls } from "../runtime.ts";
   import type { StackLayoutComponentProps } from "./controls/StackLayout.svelte.ts";
   import { connectStackLayout } from "./controls/StackLayout.svelte.ts";
 
   let { class: className, style, ...rest }: StackLayoutComponentProps = $props();
   const bound = {};
   registerControls({ "stack-layout": StackLayout });
+  const link = control((native: StackLayout) => untrack(() => connectStackLayout(native, rest, bound)));
 </script>
 
-<stack-layout {...attachmentsOf(rest)} class={className} {style} {@attach control((native: StackLayout) => untrack(() => connectStackLayout(native, rest, bound)))}></stack-layout>
+<stack-layout {...linkedAttributes({ props: rest, link })} class={className} {style}></stack-layout>

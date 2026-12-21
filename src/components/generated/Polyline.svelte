@@ -3,16 +3,17 @@
 <script lang="ts">
   import { untrack } from "svelte";
   import { Polyline, ToolTipService } from "./bindings.ts";
-  import { attachmentsOf, control, isSnippet, registerControls } from "../runtime.ts";
+  import { control, isSnippet, linkedAttributes, registerControls } from "../runtime.ts";
   import type { PolylineComponentProps } from "./controls/Polyline.svelte.ts";
   import { connectPolyline } from "./controls/Polyline.svelte.ts";
 
   let { class: className, style, ...rest }: PolylineComponentProps = $props();
   const bound = {};
   registerControls({ "polyline": Polyline, "tool-tip-service": ToolTipService });
+  const link = control((native: Polyline) => untrack(() => connectPolyline(native, rest, bound)));
 </script>
 
-<polyline {...attachmentsOf(rest)} class={className} {style} {@attach control((native: Polyline) => untrack(() => connectPolyline(native, rest, bound)))}>
+<polyline {...linkedAttributes({ props: rest, link })} class={className} {style}>
   {#if isSnippet(rest.cacheMode)}
     <property name="cacheMode">{@render rest.cacheMode()}</property>
   {/if}

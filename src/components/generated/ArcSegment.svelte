@@ -3,13 +3,14 @@
 <script lang="ts">
   import { untrack } from "svelte";
   import { ArcSegment } from "./bindings.ts";
-  import { attachmentsOf, control, registerControls } from "../runtime.ts";
+  import { control, linkedAttributes, registerControls } from "../runtime.ts";
   import type { ArcSegmentComponentProps } from "./controls/ArcSegment.svelte.ts";
   import { connectArcSegment } from "./controls/ArcSegment.svelte.ts";
 
   let { class: className, style, ...rest }: ArcSegmentComponentProps = $props();
   const bound = {};
   registerControls({ "arc-segment": ArcSegment });
+  const link = control((native: ArcSegment) => untrack(() => connectArcSegment(native, rest, bound)));
 </script>
 
-<arc-segment {...attachmentsOf(rest)} class={className} {style} {@attach control((native: ArcSegment) => untrack(() => connectArcSegment(native, rest, bound)))}></arc-segment>
+<arc-segment {...linkedAttributes({ props: rest, link })} class={className} {style}></arc-segment>

@@ -3,16 +3,17 @@
 <script lang="ts">
   import { untrack } from "svelte";
   import { ToolTipService, WrapGrid } from "./bindings.ts";
-  import { attachmentsOf, control, isSnippet, registerControls } from "../runtime.ts";
+  import { control, isSnippet, linkedAttributes, registerControls } from "../runtime.ts";
   import type { WrapGridComponentProps } from "./controls/WrapGrid.svelte.ts";
   import { connectWrapGrid } from "./controls/WrapGrid.svelte.ts";
 
   let { children, class: className, style, ...rest }: WrapGridComponentProps = $props();
   const bound = {};
   registerControls({ "wrap-grid": WrapGrid, "tool-tip-service": ToolTipService });
+  const link = control((native: WrapGrid) => untrack(() => connectWrapGrid(native, rest, bound)));
 </script>
 
-<wrap-grid {...attachmentsOf(rest)} class={className} {style} {@attach control((native: WrapGrid) => untrack(() => connectWrapGrid(native, rest, bound)))}>
+<wrap-grid {...linkedAttributes({ props: rest, link })} class={className} {style}>
   {#if children}
     <property name="children">{@render children()}</property>
   {/if}
