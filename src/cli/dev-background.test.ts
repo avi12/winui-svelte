@@ -134,3 +134,35 @@ test("a background that fails to load leaves winui dev up, and starts at the nex
     stopApp(app);
   }
 });
+
+test("an error swapped code throws in a timer keeps the background running on, to take the next save", { timeout: TIMEOUT_MILLISECONDS }, async () => {
+  const app = startApp({ hasLabel: true });
+  const { root, output } = app;
+  function ticks() {
+    return ticksOf(output());
+  }
+
+  try {
+    await until({
+      isMet: () => ticks().some(tick => tick["label"] === "one"),
+      output
+    });
+    const [first] = ticks();
+    await new Promise(resolve => setTimeout(resolve, SETTLE_MILLISECONDS));
+    writeFileSync(path.join(root, "label.ts"), "export function label() {\n  throw new TypeError(\"broken mid-edit\");\n}\n");
+    await until({
+      isMet: () => output().includes("broken mid-edit"),
+      output
+    });
+    writeFileSync(path.join(root, "label.ts"), labelModule("three"));
+    await until({
+      isMet: () => ticks().some(tick => tick["label"] === "three"),
+      output
+    });
+    const swapped = ticks().find(tick => tick["label"] === "three");
+    assert.equal(swapped?.["started"], first?.["started"], "the same process, its main not run again");
+    assert.doesNotMatch(output(), /the background exited/u);
+  } finally {
+    stopApp(app);
+  }
+});

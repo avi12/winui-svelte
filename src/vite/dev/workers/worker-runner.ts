@@ -213,8 +213,28 @@ export function createWorkerModuleRunner(peer: Peer) {
     onRecovered: reportRecovery
   });
 
+  // Once the entry has loaded, an error nothing caught (thrown by swapped code
+  // in a timer or a promise) is reported like a failed swap, as in the
+  // window's runner: left uncaught it would end the worker, a dev background
+  // with it, and the window it hosts would be opened again. Before, a failure
+  // still ends it, so an entry that cannot load starts again at the next save.
+  let isGuarded = false;
+  function guardUncaught() {
+    if (isGuarded) {
+      return;
+    }
+
+    isGuarded = true;
+    process.on("unhandledRejection", error => reportFailure(errorOf(error)));
+    process.on("uncaughtException", error => reportFailure(errorOf(error)));
+  }
+
   return {
     /** Loads a module through the runner of now (a rebuilt module graph has a new one). */
-    import: (url: string) => swap.runner.import(url)
+    async import(url: string) {
+      const loaded = await swap.runner.import(url);
+      guardUncaught();
+      return loaded;
+    }
   };
 }
