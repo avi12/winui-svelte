@@ -65,7 +65,7 @@ test("settings cards have the toolkit's size, name themselves for UI Automation 
       heightOf({
         report: closed,
         field: "inner"
-      }), 0, "a closed expander's items take no room"
+      }), 0, "a closed expander's items take no room, and leave UI Automation"
     );
 
     await example.ask({

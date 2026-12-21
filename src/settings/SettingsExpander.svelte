@@ -1,6 +1,5 @@
 <script lang="ts">
   import { provideExpander } from "./settings-context.ts";
-  import { GLIDE_EASING, GLIDE_MILLISECONDS } from "./settings-motion.ts";
   import type { SettingsExpanderProps } from "./settings-props.ts";
   import SettingsRow from "./SettingsRow.svelte";
   import Border from "#src/components/generated/Border.svelte";
@@ -8,36 +7,20 @@
   import FontIcon from "#src/components/generated/FontIcon.svelte";
   import ScrollViewer from "#src/components/generated/ScrollViewer.svelte";
   import StackPanel from "#src/components/generated/StackPanel.svelte";
-  import { easingOf } from "#src/renderer/host/animation/animation-timing.js";
-  import { enableElementAnimation } from "#src/renderer/host/animation/element-animation.js";
-  import { mediaQuery } from "#src/window/media/media-query.svelte.js";
-  import { Tween } from "svelte/motion";
 
   // A settings card that opens. The header is a button that toggles it; the
-  // items sit in a clip whose height glides to theirs every frame, top-anchored,
-  // so they are revealed from the top as it opens, covered from the bottom as it
-  // closes, and what is below the expander follows: on open and close, and when
-  // an item comes or goes. WinUI's Expander is not used: it runs a collapse and
+  // items sit in a clip whose height glides (CSS: interpolate-size and a height
+  // transition) between 0 and theirs, top-anchored, so they are revealed from
+  // the top as it opens, covered from the bottom as it closes, and what is below
+  // the expander follows every frame: on open and close, and when an item comes
+  // or goes. WinUI's Expander is not used: it runs a collapse and
   // an expand of its own, and shows and hides its content, which a glide of the
   // whole card cannot share. The SettingsCards among the items draw flat.
   let { isExpanded = $bindable(false), ...props }: SettingsExpanderProps = $props();
   provideExpander();
 
-  const COLLAPSED_HEIGHT = 0;
   const CHEVRON_DOWN = "ChevronDown";
   const CHEVRON_UP = "ChevronUp";
-
-  // The Tween steps on requestAnimationFrame, which the element animation engine gives
-  enableElementAnimation();
-  let itemsHeight = $state(0);
-  const isMotionReduced = mediaQuery("(prefers-reduced-motion: reduce)");
-  const shownHeight = new Tween(COLLAPSED_HEIGHT, { easing: easingOf(GLIDE_EASING) });
-  const isClosed = $derived(!isExpanded && shownHeight.current === COLLAPSED_HEIGHT);
-  $effect(() => {
-    void shownHeight.set(isExpanded ? itemsHeight : COLLAPSED_HEIGHT, {
-      duration: isMotionReduced.matches ? 0 : GLIDE_MILLISECONDS
-    });
-  });
 </script>
 
 {#snippet chevron()}
@@ -61,20 +44,14 @@
     </Button>
     <!-- Hidden bars, not disabled ones, so the items are measured at their own height, never at the clip's -->
     <ScrollViewer
-      style:display={isClosed ? "none" : undefined}
       class="clip"
-      height={shownHeight.current}
+      class:closed={!isExpanded}
       horizontalScrollBarVisibility="Disabled"
       horizontalScrollMode="Disabled"
       verticalScrollBarVisibility="Hidden"
       verticalScrollMode="Disabled"
     >
-      <StackPanel
-        class="items"
-        onsizechanged={sender => {
-          itemsHeight = sender.actualHeight;
-        }}
-      >
+      <StackPanel class="items">
         {@render props.items?.()}
       </StackPanel>
     </ScrollViewer>
@@ -103,8 +80,24 @@
     font-size: 12px;
   }
 
+  /* The one home of the expander's glide: its curve and duration */
   .clip {
     justify-self: stretch;
+    height: auto;
+    transition:
+      height 260ms cubic-bezier(0.16, 1, 0.3, 1),
+      visibility 260ms allow-discrete;
+    interpolate-size: allow-keywords;
+
+    @media (prefers-reduced-motion: reduce) {
+      transition: none;
+    }
+  }
+
+  /* Hidden once shut, so the items leave the tab order and UI Automation */
+  .closed {
+    height: 0;
+    visibility: hidden;
   }
 
   .items {
