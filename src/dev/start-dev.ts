@@ -141,14 +141,22 @@ async function openSession(options: DevOptions) {
     props,
     window
   };
+  const isStdioHost = host === "stdio";
   const worker = new Worker(WORKER_SOURCE, {
     eval: true,
     workerData: {
       moduleUrl: pathToFileURL(WINDOW_MODULE).href,
       data
     },
-    transferList: [modules.port2, control.port2, link?.port2, inspection?.window].filter(port => port !== undefined)
+    transferList: [modules.port2, control.port2, link?.port2, inspection?.window].filter(port => port !== undefined),
+    // Over stdio, stdout is the host's protocol: what the window thread logs
+    // (console.log goes to the thread's own stdout) is written to stderr instead
+    stdout: isStdioHost
   });
+  if (isStdioHost) {
+    worker.stdout.pipe(process.stderr);
+  }
+
   worker.on("error", error => {
     process.stderr.write(`${error.stack ?? String(error)}\n`);
     process.exitCode = 1;
