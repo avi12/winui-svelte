@@ -1,5 +1,5 @@
 import type { ClassModel } from "#scripts/codegen/metadata/model.ts";
-import { constructedClasses, extendedClasses, settledOnFirstLoad } from "#scripts/codegen/tables.ts";
+import { constructedClasses, extendedClasses, settledOnFirstLoad, widthHeldWhileOpen } from "#scripts/codegen/tables.ts";
 import { kebabCase } from "#src/renderer/tree/markup.js";
 import { GENERATED_HEADER, sorted } from "#scripts/codegen/emit/shared/constants.ts";
 import { importLine, LevelImports } from "#scripts/codegen/emit/shared/imports.ts";
@@ -65,6 +65,10 @@ function emitLevelImports({ level, imports }: {
     ...importLine({
       names: settledOnFirstLoad.has(name) ? ["settleStatesOnFirstLoad"] : [],
       from: `${root}../../settled-states.ts`
+    }),
+    ...importLine({
+      names: widthHeldWhileOpen.has(name) ? ["holdWidthWhileOpen"] : [],
+      from: `${root}../../held-width.ts`
     }),
     ...importLine({
       names: ["Linker"],
@@ -215,6 +219,7 @@ function linkFunctionLines({ level, body }: {
     ...isExtrasLinked ? [`  link${extras}({ control, props, link });`] : [],
     ...body,
     ...settledOnFirstLoad.has(name) ? ["", "  settleStatesOnFirstLoad({ link, control });"] : [],
+    ...widthHeldWhileOpen.has(name) ? ["", "  holdWidthWhileOpen({ link, control });"] : [],
     "}"
   ];
 }

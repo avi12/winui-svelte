@@ -9,6 +9,7 @@ import type {
   ObjectInput,
   StyleInput
 } from "../../convert.ts";
+import { holdWidthWhileOpen } from "../../held-width.ts";
 import { Linker } from "../../runtime.svelte.ts";
 import { ComboBoxSelectionChangedTrigger, LightDismissOverlayMode } from "../bindings.ts";
 import type { ComboBox } from "../bindings.ts";
@@ -181,6 +182,8 @@ export function linkComboBox(
       "TextSubmitted"
     ]
   });
+
+  holdWidthWhileOpen({ link, control });
 }
 
 export function connectComboBox(

@@ -78,6 +78,9 @@ through an attachment the renderer provides:
   A class whose template animates a state's own storyboard (ToggleSwitch's On
   fades its colours in) has its first states put at their end once it has
   loaded (`settledOnFirstLoad` in the generator's tables)
+  A class that shrinks while its drop-down is open (a ComboBox sized by its
+  emptied face, whose list WinUI then places for the shrunk box) has its width
+  held while open (`widthHeldWhileOpen`)
 - Children: `{@render children?.()}` inside the element; the renderer places
   child controls where the control holds them (Panel.Children, Border.Child,
   ContentControl.Content, ItemsControl.Items, a TextBlock's Inlines/Text), as

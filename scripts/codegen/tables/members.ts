@@ -76,6 +76,11 @@ export const extendedClasses = new Set(["Grid", "TextHighlighter"]);
 // (src/components/settled-states.ts).
 export const settledOnFirstLoad = new Set(["ToggleSwitch"]);
 
+// Classes that shrink while their drop-down is open, because the face that sized
+// them is emptied, so WinUI places the list for the shrunk box: their width is
+// held while open (src/components/held-width.ts).
+export const widthHeldWhileOpen = new Set(["ComboBox"]);
+
 // Properties markup does not fill with a snippet, though their type would let
 // it (the slot rule in model.ts takes every settable property typed as a
 // control or Object, and every collection of them, as one a <property>
