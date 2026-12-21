@@ -110,10 +110,20 @@ export class FakeMotionPanel {
   width = Number.NaN;
   height = Number.NaN;
   readonly children = new FakeCollection(this);
-  readonly actualSize = {
+  // Set by a test whose new controls, as WinUI's, have no size until a layout pass
+  static isLaidOutLate = false;
+  private isLaidOut = !FakeMotionPanel.isLaidOutLate;
+  private readonly laidOutSize = {
     x: FAKE_ROW_WIDTH,
     y: FAKE_ROW_HEIGHT
   };
+
+  get actualSize() {
+    return this.isLaidOut ? this.laidOutSize : {
+      x: 0,
+      y: 0
+    };
+  }
 
   parent: FakeMotionPanel | null = null;
   // WinUI's Orientation.Vertical, a StackPanel's default.
@@ -166,7 +176,7 @@ export class FakeMotionPanel {
   }
 
   updateLayout() {
-    return undefined;
+    this.isLaidOut = true;
   }
 
   transformToVisual(_visual: null) {

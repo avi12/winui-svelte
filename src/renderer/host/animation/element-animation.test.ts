@@ -184,6 +184,22 @@ test("transition:slide grows and shrinks the height, and gives the control's own
   finish();
 });
 
+test("slide's intro grows to the height of a control that WinUI has not laid out yet", () => {
+  FakeMotionPanel.isLaidOutLate = true;
+  try {
+    const { clock, root, mounted, finish } = mountFixture();
+    mounted.set({ isSliding: true });
+    const [sliding] = panelsOf(root);
+    assert.ok(sliding);
+    clock.advance(FRAME * 3);
+    assert.ok(sliding.height > 0 && sliding.height < FAKE_ROW_HEIGHT, `${sliding.height} part-way`);
+    clock.advance(PAST_THE_END);
+    finish();
+  } finally {
+    FakeMotionPanel.isLaidOutLate = false;
+  }
+});
+
 test("a property WinUI cannot animate (blur's filter) is named once and the rest still runs", () => {
   const { clock, warnings, root, mounted, finish } = mountFixture();
   mounted.set({ isBlurring: true });

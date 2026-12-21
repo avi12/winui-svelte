@@ -152,6 +152,13 @@ export function createMeasures(stateFor: (node: MotionNode) => MotionState) {
   function computedStyle(node: MotionNode) {
     const state = stateFor(node);
     const control = controlOf(state);
+    // As a browser's getComputedStyle, after a layout pass: an element added in
+    // this tick has no size until WinUI's next one, so slide's intro would grow it to 0
+    const updateLayout = control === null ? undefined : read(control, "updateLayout");
+    if (isCallable(updateLayout)) {
+      updateLayout.call(control);
+    }
+
     const isInFlow = state.flowLayer === null && flowAxisOf(node) !== null;
     const size = control?.actualSize ?? {
       x: 0,
