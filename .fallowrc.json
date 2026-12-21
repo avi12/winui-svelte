@@ -265,6 +265,7 @@
     "examples/refused-toggle/main.ts",
     "examples/initial-toggle/main.ts",
     "examples/settings-cards/main.ts",
+    "examples/implicit-grid/main.ts",
     "examples/items/main.ts",
     "examples/interaction/main.ts",
     "examples/theme-picker/main.ts",
