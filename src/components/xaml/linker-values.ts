@@ -13,7 +13,8 @@ export type Subscribe = (handler: () => void) => Unsubscribe;
 
 // A value a prop can hold once `undefined` (the prop was not given) is out:
 // what `value !== undefined` narrows to. (`NonNullable<unknown>` is `{}`.)
-type Given<Value> = Value & (NonNullable<unknown> | null);
+/** A value that is not `undefined`, as `value !== undefined` narrows it. */
+export type Given<Value> = Value & (NonNullable<unknown> | null);
 
 // What a prop's effect writes: a given value that is not a snippet.
 /** A value as it was last written to the control. */

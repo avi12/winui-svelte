@@ -1,4 +1,4 @@
-import type { Access, PlainKey, Subscribe, Unsubscribe, Written } from "#src/components/xaml/linker-values.js";
+import type { Access, Given, PlainKey, Subscribe, Unsubscribe, Written } from "#src/components/xaml/linker-values.js";
 import { isCallable, isEnumInput, isEnumTable, isKeyOf, ownerNamed } from "#src/components/xaml/owner-modules.js";
 import { enumValue } from "./convert.ts";
 import type { EnumTable } from "#src/components/xaml/owner-modules.js";
@@ -8,7 +8,7 @@ import type { AttachedModules } from "#src/components/generated/attached/owners.
 import type { Snippet } from "svelte";
 import { isValue } from "#src/components/xaml/linker-values.js";
 import { isStructureSyncing } from "#src/renderer/host/structure-sync.js";
-import { tick } from "svelte";
+import { tick, untrack } from "svelte";
 
 export { isSnippet } from "#src/components/xaml/linker-values.js";
 
@@ -286,18 +286,51 @@ export class Linker {
     isBlocked: () => boolean;
   }) {
     const isGiven = key in props;
-    if (isGiven) {
-      $effect(() => {
+    if (!isGiven) {
+      return;
+    }
+
+    this.writeNowAndFollow({
+      origin: `prop "${String(key)}"`,
+      wanted() {
         const value = props[key];
         const isWritable = isValue(value) && value !== undefined && !isBlocked();
-        if (isWritable) {
-          this.write({
-            origin: `prop "${String(key)}"`,
-            action: () => apply(value)
-          });
-        }
-      });
-    }
+        return isWritable ? value : undefined;
+      },
+      apply
+    });
+  }
+
+  // Writes the value now, while the control is still out of the window (the
+  // renderer places a generated component's control once it is linked), then
+  // each time it changes. A value that only an effect writes lands after WinUI
+  // has applied the control's template, which then plays the visual state's
+  // transition: a switch on from the start fades in from the "off" colours.
+  // `undefined` writes nothing.
+  private writeNowAndFollow<Value>({ origin, wanted, apply }: {
+    origin: string;
+    wanted: () => Value | undefined;
+    apply: (value: Given<Value>) => void;
+  }) {
+    const writeIfWanted = (value: Value | undefined) => {
+      if (value !== undefined) {
+        this.write({
+          origin,
+          action: () => apply(value)
+        });
+      }
+    };
+    let written = untrack(wanted);
+    writeIfWanted(written);
+    $effect(() => {
+      const value = wanted();
+      const isWritten = value === written;
+      written = undefined;
+
+      if (!isWritten) {
+        writeIfWanted(value);
+      }
+    });
   }
 
   /**
@@ -310,17 +343,22 @@ export class Linker {
     access: Access<Bound[Key]>;
     subscribers: readonly Subscribe[];
   }) {
+    const origin = `bound prop "${String(key)}"`;
     const apply = () => {
       const value = bound[key];
       const isSet = value !== undefined;
       if (isSet) {
         this.write({
-          origin: `bound prop "${String(key)}"`,
+          origin,
           action: () => access.write(value)
         });
       }
     };
-    $effect(apply);
+    this.writeNowAndFollow({
+      origin,
+      wanted: () => bound[key],
+      apply: value => access.write(value)
+    });
     for (const subscribe of subscribers) {
       this.add(
         subscribe(

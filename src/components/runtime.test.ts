@@ -219,6 +219,58 @@ function bindable({ isRefusing }: { isRefusing: boolean }) {
   };
 }
 
+test("a bound prop is on the control as soon as it is linked, before any effect runs", () => {
+  const control = { isOn: false };
+  const bound = { isOn: true };
+  inEffectRoot(() => {
+    new Linker().bindable({
+      bound,
+      key: "isOn",
+      access: {
+        read: () => control.isOn,
+        write(isNext) {
+          control.isOn = isNext;
+        }
+      },
+      subscribers: []
+    });
+    assert.equal(control.isOn, true, "the control starts where the app is, so it has nothing to animate to");
+  });
+});
+
+test("a prop is on the control as soon as it is linked, and written once", () => {
+  const writes: string[] = [];
+  const props = { header: "Wi-Fi" };
+  inEffectRoot(() => {
+    new Linker().property({
+      props,
+      key: "header",
+      apply(header) {
+        writes.push(header);
+      }
+    });
+    assert.deepEqual(writes, ["Wi-Fi"], "the control starts with the prop, before it is placed");
+  });
+  assert.deepEqual(writes, ["Wi-Fi"], "the effect that follows the prop does not write it again");
+});
+
+test("a bound prop is written once at link time, not again by the effect that follows it", () => {
+  let writes = 0;
+  const bound = { isOn: true };
+  inEffectRoot(() => new Linker().bindable({
+    bound,
+    key: "isOn",
+    access: {
+      read: () => bound.isOn,
+      write() {
+        writes++;
+      }
+    },
+    subscribers: []
+  }));
+  assert.equal(writes, 1);
+});
+
 test("a bound prop the app accepts a change to keeps the user's value on the control", async () => {
   const { control, raised, setterCalls } = bindable({ isRefusing: false });
   control.isOn = true;
