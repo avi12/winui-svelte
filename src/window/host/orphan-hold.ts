@@ -1,3 +1,5 @@
+import type { Window } from "#src/winui.js";
+
 // Shared through the realm, not a module: a module graph rebuilt in dev loads
 // this file again, and the hold must outlive the copy that took it.
 const HOLD_KEY = Symbol.for("winui-svelte.orphan-hold");
@@ -5,6 +7,9 @@ const HOLD_KEY = Symbol.for("winui-svelte.orphan-hold");
 interface OrphanHold {
   count: number;
   readonly waiting: (() => void)[];
+  // The windows of unmounted Window components, oldest first; a hot swap of the
+  // window host loads it again, and the new copy adopts what the old one left
+  readonly orphans: Window[];
 }
 
 // globalThis, with the hold it may carry (its own `globalThis` makes it a match)
@@ -17,7 +22,8 @@ function holdOf() {
   const scope: HoldScope = globalThis;
   scope[HOLD_KEY] ??= {
     count: 0,
-    waiting: []
+    waiting: [],
+    orphans: []
   };
   return scope[HOLD_KEY];
 }
@@ -57,4 +63,26 @@ export function whenOrphansFree(run: () => void) {
   }
 
   hold.waiting.push(run);
+}
+
+/** Leaves a window for the next Window component that mounts to adopt. */
+export function leaveOrphan(window: Window) {
+  holdOf().orphans.push(window);
+}
+
+/** The oldest window left by an unmounted Window component, taken; undefined when there is none. */
+export function adoptOrphan() {
+  return holdOf().orphans.shift();
+}
+
+/** Takes a window back from the orphans; whether it was still one (no remount adopted it). */
+export function reclaimOrphan(window: Window) {
+  const { orphans } = holdOf();
+  const index = orphans.indexOf(window);
+  const isOrphan = index !== -1;
+  if (isOrphan) {
+    orphans.splice(index, 1);
+  }
+
+  return isOrphan;
 }

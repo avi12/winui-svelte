@@ -1,5 +1,5 @@
 import { keepInBackground } from "#src/window/events/background.js";
-import { whenOrphansFree } from "./orphan-hold.ts";
+import { adoptOrphan, leaveOrphan, reclaimOrphan, whenOrphansFree } from "./orphan-hold.ts";
 import { SizeUnit as SizeUnitKind } from "#src/window/display/css-pixels.js";
 import { ownWindow, placeTopmost } from "#src/window/native.js";
 import { createScaleTracker } from "#src/window/display/scale.js";
@@ -16,11 +16,6 @@ import { CompositionTarget } from "#winui/microsoft/ui/xaml/media/CompositionTar
 export type { AttachOptions, WindowPlacement, WindowProps } from "#src/window/host/layers/props.js";
 
 export type { WindowBounds, WindowSize } from "#src/window/placement/anchor.js";
-
-// Windows whose component is gone while the application goes on, waiting one
-// tick for the component that replaces it (a hot update re-creates it) to take
-// the same window over; a window nobody takes is closed.
-const orphans: Window[] = [];
 
 class WindowHost extends WindowPlacing {
   private readonly unsubscribe: (() => void)[] = [];
@@ -93,7 +88,7 @@ class WindowHost extends WindowPlacing {
 
     if (isClosedLater) {
       const { window } = this.handle;
-      orphans.push(window);
+      leaveOrphan(window);
       setTimeout(() => whenOrphansFree(() => this.closeIfOrphan(window)), 0);
       return;
     }
@@ -102,10 +97,8 @@ class WindowHost extends WindowPlacing {
   }
 
   private closeIfOrphan(window: Window) {
-    const index = orphans.indexOf(window);
-    const isOrphan = index !== -1;
+    const isOrphan = reclaimOrphan(window);
     if (isOrphan) {
-      orphans.splice(index, 1);
       this.handle.close();
     }
   }
@@ -317,7 +310,7 @@ class WindowHost extends WindowPlacing {
  * where an effect can be created (a component, or an effect root).
  */
 export function attachWindow(options: AttachOptions) {
-  const host = new WindowHost(options, orphans.shift());
+  const host = new WindowHost(options, adoptOrphan());
   const forget = onTeardown(() => host.dispose(false));
   host.handle.window.onClosed(forget);
   return {
