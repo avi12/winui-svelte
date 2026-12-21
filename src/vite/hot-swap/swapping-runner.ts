@@ -1,7 +1,6 @@
 import { takeClosureReports } from "./closures/report.ts";
 import type { ClosureSwapReport } from "./closures/report.ts";
 import { removedExports, stillBound } from "./removed-exports.ts";
-import { noteUnswappable } from "#src/dev/runtime/swap-report.js";
 import { COMMON_JS_EXPORTS } from "#src/vite/dev/live/module-type.js";
 import { forgetCommonJs } from "#src/vite/dev/live/node.js";
 import path from "node:path";
@@ -211,6 +210,11 @@ function repoint({ stale, current }: {
   }
 }
 
+/** A swap refused because the new code dropped an export its importers still read. */
+class RemovedExportError extends Error {
+  override readonly name = "RemovedExportError";
+}
+
 /** Where in `file` an error was thrown, as `file:line:column`, from its stack. */
 export function locationOf({ file, error }: {
   file: string;
@@ -287,9 +291,11 @@ export class SwappingModuleRunner extends ModuleRunner {
     }
   }
 
-  // An export the new code dropped or renamed is gone from the exports object
-  // the importers hold: what they made before the swap reads it as undefined.
-  private noteRemovedExports({ mod, stale, current }: {
+  // The exports the new code dropped or renamed that an importer still reads:
+  // what it made before the swap would read them as undefined, so such a swap
+  // is refused and the module keeps the code it had (a save that is read before
+  // it is written out looks the same: every export gone).
+  private stillReadRemovedExports({ mod, stale, current }: {
     mod: ModuleNode;
     stale: readonly object[];
     current: object;
@@ -299,10 +305,10 @@ export class SwappingModuleRunner extends ModuleRunner {
       current
     })));
     if (names.size === 0) {
-      return;
+      return [];
     }
 
-    for (const importerId of mod.importers) {
+    return [...mod.importers].flatMap(importerId => {
       const meta = this.swappingModules.getModuleById(importerId)?.meta;
       const code = meta !== undefined && "code" in meta ? meta.code : undefined;
       const bound = code === undefined ? [] : stillBound({
@@ -310,13 +316,8 @@ export class SwappingModuleRunner extends ModuleRunner {
         source: mod.url,
         names: [...names]
       });
-      for (const name of bound) {
-        noteUnswappable({
-          subject: path.normalize(mod.file),
-          reason: `restart needed: ${name} removed, still referenced by ${importerId}`
-        });
-      }
-    }
+      return bound.map(name => `${name}, which ${importerId} still reads`);
+    });
   }
 
   protected override async directRequest(url: string, mod: ModuleNode, callstack: string[]) {
@@ -340,19 +341,31 @@ export class SwappingModuleRunner extends ModuleRunner {
       throw error;
     }
 
+    const isComponent = mod.file.endsWith(COMPONENT_EXTENSION);
+    // A Svelte component is left out: its HMR keeps its own identity
+    const plain = typeof exports === "object" && exports !== null && !isComponent ? exports : null;
+    const stillRead = plain === null ? [] : this.stillReadRemovedExports({
+      mod,
+      stale: previous,
+      current: plain
+    });
+    if (stillRead.length > 0) {
+      const error = new RemovedExportError(`the new code no longer exports ${stillRead.join("; ")}: the module keeps the code it had`);
+      this.listener.onFailed({
+        file,
+        error
+      });
+      this.swappingModules.restore(mod);
+      throw error;
+    }
+
     this.swappingModules.commit(mod.id);
 
-    const isComponent = mod.file.endsWith(COMPONENT_EXTENSION);
-    if (typeof exports === "object" && exports !== null && !isComponent) {
-      this.noteRemovedExports({
-        mod,
-        stale: previous,
-        current: exports
-      });
+    if (plain !== null) {
       for (const stale of previous) {
         repoint({
           stale,
-          current: exports
+          current: plain
         });
       }
     }

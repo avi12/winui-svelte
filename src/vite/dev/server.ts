@@ -21,6 +21,25 @@ import type { HotChannel, HotPayload, InlineConfig, Plugin, ResolvedConfig } fro
 import { createServer, DevEnvironment, mergeConfig } from "vite";
 import type { FetchFunctionOptions } from "vite/module-runner";
 
+// A save that empties the file before it writes it (an editor, an agent's
+// write) is seen first as an empty file: Vite's read of a changed file waits
+// for it to be written out, so the update goes on once it has been
+function settledReadPlugin() {
+  const plugin: Plugin = {
+    name: "winui:settled-read",
+    hotUpdate: {
+      order: "pre",
+      async handler({ type, read }) {
+        const isWritten = type !== "delete";
+        if (isWritten) {
+          await read();
+        }
+      }
+    }
+  };
+  return plugin;
+}
+
 /**
  * The development side of Svelte on WinUI: a Vite dev server, in-process and
  * with no HTTP server, that compiles a window's modules for a module runner
@@ -302,6 +321,7 @@ export async function startModuleServer(options: ModuleServerOptions) {
       }
     },
     plugins: [
+      settledReadPlugin(),
       cause.plugin,
       liveFilesPlugin(tracker.dispatch),
       windowBuild,

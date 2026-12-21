@@ -2,10 +2,11 @@ import { onDevSwap } from "#src/dev/runtime/swap-report.js";
 import type { DevSwapReport } from "#src/dev/runtime/swap-report.js";
 import { startSwapHarness } from "#test/support/swap-harness.ts";
 import assert from "node:assert/strict";
+import { writeFileSync } from "node:fs";
 import { after, before, test } from "node:test";
 
-// A swap that drops an export live code still binds is reported with its
-// importers, and one nothing binds stays quiet.
+// A swap that drops an export live code still binds is refused, the module
+// keeping the code it had, and one nothing binds swaps quietly.
 
 const reports: DevSwapReport[] = [];
 let harness: Awaited<ReturnType<typeof startSwapHarness>> | null = null;
@@ -27,7 +28,7 @@ after(async () => {
 
 const LIBRARY_V1 = "export function used() { return 1; }\nexport function unused() { return 2; }\nexport const shared = 3;\n";
 
-test("a removed export an importer still binds is reported with the importer", async () => {
+test("a swap that drops an export an importer still binds is refused, and the old code runs on", async () => {
   const library = active().write({
     name: "library.js",
     code: LIBRARY_V1
@@ -39,19 +40,13 @@ test("a removed export an importer still binds is reported with the importer", a
   const { make } = await active().runner.import<{ make: () => () => number }>(importer);
   const call = make();
   assert.equal(call(), 6);
-  reports.length = 0;
+  const refused = active().logged(/no longer exports used, which .*importer\.js still reads; unused, which .*importer\.js still reads/u);
 
-  await active().edit({
-    file: library,
-    code: "export function renamed() { return 1; }\nexport const shared = 3;\n"
-  });
+  // As a save read before it is written out: every export gone
+  writeFileSync(library, "export function renamed() { return 1; }\nexport const shared = 3;\n");
+  await refused;
 
-  const [{ unswappable = [] } = {}] = reports;
-  const reasons = unswappable.map(({ reason }) => reason);
-  assert.equal(reasons.length, 2);
-  assert.ok(reasons.some(reason => reason.startsWith("restart needed: used removed, still referenced by") && reason.endsWith("importer.js")));
-  assert.ok(reasons.some(reason => reason.startsWith("restart needed: unused removed, still referenced by")));
-  assert.ok(unswappable.every(({ subject }) => subject === library));
+  assert.equal(call(), 6, "what the importer made still reads the exports it had");
 });
 
 test("a removed export nobody binds is not reported", async () => {

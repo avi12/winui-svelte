@@ -2,6 +2,7 @@ import { onDevSwap } from "#src/dev/runtime/swap-report.js";
 import type { DevSwapReport } from "#src/dev/runtime/swap-report.js";
 import { startSwapHarness } from "#test/support/swap-harness.ts";
 import assert from "node:assert/strict";
+import { writeFileSync } from "node:fs";
 import { after, before, test } from "node:test";
 
 // The dev runner folds what the hot swap knows (closures, refused sites) into
@@ -57,7 +58,7 @@ test("the closures a swap re-pointed are summed into the report and named in the
   assert.equal(made.send(1), "v2:2");
 });
 
-test("an export a live importer still binds is in the report and the log line", async () => {
+test("a swap that drops an export a live importer still binds is refused in the log", async () => {
   const library = active().write({
     name: "library.js",
     code: "export function used() { return 1; }\nexport const shared = 3;\n"
@@ -67,15 +68,11 @@ test("an export a live importer still binds is in the report and the log line", 
     code: "import { used, shared } from \"./library.js\";\nexport const make = () => () => used() + shared;\n"
   });
   const { make } = await active().runner.import<{ make: () => () => number }>(importer);
-  make()();
-  reports.length = 0;
-  const logged = active().logged(/not swapped: .*used removed, still referenced by/u);
+  const call = make();
+  const refused = active().logged(/no longer exports used, which .*importer\.js still reads: the module keeps the code it had/u);
 
-  await active().edit({
-    file: library,
-    code: "export function renamed() { return 1; }\nexport const shared = 3;\n"
-  });
-  await logged;
+  writeFileSync(library, "export function renamed() { return 1; }\nexport const shared = 3;\n");
+  await refused;
 
-  assert.equal(reports[0]?.unswappable.some(({ reason }) => reason.startsWith("restart needed: used removed")), true);
+  assert.equal(call(), 4);
 });
