@@ -265,9 +265,17 @@ test("a window follows its content's height with its bottom-right corner pinned"
       },
       kind: "grown"
     });
-    const shrunk = boundsOf(await settledInfo(example));
-    assert.equal(shrunk.height, before.height, "less content shrinks it back");
-    assert.equal(shrunk.y + shrunk.height, before.y + before.height);
+    // A borderless window holds its frame and shrinks its clip instead, at
+    // the bottom of the frame
+    const shrunkInfo = await settledInfo(example);
+    const shrunk = boundsOf(shrunkInfo);
+    const shrunkClip = recordOf(shrunkInfo["clipSize"]);
+    const shownHeight = reportedNumber({
+      report: shrunkClip,
+      field: "height"
+    });
+    assert.equal(shownHeight, before.height, "less content shrinks what shows back");
+    assert.equal(shrunk.y + shrunk.height, before.y + before.height, "the bottom edge stays");
 
     const moved = await example.ask({
       command: {

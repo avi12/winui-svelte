@@ -5,12 +5,13 @@ import { isBackgroundRun } from "#src/window/events/background-mode.js";
 import { backgroundPlacement } from "#src/window/events/background.js";
 import { scaledRegion, WindowPresentation } from "#src/window/appearance/chrome.js";
 import { toDevicePixels } from "#src/window/display/css-pixels.js";
-import { changeStyles, clearWindowClip, clipToRoundedRectangle, excludeFromCapture, ExtendedStyle, WindowStyle } from "#src/window/native.js";
+import { changeStyles, clearWindowClip, excludeFromCapture, ExtendedStyle, WindowStyle } from "#src/window/native.js";
 import { applyTransparentFrame } from "#src/window/appearance/transparent-backdrop.js";
 import { isGiven } from "#src/window/host/layers/sides.js";
 import { WindowChrome } from "#src/window/host/layers/chrome.svelte.js";
 import type { WindowBounds } from "#src/window/placement/anchor.js";
 import { shownPart } from "#src/window/placement/held-frame.js";
+import { SettledClip } from "#src/window/appearance/settled-clip.js";
 
 /** The window's presenter, limits, frame, border and shape. */
 export class WindowFrame extends WindowChrome {
@@ -36,6 +37,8 @@ export class WindowFrame extends WindowChrome {
   } | null = null;
 
   private isClipApplied = false;
+
+  private settledClip: SettledClip | undefined = new SettledClip();
 
   private isTopApplied = false;
 
@@ -261,7 +264,11 @@ export class WindowFrame extends WindowChrome {
     const isTransparent = this.appliedBackdrop === BackdropKind.transparent;
     this.isClipApplied = isRounded || isTransparent || isShownPart || isHeld;
 
+    // undefined in a window a hot swap gave this code
+    this.settledClip ??= new SettledClip();
+
     if (!this.isClipApplied) {
+      this.settledClip.reset();
       clearWindowClip(hwnd);
       return;
     }
@@ -279,9 +286,9 @@ export class WindowFrame extends WindowChrome {
         scale
       })
     }) : content;
-    clipToRoundedRectangle({
+    this.settledClip.apply({
       hwnd,
-      ...clip,
+      clip,
       radius: isRounded ? toDevicePixels({
         value: cornerRadius,
         scale

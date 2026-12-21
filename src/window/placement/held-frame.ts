@@ -31,11 +31,37 @@ export function shownPart({ content, shown }: {
   };
 }
 
+/** The smallest rectangle that holds both `first` and `second`. */
+export function boundsUnion({ first, second }: {
+  first: WindowBounds;
+  second: WindowBounds;
+}) {
+  const left = Math.min(first.x, second.x);
+  const top = Math.min(first.y, second.y);
+  return {
+    x: left,
+    y: top,
+    width: Math.max(first.x + first.width, second.x + second.width) - left,
+    height: Math.max(first.y + first.height, second.y + second.height) - top
+  };
+}
+
 // How much larger than the content a held frame grows, so the next growth fits
 const HEADROOM = 1.5;
 
-// A side of the held window: unchanged while the content fits, else grown
-// past the content by HEADROOM, never past `most` nor short of the content
+// A side the content first takes: the limit when the app set one, else the
+// content's own
+function limitedSide({ content, most }: {
+  content: number;
+  most: number;
+}) {
+  const isLimited = Number.isFinite(most);
+  return isLimited ? Math.max(content, most) : content;
+}
+
+// A side of the held window: unchanged while the content fits, else grown to
+// `most` when the app set one (so it never grows again), or past the content
+// by HEADROOM; never short of the content
 function heldSide({ content, current, most }: {
   content: number;
   current: number;
@@ -46,7 +72,15 @@ function heldSide({ content, current, most }: {
     return current;
   }
 
-  return Math.max(content, Math.min(Math.ceil(content * HEADROOM), most));
+  const isLimited = Number.isFinite(most);
+  if (isLimited) {
+    return limitedSide({
+      content,
+      most
+    });
+  }
+
+  return Math.max(content, Math.ceil(content * HEADROOM));
 }
 
 /**
@@ -56,7 +90,9 @@ function heldSide({ content, current, most }: {
  * grows by `HEADROOM`, anchored at `anchor`, within `limits`; the clip is the
  * content's rectangle at the anchor corner. The sides `mode` leaves alone keep
  * the window's size. The first time (`isFirst`), the window takes the
- * content's size, with no room to spare, wherever it opened.
+ * content's size wherever it opened, or the limit on a side that has one, so
+ * that it never grows (a growth moves the window, which shows the old picture
+ * out of place for a frame or two).
  */
 export function heldFrame({ bounds, desired, mode, anchor, limits, isFirst = false }: {
   bounds: WindowBounds;
@@ -77,7 +113,16 @@ export function heldFrame({ bounds, desired, mode, anchor, limits, isFirst = fal
   const isFirstFit = isFirst && !isExact;
   const firstFit = isFirstFit ? anchoredBounds({
     bounds,
-    size: content,
+    size: {
+      width: limitedSide({
+        content: content.width,
+        most: limits.maxWidth
+      }),
+      height: limitedSide({
+        content: content.height,
+        most: limits.maxHeight
+      })
+    },
     anchor
   }) : null;
   const grown = isFitting || isFirst ? null : anchoredBounds({

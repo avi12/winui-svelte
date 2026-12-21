@@ -1,4 +1,4 @@
-import { heldFrame, shownPart } from "#src/window/placement/held-frame.js";
+import { boundsUnion, heldFrame, shownPart } from "#src/window/placement/held-frame.js";
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
@@ -64,7 +64,7 @@ test("content that outgrows the window grows it with headroom, its anchor corner
   });
 });
 
-test("growth stops at the limit, and never short of the content", () => {
+test("growth stops at the limit, and never short of the content (the limit itself when set)", () => {
   const held = heldFrame({
     bounds: BOUNDS,
     desired: {
@@ -150,4 +150,73 @@ test("a shown part is placed in the content and cut to it", () => {
     }
   });
   assert.equal(outside.height, 0);
+});
+
+test("a union holds both rectangles", () => {
+  const union = boundsUnion({
+    first: {
+      x: 0,
+      y: 120,
+      width: 300,
+      height: 80
+    },
+    second: {
+      x: 20,
+      y: 40,
+      width: 280,
+      height: 160
+    }
+  });
+  assert.deepEqual(union, {
+    x: 0,
+    y: 40,
+    width: 300,
+    height: 160
+  });
+});
+
+test("a finite limit is grown to at once, so the window grows no more", () => {
+  const held = heldFrame({
+    bounds: BOUNDS,
+    desired: {
+      width: 300,
+      height: 240
+    },
+    mode: "both",
+    anchor: "bottomRight",
+    limits: {
+      ...LIMITS,
+      maxHeight: 600
+    }
+  });
+  assert.equal(held.bounds?.height, 600);
+});
+
+test("the first fit takes a finite limit, so the window never grows", () => {
+  const held = heldFrame({
+    bounds: BOUNDS,
+    desired: {
+      width: 300,
+      height: 80
+    },
+    mode: "both",
+    anchor: "bottomRight",
+    limits: {
+      ...LIMITS,
+      maxHeight: 400
+    },
+    isFirst: true
+  });
+  assert.deepEqual(held.bounds, {
+    x: 1000,
+    y: 600,
+    width: 300,
+    height: 400
+  });
+  assert.deepEqual(held.clip, {
+    x: 0,
+    y: 320,
+    width: 300,
+    height: 80
+  });
 });
