@@ -11,6 +11,7 @@ import { syncKeyed } from "#src/renderer/list/keyed-list.js";
 import { boxed } from "#src/renderer/host/values/values.js";
 import type { TreeNode } from "#src/renderer/tree/tree.js";
 import { Run } from "#src/winui.js";
+import { PanelChange, panelChanged } from "./panel-watch.ts";
 import type { UIElement } from "#src/winui.js";
 
 // The text with the element's `text-transform`; the source text stays in the tree.
@@ -183,11 +184,17 @@ function syncContent({ element, control }: Omit<ElementAttributeTarget, "value">
 // The first of these properties a control has says where its children go.
 // Items come before text: a ComboBox has both, and its children are its items.
 export const childSlots: [string, ChildSlotHandler][] = [
-  ["children", ({ element, control }) => syncCollection({
-    element,
-    collection: read(control, "children"),
-    wanted: elementsOf(element)
-  })],
+  ["children", ({ element, control }) => {
+    syncCollection({
+      element,
+      collection: read(control, "children"),
+      wanted: elementsOf(element)
+    });
+    panelChanged({
+      control,
+      change: PanelChange.CHILDREN
+    });
+  }],
   ["items", ({ element, control }) => syncCollection({
     element,
     collection: read(control, "items")

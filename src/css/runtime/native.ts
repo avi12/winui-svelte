@@ -4,6 +4,7 @@ import type { CssNative } from "./runtime.ts";
 import { gridLength, isDictionary, isList, isRecord, memberOf, readMember, subscribeToEvent, whenLoaded } from "./native-members.ts";
 import { trackListParts } from "#src/components/values/values.js";
 import { XAML_NAMESPACES } from "#src/css/translate/engine/cascade.js";
+import { PanelChange, panelChanged } from "#src/renderer/host/core/panel-watch.js";
 import { installCssRuntime } from "./runtime.ts";
 
 /**
@@ -187,6 +188,11 @@ export function createCssNative(winui: CssWinui) {
         });
         definitions.append(definition);
       }
+
+      panelChanged({
+        control,
+        change: PanelChange.TRACKS
+      });
     },
     setTransition({ control, property, xaml }) {
       const key = memberOf(property);

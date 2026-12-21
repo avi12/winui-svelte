@@ -204,9 +204,11 @@ export class FragmentNode<Native> extends DomParent<Native> {
 abstract class DomCharacterData<Native> extends DomNode<Native> {
   value: string;
 
+  // Svelte hands a text node what the template computed (a number, say), which
+  // the DOM turns into its text: so does this.
   constructor(renderer: TreeRenderer<Native>, value: string) {
     super(renderer);
-    this.value = value;
+    this.value = String(value);
   }
 
   get data() {

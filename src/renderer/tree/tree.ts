@@ -249,7 +249,7 @@ export function createTreeRenderer<Native>(host: NativeHost<Native>) {
       host.removeAttribute(element, name);
     },
     setText(node, text) {
-      node.value = text;
+      node.value = String(text);
       notify({
         host,
         parent: node.parent

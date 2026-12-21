@@ -3,6 +3,8 @@ import { ColumnDefinition, RowDefinition } from "#src/components/generated/bindi
 import type { Grid } from "#src/components/generated/bindings.js";
 import type { Linker } from "#src/components/runtime.svelte.js";
 import { trackListParts } from "#src/components/values/values.js";
+import { PanelChange, panelChanged } from "#src/renderer/host/core/panel-watch.js";
+import { keepImplicitTracks } from "./implicit-tracks.ts";
 
 // Hand-written props of the generated Grid: WinUI's ColumnDefinitions and
 // RowDefinitions are read-only collections, which the generator leaves out
@@ -22,7 +24,8 @@ export interface GridExtras {
 type Definition = ColumnDefinition | RowDefinition;
 
 // The tracks replace the definitions the grid holds.
-function define<Item extends Definition>({ definitions, make, lengths }: {
+function define<Item extends Definition>({ grid, definitions, make, lengths }: {
+  grid: Grid;
   definitions: {
     clear(): void;
     append(item: Item): void;
@@ -34,6 +37,11 @@ function define<Item extends Definition>({ definitions, make, lengths }: {
   for (const track of trackListParts(lengths)) {
     definitions.append(make(track));
   }
+
+  panelChanged({
+    control: grid,
+    change: PanelChange.TRACKS
+  });
 }
 
 type Track = ReturnType<typeof trackListParts>[number];
@@ -60,11 +68,13 @@ export function linkGridExtras({ control, props, link }: {
   props: GridExtras;
   link: Linker;
 }) {
+  link.add(keepImplicitTracks(control));
   link.property({
     props,
     key: "columns",
     apply(lengths) {
       define({
+        grid: control,
         definitions: control.columnDefinitions,
         make: column,
         lengths
@@ -76,6 +86,7 @@ export function linkGridExtras({ control, props, link }: {
     key: "rows",
     apply(lengths) {
       define({
+        grid: control,
         definitions: control.rowDefinitions,
         make: row,
         lengths
