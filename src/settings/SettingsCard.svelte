@@ -9,7 +9,8 @@
 
   // One setting as a Fluent card. A card that can be clicked is a Button, so it
   // takes focus and answers Enter and Space with no code here; one that cannot is
-  // a Border. Inside a SettingsExpander it draws flat, as the toolkit's does.
+  // a Border. Inside a SettingsExpander it draws flat, indented and parted by a
+  // line, as the toolkit's does.
   const props: SettingsCardProps = $props();
   const placement = placementOf();
   const kind = $derived({ isClickable: props.isClickEnabled === true });
@@ -68,8 +69,13 @@
     justify-content: stretch;
   }
 
+  /* The toolkit's SettingsExpanderItem: indented under the header's text, past
+     its icon, and parted from the header and from each other by a line */
   .flat {
+    padding: 8px 44px;
+    padding-left: 58px;
     border-width: 0;
+    border-top-width: 1px;
     border-radius: 0;
     background-color: var(--card-background-fill-color-secondary);
   }
