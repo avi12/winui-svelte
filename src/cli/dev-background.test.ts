@@ -32,7 +32,7 @@ function labelModule(label: string) {
   return `export function label() {\n  return "${label}";\n}\n`;
 }
 
-test("winui dev swaps a module the background imports into the running process", { timeout: TIMEOUT_MILLISECONDS }, async () => {
+function startApp({ hasLabel }: { readonly hasLabel: boolean }) {
   mkdirSync(path.join(PACKAGE_ROOT, ".verify"), { recursive: true });
   const root = mkdtempSync(path.join(PACKAGE_ROOT, ".verify", "dev-background-"));
   mkdirSync(path.join(root, "entrypoints"));
@@ -41,7 +41,10 @@ test("winui dev swaps a module the background imports into the running process",
   symlinkSync(PACKAGE_ROOT, installed, "junction");
   writeFileSync(path.join(root, "package.json"), "{ \"type\": \"module\" }\n");
   writeFileSync(path.join(root, "entrypoints", "background.ts"), BACKGROUND);
-  writeFileSync(path.join(root, "label.ts"), labelModule("one"));
+
+  if (hasLabel) {
+    writeFileSync(path.join(root, "label.ts"), labelModule("one"));
+  }
 
   const child = spawn(process.execPath, ["--disable-warning=ExperimentalWarning", BIN, "dev"], {
     cwd: root,
@@ -54,36 +57,80 @@ test("winui dev swaps a module the background imports into the running process",
     });
   }
 
-  function ticks() {
-    return [...output.matchAll(TICK_PATTERN)].map(match => match.groups ?? {});
+  return {
+    root,
+    installed,
+    child,
+    output: () => output
+  };
+}
+
+function stopApp({ root, installed, child }: ReturnType<typeof startApp>) {
+  // The background is a process of its own under `winui dev`
+  spawnSync("taskkill", ["/PID", String(child.pid), "/T", "/F"]);
+  // The link first, so removing the app can never follow it into the repository.
+  unlinkSync(installed);
+  rmSync(root, {
+    recursive: true,
+    force: true
+  });
+}
+
+function ticksOf(output: string) {
+  return [...output.matchAll(TICK_PATTERN)].map(match => match.groups ?? {});
+}
+
+async function until({ isMet, output }: { readonly isMet: () => boolean; readonly output: () => string }) {
+  const deadline = Date.now() + WAIT_MILLISECONDS;
+  while (!isMet() && Date.now() < deadline) {
+    await new Promise(resolve => setTimeout(resolve, POLL_MILLISECONDS));
   }
 
-  async function until(isMet: () => boolean) {
-    const deadline = Date.now() + WAIT_MILLISECONDS;
-    while (!isMet() && Date.now() < deadline) {
-      await new Promise(resolve => setTimeout(resolve, POLL_MILLISECONDS));
-    }
+  assert.ok(isMet(), output().slice(-2000));
+}
 
-    assert.ok(isMet(), output.slice(-2000));
+test("winui dev swaps a module the background imports into the running process", { timeout: TIMEOUT_MILLISECONDS }, async () => {
+  const app = startApp({ hasLabel: true });
+  const { root, output } = app;
+  function ticks() {
+    return ticksOf(output());
   }
 
   try {
-    await until(() => ticks().some(tick => tick["label"] === "one"));
+    await until({
+      isMet: () => ticks().some(tick => tick["label"] === "one"),
+      output
+    });
     const [first] = ticks();
     await new Promise(resolve => setTimeout(resolve, SETTLE_MILLISECONDS));
     writeFileSync(path.join(root, "label.ts"), labelModule("two"));
-    await until(() => ticks().some(tick => tick["label"] === "two"));
+    await until({
+      isMet: () => ticks().some(tick => tick["label"] === "two"),
+      output
+    });
     const swapped = ticks().find(tick => tick["label"] === "two");
     assert.equal(swapped?.["started"], first?.["started"], "the same process, its main not run again");
-    assert.match(output, /background worker: swapped 1 module/u);
+    assert.match(output(), /background worker: swapped 1 module/u);
   } finally {
-    // The background is a process of its own under `winui dev`
-    spawnSync("taskkill", ["/PID", String(child.pid), "/T", "/F"]);
-    // The link first, so removing the app can never follow it into the repository.
-    unlinkSync(installed);
-    rmSync(root, {
-      recursive: true,
-      force: true
+    stopApp(app);
+  }
+});
+
+test("a background that fails to load leaves winui dev up, and starts at the next save", { timeout: TIMEOUT_MILLISECONDS }, async () => {
+  const app = startApp({ hasLabel: false });
+  const { root, child, output } = app;
+  try {
+    await until({
+      isMet: () => output().includes("starts again when a file is saved"),
+      output
     });
+    assert.equal(child.exitCode, null, "winui dev is still running");
+    writeFileSync(path.join(root, "label.ts"), labelModule("one"));
+    await until({
+      isMet: () => ticksOf(output()).some(tick => tick["label"] === "one"),
+      output
+    });
+  } finally {
+    stopApp(app);
   }
 });

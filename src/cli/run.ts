@@ -151,27 +151,44 @@ async function dev({ root, args }: RunOptions) {
     root,
     ...await moduleServerConfig({ root })
   });
-  const line = openWorkerLink();
   const runnerArgs = [main, "--dev", ...args];
-  const child = line === undefined ? spawn(process.execPath, ["--disable-warning=ExperimentalWarning", RUNNER, ...runnerArgs], {
-    cwd: root,
-    stdio: "inherit"
-  }) : spawnLinkedProcess({
-    entry: BACKGROUND_ENTRY,
-    sourceFile: RUNNER,
-    bundledFile: RUNNER,
-    args: runnerArgs,
-    server: line,
-    options: {
+  function startBackground() {
+    const line = openWorkerLink();
+    return line === undefined ? spawn(process.execPath, ["--disable-warning=ExperimentalWarning", RUNNER, ...runnerArgs], {
       cwd: root,
       stdio: "inherit"
-    }
-  });
-  return new Promise<string>(resolve => {
-    child.on("exit", code => {
-      void server.close();
-      resolve(`dev exited with ${code}`);
+    }) : spawnLinkedProcess({
+      entry: BACKGROUND_ENTRY,
+      sourceFile: RUNNER,
+      bundledFile: RUNNER,
+      args: runnerArgs,
+      server: line,
+      options: {
+        cwd: root,
+        stdio: "inherit"
+      }
     });
+  }
+
+  // A background that fails (a file it imports is missing mid-move, it
+  // throws while it starts) leaves the dev run up: it starts again at the
+  // next save. One that ends cleanly, or is stopped, ends the run.
+  return new Promise<string>(resolve => {
+    function watch(child: ReturnType<typeof startBackground>) {
+      child.once("exit", (code, signal) => {
+        const hasFailed = code !== 0 && signal === null;
+        if (!hasFailed) {
+          void server.close();
+          resolve(`dev exited with ${code ?? signal}`);
+          return;
+        }
+
+        console.error(`[winui] the background exited with ${code}; it starts again when a file is saved`);
+        server.watcher.once("all", () => watch(startBackground()));
+      });
+    }
+
+    watch(startBackground());
   });
 }
 
