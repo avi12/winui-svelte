@@ -7,7 +7,7 @@ import type { SwapEvent } from "#src/vite/dev/swap/state/swap-state.js";
 import { SwapEventKind } from "#src/vite/dev/swap/state/swap-state.js";
 import { coalesce } from "#src/vite/dev/swap/timing/coalesce.js";
 import { lazy } from "#src/vite/dev/swap/timing/lazy.js";
-import { readdirSync, statSync, watch } from "node:fs";
+import { existsSync, readdirSync, statSync, watch } from "node:fs";
 import type { FSWatcher } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -52,6 +52,11 @@ export function externalVersions(changed: () => void) {
       }
 
       const folder = path.dirname(fileURLToPath(url));
+      // A folder a reinstall emptied: Node holds what it loaded from there by this url.
+      if (!existsSync(folder)) {
+        return url;
+      }
+
       const stamp = stampOf(folder);
       if (!watchers.has(folder)) {
         const watcher = watch(folder, (_event, name) => {

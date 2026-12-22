@@ -1,11 +1,14 @@
 /** The app `test/app/live.test.ts` writes, runs and edits: one value per kind of change. */
 export const PACKAGE_JSON = "{ \"type\": \"module\", \"dependencies\": { \"live-dep\": \"1.0.0\" } }\n";
 
+/** The dependency's module; `copy` tells one evaluation of it from another. */
+export const LIVE_DEP_INDEX = "export const dependency = \"dep1\";\nexport const copy = Math.random();\n";
+
 export const LIVE_APP_FILES: Record<string, string> = {
   "package.json": PACKAGE_JSON,
   ".env": "VITE_WORD=env1\n",
-  "node_modules/live-dep/package.json": "{ \"name\": \"live-dep\", \"type\": \"module\", \"exports\": \"./index.js\" }\n",
-  "node_modules/live-dep/index.js": "export const dependency = \"dep1\";\n",
+  "node_modules/live-dep/package.json": "{ \"name\": \"live-dep\", \"version\": \"1.0.0\", \"type\": \"module\", \"exports\": \"./index.js\" }\n",
+  "node_modules/live-dep/index.js": LIVE_DEP_INDEX,
   "native/index.cjs": "require(\"./addon.node\");\nexports.native = \"native1\";\n",
   "native/addon.node": "",
   "vite.config.ts": `import { winuiSvelte } from "winui-svelte/vite";
@@ -42,7 +45,7 @@ export function rune() {
   import "./theme.css";
   import { label } from "./label.ts";
   import { kept, rune } from "./store.svelte.ts";
-  import { dependency } from "live-dep";
+  import { copy, dependency } from "live-dep";
   import addon from "./native/index.cjs";
   import { pathToFileURL } from "node:url";
   import path from "node:path";
@@ -63,6 +66,7 @@ export function rune() {
       env: import.meta.env.VITE_WORD,
       config: __WORD__,
       dep: dependency,
+      copy,
       native: addon.native,
       host,
       entry

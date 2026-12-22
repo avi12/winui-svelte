@@ -2,6 +2,7 @@ import { describeError, errorOf } from "#src/vite/compile/diagnostics.js";
 import { WINDOW_ENVIRONMENT, winuiSvelte, WORKER_ENVIRONMENT } from "#src/vite/plugins/plugin.js";
 import { LiveEvent } from "./live/events.ts";
 import { moduleTypeOf } from "./live/module-type.ts";
+import { fileNow, forgetInstalledPackages, movedDependenciesPlugin, servedFile, withFile } from "./live/moved-dependencies.ts";
 import { isPackageBuildFile, packageBuildPlugin, packageBuilt } from "./live/package-build.ts";
 import { externalVersions, liveFilesPlugin } from "./live/server.ts";
 import { LOG_EVENT } from "./runner.ts";
@@ -15,7 +16,7 @@ import { publishWorkerLink } from "./workers/link.ts";
 import { ModuleEnvironmentName, serveModulePipe } from "./workers/module-pipe.ts";
 import { workerChannel } from "./workers/worker-channel.ts";
 import path from "node:path";
-import { pathToFileURL } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
 import type { MessagePort } from "node:worker_threads";
 import { MessageChannel } from "node:worker_threads";
 import type { HotChannel, HotPayload, InlineConfig, Plugin, ResolvedConfig } from "vite";
@@ -96,6 +97,8 @@ const UNWATCHED_FOLDERS = [
   "dist", "target", ".cache", "coverage", ".winapp", ".worktrees", ".claude", ".verify", ".fallow", ".idea"
 ];
 const queryOrHash = /[?#].*$/u;
+const FILE_URL_SCHEME = "file:";
+const MODULE_NOT_FOUND = "ERR_MODULE_NOT_FOUND";
 const scriptExtension = /\.[cm]?[jt]s$/u;
 
 // The watcher's ignore patterns for a root: each unwatched folder at any depth
@@ -174,6 +177,28 @@ function reloadCause() {
   };
 }
 
+// An external's url as first handed to Node, which loaded it by that url: the
+// same package installed again elsewhere stays the module Node holds.
+function stableExternal({ url, importer }: {
+  url: string;
+  importer: string | undefined;
+}) {
+  if (!url.startsWith(FILE_URL_SCHEME)) {
+    return url;
+  }
+
+  const file = fileURLToPath(url);
+  const served = servedFile({
+    file,
+    importer: importer?.replace(queryOrHash, "")
+  });
+  return served === file ? url : pathToFileURL(served).href;
+}
+
+function isNotFound(error: unknown) {
+  return error instanceof Error && "code" in error && error.code === MODULE_NOT_FOUND;
+}
+
 class ModuleEnvironment extends DevEnvironment {
   private readonly isNative: (file: string) => boolean;
 
@@ -208,6 +233,30 @@ class ModuleEnvironment extends DevEnvironment {
     });
   }
 
+  // A bare import resolves from its importer's folder, as installed now; a
+  // lookup that finds a package gone (a reinstall moved it) is made again
+  // without what Vite remembered of the old install.
+  private async fetchFromNow({ id, importer, options }: {
+    id: string;
+    importer: string | undefined;
+    options: FetchFunctionOptions | undefined;
+  }) {
+    const from = importer === undefined ? undefined : withFile({
+      id: importer,
+      swap: fileNow
+    });
+    try {
+      return await super.fetchModule(asRequest(id), from, options);
+    } catch (error) {
+      if (!isNotFound(error)) {
+        throw error;
+      }
+
+      forgetInstalledPackages(this.config);
+      return await super.fetchModule(asRequest(id), from, options);
+    }
+  }
+
   override async fetchModule(id: string, importer?: string, options?: FetchFunctionOptions) {
     const resolved = await this.pluginContainer.resolveId(id, importer);
     const file = resolved?.id.replace(queryOrHash, "");
@@ -230,11 +279,23 @@ class ModuleEnvironment extends DevEnvironment {
     // The runner only learns that a fetch failed; the developer needs the file
     // and line, here on the host's stderr.
     try {
-      const fetched = await super.fetchModule(asRequest(id), importer, options);
-      return "externalize" in fetched ? {
+      const fetched = await this.fetchFromNow({
+        id,
+        importer,
+        options
+      });
+      if (!("externalize" in fetched)) {
+        return fetched;
+      }
+
+      const stable = stableExternal({
+        url: fetched.externalize,
+        importer
+      });
+      return {
         ...fetched,
-        externalize: this.versioned(fetched.externalize)
-      } : fetched;
+        externalize: this.versioned(stable)
+      };
     } catch (error) {
       process.stderr.write(`[vite] ${describeError(errorOf(error))}\n`);
 
@@ -331,6 +392,7 @@ export async function startModuleServer(options: ModuleServerOptions) {
     },
     plugins: [
       settledReadPlugin(),
+      movedDependenciesPlugin(),
       missingImportsPlugin(),
       cause.plugin,
       liveFilesPlugin(tracker.dispatch),

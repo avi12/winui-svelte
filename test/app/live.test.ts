@@ -1,9 +1,9 @@
 import { IS_WINDOWS_APP_SDK_RESTORED } from "#test/support/example-process.ts";
 import { backgroundEnvironment } from "#src/window/events/background-mode.js";
-import { LIVE_APP_FILES, PACKAGE_JSON } from "#test/support/live-app.ts";
+import { LIVE_APP_FILES, LIVE_DEP_INDEX, PACKAGE_JSON } from "#test/support/live-app.ts";
 import assert from "node:assert/strict";
 import { spawn, spawnSync } from "node:child_process";
-import { copyFileSync, globSync, mkdirSync, mkdtempSync, rmSync, symlinkSync, unlinkSync, writeFileSync } from "node:fs";
+import { copyFileSync, globSync, mkdirSync, mkdtempSync, renameSync, rmSync, symlinkSync, unlinkSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { test } from "node:test";
 
@@ -179,13 +179,37 @@ test("every kind of change applies to the running app", {
       output = "";
       write({
         file: "node_modules/live-dep/index.js",
-        text: "export const dependency = \"dep2\";\n"
+        text: LIVE_DEP_INDEX.replace("dep1", "dep2")
       });
       write({
         file: "package.json",
         text: PACKAGE_JSON.replace("1.0.0", "2.0.0")
       });
       await shows(/"dep":"dep2"/u);
+    });
+    await context.test("dependency installed again in a store it is linked from", async () => {
+      const copy = [...output.matchAll(/"copy":([\d.]+)/gu)].at(-1)?.[1];
+      assert.ok(copy);
+      const installed = path.join(root, "node_modules", "live-dep");
+      const stored = path.join(root, "node_modules", ".bun", "live-dep@1.0.0", "node_modules", "live-dep");
+      mkdirSync(path.dirname(stored), { recursive: true });
+      renameSync(installed, stored);
+      symlinkSync(stored, installed, "junction");
+      write({
+        file: "bun.lock",
+        text: "{}\n"
+      });
+      output = "";
+      write(
+        changed({
+        file: "App.svelte",
+        from: "const svelte = \"one\"",
+        to: "const svelte = \"moved\""
+      })
+      );
+      await shows(/"svelte":"moved"/u);
+      const copies = new Set([...output.matchAll(/"copy":([\d.]+)/gu)].map(match => match[1]));
+      assert.deepEqual([...copies], [copy], "the dependency was evaluated again, a second copy");
     });
     await edit({
       kind: "host entry's own module",
