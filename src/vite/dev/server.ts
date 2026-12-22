@@ -1,9 +1,11 @@
 import { describeError, errorOf } from "#src/vite/compile/diagnostics.js";
 import { WINDOW_ENVIRONMENT, winuiSvelte, WORKER_ENVIRONMENT } from "#src/vite/plugins/plugin.js";
+import { packageCompiler } from "./compiler/package-compiler.ts";
 import { LiveEvent } from "./live/events.ts";
 import { moduleTypeOf } from "./live/module-type.ts";
 import { fileNow, forgetInstalledPackages, movedDependenciesPlugin, servedFile, withFile } from "./live/moved-dependencies.ts";
 import { isPackageBuildFile, packageBuildPlugin, packageBuilt } from "./live/package-build.ts";
+import type { RevalidationOptions } from "./live/revalidate.ts";
 import { externalVersions, liveFilesPlugin } from "./live/server.ts";
 import { LOG_EVENT } from "./runner.ts";
 import { missingImportsPlugin, noteFailedImport } from "./swap/missing-imports.ts";
@@ -99,6 +101,7 @@ const UNWATCHED_FOLDERS = [
 const queryOrHash = /[?#].*$/u;
 const FILE_URL_SCHEME = "file:";
 const MODULE_NOT_FOUND = "ERR_MODULE_NOT_FOUND";
+const GONE_FILE_CODES = new Set<unknown>(["ENOENT", "ERR_LOAD_URL"]);
 const scriptExtension = /\.[cm]?[jt]s$/u;
 
 // The watcher's ignore patterns for a root: each unwatched folder at any depth
@@ -195,6 +198,16 @@ function stableExternal({ url, importer }: {
   return served === file ? url : pathToFileURL(served).href;
 }
 
+// A window asks again for every module it ever loaded, also one whose file is
+// gone since (a component moved to another folder): it keeps what it has.
+function isGoneSince({ error, options }: {
+  error: unknown;
+  options: RevalidationOptions | undefined;
+}) {
+  const isGone = error instanceof Error && "code" in error && GONE_FILE_CODES.has(error.code);
+  return isGone && options?.isRevalidation === true;
+}
+
 function isNotFound(error: unknown) {
   return error instanceof Error && "code" in error && error.code === MODULE_NOT_FOUND;
 }
@@ -257,7 +270,7 @@ class ModuleEnvironment extends DevEnvironment {
     }
   }
 
-  override async fetchModule(id: string, importer?: string, options?: FetchFunctionOptions) {
+  override async fetchModule(id: string, importer?: string, options?: RevalidationOptions) {
     const resolved = await this.pluginContainer.resolveId(id, importer);
     const file = resolved?.id.replace(queryOrHash, "");
     // Never a file of a package build under way: it may be half written.
@@ -297,6 +310,14 @@ class ModuleEnvironment extends DevEnvironment {
         externalize: this.versioned(stable)
       };
     } catch (error) {
+      const isExpected = isGoneSince({
+        error,
+        options
+      });
+      if (isExpected) {
+        throw error;
+      }
+
       process.stderr.write(`[vite] ${describeError(errorOf(error))}\n`);
 
       if (importer !== undefined) {
@@ -351,6 +372,7 @@ export async function startModuleServer(options: ModuleServerOptions) {
     );
   }
 
+  const compiler = packageCompiler();
   const windowBuild = packageBuildPlugin({
     environment: WINDOW_ENVIRONMENT,
     onBuilt(files) {
@@ -358,17 +380,17 @@ export async function startModuleServer(options: ModuleServerOptions) {
         `[vite] the package was rebuilt (${files.length} file(s)): the window takes it as one swap
 `
       );
-      revalidate();
+      void compiler.refresh().then(revalidate);
     },
     onAbandoned
   });
   const workersBuild = packageBuildPlugin({
     environment: WORKER_ENVIRONMENT,
     onBuilt() {
-      workers.channel.send?.({
+      void compiler.refresh().then(() => workers.channel.send?.({
         type: "custom",
         event: LiveEvent.REVALIDATE
-      });
+      }));
     },
     onAbandoned
   });
@@ -396,6 +418,7 @@ export async function startModuleServer(options: ModuleServerOptions) {
       missingImportsPlugin(),
       cause.plugin,
       liveFilesPlugin(tracker.dispatch),
+      compiler.plugin,
       windowBuild,
       workersBuild,
       ...hasConfigFile ? [] : winuiSvelte()

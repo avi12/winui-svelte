@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto";
-import type { ModuleRunner } from "vite/module-runner";
+import type { FetchFunctionOptions, ModuleRunner } from "vite/module-runner";
 import { z } from "zod";
 
 /**
@@ -9,6 +9,12 @@ import { z } from "zod";
  */
 const timestamps = /[?&]t=\d+/gu;
 const sourceMap = /\n\/\/# source(?:MappingURL|URL)=.*$/gmu;
+
+/** How a window asks for a module again. */
+export interface RevalidationOptions extends FetchFunctionOptions {
+  /** The window has the module already, and keeps it if there is no answer. */
+  readonly isRevalidation?: boolean;
+}
 
 const runnerSchema = z.object({
   transport: z.looseObject({
@@ -39,7 +45,11 @@ export async function staleModules(runner: ModuleRunner) {
     // Asked as its importer asked, since a bare package name resolves from there.
     const [importer] = node.importers;
     // A built-in or a virtual module that cannot be asked for again stays.
-    const answer = await transport.invoke("fetchModule", [node.url, importer, { cached: false }]).catch(() => null);
+    const options: RevalidationOptions = {
+      cached: false,
+      isRevalidation: true
+    };
+    const answer = await transport.invoke("fetchModule", [node.url, importer, options]).catch(() => null);
     const now = fetchedSchema.safeParse(answer);
     if (!now.success) {
       return;

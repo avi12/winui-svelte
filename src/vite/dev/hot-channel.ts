@@ -6,7 +6,8 @@ import { z } from "zod";
 // lines. This is Vite's own protocol over a port, not the wire's JSON.
 const fetchOptionsSchema = z.object({
   cached: z.boolean().optional(),
-  startOffset: z.number().optional()
+  startOffset: z.number().optional(),
+  isRevalidation: z.boolean().optional()
 });
 const invokeSchema = z.object({
   id: z.string(),

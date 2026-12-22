@@ -1,6 +1,7 @@
 import { startSwapHarness } from "#test/support/swap-harness.ts";
 import assert from "node:assert/strict";
-import { rmSync } from "node:fs";
+import { mkdirSync, renameSync, rmSync } from "node:fs";
+import path from "node:path";
 import { after, before, test } from "node:test";
 
 // A real dev server and module runner: a module its importer stopped importing
@@ -96,4 +97,41 @@ test("a module dropped and imported again swaps its next edit", async () => {
   });
   assert.equal(reimported.part, 5);
   assert.equal(active().lines.some(line => line.includes("hot-swap")), false, "no swap failed on the module's hot data");
+});
+
+test("a component that moved to another folder is not an error each time the window asks for its modules again", async () => {
+  const { root } = active();
+  const component = "<text-block class=\"title\" text=\"x\" />\n<style>\n  .title { font-size: 13px }\n</style>\n";
+  const importing = (folder: string) => `import Part from "${folder}/Part.svelte";\nexport const value = Part.name;\n`;
+  const part = active().write({
+    name: "Part.svelte",
+    code: component
+  });
+  const main = active().write({
+    name: "user.js",
+    code: importing(".")
+  });
+  await active().runner.import<object>(main);
+  await active().settle();
+  mkdirSync(path.join(root, "controls"));
+  renameSync(part, path.join(root, "controls", "Part.svelte"));
+  await active().edit({
+    file: main,
+    code: importing("./controls")
+  });
+  await active().settle();
+
+  const written: string[] = [];
+  const original = process.stderr.write;
+  process.stderr.write = (chunk: string | Uint8Array) => {
+    written.push(String(chunk));
+    return true;
+  };
+  try {
+    await active().revalidate();
+  } finally {
+    process.stderr.write = original;
+  }
+
+  assert.deepEqual(written, []);
 });
