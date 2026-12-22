@@ -4,6 +4,15 @@ export const PACKAGE_JSON = "{ \"type\": \"module\", \"dependencies\": { \"live-
 /** The dependency's module; `copy` tells one evaluation of it from another. */
 export const LIVE_DEP_INDEX = "export const dependency = \"dep1\";\nexport const copy = Math.random();\n";
 
+/**
+ * A package linked from a checkout outside the app's root, as an app links
+ * winui-svelte while both are developed: its own source, in TypeScript.
+ */
+export const LINKED_PACKAGE_FILES: Record<string, string> = {
+  "package.json": "{ \"name\": \"linked-lib\", \"version\": \"1.0.0\", \"type\": \"module\", \"exports\": \"./src/index.ts\" }\n",
+  "src/index.ts": "export const linked = \"linked1\";\n"
+};
+
 export const LIVE_APP_FILES: Record<string, string> = {
   "package.json": PACKAGE_JSON,
   ".env": "VITE_WORD=env1\n",
@@ -46,6 +55,7 @@ export function rune() {
   import { label } from "./label.ts";
   import { kept, rune } from "./store.svelte.ts";
   import { copy, dependency } from "live-dep";
+  import { linked } from "linked-lib";
   import addon from "./native/index.cjs";
   import { pathToFileURL } from "node:url";
   import path from "node:path";
@@ -67,6 +77,7 @@ export function rune() {
       config: __WORD__,
       dep: dependency,
       copy,
+      linked,
       native: addon.native,
       host,
       entry

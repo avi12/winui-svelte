@@ -1,6 +1,6 @@
 import { IS_WINDOWS_APP_SDK_RESTORED } from "#test/support/example-process.ts";
 import { backgroundEnvironment } from "#src/window/events/background-mode.js";
-import { LIVE_APP_FILES, LIVE_DEP_INDEX, PACKAGE_JSON } from "#test/support/live-app.ts";
+import { LINKED_PACKAGE_FILES, LIVE_APP_FILES, LIVE_DEP_INDEX, PACKAGE_JSON } from "#test/support/live-app.ts";
 import assert from "node:assert/strict";
 import { spawn, spawnSync } from "node:child_process";
 import { copyFileSync, globSync, mkdirSync, mkdtempSync, renameSync, rmSync, symlinkSync, unlinkSync, writeFileSync } from "node:fs";
@@ -43,6 +43,14 @@ test("every kind of change applies to the running app", {
   // The app's own package.json hides this repository's, so the app installs it as any app does.
   const installed = path.join(root, "node_modules", "winui-svelte");
   symlinkSync(PACKAGE_ROOT, installed, "junction");
+  const linkedRoot = `${root}-linked`;
+  for (const [file, text] of Object.entries(LINKED_PACKAGE_FILES)) {
+    mkdirSync(path.dirname(path.join(linkedRoot, file)), { recursive: true });
+    writeFileSync(path.join(linkedRoot, file), text);
+  }
+
+  const linkedInstalled = path.join(root, "node_modules", "linked-lib");
+  symlinkSync(linkedRoot, linkedInstalled, "junction");
 
   const child = spawn(process.execPath, ["--disable-warning=ExperimentalWarning", path.join(root, "main.ts")], {
     cwd: root,
@@ -187,6 +195,11 @@ test("every kind of change applies to the running app", {
       });
       await shows(/"dep":"dep2"/u);
     });
+    await context.test("linked package's own source", async () => {
+      output = "";
+      writeFileSync(path.join(linkedRoot, "src", "index.ts"), LINKED_PACKAGE_FILES["src/index.ts"]?.replace("linked1", "linked2") ?? "");
+      await shows(/"linked":"linked2"/u);
+    });
     await context.test("dependency installed again in a store it is linked from", async () => {
       const copy = [...output.matchAll(/"copy":([\d.]+)/gu)].at(-1)?.[1];
       assert.ok(copy);
@@ -233,6 +246,11 @@ test("every kind of change applies to the running app", {
     spawnSync("taskkill", ["/PID", String(child.pid), "/T", "/F"]);
     // The link first, so removing the app can never follow it into the repository.
     unlinkSync(installed);
+    unlinkSync(linkedInstalled);
+    rmSync(linkedRoot, {
+      recursive: true,
+      force: true
+    });
     rmSync(root, {
       recursive: true,
       force: true,
