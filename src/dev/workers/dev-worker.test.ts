@@ -16,6 +16,7 @@ import { DevRunIgnored } from "#src/dev/workers/dev-run-file.js";
 import { modulePipeName } from "#src/vite/dev/workers/module-pipe.js";
 import { devEntrySource } from "./dev-entries.ts";
 import { spawnEntryProcess, spawnWorker } from "./spawn.ts";
+import { WORKER_SWAP_SKIP } from "#test/support/node-only.ts";
 
 const SETTLE_MILLISECONDS = 600;
 const DEADLINE_MILLISECONDS = 20_000;
@@ -135,7 +136,7 @@ function nextEvent<TValue>({ subscribe, what }: {
   });
 }
 
-test("a saved file swaps in a worker thread that keeps running, with its state, and is in the swap report", async () => {
+test("a saved file swaps in a worker thread that keeps running, with its state, and is in the swap report", { skip: WORKER_SWAP_SKIP }, async () => {
   const app = await devApp({ entry: THREAD_ENTRY });
   process.env[DEV_ENTRIES_ENV] = JSON.stringify({ job: app.file });
   const worker = spawnWorker({
@@ -173,7 +174,7 @@ test("a saved file swaps in a worker thread that keeps running, with its state, 
   }
 });
 
-test("a rebuilt package reaches a worker thread as one settled batch, and the worker rebuilds its graph with its state kept", async () => {
+test("a rebuilt package reaches a worker thread as one settled batch, and the worker rebuilds its graph with its state kept", { skip: WORKER_SWAP_SKIP }, async () => {
   const app = await devApp({ entry: THREAD_ENTRY });
   process.env[PACKAGE_FOLDERS_VARIABLE] = path.dirname(app.counter);
   process.env[DEV_ENTRIES_ENV] = JSON.stringify({ job: app.file });
@@ -217,7 +218,7 @@ test("a rebuilt package reaches a worker thread as one settled batch, and the wo
   }
 });
 
-test("a worker thread whose new code does not compile goes on with the old code, and the rollback is reported", async () => {
+test("a worker thread whose new code does not compile goes on with the old code, and the rollback is reported", { skip: WORKER_SWAP_SKIP }, async () => {
   const app = await devApp({ entry: THREAD_ENTRY });
   process.env[DEV_ENTRIES_ENV] = JSON.stringify({ job: app.file });
   const worker = spawnWorker({
@@ -262,7 +263,7 @@ test("a worker thread whose new code does not compile goes on with the old code,
   }
 });
 
-test("a dev child process swaps a saved file and keeps running", async () => {
+test("a dev child process swaps a saved file and keeps running", { skip: WORKER_SWAP_SKIP }, async () => {
   const app = await devApp({ entry: PROCESS_ENTRY });
   const child = spawnEntryProcess({
     entry: "host",
@@ -310,7 +311,7 @@ test("a dev child process swaps a saved file and keeps running", async () => {
 // resolves, and a throw after a swap must not end it
 const LASTING_ENTRY = "import { next } from './counter.ts';\nprocess.stdin.on('data', line => {\n  if (String(line).startsWith('throw')) {\n    setTimeout(() => { throw new Error('thrown after the swap'); });\n    return;\n  }\n  process.stdout.write(`${next()}\\n`);\n});\nawait new Promise(() => {});\n";
 
-test("a dev child process whose entry never returns survives a throw after a swap", async () => {
+test("a dev child process whose entry never returns survives a throw after a swap", { skip: WORKER_SWAP_SKIP }, async () => {
   const app = await devApp({ entry: LASTING_ENTRY });
   const child = spawnEntryProcess({
     entry: "host",
@@ -366,7 +367,7 @@ test("a dev child process whose entry never returns survives a throw after a swa
   }
 });
 
-test("a dev worker that cannot reach a dev module server runs the source and reports the limit", async () => {
+test("a dev worker that cannot reach a dev module server runs the source and reports the limit", { skip: WORKER_SWAP_SKIP }, async () => {
   const { root, file } = appWith("import { parentPort } from 'node:worker_threads'; parentPort.postMessage('v1');");
   process.env[DEV_ENTRIES_ENV] = JSON.stringify({ lonely: file });
   const worker = spawnWorker({
@@ -388,7 +389,7 @@ test("a dev worker that cannot reach a dev module server runs the source and rep
   }
 });
 
-test("a dev worker whose line to the module server never connects says why and runs its bundle", async () => {
+test("a dev worker whose line to the module server never connects says why and runs its bundle", { skip: WORKER_SWAP_SKIP }, async () => {
   const { root, file } = appWith("import { parentPort } from 'node:worker_threads'; parentPort.postMessage('source');");
   const bundled = path.join(root, "bundled.mjs");
   writeFileSync(bundled, "import { parentPort, workerData } from 'node:worker_threads'; parentPort.on('message', message => parentPort.postMessage(`bundle:${workerData.tag}:${message}`));");

@@ -10,6 +10,7 @@ import { createInterface } from "node:readline";
 import { test } from "node:test";
 import { pathToFileURL } from "node:url";
 import { startDev } from "#src/dev/start-dev.js";
+import { WORKER_SWAP_SKIP } from "#test/support/node-only.ts";
 
 const APP_ID = "attach-demo";
 const POLL_MILLISECONDS = 100;
@@ -256,7 +257,7 @@ test("a thread loaded from one dev run is taken over by the next, swapping only 
   });
 });
 
-test("a thread loaded from one dev run starts its dev worker from the next, which answers", async () => {
+test("a thread loaded from one dev run starts its dev worker from the next, which answers", { skip: WORKER_SWAP_SKIP }, async () => {
   const { root } = appFolder();
   writeFileSync(path.join(root, "winui.config.ts"), JOB_CONFIG);
   writeFileSync(path.join(root, "entrypoints", "job.ts"), JOB_ENTRY);

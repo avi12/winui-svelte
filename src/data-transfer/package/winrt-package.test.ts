@@ -28,6 +28,9 @@ const SMALL_PNG = Buffer.from(
 
 // CLIPBRD_E_CANT_OPEN: OpenClipboard failed because another process holds it.
 const CLIPBOARD_BUSY_CODE = /0x800401d0/iu;
+// CO_E_NOTINITIALIZED: OLE writes need a single-threaded apartment, and under `bun test`
+// every file shares one thread, which a library `roInitialize()` may have made multithreaded
+const OLE_UNAVAILABLE_CODE = /0x800401f0/iu;
 const CLIPBOARD_RETRY_MILLISECONDS = 100;
 const CLIPBOARD_BUSY_SECONDS = 5;
 const MILLISECONDS_PER_SECOND = 1000;
@@ -36,6 +39,10 @@ roInitialize(SINGLE_THREADED_APARTMENT);
 
 function isClipboardBusy(error: unknown) {
   return error instanceof Error && CLIPBOARD_BUSY_CODE.test(error.message);
+}
+
+function isOleUnavailable(error: unknown) {
+  return error instanceof Error && OLE_UNAVAILABLE_CODE.test(error.message);
 }
 
 async function whenClipboardOpens<T>(action: () => T | Promise<T>) {
@@ -121,6 +128,16 @@ test("the clipboard round trip returns the text it was given, and the original i
   const hasText = types.length > 0;
   try {
     await whenClipboardOpens(() => clipboard.writeText("winui-svelte clipboard test"));
+  } catch (error) {
+    if (isOleUnavailable(error)) {
+      context.skip("this thread is a multithreaded apartment, where OLE cannot write the clipboard");
+      return;
+    }
+
+    throw error;
+  }
+
+  try {
     assert.equal(await whenClipboardOpens(() => clipboard.readText()), "winui-svelte clipboard test");
     await whenClipboardOpens(() => clipboard.write({
       text: "plain",

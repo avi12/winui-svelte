@@ -11,6 +11,7 @@ import path from "node:path";
 import { test } from "node:test";
 import { MessageChannel } from "node:worker_threads";
 import { connectModulePipe, ModuleEnvironmentName, serveModulePipe } from "./module-pipe.ts";
+import { WORKER_SWAP_SKIP } from "#test/support/node-only.ts";
 
 const SETTLE_MILLISECONDS = 600;
 const DEADLINE_MILLISECONDS = 20_000;
@@ -70,7 +71,7 @@ test("a message crosses the pipe both ways to the environment the connection ask
   }
 });
 
-test("an app the dev run did not start swaps a worker thread through the module server's pipe", async () => {
+test("an app the dev run did not start swaps a worker thread through the module server's pipe", { skip: WORKER_SWAP_SKIP }, async () => {
   const root = realpathSync.native(mkdtempSync(path.join(tmpdir(), "winui-worker-pipe-")));
   mkdirSync(path.join(root, "src"));
   writeFileSync(path.join(root, "package.json"), "{\"type\":\"module\"}");

@@ -7,6 +7,7 @@ import { pathToFileURL } from "node:url";
 import { DevExtensionMessage } from "#src/dev/extension/protocol.js";
 import { callExtensionApi, onExtensionEvent, runExtensionModules } from "#src/dev/extension/runner/index.js";
 import { defineExtensionShell } from "./shell.ts";
+import { FILE_REIMPORT_SKIP } from "#test/support/node-only.ts";
 
 type Listener = (message: unknown, sender: unknown, respond: (response?: unknown) => void) => boolean | undefined;
 
@@ -109,7 +110,7 @@ function setChrome(value: unknown) {
   });
 }
 
-test("a swap re-imports the changed module with its handover, injects content scripts and forwards events", async () => {
+test("a swap re-imports the changed module with its handover, injects content scripts and forwards events", { skip: FILE_REIMPORT_SKIP }, async () => {
   const folder = mkdtempSync(path.join(tmpdir(), "winui-shell-"));
   writeFileSync(path.join(folder, "package.json"), "{\"type\":\"module\"}");
   writeFileSync(
