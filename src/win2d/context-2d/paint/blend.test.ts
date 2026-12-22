@@ -269,10 +269,12 @@ test("a blend leaves untouched pixels exactly as they were, however often it run
   }
 
   const after = readPixels(canvas.target).bytes;
-  // The circle's bounds are 5 to 11: its corner and everything beyond is as before.
-  for (const x of [0, 5, 15]) {
-    const offset = (5 * SIZE + x) * 4;
-    assert.deepEqual(after.slice(offset, offset + 4), before.slice(offset, offset + 4));
+  // The circle's bounds are 5 to 11, and a pixel those bounds cross may take an
+  // antialiased edge (the pixel at 5, 5 reaches inside the radius at 6, 6):
+  // every pixel wholly outside them is as before, in its row and its column.
+  for (const [x, y] of [[0, 8], [4, 8], [12, 8], [15, 8], [8, 0], [8, 4], [8, 12], [8, 15], [0, 0], [15, 15]] as const) {
+    const offset = (y * SIZE + x) * 4;
+    assert.deepEqual(after.slice(offset, offset + 4), before.slice(offset, offset + 4), `the pixel at ${x}, ${y}`);
   }
 });
 
