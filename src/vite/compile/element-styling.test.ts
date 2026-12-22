@@ -1,4 +1,4 @@
-import { compileSvelte } from "./compile.ts";
+import { compileSvelte, withElementStyling } from "./compile.ts";
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
@@ -37,4 +37,15 @@ test("a component with no class or style, and a generated one that only forwards
   });
   assert.doesNotMatch(plain, /enableElementStyling/u);
   assert.doesNotMatch(generated, /enableElementStyling/u);
+});
+
+test("a component Svelte declares for hot replacement, exported by name after it, turns styling on too", () => {
+  const code = withElementStyling({
+    filename: "C:/app/Card.svelte",
+    source: STYLED,
+    code: "function Card($$anchor, $$props) {\n  $.noop();\n}\nCard = $.hmr(Card);\nexport default Card;\n",
+    runtime: RUNTIME
+  });
+  assert.match(code, /^function Card\(\$\$anchor, \$\$props\) \{\nwinuiEnableElementStyling\(\);/mu);
+  assert.match(code, /import \{ enableElementStyling as winuiEnableElementStyling \} from "styling-runtime"/u);
 });

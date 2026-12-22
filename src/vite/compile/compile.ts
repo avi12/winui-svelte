@@ -129,6 +129,18 @@ const ELEMENT_STYLING_RUNTIME = "winui-svelte/element-styling";
 // The function Svelte compiles a component to, whose body runs when it renders
 const COMPONENT_FUNCTION = /export default function [\w$]+\([^)]*\)\s*\{/u;
 const ELEMENT_STYLING_BINDING = "winuiEnableElementStyling";
+// Under hot module replacement Svelte declares the component as a plain function and exports its name after it
+const HOT_COMPONENT_EXPORT = /^export default ([\w$]+);$/mu;
+
+// The opening of the function a compiled component is, whichever way Svelte wrote it
+function componentHeader(code: string) {
+  if (COMPONENT_FUNCTION.test(code)) {
+    return COMPONENT_FUNCTION;
+  }
+
+  const name = HOT_COMPONENT_EXPORT.exec(code)?.[1];
+  return name === undefined ? null : new RegExp(`^function ${name.replaceAll("$", "\\$")}\\([^)]*\\)\\s*\\{`, "mu");
+}
 
 /**
  * Appends the import and call of `enableElementStyling` to a compiled module whose source writes a `class`, a `style`
@@ -145,15 +157,16 @@ export function withElementStyling({ filename, source, code, runtime = ELEMENT_S
   runtime?: string;
 }) {
   // Only a component's markup gives an element a class or a style; a runes module's `class` is JavaScript's
-  const isNeeded = filename.endsWith(COMPONENT_EXTENSION) && STYLING_TEXT.test(source) && !GENERATED_COMPONENT.test(filename) && COMPONENT_FUNCTION.test(code);
-  if (!isNeeded) {
+  const header = componentHeader(code);
+  const isNeeded = filename.endsWith(COMPONENT_EXTENSION) && STYLING_TEXT.test(source) && !GENERATED_COMPONENT.test(filename) && header !== null;
+  if (!isNeeded || header === null) {
     return code;
   }
 
   // The call runs as the component renders, before its elements get their class or style: a library component an app
   // never renders is then dropped whole by tree shaking, which a call at the top of the module would prevent
   const call = `${ELEMENT_STYLING_BINDING}();`;
-  return `${code.replace(COMPONENT_FUNCTION, header => `${header}\n${call}`)}\nimport { enableElementStyling as ${ELEMENT_STYLING_BINDING} } from ${JSON.stringify(runtime)};\n`;
+  return `${code.replace(header, opening => `${opening}\n${call}`)}\nimport { enableElementStyling as ${ELEMENT_STYLING_BINDING} } from ${JSON.stringify(runtime)};\n`;
 }
 
 /** Whether a file is a component or a runes module. */
