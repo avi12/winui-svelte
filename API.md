@@ -9300,6 +9300,53 @@ The working example is `examples/win2d` (`test/graphics/win2d.test.ts` runs it i
 window and checks the redraw; `src/win2d/win2d.test.ts` draws on a render
 target and checks the pixels)
 
+### Drawing a freehand stroke
+
+A stroke drawn while the pointer moves (a loop around something on the
+screen) must leave room in each 16.7 ms frame for layout, the composition
+commit and everything else on the UI thread, so its budget at 500 points (the
+upper end of a real loop once moves under 1.5 DIP are dropped) is a p95
+`updateMs` of at most 4 ms (a quarter of a frame), a p99 of at most 8 ms (half
+a frame, the most a rare frame can spend without a visible hitch) and no more
+than 1 percent of frames more than 20 ms apart (the first interval a viewer
+notices at 60 Hz)
+
+`examples/stroke-budget` replays a synthetic stroke (a circle of 600 DIP, then
+a scribble) into each renderer, once per frame from a 16 ms `startTimer`, and
+`test/graphics/stroke-budget.test.ts` runs every case with no pointer and saves
+the raw runs in `.verify/stroke-budget`; `updateMs` is the time of the frame's
+update and its flush, and calls are the native calls the renderer makes in a
+frame
+
+Measured on one PC (AMD Ryzen 9 9950X3D, Windows build 26300, Node.js 26.15,
+2026-12-22), in a window covering the primary display at 100 percent on the
+desktop of its own that `bun run test:windows` gives each test; that desktop
+is never composed on screen, so the cost of the compositor (a 4K display at
+150 or 200 percent, a transparent backdrop) is not in these numbers and was not
+measured; p95 and p99 of `updateMs` in ms at 500 points, a point every 8 ms (a
+125 Hz mouse) and every 1 ms (1000 Hz):
+
+| Renderer | Per frame | 8 ms | 1 ms | 8 ms, glow | 1 ms, glow | Calls at p95 |
+| --- | --- | --- | --- | --- | --- | --- |
+| `polyline-append` | appends the new points to the `Polyline`'s `PointCollection` | 0.15 / 0.19 | 0.31 / 0.41 | 0.18 / 0.21 | 0.53 / 0.56 | 3 to 36 |
+| `canvas` | draws only the new segments on a `Canvas2D` | 0.62 / 0.66 | 0.70 / 0.74 | 2.97 / 4.66 | 1.03 / 1.29 | 6 to 23 |
+| `canvas-all` | clears the `Canvas2D` and draws all the points | 3.75 / 3.91 | 4.23 / 4.30 | 4.07 / 4.61 | 4.03 / 4.91 | about 500 |
+| `polyline-set` | gives the `Polyline` all its points (`points={...}`) | 4.06 / 4.92 | 4.68 / 4.68 | 7.97 / 8.70 | 6.45 / 7.91 | about 500 (950 with the glow) |
+| `path-data` | gives a `Path` the data of all the points | 12.40 / 13.10 | 12.27 / 14.54 | 23.49 / 26.01 | 24.23 / 24.23 | about 1900 (3800 with the glow) |
+
+- The glow is a second, wider shape with `filter: blur(12px)` under the
+  stroke, and on a canvas a `shadowBlur` of 12
+- Frames more than 20 ms apart at 500 points: `polyline-append` none (one of
+  about 250 with the glow), `canvas` one (14 with the glow at 8 ms); the
+  renderers that redraw every point drop from 5 to 125 frames a stroke
+- Recommended: `polyline-append` (keep the `PointCollection` the `Polyline`
+  was given and `append` each new point in the frame's tick), or `canvas` when
+  the stroke is drawn on a `Canvas2D` anyway; both stay far under the budget,
+  so no batched append or canvas stroke helper follows; giving all the points
+  again each frame grows with the stroke and misses it at 500 points
+- The real-mouse checklist in `CONTRIBUTING.md` has not been run yet; its
+  outcome goes here
+
 ## Native callbacks (`winui-svelte/native-callback`)
 
 A JavaScript function as a native function pointer, for window procedures,
