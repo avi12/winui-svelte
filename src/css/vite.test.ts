@@ -274,6 +274,58 @@ test("report-when-serving reports under the dev server and fails a build", () =>
   );
 });
 
+test("a saved style WinUI cannot say leaves the sheet out of the update, and says the window keeps its styles", () => {
+  const file = `${FOLDER}/saved.svelte`;
+  const sheet = { id: `${file}-winui-css.js` };
+  const component = { id: file };
+  writeFileSync(file, "<border class=\"a\" />\n<style>\n  .a { padding: 4px }\n</style>\n");
+  const reporting = winuiCss({
+    root: FOLDER,
+    onError: "report"
+  });
+  const { transform, hotUpdate } = reporting;
+  assert.ok(typeof transform === "function" && typeof hotUpdate === "function");
+  callHook({
+    hook: transform,
+    thisArg: context,
+    args: ["compiled();", file]
+  });
+  const written: string[] = [];
+  const original = process.stderr.write;
+  const environment = {
+    moduleGraph: {
+      getModuleById: () => sheet
+    }
+  };
+  function save(source: string) {
+    writeFileSync(file, source);
+    return callHook({
+      hook: hotUpdate,
+      thisArg: {
+        environment
+      },
+      args: [{
+        file,
+        modules: [component]
+      }]
+    });
+  }
+
+  process.stderr.write = (chunk: string | Uint8Array) => {
+    written.push(String(chunk));
+    return true;
+  };
+  try {
+    assert.deepEqual(save("<border class=\"a\" />\n<style>\n  .a { float: left }\n</style>\n"), []);
+    assert.deepEqual(save("<border class=\"a\" opacity={1} />\n<style>\n  .a { float: left }\n</style>\n"), [component]);
+    assert.deepEqual(save("<border class=\"a\" opacity={1} />\n<style>\n  .a { padding: 8px }\n</style>\n"), [sheet]);
+  } finally {
+    process.stderr.write = original;
+  }
+
+  assert.match(written.join(""), /float has no WinUI meaning[\s\S]*saved\.svelte: the window keeps the styles it had/u);
+});
+
 test.after(() => {
   rmSync(FOLDER, {
     recursive: true,

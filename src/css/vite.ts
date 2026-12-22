@@ -35,6 +35,10 @@ const CSS_EXTENSION = ".css";
 const sharedImport = /(import\s+)(["'])(\.{1,2}\/[^"'\n]+\.css)\2/gu;
 const STYLE_OPENING = "<style";
 const styleBlocks = /<style[\s\S]*?<\/style>/gu;
+const EMPTY_SHEET = "export default null;";
+
+/** A `<style>` that says what WinUI cannot, with a line per problem. */
+class RefusedSheetError extends Error {}
 
 function withoutStyle(source: string) {
   return source.replace(styleBlocks, STYLE_OPENING);
@@ -81,6 +85,71 @@ export function winuiCss(options: WinuiCssOptions) {
   // A sheet's id: its file, relative to the root.
   function sheetIdOf(file: string) {
     return path.relative(root, file).replaceAll("\\", "/");
+  }
+
+  // The module of a component's sheet; throws a RefusedSheetError for a style WinUI cannot say.
+  function compiledSheet({ filename, warn }: {
+    filename: string;
+    warn: (message: string) => void;
+  }) {
+    const source = readFileSync(filename, "utf8");
+    const problems = validateComponent({
+      source,
+      filename,
+      resources,
+      sheetId: sheetIdOf(filename),
+      compilerOptions: options.compilerOptions
+    });
+    for (const problem of problems.filter(item => item.severity === SEVERITY_WARNING)) {
+      warn(formatValidation(problem));
+    }
+
+    const errors = problems.filter(item => item.severity === SEVERITY_ERROR);
+    if (errors.length > 0) {
+      throw new RefusedSheetError(errors.map(formatValidation).join("\n"));
+    }
+
+    try {
+      const module = compileSheetModule({
+        filename,
+        source,
+        sheetId: sheetIdOf(filename),
+        resources,
+        runtimeModule,
+        compilerOptions: options.compilerOptions,
+        hotRoot: root
+      });
+      for (const diagnostic of module?.diagnostics ?? []) {
+        warn(formatDiagnostic(diagnostic));
+      }
+
+      return module === null ? EMPTY_SHEET : module.code;
+    } catch (error) {
+      throw error instanceof SheetError ? new RefusedSheetError(error.message) : error;
+    }
+  }
+
+  // Whether an open window would lose a saved style to one WinUI cannot say:
+  // it keeps the sheet it has, and the line on stderr says why.
+  function isRefused(filename: string) {
+    if (!isReported()) {
+      return false;
+    }
+
+    try {
+      compiledSheet({
+        filename,
+        warn() {}
+      });
+      return false;
+    } catch (error) {
+      if (!(error instanceof RefusedSheetError)) {
+        throw error;
+      }
+
+      process.stderr.write(`${error.message}\n${sheetIdOf(filename)}: the window keeps the styles it had\n`);
+      return true;
+    }
   }
 
   // Each component as last compiled, less its <style> blocks.
@@ -146,8 +215,8 @@ export function winuiCss(options: WinuiCssOptions) {
       const previous = withoutStyles.get(file);
       const current = withoutStyle(readFileSync(file, "utf8"));
       withoutStyles.set(file, current);
-      const isStyleOnlyChange = previous === current;
-      return isStyleOnlyChange ? [sheet] : [...modules, sheet];
+      const changedModules = previous === current ? [] : modules;
+      return isRefused(file) ? [...changedModules] : [...changedModules, sheet];
     },
     // The import a component gets may be root-relative (`/window/a.svelte-winui-css.js`):
     // the sheet's id has to be the file's own path, which `load` reads.
@@ -182,53 +251,19 @@ export function winuiCss(options: WinuiCssOptions) {
       }
 
       try {
-        const source = readFileSync(filename, "utf8");
-        const problems = validateComponent({
-          source,
+        return compiledSheet({
           filename,
-          resources,
-          sheetId: sheetIdOf(filename),
-          compilerOptions: options.compilerOptions
+          warn: message => this.warn(message)
         });
-        for (const problem of problems.filter(item => item.severity === SEVERITY_WARNING)) {
-          this.warn(formatValidation(problem));
-        }
-
-        const errors = problems.filter(item => item.severity === SEVERITY_ERROR);
-        const hasErrors = errors.length > 0;
-        if (hasErrors) {
-          const report = errors.map(formatValidation).join("\n");
-          if (isReported()) {
-            process.stderr.write(`${report}\n`);
-            return "export default null;";
-          }
-
-          this.error(report);
-        }
-
-        const module = compileSheetModule({
-          filename,
-          source,
-          sheetId: sheetIdOf(filename),
-          resources,
-          runtimeModule,
-          compilerOptions: options.compilerOptions,
-          hotRoot: root
-        });
-        for (const diagnostic of module?.diagnostics ?? []) {
-          this.warn(formatDiagnostic(diagnostic));
-        }
-
-        return module === null ? "export default null;" : module.code;
       } catch (error) {
-        const isReportedSheet = error instanceof SheetError && isReported();
-        if (isReportedSheet) {
+        const isRefusal = error instanceof RefusedSheetError;
+        const isReportedRefusal = isRefusal && isReported();
+        if (isReportedRefusal) {
           process.stderr.write(`${error.message}\n`);
-          return "export default null;";
+          return EMPTY_SHEET;
         }
 
-        const isSheetError = error instanceof SheetError;
-        if (isSheetError) {
+        if (isRefusal) {
           this.error(error.message);
         }
 
