@@ -9859,7 +9859,7 @@ Each area is an opt-in subpath, so an app that imports none of them bundles none
 | `winui-svelte/devices/power` | `battery`, `systemPower` |
 | `winui-svelte/devices/network` | `networkInformation` |
 | `winui-svelte/devices/audio` | `audioDevices` |
-| `winui-svelte/devices/display` | `displays` (each area with `refreshRate`, left to right), `getDisplayMonitors`, `displayAtBounds`, `activeDisplayId`, `displayIdUnderCursor`, `leftToRight`, `refreshRateOf` |
+| `winui-svelte/devices/display` | `displays` (each area with `refreshRate`, left to right), `getDisplayMonitors`, `displayAtBounds`, `activeDisplayId`, `displayIdUnderCursor`, `leftToRight`, `refreshRateOf`, `DEFAULT_REFRESH_RATE` (60, for a driver that reports no rate) |
 | `winui-svelte/devices/gamepad` | `gamepads`, `pressedButtons` |
 | `winui-svelte/devices/sensors` | `lightSensor`, `accelerometer`, `inclinometer` |
 

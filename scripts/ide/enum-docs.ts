@@ -56,6 +56,10 @@ const SETS: Readonly<Record<string, SetDocs>> = {
     url: `${WIN32}/api/dpapi/nf-dpapi-cryptprotectdata`,
     members: {}
   },
+  AudioCategory: {
+    url: `${UWP}/windows.media.render.audiorendercategory`,
+    members: {}
+  },
   ActivationKind: {
     url: `${API}/microsoft.windows.applifecycle.extendedactivationkind`,
     members: {
