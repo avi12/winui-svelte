@@ -43,6 +43,8 @@ monorepo needs no build step (the repository is a Bun workspace, see
 | `winui-svelte/thread` | `src/window/bootstrap/thread.ts` | `runOnUiThread()`; imports only dynwinrt, so the apartment comes first |
 | `winui-svelte/window` | `src/window/index.ts` | `runWindow()`, `exitApplication()`, `createWindow()`, `startTimer()`, `systemSettings()`, the picker options (see App services) |
 | `winui-svelte/window/foreground` | `src/window/events/foreground.ts` | `trackForeground()`, `bringWindowToFront()`, `shouldRestore()` (opt-in; see Following the foreground app) |
+| `winui-svelte/window/message-hooks` | `src/window/host/public-message-hooks.ts` | `addMessageHook()`: the messages posted to the UI thread (opt-in; see Window messages and window properties) |
+| `winui-svelte/window/properties` | `src/window/properties/window-properties.ts` | `setWindowProperty()`, `windowPropertyText()`: a window's shell property store (opt-in; same section) |
 | `winui-svelte/app` | `src/app/index.ts` | `ensureSingleInstance()`, `claimInstance()`, `isInstanceRunning()`, `notify()`, `activateInstance()`, `activateOrLaunch()`, `launchApp()`, `startTray()`, `relaunch()`, `restartAfterCrash()` (opt-in; see App lifecycle) |
 | `winui-svelte/app/shell` | `src/app/shell/index.ts` | `trash()`, `openWith()`, `createShortcut()`, `readShortcut()`, `registerAppPath()`, `ShellFailure` (opt-in; see Shell verbs) |
 | `winui-svelte/app/activation` | `src/app/activation/index.ts` | `installProtocolHandlers()`, `registerFileTypes()`, `launchAtLogin()`, `startActivation()`, `shareTargetActivation()`, `ActivationKind` (opt-in; see Activation) |
@@ -4534,8 +4536,8 @@ const hotkey = registerHotkey({
 - How it works: `RegisterHotKey` with no window posts `WM_HOTKEY` to the
   registering thread's queue, where no window procedure ever sees it
   The message pump (`createMessageSource`) offers each message it takes to a
-  short list of hooks (`src/window/host/message-hooks.ts`) before the content and
-  `DispatchMessage`, and the hotkey registry is one hook
+  short list of hooks (`winui-svelte/window/message-hooks`) before the content
+  and `DispatchMessage`, and the hotkey registry is one hook
   Any thread that runs the package's pump hears the hotkeys registered on it,
   a tray-only app with no window included; the registry and the hook list are
   one per thread
@@ -4620,6 +4622,54 @@ Manual checklist: press the app's hotkey from Notepad, then from the desktop,
 then from a browser on a second monitor; each time the key goes back to where
 it was; then Alt+Tab to another app while the overlay is up and confirm it is
 not pulled back
+
+### Window messages and window properties
+
+Two opt-in subpaths for a Windows feature that talks to a window by its
+handle and has no WinRT class; nothing runs at import
+
+```ts
+import { addMessageHook } from "winui-svelte/window/message-hooks";
+import { setWindowProperty } from "winui-svelte/window/properties";
+
+const WM_APP = 0x8000;
+const removeHook = addMessageHook(({ hwnd, id, wParam }) => {
+  const isOurs = hwnd === ownWindow && id === WM_APP + 1;
+  if (isOurs) {
+    onSignal(wParam);
+  }
+
+  return isOurs;
+});
+
+setWindowProperty({
+  hwnd: ownWindow,
+  key: { formatId: "9F4C2855-9F79-4B39-A8D0-E1D42DE1D5F3", propertyId: 5 },
+  value: "Example.Notes.Editor"
+});
+```
+
+- `addMessageHook(hook)` calls `hook` on the UI thread for each message the
+  thread's queue holds, with `{ hwnd, id, wParam, lParam }`, before the window
+  gets it; `true` says it is handled, and the window then never sees it
+  It returns the function that removes the hook
+  - **Posted messages only:** a message another program or Windows sends
+    (`SendMessageW`) goes straight to the window procedure and never passes a
+    hook; to hear one, subclass the window with `SetWindowSubclass` and a
+    pointer of `winui-svelte/native-callback`
+  - Call it on the UI thread, whose pump runs in any `runWindow` app
+  - It runs for every mouse move and timer, so return `false` at once for a
+    message that is not yours
+  - What the hook throws goes to `onUiError`, and the message goes on
+- `setWindowProperty({ hwnd, key, value })` sets a property the shell reads
+  from a window (`SHGetPropertyStoreForWindow`): `key` is the GUID and the
+  number a Windows header gives (`PROPERTYKEY`), and `value` a whole number
+  from 0 to 4294967295 (`VT_UINT`), a text (`VT_LPWSTR`) or `null` to remove it
+  - A property lives as long as its window: set it again on a window made again
+  - A number out of range is a `RangeError`; a handle that is no window throws
+    with Windows' own message
+- `windowPropertyText({ hwnd, key })` reads one back, empty when it is not set
+  The shell keeps a number as its decimal text, so `0x8001` reads as `"32769"`
 
 ### System tray (`winui-svelte/tray`)
 

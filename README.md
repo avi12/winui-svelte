@@ -43,6 +43,7 @@ The package installs with any of the three; an app runs on Bun 1.4.5 or newer
 - Light and dark follow Windows; acrylic and mica are real backdrops
 - Windows, tray icons, notifications, hotkeys, taskbar and jump lists from code
 - Following the app in front and giving the foreground back to it (`winui-svelte/window/foreground`)
+- The messages posted to a window, and the properties the shell reads from one (`winui-svelte/window/message-hooks`, `winui-svelte/window/properties`)
 - Secrets sealed for the user or the machine with Windows DPAPI (`winui-svelte/security`: `protectData`, `unprotectData`)
 - Microphone and speakers as PCM streams on one audio graph, with echo cancellation; camera stills through `ImageCapture.takePhoto`
 - Monitors captured without the picker, as live previews at each display's refresh rate (`winui-svelte/capture`, `getScreenDetails()`)
