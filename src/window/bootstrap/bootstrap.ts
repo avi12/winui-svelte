@@ -10,6 +10,7 @@ export type { WindowsAppSdkOptions } from "./bootstrap-core.ts";
 export { BootstrapMode, RuntimeSource } from "./bootstrap-mode.ts";
 export { DpiAwareness, DpiAwarenessTooLow, processDpiAwareness } from "#src/window/display/dpi-awareness.js";
 export { hasPackageIdentity } from "./package-identity.ts";
+export { keepRunningOnUncaught, reportUiError } from "#src/runtime/ui-errors.js";
 
 /**
  * Starts the Windows App SDK on this thread, before any WinRT object exists.

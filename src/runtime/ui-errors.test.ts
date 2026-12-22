@@ -1,6 +1,7 @@
 import { guarded, onUiError, reportUiError } from "./ui-errors.ts";
 import type { UiErrorReport } from "./ui-errors.ts";
 import assert from "node:assert/strict";
+import { spawnSync } from "node:child_process";
 import { test } from "node:test";
 
 // What reaches stderr is written through console.error; the tests swap it for
@@ -109,4 +110,22 @@ test("a guarded callback reports the rejection of the promise it returns", async
   }
 
   assert.match(written[0] ?? "", /later: Error: rejected/u);
+});
+
+// A thread that keeps running like a web page: the task that threw ends, and the next one runs
+const KEEPS_RUNNING = `import { keepRunningOnUncaught } from ${JSON.stringify(new URL("ui-errors.ts", import.meta.url).href)};
+keepRunningOnUncaught();
+setTimeout(() => { throw new Error("thrown in a timer"); });
+setTimeout(() => { void Promise.reject(new Error("rejected unawaited")); });
+setTimeout(() => process.stdout.write("still running"), 50);
+`;
+
+test("an uncaught exception and an unhandled rejection are reported, and the thread goes on", () => {
+  const child = spawnSync(process.execPath, ["--disable-warning=ExperimentalWarning", "--input-type=module", "--eval", KEEPS_RUNNING], {
+    encoding: "utf8"
+  });
+  assert.equal(child.status, 0);
+  assert.equal(child.stdout, "still running");
+  assert.match(child.stderr, /uncaught exception: Error: thrown in a timer/u);
+  assert.match(child.stderr, /unhandled rejection: Error: rejected unawaited/u);
 });

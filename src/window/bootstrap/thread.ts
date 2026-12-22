@@ -1,5 +1,6 @@
 import { overrideThreadDpiAwareness } from "#src/window/display/dpi-awareness.js";
 import { installUiTimers } from "#src/window/timers/install-timers.js";
+import { keepRunningOnUncaught } from "#src/runtime/ui-errors.js";
 import { roInitialize } from "@microsoft/dynwinrt";
 
 // The UI thread: a worker, so the host's main thread stays its own (WinUI's
@@ -11,7 +12,8 @@ import { roInitialize } from "@microsoft/dynwinrt";
 const SINGLE_THREADED_APARTMENT = 0;
 
 /**
- * Installs the UI thread's timers (`installUiTimers`), raises a per-monitor
+ * Keeps the thread running past an uncaught error (`keepRunningOnUncaught`),
+ * installs the UI thread's timers (`installUiTimers`), raises a per-monitor
  * process's thread to per-monitor v2, enters the apartment,
  * runs `main` (which loads and starts the window), and ends the process.
  * WinUI has ended by then, but handles it left would keep the
@@ -22,6 +24,7 @@ const SINGLE_THREADED_APARTMENT = 0;
  * error on stderr when `main` rejects, so a failed start is never silent.
  */
 export async function runOnUiThread(main: () => Promise<void>) {
+  keepRunningOnUncaught();
   installUiTimers();
   overrideThreadDpiAwareness();
   roInitialize(SINGLE_THREADED_APARTMENT);

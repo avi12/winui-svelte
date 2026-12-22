@@ -79,10 +79,11 @@ function backgroundPlugin(file: string) {
     load(id: string) {
       const isBackground = id === BACKGROUND_ID;
       return isBackground
-        ? `import entry from ${JSON.stringify(file)};
+        ? `import { keepRunningOnUncaught, reportUiError } from "winui-svelte/bootstrap";
+import entry from ${JSON.stringify(file)};
+keepRunningOnUncaught();
 Promise.resolve(entry.main({ args: process.argv.slice(2), isDev: false })).catch(error => {
-  console.error(error);
-  process.exit(1);
+  reportUiError({ error, origin: "the background's main" });
 });
 `
         : undefined;

@@ -93,3 +93,53 @@ export function guarded<Args extends unknown[], Result>({ origin, callback }: {
     }
   };
 }
+
+const KEEP_RUNNING_KEY = Symbol.for("winui-svelte:keep-running-on-uncaught");
+const UNCAUGHT_EXCEPTION = "uncaughtException";
+const UNHANDLED_REJECTION = "unhandledRejection";
+
+interface KeepRunningScope {
+  readonly globalThis: unknown;
+  [KEEP_RUNNING_KEY]?: boolean;
+}
+
+/**
+ * Makes this thread behave like a web page: an exception nothing caught (in a
+ * timer, a callback, a promise nobody awaited) is reported (`reportUiError`)
+ * and only the task that threw ends; the thread, its window and all other
+ * state go on, and the next event is handled as usual. Without it, Node ends
+ * the process. Where something else handles these errors too (the dev
+ * runner, which reports them as a failed swap), that one reports alone.
+ * Calling it again on the same thread does nothing.
+ */
+export function keepRunningOnUncaught() {
+  const scope: KeepRunningScope = globalThis;
+  if (scope[KEEP_RUNNING_KEY] === true) {
+    return;
+  }
+
+  scope[KEEP_RUNNING_KEY] = true;
+  function reportOnce({ error, event }: {
+    error: unknown;
+    event: typeof UNCAUGHT_EXCEPTION | typeof UNHANDLED_REJECTION;
+  }) {
+    const isReportedElsewhere = process.listenerCount(event) > 1;
+    if (isReportedElsewhere) {
+      return;
+    }
+
+    reportUiError({
+      error,
+      origin: event === UNCAUGHT_EXCEPTION ? "uncaught exception" : "unhandled rejection"
+    });
+  }
+
+  process.on(UNCAUGHT_EXCEPTION, error => reportOnce({
+    error,
+    event: UNCAUGHT_EXCEPTION
+  }));
+  process.on(UNHANDLED_REJECTION, error => reportOnce({
+    error,
+    event: UNHANDLED_REJECTION
+  }));
+}
