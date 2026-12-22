@@ -14,9 +14,11 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  verify:
+  # Builds what the other jobs share once: the native addons and the tarball.
+  # They then run side by side, each on its own runner.
+  prepare:
     runs-on: windows-latest
-    timeout-minutes: 60
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v7
       - uses: pnpm/action-setup@v6
@@ -24,20 +26,120 @@ jobs:
         with:
           node-version: 24
           cache: pnpm
-      # The image's own SDK is older, and its analyzers fail code the pinned one accepts
-      - uses: actions/setup-dotnet@v5
-        with:
-          global-json-file: global.json
       - run: pnpm install --frozen-lockfile
       - uses: ./.github/actions/restore-windows-sdk
-      - run: rustup target add aarch64-pc-windows-msvc
-      - run: pnpm build:barcode:all
-      - run: pnpm build:callback:all
-      - run: pnpm build:direct3d:all
-      - run: pnpm build:shell-server --all
+      # The addons change rarely; their outputs are cached by their sources.
+      - name: Look for built addons
+        id: natives
+        uses: actions/cache@v6
+        with:
+          path: |
+            barcode-native/*.node
+            callback-native/*.node
+            direct3d-native/*.node
+            shell-server/*.exe
+            shell-server/*.dll
+          key: natives-${{ hashFiles('barcode-native/**', 'callback-native/**', 'direct3d-native/**', 'shell-server/**', 'scripts/shell-server/**', '!**/target/**', '!**/*.node', '!shell-server/*.exe', '!shell-server/*.dll') }}
+      - if: steps.natives.outputs.cache-hit != 'true'
+        run: rustup target add aarch64-pc-windows-msvc
+      - if: steps.natives.outputs.cache-hit != 'true'
+        run: pnpm build:barcode:all
+      - if: steps.natives.outputs.cache-hit != 'true'
+        run: pnpm build:callback:all
+      - if: steps.natives.outputs.cache-hit != 'true'
+        run: pnpm build:direct3d:all
+      - if: steps.natives.outputs.cache-hit != 'true'
+        run: pnpm build:shell-server --all
       # The addon's generated types are committed; a build that changes them was not committed
       - run: git diff --exit-code barcode-native/index.d.cts callback-native/index.d.cts direct3d-native/index.d.cts
-      - run: pnpm lint:full
+      - name: Keep the addons
+        uses: actions/upload-artifact@v7
+        with:
+          name: natives
+          path: |
+            barcode-native/*.node
+            callback-native/*.node
+            direct3d-native/*.node
+            shell-server/*.exe
+            shell-server/*.dll
+      - run: pnpm build
+      - name: Pack the tarball
+        run: pnpm pack --pack-destination ${{ runner.temp }}
+      - name: Keep the tarball
+        uses: actions/upload-artifact@v7
+        with:
+          name: tarball
+          path: ${{ runner.temp }}/winui-svelte-*.tgz
+
+  # Every lint step but check:package, which the package jobs shard.
+  lint:
+    needs: prepare
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      # The image's own SDK is older, and its analyzers fail code the pinned one accepts
+      - uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - uses: ./.github/actions/restore-windows-sdk
+      - uses: actions/download-artifact@v8
+        with:
+          name: natives
+      - run: pnpm lint:full --skip=check:package
+
+  # attw takes about half a minute per entry point; each job checks a sixth of them.
+  package:
+    needs: prepare
+    runs-on: windows-latest
+    timeout-minutes: 20
+    strategy:
+      matrix:
+        shard: [0, 1, 2, 3, 4, 5]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - uses: actions/download-artifact@v8
+        with:
+          name: tarball
+          path: ${{ runner.temp }}/tarball
+      - name: Check the tarball's entry points
+        shell: pwsh
+        run: |
+          $tarball = (Get-ChildItem "$env:RUNNER_TEMP/tarball" -Filter 'winui-svelte-*.tgz').FullName
+          pnpm check:package "--tarball=$tarball" "--shard=${{ matrix.shard }}/6"
+
+  test:
+    needs: prepare
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      # The image's own SDK is older, and its analyzers fail code the pinned one accepts
+      - uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - uses: ./.github/actions/restore-windows-sdk
+      - uses: actions/download-artifact@v8
+        with:
+          name: natives
       # The runner has no Windows App Runtime, which every window and Win2D test bootstraps
       - name: Install the Windows App Runtime
         shell: pwsh
@@ -48,13 +150,13 @@ jobs:
           bun-version: 1.4.5
       - name: Test under Bun
         run: bun scripts/test-bun.ts
-      - run: pnpm build
 
   consumer:
-    needs: verify
+    needs: prepare
     runs-on: windows-latest
-    timeout-minutes: 30
+    timeout-minutes: 15
     steps:
+      # Only for the pnpm version package.json pins
       - uses: actions/checkout@v7
       - uses: pnpm/action-setup@v6
       - uses: oven-sh/setup-bun@v2
@@ -63,22 +165,10 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version: 24
-          cache: pnpm
-      - run: pnpm install --frozen-lockfile
-      - uses: ./.github/actions/restore-windows-sdk
-      - run: pnpm build
-      - run: rustup target add aarch64-pc-windows-msvc
-      - run: pnpm build:barcode:all
-      - run: pnpm build:callback:all
-      - run: pnpm build:direct3d:all
-      - run: pnpm build:shell-server --all
-      - name: Pack the tarball
-        run: pnpm pack --pack-destination ${{ runner.temp }}
-      - name: Keep the tarball
-        uses: actions/upload-artifact@v7
+      - uses: actions/download-artifact@v8
         with:
           name: tarball
-          path: ${{ runner.temp }}/winui-svelte-*.tgz
+          path: ${{ runner.temp }}
       - name: Install the tarball in a fresh app and load the package
         shell: pwsh
         run: |
