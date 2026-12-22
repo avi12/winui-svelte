@@ -42,6 +42,10 @@ with these differences
   idle test measured a median of 4% of one core, against under 2%
 
 
+Under Node, `buildApp`'s `executable` option makes the executable
+([A single executable](../../API.md#a-single-executable))
+
+
 ## Quick start
 
 The files below are the [hello example](https://github.com/avi12/winui-svelte/tree/main/examples/hello), run for real by

@@ -48,7 +48,7 @@ The package installs with any of the three; an app runs on Bun 1.4.5 or newer
 - Monitors captured without the picker, as live previews at each display's refresh rate (`winui-svelte/capture`, `getScreenDetails()`)
 - Accessible through UI Automation, as WinUI makes each control
 - Hot swap in development: a saved file updates the open window
-- One file per entry for production; plain Node or Bun runs it
+- One file per entry for production; plain Node or Bun runs it, or an executable of the app's own (`buildApp`'s `executable`: about 100 MB, unsigned until you sign it)
 - Tauri, Electron or plain Node as the host
 
 ## A whole app in one file

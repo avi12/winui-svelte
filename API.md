@@ -1212,6 +1212,8 @@ function buildApp(options: {
   outDirectory: string;                    // emptied first
   isMinified?: boolean;                    // default false; off for apps that draw with Win2D
   config?: InlineConfig;                   // Vite settings merged over these (an alias, a plugin)
+  selfContained?: SelfContainedOptions;    // see "Self-contained apps"
+  executable?: ExecutableOptions;          // see "A single executable"
   threadFormat?: "bundle" | "runner";      // see "Threads a later dev run takes over"
   threads?: { main?: string; ui?: string }; // the runner format's threads (dev.threads)
 }): Promise<string[]>;                     // the files written, relative to outDirectory
@@ -1647,6 +1649,101 @@ manifest declares the runtime's WinRT classes; start the app with it
 - Not covered: the .NET host (`winui-svelte/dotnet`) and `packageApp`, whose
   manifest still depends on the installed runtime
 
+### A single executable
+
+`buildApp({ ..., executable })` also writes the app as a program of its own,
+which an MSIX application, a Start menu entry, the startup folder or a browser
+starts with no script to name and no console window
+
+```ts
+await buildApp({
+  root: import.meta.dirname,
+  entries: { host: "src/host.ts" }, // beside entrypoints/
+  outDirectory: "dist-app",
+  executable: {
+    fileName: "my-app.exe",
+    nodeExecutable: "tools/node.exe",
+    hostModes: [{ argumentPrefix: "chrome-extension://", entry: "host" }]
+  }
+});
+```
+
+| Option | Default | Meaning |
+|---|---|---|
+| `fileName` | required | The executable's name in `outDirectory` |
+| `nodeExecutable` | required | The `node.exe` to make it from, Node 24 or later, as a path from `root`; the package downloads none |
+| `entry` | `main` | The entry it runs |
+| `hostModes` | none | Entries chosen by how the first argument starts |
+| `manifest` | Node's own | A Windows application manifest to embed, as a path from `root` |
+
+- **What it is:** a copy of `nodeExecutable` with a script of a few lines
+  embedded, which imports the built file from the executable's own folder
+  The app is not inside it: ship the whole output folder, `import-entry.cjs`
+  and `node_modules` included
+  It adds the size of Node, about 100 MB (Node 26) or 94 MB (Node 24)
+- **How it is embedded:** Node 25.5 and later do it themselves
+  (`--build-sea`); for Node 24 the package writes the script as a resource,
+  with no other tool
+- **Signature:** the Authenticode signature of `nodeExecutable` is checked
+  first, and a missing or broken one stops the build before the file is run
+  or copied (whether the certificate was revoked is not asked, which takes
+  the network)
+  The executable itself is unsigned: any change to a signed program breaks
+  its signature, so Node's is taken off
+  Sign it before shipping, or ship it in an MSIX that is signed as a whole,
+  and never describe it as signed by Node
+- **Console:** it is a GUI program, so no console window opens; standard
+  input and output still work when the parent process pipes them, and what is
+  printed goes nowhere when it does not
+- **Arguments:** the app's own start at `process.argv[2]`, as under
+  `node main.js`
+  A first argument that names one of the built files runs that file
+  (`my-app.exe window.js`), which is how `spawnEntryProcess` and `startTray`
+  start another entry of the app; `relaunch` and `restartAfterCrash` start
+  the executable's own entry, whichever entry calls them
+- **Host mode:** the same file can be the native messaging host that a
+  browser's host manifest names in `path`
+  Chrome and Edge start it as `my-app.exe chrome-extension://<id>/`, and the
+  embedded script picks the entry before it loads anything, so the host never
+  loads the app or WinUI; one that answers a message and leaves took a median
+  of 53 ms on Node 26, start to end
+  Firefox passes the path of its host manifest first, which a prefix written
+  at build time cannot match unless the installed path is known
+- **Manifest:** yours takes the place of Node's, so it must declare Windows 10
+  in `compatibility`, or Node refuses to start; the build refuses one that
+  does not
+  `initWindowsAppSdk` asks for per-monitor DPI awareness itself, so a manifest
+  is needed only for what must hold before the app's code runs
+
+  ```xml
+  <?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+  <assembly xmlns="urn:schemas-microsoft-com:asm.v1" manifestVersion="1.0">
+    <compatibility xmlns="urn:schemas-microsoft-com:compatibility.v1">
+      <application>
+        <supportedOS Id="{8e0f7a12-bfb3-4fe8-b9a5-48fd50a15a9a}"/>
+      </application>
+    </compatibility>
+    <application xmlns="urn:schemas-microsoft-com:asm.v3">
+      <windowsSettings>
+        <dpiAware xmlns="http://schemas.microsoft.com/SMI/2005/WindowsSettings">true/pm</dpiAware>
+        <dpiAwareness xmlns="http://schemas.microsoft.com/SMI/2016/WindowsSettings">PerMonitorV2,PerMonitor</dpiAwareness>
+      </windowsSettings>
+    </application>
+  </assembly>
+  ```
+
+- **With `selfContained`:** the executable is also the one that declares the
+  runtime, under `fileName`, and `manifest` is merged into that declaration
+- **With `packageApp`:** pass its name as `executableName` and its path as
+  `runtimeExecutable`, and leave out `parameters`
+- **Icon and version details:** they stay Node's; change them with a resource
+  editor before signing
+- **In a package:** started by its app id as the Start menu does, it runs with
+  the package's identity, and a link whose protocol passes `"%1"` arrives as
+  `process.argv[2]`, so `hostModes` can answer it
+  (`test/packaged/copilot-key.test.ts`, with a loose package; a signed MSIX
+  is packed but not installed by the tests)
+
 ### Packaged apps
 
 An MSIX app whose manifest declares
@@ -1662,13 +1759,10 @@ process; declare the dependency
 and `test/support/test-package.ts` is the harness for any test that needs an
 identity: register a loose layout package, run a script under it, remove it
 
-An application manifest is the static route for a single executable: embed it
-as the `RT_MANIFEST` resource (id 1, type 24) with `<dpiAware>true/pm</dpiAware>`
-and `<dpiAwareness>PerMonitorV2,PerMonitor</dpiAwareness>` after the injection
-and before signing, with a PE resource editor (`postject` cannot write it);
-the call is then a no-op that reports success, and stays as the safety net for
-`bun run dev` under plain `node.exe`; the repository has no single-executable
-build yet, so the embedding step belongs to that work
+An application manifest is the static route for a single executable:
+`buildApp`'s `executable.manifest` embeds it (see "A single executable" for
+its text); the call is then a no-op that reports success, and stays as the
+safety net for `bun run dev` under plain `node.exe`
 
 ```ts
 
