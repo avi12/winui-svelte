@@ -1,5 +1,6 @@
 import { SEVERITY_ERROR, SEVERITY_WARNING } from "#src/css/translate/types.js";
 import { compileCssFileModule, compileSheetModule, SHEET_SUFFIX, SheetError } from "./runtime/sheets/sheet-module.ts";
+import { componentPrune } from "./runtime/sheets/sheet-registration.ts";
 import { loadWinuiCatalogue } from "./translate/engine/catalogue.ts";
 import { formatDiagnostic } from "./translate/translate.ts";
 import { formatValidation } from "./validate/diagnostic.ts";
@@ -77,6 +78,11 @@ export function winuiCss(options: WinuiCssOptions) {
     return isAlwaysReported || isReportedWhenServing;
   }
 
+  // A sheet's id: its file, relative to the root.
+  function sheetIdOf(file: string) {
+    return path.relative(root, file).replaceAll("\\", "/");
+  }
+
   // Each component as last compiled, less its <style> blocks.
   const withoutStyles = new Map<string, string>();
   return {
@@ -102,8 +108,12 @@ export function winuiCss(options: WinuiCssOptions) {
         };
       }
 
+      const prune = isServing ? `${componentPrune({
+        sheetId: sheetIdOf(id),
+        runtimeModule
+      })}\n` : "";
       return {
-        code: `${shared}\nimport ${JSON.stringify(`${id}${SHEET_SUFFIX}`)};\n`,
+        code: `${shared}\nimport ${JSON.stringify(`${id}${SHEET_SUFFIX}`)};\n${prune}`,
         map: null
       };
     },
@@ -164,10 +174,10 @@ export function winuiCss(options: WinuiCssOptions) {
       if (isSharedFile) {
         return compileCssFileModule({
           source: readFileSync(filename, "utf8"),
-          sheetId: path.relative(root, filename).replaceAll("\\", "/"),
+          sheetId: sheetIdOf(filename),
           resources,
           runtimeModule,
-          isHot: true
+          hotRoot: root
         }).code;
       }
 
@@ -177,7 +187,7 @@ export function winuiCss(options: WinuiCssOptions) {
           source,
           filename,
           resources,
-          sheetId: path.relative(root, filename).replaceAll("\\", "/"),
+          sheetId: sheetIdOf(filename),
           compilerOptions: options.compilerOptions
         });
         for (const problem of problems.filter(item => item.severity === SEVERITY_WARNING)) {
@@ -199,11 +209,11 @@ export function winuiCss(options: WinuiCssOptions) {
         const module = compileSheetModule({
           filename,
           source,
-          sheetId: path.relative(root, filename).replaceAll("\\", "/"),
+          sheetId: sheetIdOf(filename),
           resources,
           runtimeModule,
           compilerOptions: options.compilerOptions,
-          isHot: true
+          hotRoot: root
         });
         for (const diagnostic of module?.diagnostics ?? []) {
           this.warn(formatDiagnostic(diagnostic));

@@ -153,6 +153,11 @@ export function registerStyleSheet(sheet: StyleSheetData) {
   refreshAll();
 }
 
+/** The ids of the stylesheets registered now. */
+export function styleSheetIds() {
+  return [...sheets.keys()];
+}
+
 /** Removes a stylesheet, and every live element re-applies. */
 export function unregisterStyleSheet(id: string) {
   sheets.delete(id);

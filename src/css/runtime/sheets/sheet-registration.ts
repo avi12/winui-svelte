@@ -2,7 +2,59 @@ import { type Diagnostic, type FontFaceRule, type Rule, SEVERITY_ERROR, type Sty
 import { formatDiagnostic } from "#src/css/translate/translate.js";
 import { LAZY_GROUPS } from "#src/css/translate/engine/lazy-groups.js";
 
-export const HOT_ACCEPT = "\nif (import.meta.hot) {\n  import.meta.hot.accept();\n}";
+const UNREGISTER_ALIAS = "unregisterWinuiSheet";
+
+const IDS_ALIAS = "winuiSheetIds";
+
+const EXISTS_ALIAS = "winuiFileExists";
+
+const JOIN_ALIAS = "winuiJoin";
+
+/**
+ * The code that keeps a sheet's module live under the dev server: an edit
+ * registers the sheet again (`accept`), and each evaluation removes the
+ * sheets of the components and `.css` files that no longer exist under `root`
+ * (moved, renamed or deleted): their rules would otherwise go on styling the
+ * controls that come after, remounts included.
+ */
+export function hotRegistration({ root, runtimeModule }: {
+  root: string;
+  runtimeModule: string;
+}) {
+  return [
+    "",
+    `import { styleSheetIds as ${IDS_ALIAS}, unregisterStyleSheet as ${UNREGISTER_ALIAS} } from ${JSON.stringify(runtimeModule)};`,
+    `import { existsSync as ${EXISTS_ALIAS} } from "node:fs";`,
+    `import { join as ${JOIN_ALIAS} } from "node:path";`,
+    "if (import.meta.hot) {",
+    "  import.meta.hot.accept();",
+    `  for (const id of ${IDS_ALIAS}()) {`,
+    `    const isGone = /\\.(?:svelte|css)$/u.test(id) && !${EXISTS_ALIAS}(${JOIN_ALIAS}(${JSON.stringify(root)}, id));`,
+    "    if (isGone) {",
+    `      ${UNREGISTER_ALIAS}(id);`,
+    "    }",
+    "  }",
+    "}"
+  ].join("\n");
+}
+
+/**
+ * The code a component's module carries under the dev server: once no module
+ * imports the component (it moved, was renamed or deleted), its sheet leaves
+ * the window. Vite prunes only the module its importer dropped, never the
+ * sheet module the component imports.
+ */
+export function componentPrune({ sheetId, runtimeModule }: {
+  sheetId: string;
+  runtimeModule: string;
+}) {
+  return [
+    `import { unregisterStyleSheet as ${UNREGISTER_ALIAS} } from ${JSON.stringify(runtimeModule)};`,
+    "if (import.meta.hot) {",
+    `  import.meta.hot.prune(() => ${UNREGISTER_ALIAS}(${JSON.stringify(sheetId)}));`,
+    "}"
+  ].join("\n");
+}
 
 const REGISTER_ALIAS = "registerWinuiSheet";
 

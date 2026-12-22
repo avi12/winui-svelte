@@ -12,6 +12,7 @@ export {
   registerStyleSheet,
   styledElement,
   styleOfClasses,
+  styleSheetIds,
   unregisterStyleSheet
 } from "./runtime/runtime.ts";
 export type { CssNative, StyledElement } from "./runtime/runtime.ts";

@@ -29,7 +29,7 @@ test("the module registers the sheet, and accepts hot updates when asked", () =>
     sheetId: "ui/card.svelte",
     resources,
     runtimeModule: "winui-svelte/css",
-    isHot: true
+    hotRoot: "C:/app"
   });
   assert.match(result?.code ?? "", /^import \{ registerStyleSheet as registerWinuiSheet \} from "winui-svelte\/css";/u);
   assert.match(result?.code ?? "", /registerWinuiSheet\(\{"id":"ui\/card\.svelte","rules":/u);

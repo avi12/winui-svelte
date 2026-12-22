@@ -5,7 +5,7 @@ import { compile } from "svelte/compiler";
 import { withInstancesAsElements, withScopedInstances } from "#src/css/relational/selectors/scope.js";
 import { resolveRelationalSelectors } from "#src/css/relational/relational.js";
 import { markupStyleProperties } from "#src/css/validate/checks/markup-declarations.js";
-import { groupRegistration, HOT_ACCEPT, registrationCode, SheetError } from "./sheet-registration.ts";
+import { groupRegistration, hotRegistration, registrationCode, SheetError } from "./sheet-registration.ts";
 import { sharedStylesheetsOf, withSharedResources } from "./shared-sheets.ts";
 import { errorsOf, translateStyleSheet } from "#src/css/translate/translate.js";
 
@@ -41,8 +41,12 @@ export interface SheetModuleInput {
    * with the same scoping class, so pass the same ones.
    */
   compilerOptions?: CompileOptions | undefined;
-  /** Adds `import.meta.hot.accept()`, so editing the `<style>` re-registers it. */
-  isHot?: boolean;
+  /**
+   * Under the dev server, the folder the sheet ids are relative to: the module
+   * accepts hot updates, so editing the `<style>` registers it again, and
+   * removes the sheets whose files are gone.
+   */
+  hotRoot?: string | undefined;
 }
 
 /** A sheet's registration module, with the sheet data and the diagnostics it produced. */
@@ -226,7 +230,7 @@ function unusedWarnings({ source, filename }: {
  * validator and the build share, so they cannot disagree. `markup` is the
  * component as the translation read it, relational selectors resolved.
  */
-export function translateComponent(input: Omit<SheetModuleInput, "isHot" | "runtimeModule">) {
+export function translateComponent(input: Omit<SheetModuleInput, "hotRoot" | "runtimeModule">) {
   const shared = sharedStylesheetsOf(input);
   const key = [input.filename, input.sheetId, input.source, ...shared.map(sheet => sheet.css)].join("|");
   const cached = translations.get(key);
@@ -256,7 +260,7 @@ export function translateComponent(input: Omit<SheetModuleInput, "isHot" | "runt
   return translation;
 }
 
-function translateUncached(input: Omit<SheetModuleInput, "isHot" | "runtimeModule">) {
+function translateUncached(input: Omit<SheetModuleInput, "hotRoot" | "runtimeModule">) {
   const relational = resolveRelationalSelectors({
     source: input.source,
     file: input.sheetId
@@ -323,7 +327,10 @@ export function compileSheetModule(input: SheetModuleInput) {
     throw new SheetError(translation.diagnostics);
   }
 
-  const hot = input.isHot === true ? HOT_ACCEPT : "";
+  const hot = input.hotRoot === undefined ? "" : hotRegistration({
+    root: input.hotRoot,
+    runtimeModule: input.runtimeModule
+  });
   return {
     code: `${registrationCode({
       sheet,
@@ -342,7 +349,7 @@ export function compileSheetModule(input: SheetModuleInput) {
  * properties it declares are app-wide resources. Throws SheetError when the
  * CSS has something WinUI cannot say.
  */
-export function compileCssFileModule({ source, sheetId, resources, runtimeModule, isHot }: Omit<SheetModuleInput, "filename" | "compilerOptions">) {
+export function compileCssFileModule({ source, sheetId, resources, runtimeModule, hotRoot }: Omit<SheetModuleInput, "filename" | "compilerOptions">) {
   const { sheet, diagnostics, fontFaces } = translateStyleSheet({
     file: sheetId,
     css: source,
@@ -353,7 +360,10 @@ export function compileCssFileModule({ source, sheetId, resources, runtimeModule
     throw new SheetError(diagnostics);
   }
 
-  const hot = isHot === true ? HOT_ACCEPT : "";
+  const hot = hotRoot === undefined ? "" : hotRegistration({
+    root: hotRoot,
+    runtimeModule
+  });
   return {
     code: `${registrationCode({
       sheet,
