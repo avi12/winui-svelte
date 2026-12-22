@@ -5,6 +5,7 @@ import type { SwapListener } from "#src/vite/hot-swap/swapping-runner.js";
 import { duplicateModules, isInconsistentFailure, rebuildGraph } from "#src/vite/dev/swap/recovery.js";
 import { guardFailedSwaps } from "#src/vite/dev/failed-swap-guard.js";
 import { forgetPrunedModules } from "#src/vite/dev/swap/pruned-modules.js";
+import { createFailedUpdates } from "#src/vite/dev/swap/failed-updates.js";
 import type { createSwapCollector } from "#src/vite/dev/swap/collector.js";
 import type { SwapResult } from "#src/vite/dev/swap/state/swap-result.js";
 import { format } from "node:util";
@@ -19,6 +20,11 @@ type HmrClient = NonNullable<ModuleRunner["hmrClient"]>;
 
 /** What a runner logs: an error is described by where it is (a compile error's file and line), not dumped with everything it carries. */
 export type SwapLog = ReturnType<typeof swapLog>;
+
+// A stack frame in a Svelte component: the file, before its line and column.
+const COMPONENT_EXTENSION = ".svelte";
+
+const COMPONENT_FRAME = /(?<file>[A-Za-z]:\/[^\s():]+\.svelte):\d+:\d+/gu;
 
 /**
  * The runner's log function over `send`, which carries one formatted line to
@@ -124,6 +130,7 @@ export function createSwapRunner({ line, deliver, log, collector, onResult, onAp
   let rebuilding: Handler | null = null;
   let connected: Handler | null = null;
   const held: HotPayload[] = [];
+  const failedUpdates = createFailedUpdates();
   let isRecovering = false;
   let recoveries = Promise.resolve();
   // A runner a failed rebuild dropped may still finish what it had begun
@@ -280,10 +287,23 @@ export function createSwapRunner({ line, deliver, log, collector, onResult, onAp
     handler: Handler | null;
     payload: HotPayload;
   }) {
-    try {
-      Promise.resolve(handler?.(payload)).catch((error: unknown) => onFailure(errorOf(error)));
-    } catch (error) {
+    function failed(error: unknown) {
+      failedUpdates.note(payload);
       onFailure(errorOf(error));
+    }
+
+    try {
+      Promise.resolve(handler?.(payload)).then(() => {
+        const retry = failedUpdates.retryAfter(payload);
+        if (retry !== null) {
+          deliverTo({
+            handler: handle,
+            payload: retry
+          });
+        }
+      }, failed);
+    } catch (error) {
+      failed(error);
     }
   }
 
@@ -306,6 +326,24 @@ export function createSwapRunner({ line, deliver, log, collector, onResult, onAp
   }
 
   return {
+    /**
+     * Marks the loaded components an uncaught error's stack runs through, so
+     * the next update that applies sends their updates again.
+     */
+    noteThrown(error: Error) {
+      const files = new Set([...(error.stack ?? "").matchAll(COMPONENT_FRAME)].map(match => match.groups?.["file"] ?? ""));
+      // A component that threw while it rendered is torn out of its parent, so
+      // the parents render again too, which makes it anew.
+      const modules = runner.evaluatedModules;
+      for (const file of files) {
+        for (const node of modules.getModulesByFile(file) ?? []) {
+          const parents = [...node.importers].flatMap(id => modules.getModuleById(id) ?? []).filter(parent => parent.file.endsWith(COMPONENT_EXTENSION));
+          for (const broken of [node, ...parents]) {
+            failedUpdates.noteBroken(broken.url);
+          }
+        }
+      }
+    },
     /** The runner that serves the thread now; a rebuild replaces it. */
     get runner() {
       return runner;
