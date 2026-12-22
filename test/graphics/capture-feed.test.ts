@@ -146,7 +146,7 @@ async function measureTile({ example, area, target }: {
     displayId: area.id
   });
   // Windows delivers a frame only when the composed desktop changed, and on a 120 Hz monitor it
-  // delivered 92 to 108 a second of the example's window across runs: the tile is held to what
+  // delivered 92 to 117 a second of the example's window across runs: the tile is held to what
   // was delivered when that is less, and never above its rate
   const rate = Math.min(target, area.refreshRate);
   const expected = Math.min(rate, delivered);

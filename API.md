@@ -9742,9 +9742,9 @@ const draw = startTick({
 
 - Measured with the example on one PC (a 3840 by 2160 monitor at 120 Hz
   beside one at 60 Hz, 2026-12-22, averages of 6 one-second samples): the 60
-  Hz monitor took 58.1 to 59.6 frames a second at targets of 60 and 120, the
-  120 Hz monitor 57.9 to 58.8 at 60, and at 120 it took 91 to 100 while
-  Windows delivered 92 to 101 (taken over delivered about 99 percent): the
+  Hz monitor took 58.1 to 59.8 frames a second at targets of 60 and 120, the
+  120 Hz monitor 57.9 to 59.3 at 60, and at 120 it took 91 to 115 while
+  Windows delivered 92 to 117 (taken over delivered about 99 percent): the
   rest of the gap to 120 is frames Windows never delivered, since it delivers
   one only when the composed desktop changed, so a feed reaches the rate only
   when the screen changes that often
