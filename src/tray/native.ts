@@ -3,6 +3,7 @@ import type { MailboxMessage } from "./events/message-mailbox.ts";
 import { canRunMachineCode } from "#src/native-code/executable.js";
 import { createPointerShare } from "./events/pointer-share.ts";
 import { DynComRawMemory } from "@microsoft/dynwinrt/com/unsafe/raw";
+import { guidBytes } from "#src/win32/guid-bytes.js";
 import { bindDll, DWORD_BYTES, I32, I64, POINTER, U32, WIDE_CHAR_BYTES, wideMemory, withMemory } from "#src/win32/win32-calls.js";
 import { allowForeground, bringWindowToFront } from "#src/win32/win32-foreground.js";
 import { createIconFileCalls } from "#src/win32/win32-icons.js";
@@ -42,18 +43,6 @@ const OFFSET_TOOLTIP = 40;
 const OFFSET_VERSION = 816;
 
 const OFFSET_GUID = 952;
-
-const GUID_FIRST_FIELD_END = 4;
-
-const GUID_SECOND_FIELD_END = 6;
-
-const GUID_THIRD_FIELD_END = 8;
-
-const GUID_LITTLE_ENDIAN_FIELDS = [
-  [0, GUID_FIRST_FIELD_END],
-  [GUID_FIRST_FIELD_END, GUID_SECOND_FIELD_END],
-  [GUID_SECOND_FIELD_END, GUID_THIRD_FIELD_END]
-] as const;
 
 const RECT_RIGHT_OFFSET = 8;
 
@@ -114,16 +103,6 @@ export function writeWide({ memory, offset, text, chars }: {
 }) {
   const cut = text.slice(0, chars - 1);
   memory.writeBytes(offset, Buffer.from(`${cut}\0`, "utf16le"));
-}
-
-// A GUID string as the 16 bytes Windows keeps: the first three fields little endian.
-function guidBytes(guid: string) {
-  const bytes = Buffer.from(guid.replaceAll("-", ""), "hex");
-  for (const [start, end] of GUID_LITTLE_ENDIAN_FIELDS) {
-    bytes.subarray(start, end).reverse();
-  }
-
-  return bytes;
 }
 
 // NOTIFYICONDATAW (the version 4 layout) for one call.
