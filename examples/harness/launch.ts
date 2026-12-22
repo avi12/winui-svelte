@@ -57,6 +57,12 @@ const { values, positionals } = parseArgs({
     stateKey: {
       type: "string"
     },
+    target: {
+      type: "string"
+    },
+    software: {
+      type: "string"
+    },
     "host-process": {
       type: "string"
     }

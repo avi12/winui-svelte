@@ -187,6 +187,7 @@
     "examples/click-through/main.ts",
     "examples/pointer-overlay/main.ts",
     "examples/composition/main.ts",
+    "examples/capture-tiles/main.ts",
     "src/state/test-support/echo-host.ts",
     "src/barcode/test-support/*.ts",
     "src/dotnet/test-support/*.ts",

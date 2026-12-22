@@ -9557,6 +9557,72 @@ context.putImageData(image, 0, 0);
 const jpeg = new Uint8Array(await (await canvas.convertToBlob({ type: "image/jpeg", quality: 0.7 })).arrayBuffer());
 ```
 
+### Live monitor previews
+
+One small live tile per monitor, each at the refresh rate of the monitor the
+window is on and never above its own: `examples/capture-tiles` (a
+`ProgressRing` keeps its own monitor changing), which shows the rate each tile
+reaches
+
+```ts
+import { monitorItemOf, openFrameSource, startTick } from "winui-svelte/capture";
+import { displays } from "winui-svelte/devices/display";
+import { setBitmapPixels, writeableBitmapOf } from "winui-svelte/media";
+
+const [area] = displays().areas;
+const size = { width: 240, height: 135 };
+const image = writeableBitmapOf({ ...size, pixels: new Uint8Array(size.width * size.height * 4) });
+const source = openFrameSource({
+  item: monitorItemOf({ displayId: area.id }),
+  targetFramesPerSecond: area.refreshRate,
+  isCursorCaptured: false
+});
+let drawn = 0;
+const draw = startTick({
+  framesPerSecond: area.refreshRate,
+  onTick() {
+    const { taken } = source.frameCounts();
+    if (taken === drawn) {
+      return;
+    }
+
+    drawn = taken;
+    const frame = source.readFrame({ region: null, size });
+    if (frame) {
+      setBitmapPixels({ source: image, ...frame });
+    }
+  }
+});
+// on close: draw.stop(); source.close();
+```
+
+- Measured with the example on one PC (a 3840 by 2160 monitor at 120 Hz
+  beside one at 60 Hz, 2026-12-22, averages of 6 one-second samples): the 60
+  Hz monitor took 58.1 to 59.6 frames a second at targets of 60 and 120, the
+  120 Hz monitor 57.9 to 58.8 at 60, and at 120 it took 91 to 100 while
+  Windows delivered 92 to 101 (taken over delivered about 99 percent): the
+  rest of the gap to 120 is frames Windows never delivered, since it delivers
+  one only when the composed desktop changed, so a feed reaches the rate only
+  when the screen changes that often
+- Windows composes a capture as often as the fastest monitor: at a target of
+  120 a 60 Hz monitor beside a 120 Hz one delivered 117 frames a second, so a
+  tile's target is capped at its own monitor's `refreshRate`
+- Capture runs only while a source is open; `close()` ends the session and
+  frees the pool; a monitor that goes away is a tile whose `displays()` area is
+  gone, so close its source in the same effect that opened it
+- Packaged, the app declares the two capture capabilities and the Win2D
+  entries (`win2dActivatableClasses`), as "Packaged apps" under Screen capture
+  says
+- `test/graphics/capture-feed.test.ts` (in `bun run test:windows`) checks the
+  rate on every monitor at targets of 60 and 120, a window marked
+  `isExcludedFromCapture` missing from a frame (and present unmarked), the
+  software renderer, 100 opens and closes, and a soak of reads with the
+  process's handles and memory flat (`WINUI_SVELTE_SOAK_SECONDS`, 180 by
+  default): over 10 minutes of reads at 30 a second, measured once, the
+  handles stayed between 481 and 489 and the working set climbed for about
+  two minutes, then swung between about 210 and 370 MB with no trend, so the
+  test holds the highest reading of the last third to that of the middle one
+
 ## UI Automation client (`winui-svelte/automation`)
 
 Read the exact text and headings of another window, instead of OCR; the
