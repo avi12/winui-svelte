@@ -987,6 +987,7 @@
     "test": "bun run build && node --disable-warning=ExperimentalWarning scripts/test-node.ts \"src/**/*.test.ts\" \"scripts/**/*.test.ts\" \"ide/shared/**/*.test.ts\" \"ide/vscode/**/*.test.ts\" \"ide/webstorm-svelte/**/*.test.ts\" test/mount/mount-all.test.ts",
     "verify:electron": "node --disable-warning=ExperimentalWarning scripts/verify/electron-smoke.ts",
     "test:windows": "bun run build && node --disable-warning=ExperimentalWarning scripts/test-windows.ts",
+    "spike:copilot-key": "bun run build && node --disable-warning=ExperimentalWarning examples/copilot-key/run.ts",
     "prepare": "node --disable-warning=ExperimentalWarning scripts/hooks/install.ts"
   },
   "dependencies": {
