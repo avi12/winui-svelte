@@ -24,6 +24,10 @@ jobs:
         with:
           node-version: 24
           cache: pnpm
+      # The image's own SDK is older, and its analyzers fail code the pinned one accepts
+      - uses: actions/setup-dotnet@v5
+        with:
+          global-json-file: global.json
       - run: pnpm install --frozen-lockfile
       - uses: ./.github/actions/restore-windows-sdk
       - run: rustup target add aarch64-pc-windows-msvc
