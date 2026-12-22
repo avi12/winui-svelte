@@ -1,19 +1,22 @@
 import { createSubscriber } from "svelte/reactivity";
-import { closureOriginOf, isSameModule } from "#src/dev/runtime/closure-origins.js";
-import { onDevSwap } from "#src/dev/runtime/swap-report.js";
+import { closureSlot, isSameModule } from "#src/dev/runtime/closure-slot.js";
+import type { ClosureSlot } from "#src/dev/runtime/closure-slot.js";
 
 // What the effects that made a closure of a module subscribe to: one per module, made on first use.
 let subscribersByFile: Map<string, () => void> | undefined;
 
-function subscriberOf(file: string) {
+function subscriberOf({ file, slot }: {
+  file: string;
+  slot: ClosureSlot;
+}) {
   subscribersByFile ??= new Map();
   const existing = subscribersByFile.get(file);
   if (existing !== undefined) {
     return existing;
   }
 
-  const created = createSubscriber(update => onDevSwap(report => {
-    const isSwapped = report.modules.some(module => isSameModule({
+  const created = createSubscriber(update => slot.onSwap(modules => {
+    const isSwapped = modules.some(module => isSameModule({
       first: module,
       second: file
     }));
@@ -37,10 +40,15 @@ function subscriberOf(file: string) {
  * @param handler - The function handed to `control` and its kin.
  */
 export function rerunOnSwap(handler: object) {
-  const file = closureOriginOf(handler);
-  if (file === undefined) {
+  const slot = closureSlot();
+  const file = slot?.origins.get(handler);
+  const isSwappable = slot !== undefined && file !== undefined;
+  if (!isSwappable) {
     return;
   }
 
-  subscriberOf(file)();
+  subscriberOf({
+    file,
+    slot
+  })();
 }
