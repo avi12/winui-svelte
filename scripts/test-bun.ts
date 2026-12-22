@@ -3,9 +3,11 @@ import { spawnSync } from "node:child_process";
 import path from "node:path";
 
 // `bun scripts/test-bun.ts`, after a build: the unit tests and the mount test
-// under Bun. Each file gets a global object of its own, as under Node.js, and
-// NODE_ENV is emptied since `bun test` would otherwise set it, and Vite would
-// then bundle development builds where a build is measured.
+// under Bun. Files run in worker processes side by side, as under Node.js, so
+// one file's native state (a thread's COM apartment, file watchers, handles)
+// never reaches another; NODE_ENV is emptied since `bun test` would otherwise
+// set it, and Vite would then bundle development builds where a build is
+// measured.
 // Name files or folders to run only those.
 
 const PACKAGE_ROOT = path.join(import.meta.dirname, "..");
@@ -14,7 +16,7 @@ const TEST_PATHS = ["./src", "./scripts", "./ide/shared", "./ide/vscode", "./tes
 const named = process.argv.slice(2);
 const result = spawnSync(process.execPath, [
   "test",
-  "--isolate",
+  "--parallel",
   "--conditions=browser",
   `--timeout=${TEST_TIMEOUT_MILLISECONDS}`,
   ...named.length > 0 ? named : TEST_PATHS
