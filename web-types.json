@@ -29021,6 +29021,11 @@
               "description": "Parts of a drag area that take the pointer themselves (a search box in the title bar), in device-independent pixels."
             },
             {
+              "name": "shownRegion",
+              "doc-url": "https://github.com/avi12/winui-svelte/blob/main/API.md#window",
+              "description": "The part of the window's content that shows and takes the pointer, in device-independent pixels from the content's top left; outside it the desktop shows and clicks go through. Left out, all of the content shows. It stays within the content, also when a window sized to its content holds a frame larger than the content (`sizeToContent` with `anchor`), so it never needs the window's size."
+            },
+            {
               "name": "icon",
               "doc-url": "https://github.com/avi12/winui-svelte/blob/main/API.md#window",
               "description": "The path of an .ico file, for the title bar and the taskbar.",
