@@ -4,7 +4,7 @@ import type { UIElement } from "#src/components/generated/bindings.js";
 import type { DependencyProperty } from "#winui/microsoft/ui/xaml/DependencyProperty";
 import { IReference_Int32 } from "#winui/windows/foundation/IReference_Int32";
 import { guarded } from "#src/runtime/ui-errors.js";
-import { PanelChange, watchPanel } from "#src/renderer/host/core/panel-watch.js";
+import { watchPanel } from "#src/renderer/host/core/panel-watch.js";
 
 // A CSS grid gives a child placed past its defined tracks implicit ones,
 // sized auto (grid-auto-rows and grid-auto-columns are auto by default); a
@@ -146,15 +146,15 @@ export function keepImplicitTracks(grid: Grid) {
 
   const stopWatching = watchPanel({
     control: grid,
-    onChange(change) {
-      const isRedefined = change === PanelChange.TRACKS;
-      if (isRedefined) {
-        added.fill(0);
-      } else {
+    watcher: {
+      onChildren() {
         watchChildren();
+        queue();
+      },
+      onTracks() {
+        added.fill(0);
+        queue();
       }
-
-      queue();
     }
   });
   watchChildren();

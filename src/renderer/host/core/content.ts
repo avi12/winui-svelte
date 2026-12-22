@@ -11,7 +11,7 @@ import { syncKeyed } from "#src/renderer/list/keyed-list.js";
 import { boxed } from "#src/renderer/host/values/values.js";
 import type { TreeNode } from "#src/renderer/tree/tree.js";
 import { Run } from "#src/winui.js";
-import { PanelChange, panelChanged } from "./panel-watch.ts";
+import { childrenChanged } from "./panel-watch.ts";
 import type { UIElement } from "#src/winui.js";
 
 // The text with the element's `text-transform`; the source text stays in the tree.
@@ -190,10 +190,7 @@ export const childSlots: [string, ChildSlotHandler][] = [
       collection: read(control, "children"),
       wanted: elementsOf(element)
     });
-    panelChanged({
-      control,
-      change: PanelChange.CHILDREN
-    });
+    childrenChanged(control);
   }],
   ["items", ({ element, control }) => syncCollection({
     element,

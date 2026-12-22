@@ -3,7 +3,7 @@ import { ColumnDefinition, RowDefinition } from "#src/components/generated/bindi
 import type { Grid } from "#src/components/generated/bindings.js";
 import type { Linker } from "#src/components/runtime.svelte.js";
 import { trackListParts } from "#src/components/values/values.js";
-import { PanelChange, panelChanged } from "#src/renderer/host/core/panel-watch.js";
+import { tracksChanged } from "#src/renderer/host/core/panel-watch.js";
 import { keepImplicitTracks } from "./implicit-tracks.ts";
 
 // Hand-written props of the generated Grid: WinUI's ColumnDefinitions and
@@ -38,10 +38,7 @@ function define<Item extends Definition>({ grid, definitions, make, lengths }: {
     definitions.append(make(track));
   }
 
-  panelChanged({
-    control: grid,
-    change: PanelChange.TRACKS
-  });
+  tracksChanged(grid);
 }
 
 type Track = ReturnType<typeof trackListParts>[number];

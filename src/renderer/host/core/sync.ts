@@ -8,7 +8,7 @@ import type { ElementAttributeTarget, WinuiElement } from "./host-types.ts";
 import type { UIElement } from "#src/winui.js";
 import { controlsOf, INLINES_PROPERTY, isAttachedName, isFrameworkElement, isLooseChild, isPropertyElement, propertyName } from "./registry.ts";
 
-import { PanelChange, panelChanged } from "./panel-watch.ts";
+import { childrenChanged } from "./panel-watch.ts";
 import { childSlots, contentOf, elementProperties, elementsOf, inlinesOf, makeCollection, syncCollection, textOf } from "./content.ts";
 import { call, read, vectorOf, write } from "#src/renderer/host/values/reflect.js";
 import { parentElement } from "#src/renderer/tree/tree.js";
@@ -48,10 +48,7 @@ function syncProperty({ element, control, name }: {
       collection,
       wanted: isInlines ? inlinesOf(element) : children
     });
-    panelChanged({
-      control,
-      change: PanelChange.CHILDREN
-    });
+    childrenChanged(control);
     return;
   }
 
