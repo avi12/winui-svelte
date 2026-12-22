@@ -5,6 +5,7 @@ import { checkCssEffects } from "#test/css/css-effects-behaviours.ts";
 import { checkCssPrecedence } from "#test/css/css-precedence-behaviours.ts";
 import type { Failure } from "#test/mount/mount-report.ts";
 import { checkXamlBehaviours } from "#test/components/xaml-behaviours.svelte.ts";
+import { checkPathData } from "#test/components/path-data-behaviours.ts";
 import type { Connect } from "#test/mount/harness/connectors.ts";
 
 export function checkBehaviours(options: {
@@ -21,5 +22,6 @@ export function checkBehaviours(options: {
   });
   checkCssEffects({ check });
   checkCssPrecedence({ check });
+  checkPathData({ check });
   return kit.count();
 }

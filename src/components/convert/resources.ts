@@ -10,6 +10,7 @@ import { styleTarget } from "#src/components/elements/style-targets.js";
 import { IMAGE_MADE_HOOK } from "#src/vite/dev/live/events.js";
 import type { MadeImage } from "#src/vite/dev/live/events.js";
 import { classNameOf } from "#src/renderer/host/host.js";
+import { pathGeometryOf } from "./path-data.ts";
 
 /** A URI prop as a `Uri`. */
 export function uriOf(input: UriInput) {
@@ -93,14 +94,21 @@ export function mediaPlaybackSourceOf(input: MediaPlaybackSourceInput) {
 }
 
 /**
- * A geometry prop as a `Geometry`; a string is path data, which XAML's reader
- * parses into the geometry of a Path. WinUI lets a geometry belong to one
- * owner, so it is taken from that Path before it is handed on.
+ * A geometry prop as a `Geometry`; a string is path data, built into a
+ * geometry of its own from commands parsed once per string. Data beyond the
+ * SVG grammar goes through XAML's reader, which parses it into the geometry of
+ * a Path; WinUI lets a geometry belong to one owner, so it is taken from that
+ * Path before it is handed on.
  */
 export function geometryOf(input: GeometryInput) {
   const isGeometry = typeof input !== "string";
   if (isGeometry) {
     return input;
+  }
+
+  const built = pathGeometryOf(input);
+  if (built !== null) {
+    return built;
   }
 
   const path = projectAs(XamlReader.load(pathMarkup(input)), Path);
