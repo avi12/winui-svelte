@@ -47,15 +47,16 @@ function geometryOf({ pinned, axis, insets }: {
     scroller,
     axis
   });
-  function startOf(target: FrameworkElement) {
-    const position = target.transformToVisual(scroller).transformPoint(ORIGIN);
-    return (isHorizontal ? position.x : position.y) + offset;
-  }
-
+  const position = container.transformToVisual(scroller).transformPoint(ORIGIN);
+  const containerStart = (isHorizontal ? position.x : position.y) + offset;
+  // Where the layout put the element in its container: its transform to the
+  // scroller would carry the Translation this pin gives it, and a refresh
+  // while it is held would then measure it where it is held and let it go
+  const { actualOffset } = element;
   return {
-    start: startOf(element),
+    start: containerStart + (isHorizontal ? actualOffset.x : actualOffset.y),
     size: isHorizontal ? element.actualWidth : element.actualHeight,
-    containerStart: startOf(container),
+    containerStart,
     containerSize: isHorizontal ? container.actualWidth : container.actualHeight,
     viewport: isHorizontal ? scroller.viewportWidth : scroller.viewportHeight,
     near: isHorizontal ? insets.left : insets.top,
