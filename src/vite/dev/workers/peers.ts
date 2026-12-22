@@ -1,6 +1,7 @@
 import type { ChildProcess } from "node:child_process";
 import type { MessagePort } from "node:worker_threads";
 import type { Peer } from "./link.ts";
+import { isBun } from "#src/runtime/runtime-engine.js";
 
 /** Marks the messages of the dev line on a child's IPC channel, which the entry may use for its own. */
 const IPC_TAG = "winui:dev";
@@ -74,15 +75,35 @@ export function childPeer(child: ChildProcess) {
           handler(inner);
         }
       });
-      child.channel?.unref();
+      holdChannel({
+        child,
+        isHeld: false
+      });
     },
     hold(isHeld) {
-      if (isHeld) {
-        child.channel?.ref();
-      } else {
-        child.channel?.unref();
-      }
+      holdChannel({
+        child,
+        isHeld
+      });
     }
   };
   return peer;
+}
+
+// Whether the IPC channel keeps this process alive. Bun's channel has no ref or
+// unref, so under Bun the channel is left as it is.
+function holdChannel({ child, isHeld }: {
+  child: ChildProcess;
+  isHeld: boolean;
+}) {
+  if (isBun()) {
+    return;
+  }
+
+  if (isHeld) {
+    child.channel?.ref();
+    return;
+  }
+
+  child.channel?.unref();
 }
