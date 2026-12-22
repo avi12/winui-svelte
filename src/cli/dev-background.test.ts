@@ -159,6 +159,38 @@ test("a background still swaps the app's modules after a package it runs on was 
   }
 });
 
+test("a background still swaps after the module server restarted in place, twice", { timeout: TIMEOUT_MILLISECONDS }, async () => {
+  const app = startApp({ hasLabel: true });
+  const { root, output } = app;
+  const isShown = (label: string) => () => ticksOf(output()).some(tick => tick["label"] === label);
+  const restarts = () => [...output().matchAll(/a dependency changed; the module server restarts in place/gu)].length;
+  try {
+    await until({
+      isMet: isShown("one"),
+      output
+    });
+    await new Promise(resolve => setTimeout(resolve, SETTLE_MILLISECONDS));
+    for (const [iRestart, label] of ["two", "three"].entries()) {
+      writeFileSync(path.join(root, "package.json"), `{ "type": "module", "version": "1.0.${iRestart}" }\n`);
+      await until({
+        isMet: () => restarts() > iRestart,
+        output
+      });
+      await new Promise(resolve => setTimeout(resolve, SETTLE_MILLISECONDS * 2));
+      writeFileSync(path.join(root, "label.ts"), labelModule(label));
+      await until({
+        isMet: isShown(label),
+        output
+      });
+    }
+
+    assert.doesNotMatch(output(), /runs its bundle/u);
+    assert.equal(new Set(ticksOf(output()).map(tick => tick["started"])).size, 1, "the same process, its main not run again");
+  } finally {
+    await stopApp(app);
+  }
+});
+
 test("a background that fails to load leaves winui dev up, and starts at the next save", { timeout: TIMEOUT_MILLISECONDS }, async () => {
   const app = startApp({ hasLabel: false });
   const { root, child, output } = app;

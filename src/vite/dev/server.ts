@@ -1,6 +1,7 @@
 import { describeError, errorOf } from "#src/vite/compile/diagnostics.js";
 import { WINDOW_ENVIRONMENT, winuiSvelte, WORKER_ENVIRONMENT } from "#src/vite/plugins/plugin.js";
 import { packageCompiler } from "./compiler/package-compiler.ts";
+import { runnerChannel, runnerClients } from "./hot-channel.ts";
 import { LiveEvent } from "./live/events.ts";
 import { moduleTypeOf } from "./live/module-type.ts";
 import { fileNow, forgetInstalledPackages, movedDependenciesPlugin, servedFile, withFile } from "./live/moved-dependencies.ts";
@@ -13,10 +14,9 @@ import { createReloadTracker } from "./swap/state/reload-tracker.ts";
 import { parseSwapResult, SWAP_RESULT_EVENT } from "./swap/state/swap-result.ts";
 import type { SwapEvent } from "./swap/state/swap-state.ts";
 import { SwapEventKind } from "./swap/state/swap-state.ts";
-import { windowChannel, windowClients } from "./window-channel.ts";
+import { windowChannel } from "./window-channel.ts";
 import { publishWorkerLink } from "./workers/link.ts";
 import { ModuleEnvironmentName, serveModulePipe } from "./workers/module-pipe.ts";
-import { workerChannel } from "./workers/worker-channel.ts";
 import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import type { MessagePort } from "node:worker_threads";
@@ -345,7 +345,9 @@ export async function startModuleServer(options: ModuleServerOptions) {
   const cause = reloadCause();
   // A second listen is a restarted server on the same port.
   let hasListened = false;
-  const clients = windowClients(options.port);
+  const clients = runnerClients(options.port);
+  // Every worker thread and child process the app started, on the port its owner relays
+  const workers = runnerClients();
   function revalidate() {
     clients.post({
       type: "custom",
@@ -353,16 +355,25 @@ export async function startModuleServer(options: ModuleServerOptions) {
     });
   }
 
+  function revalidateWorkers() {
+    workers.post({
+      type: "custom",
+      event: LiveEvent.REVALIDATE
+    });
+  }
+
   function onListen() {
     if (hasListened) {
+      // Vite gave the server the new one's `close` in place of the one below
+      closeAll();
       revalidate();
+      revalidateWorkers();
     }
 
     hasListened = true;
   }
 
   const tracker = createReloadTracker();
-  const workers = workerChannel();
   // A rebuild of the package is taken once it has finished, as one batch, by
   // the window and by the dev workers alike.
   function onAbandoned(files: readonly string[]) {
@@ -387,10 +398,7 @@ export async function startModuleServer(options: ModuleServerOptions) {
   const workersBuild = packageBuildPlugin({
     environment: WORKER_ENVIRONMENT,
     onBuilt() {
-      void compiler.refresh().then(() => workers.channel.send?.({
-        type: "custom",
-        event: LiveEvent.REVALIDATE
-      }));
+      void compiler.refresh().then(revalidateWorkers);
     },
     onAbandoned
   });
@@ -448,7 +456,10 @@ export async function startModuleServer(options: ModuleServerOptions) {
           createEnvironment: (name, config) => new ModuleEnvironment({
             name,
             config,
-            channel: workers.channel,
+            channel: runnerChannel({
+              clients: workers,
+              onListen() {}
+            }),
             isNative,
             versioned: externals.versioned
           })
@@ -478,15 +489,24 @@ export async function startModuleServer(options: ModuleServerOptions) {
     withdrawLink();
     externals.close();
   });
-  const close = server.close.bind(server);
+  // Ends what the server holds beside Vite's own, whenever it is closed
+  function closeAll() {
+    const close = server.close.bind(server);
+    server.close = async () => {
+      withdrawLink();
+      await closePipe?.();
+      for (const port of workers.ports) {
+        port.close();
+      }
+
+      await close();
+    };
+  }
+
+  closeAll();
   // Read only: `reloadState` follows the swaps, and `awaitSwap()` resolves once none is in flight.
   return Object.assign(server, {
     reloadState: tracker.reloadState,
-    awaitSwap: tracker.awaitSwap,
-    async close() {
-      withdrawLink();
-      await closePipe?.();
-      await close();
-    }
+    awaitSwap: tracker.awaitSwap
   });
 }

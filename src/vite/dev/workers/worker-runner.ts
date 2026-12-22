@@ -136,13 +136,13 @@ export function createWorkerModuleRunner(peer: Peer) {
     notifySwapped();
   }
 
-  // A worker swaps a rebuilt package by rebuilding its module graph from it
+  // A worker takes a rebuilt package, or a server that restarted, by rebuilding its module graph from it
   // (`recovery.ts`): every module then runs on the one finished build.
   async function takeRebuild() {
     const { staleModules } = await import("#src/vite/dev/live/revalidate.js");
     const stale = await staleModules(swap.runner);
     if (stale.length > 0) {
-      await swap.recover(`the package was rebuilt (${stale.length} module(s) changed)`);
+      await swap.recover(`the dev server now answers ${stale.length} module(s) differently`);
     }
   }
 

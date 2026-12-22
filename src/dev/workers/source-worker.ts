@@ -1,5 +1,6 @@
 import type { Peer } from "#src/vite/dev/workers/link.js";
 import { DEV_BUNDLED_ENV, DEV_BUNDLED_KEY, DEV_LINK_ENV, DEV_LINK_KEY, WORKER_LINK_TIMEOUT_MILLISECONDS } from "#src/vite/dev/workers/link.js";
+import { hasEntryStarted } from "#src/dev/workers/entry-started.js";
 import { parentPeer, portPeer } from "#src/vite/dev/workers/peers.js";
 import { fellBackMessage, isLinkClosed } from "#src/vite/dev/workers/reports.js";
 import { createRequire, syncBuiltinESMExports } from "node:module";
@@ -92,6 +93,12 @@ function watchedLine(peer: Peer) {
     listen(handler) {
       peer.listen(message => {
         if (isAbandoned) {
+          return;
+        }
+
+        // A background's import settles only when its `main` returns: one that runs goes on with the code it has
+        const isRunning = isLinkClosed(message) && hasEntryStarted();
+        if (isRunning) {
           return;
         }
 
