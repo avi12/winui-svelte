@@ -5,6 +5,7 @@ import { moduleTypeOf } from "./live/module-type.ts";
 import { isPackageBuildFile, packageBuildPlugin, packageBuilt } from "./live/package-build.ts";
 import { externalVersions, liveFilesPlugin } from "./live/server.ts";
 import { LOG_EVENT } from "./runner.ts";
+import { missingImportsPlugin, noteFailedImport } from "./swap/missing-imports.ts";
 import { createReloadTracker } from "./swap/state/reload-tracker.ts";
 import { parseSwapResult, SWAP_RESULT_EVENT } from "./swap/state/swap-result.ts";
 import type { SwapEvent } from "./swap/state/swap-state.ts";
@@ -236,6 +237,14 @@ class ModuleEnvironment extends DevEnvironment {
       } : fetched;
     } catch (error) {
       process.stderr.write(`[vite] ${describeError(errorOf(error))}\n`);
+
+      if (importer !== undefined) {
+        noteFailedImport({
+          environment: this.name,
+          importer: importer.replace(queryOrHash, "")
+        });
+      }
+
       throw error;
     }
   }
@@ -322,6 +331,7 @@ export async function startModuleServer(options: ModuleServerOptions) {
     },
     plugins: [
       settledReadPlugin(),
+      missingImportsPlugin(),
       cause.plugin,
       liveFilesPlugin(tracker.dispatch),
       windowBuild,

@@ -111,7 +111,15 @@ export function winuiCss(options: WinuiCssOptions) {
     // component does not reach it by itself. A change to the <style> alone is
     // the sheet's: the component is left running, with its state, and its live
     // elements restyle.
-    hotUpdate({ file, modules }) {
+    hotUpdate({ type, file, modules }) {
+      // A deleted component has no sheet to register again: its rules stay until
+      // the module that holds it goes, and its importers learn of the deletion from Vite.
+      const isDeleted = type === "delete";
+      if (isDeleted) {
+        withoutStyles.delete(file);
+        return modules.filter(module => module.id === null || !isSheetId(module.id));
+      }
+
       const isSharedFile = file.endsWith(CSS_EXTENSION);
       const sharedSheet = isSharedFile ? this.environment.moduleGraph.getModuleById(`${file}${SHEET_SUFFIX}`) : undefined;
       const isSharedSheetLoaded = sharedSheet !== undefined;
