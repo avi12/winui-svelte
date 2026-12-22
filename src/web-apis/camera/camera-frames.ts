@@ -1,4 +1,5 @@
 import type { CaptureFrame } from "#src/capture/frame.js";
+import { readLatestFrame } from "./latest-frame.ts";
 import { bytesOf } from "#src/winrt/winrt-buffers.js";
 import { BitmapAlphaMode } from "#winui/windows/graphics/imaging/BitmapAlphaMode";
 import { BitmapPixelFormat } from "#winui/windows/graphics/imaging/BitmapPixelFormat";
@@ -79,16 +80,6 @@ function pixelsOf(bitmap: SoftwareBitmap) {
   }
 }
 
-function latestOf(reader: MediaFrameReader) {
-  const reference = reader.tryAcquireLatestFrame();
-  try {
-    const bitmap = reference?.videoMediaFrame?.softwareBitmap;
-    return bitmap == null ? undefined : pixelsOf(bitmap);
-  } finally {
-    reference?.close();
-  }
-}
-
 /**
  * The newest picture of an opened camera, as RGBA. The reader starts at the
  * first read, so a stream nobody grabs from costs nothing; the capture must
@@ -109,7 +100,10 @@ export function openCameraFrames({ capture, deviceId }: {
         capture,
         deviceId
       });
-      return latestOf(await reader);
+      return readLatestFrame({
+        reader: await reader,
+        copy: pixelsOf
+      });
     },
     async close() {
       const started = reader;
