@@ -18,6 +18,8 @@
 const FIRST_SLEEP_MILLISECONDS = 1;
 const MAXIMUM_SLEEP_MILLISECONDS = 8;
 const BACKOFF_FACTOR = 2;
+const FIRST_PAUSE_MILLISECONDS = 16;
+const MAXIMUM_PAUSE_MILLISECONDS = 1000;
 
 /** What `MessageSource.dispatchNext` found. */
 export const Dispatched = {
@@ -100,6 +102,12 @@ export interface MessagePumpOptions {
   /** Runs `callback` on libuv's next turn, after the I/O that is ready. */
   schedule: (callback: () => void) => void;
 
+  /** Runs `callback` once `milliseconds` have passed. */
+  pause: (options: {
+    readonly milliseconds: number;
+    readonly callback: () => void;
+  }) => void;
+
   /** Called once, when the quit message has been dispatched. */
   onQuit: () => void;
 }
@@ -110,9 +118,35 @@ export interface MessagePumpOptions {
  * when `stop` is called, and then schedules nothing more, so the loop it kept
  * alive can end.
  */
-export function createMessagePump({ source, schedule, onQuit }: MessagePumpOptions) {
+export function createMessagePump({ source, schedule, pause, onQuit }: MessagePumpOptions) {
   let isRunning = false;
   let sleepMilliseconds = FIRST_SLEEP_MILLISECONDS;
+  let repeatedFailure: string | undefined;
+  let pauseMilliseconds = 0;
+
+  // Whether every slice since `error` was first thrown failed the same way. A
+  // thread that can take no message at all (a native module loaded twice)
+  // fails on every turn: thrown each time, the error alone fills the log and
+  // the memory, so it is thrown once and the next tries come further apart.
+  function isRepeated(error: unknown) {
+    const failure = String(error);
+    const isSame = failure === repeatedFailure;
+    repeatedFailure = failure;
+    pauseMilliseconds = isSame ? Math.min(Math.max(pauseMilliseconds * BACKOFF_FACTOR, FIRST_PAUSE_MILLISECONDS), MAXIMUM_PAUSE_MILLISECONDS) : 0;
+    return isSame;
+  }
+
+  function continueSoon() {
+    if (pauseMilliseconds === 0) {
+      schedule(slice);
+      return;
+    }
+
+    pause({
+      milliseconds: pauseMilliseconds,
+      callback: slice
+    });
+  }
 
   function sleep() {
     const idleMilliseconds = source.idleMilliseconds?.();
@@ -133,6 +167,8 @@ export function createMessagePump({ source, schedule, onQuit }: MessagePumpOptio
 
     try {
       const found = source.dispatchNext();
+      repeatedFailure = undefined;
+      pauseMilliseconds = 0;
       const isQuit = found === Dispatched.QUIT;
       if (isQuit) {
         isRunning = false;
@@ -147,9 +183,13 @@ export function createMessagePump({ source, schedule, onQuit }: MessagePumpOptio
       }
 
       sleep();
+    } catch (error) {
+      if (!isRepeated(error)) {
+        throw error;
+      }
     } finally {
       if (isRunning) {
-        schedule(slice);
+        continueSoon();
       }
     }
   }

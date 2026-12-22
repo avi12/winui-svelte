@@ -15,6 +15,7 @@ function createFakes({ script, idleMilliseconds }: {
 }) {
   const log: string[] = [];
   const waits: number[] = [];
+  const pauses: number[] = [];
   const ready: (() => void)[] = [];
   let immediates: (() => void)[] = [];
   let iSlice = 0;
@@ -36,6 +37,10 @@ function createFakes({ script, idleMilliseconds }: {
     schedule(callback) {
       immediates.push(callback);
     },
+    pause({ milliseconds, callback }) {
+      pauses.push(milliseconds);
+      immediates.push(callback);
+    },
     onQuit() {
       quits += 1;
     }
@@ -44,6 +49,7 @@ function createFakes({ script, idleMilliseconds }: {
     pump,
     log,
     waits,
+    pauses,
     ready,
     get quits() {
       return quits;
@@ -180,6 +186,38 @@ test("a slice that throws is followed by another", () => {
   assert.throws(() => fakes.pump.start(), /a handler failed/u);
   fakes.turns(2);
   assert.equal(fakes.log.length, 2, "the pump kept going");
+});
+
+test("a thread that can take no message throws once, tries further and further apart, and goes on once it can", () => {
+  const failingSlices = 9;
+  const fakes = createFakes({
+    script(iSlice) {
+      const isFailing = iSlice < failingSlices;
+      if (isFailing) {
+        throw new Error("Expected a native carrier");
+      }
+
+      return Dispatched.NOTHING;
+    }
+  });
+  assert.throws(() => fakes.pump.start(), /Expected a native carrier/u);
+  fakes.turns(failingSlices - 1);
+  assert.deepEqual(fakes.pauses, [16, 32, 64, 128, 256, 512, 1000, 1000]);
+
+  fakes.turns(2);
+  assert.equal(fakes.log.length, 2, "the pump dispatches again");
+  assert.equal(fakes.pauses.length, failingSlices - 1, "with no pause");
+});
+
+test("a different failure is thrown, however many came before it", () => {
+  const fakes = createFakes({
+    script(iSlice) {
+      throw new Error(iSlice < 2 ? "the first" : "the second");
+    }
+  });
+  assert.throws(() => fakes.pump.start(), /the first/u);
+  fakes.turn();
+  assert.throws(() => fakes.turn(), /the second/u);
 });
 
 function createQueue({ isWaiting, isQuit = false, isConsumed = false, isHooked = false }: {

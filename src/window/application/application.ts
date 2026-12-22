@@ -85,6 +85,9 @@ export async function runWindow(options: RunWindowOptions) {
     schedule(callback) {
       libuv.setImmediate(callback);
     },
+    pause({ milliseconds, callback }) {
+      libuv.setTimeout(callback, milliseconds);
+    },
     onQuit: ended.resolve
   });
   const held = startXamlThread(() => {
