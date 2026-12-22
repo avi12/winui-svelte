@@ -20,7 +20,8 @@ const AREA_SECONDARY = {
     y: 0,
     width: 1280,
     height: 984
-  }
+  },
+  refreshRate: 60
 };
 const AREA_PRIMARY = {
   id: 1n,
@@ -36,7 +37,8 @@ const AREA_PRIMARY = {
     y: 0,
     width: 1920,
     height: 1040
-  }
+  },
+  refreshRate: 60
 };
 
 function fakeBackend() {

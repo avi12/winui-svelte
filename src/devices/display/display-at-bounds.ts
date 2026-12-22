@@ -1,5 +1,11 @@
 import type { DisplayAreaInfo, PixelRectangle } from "./displays.svelte.ts";
 import { windowsDisplaySource } from "./displays.svelte.ts";
+import { createCursorReader } from "#src/tray/events/native.js";
+import { bindDll } from "#src/win32/win32-calls.js";
+import { FOREGROUND_QUERY_CALLS } from "#src/win32/win32-foreground.js";
+import { DisplayArea, DisplayAreaFallback } from "#src/winui.js";
+
+const NO_WINDOW = 0n;
 
 function isSameRectangle({ first, second }: {
   first: PixelRectangle;
@@ -47,4 +53,36 @@ export function displayAtBounds({ x, y, width, height, areas = windowsDisplaySou
     rectangle,
     area: outerBounds
   }));
+}
+
+/**
+ * The display the user works on: the one that holds most of the foreground
+ * window. Needs the Windows App SDK running, as `displays` does.
+ *
+ * @returns Its display id (`DisplayAreaInfo.id`); undefined when no window is in the foreground.
+ */
+export function activeDisplayId() {
+  const { foreground } = bindDll({
+    dll: "user32.dll",
+    functions: {
+      foreground: FOREGROUND_QUERY_CALLS.foreground
+    }
+  });
+  const hwnd = foreground();
+  const hasForeground = hwnd !== NO_WINDOW;
+  if (!hasForeground) {
+    return undefined;
+  }
+
+  return DisplayArea.getFromWindowId({ value: hwnd }, DisplayAreaFallback.Nearest).displayId.value;
+}
+
+/**
+ * The display under the mouse pointer. Needs the Windows App SDK running, as
+ * `displays` does.
+ *
+ * @returns Its display id (`DisplayAreaInfo.id`).
+ */
+export function displayIdUnderCursor() {
+  return DisplayArea.getFromPoint(createCursorReader()(), DisplayAreaFallback.Nearest).displayId.value;
 }

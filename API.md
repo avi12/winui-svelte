@@ -7564,9 +7564,19 @@ and `ScreenDetailed` classes over `DisplayArea` and the system DPI
   (the primary display: the window's own display is not tracked) and
   `screenschange` and `currentscreenchange`; the permission `window-management`
   is always `granted`
-- Extras: `displayId` on each screen and `monitors` on the details (name,
-  native resolution, physical size, DPI and maximum brightness from EDID)
-- `DisplayInformation` (refresh rate, HDR, rotation) needs a view that an
+- `screens` are in reading order, left to right and then top to bottom
+  (negative origins first), and `label` is `Display 1`, `Display 2` in that order
+- Extras: `displayId` and `refreshRate` (frames a second of the current mode)
+  on each screen; on the details `monitors` (name, native resolution,
+  physical size, DPI and maximum brightness from EDID), `activeScreen` (the
+  display of the foreground window, the one the user works on) and
+  `screenUnderCursor`, both read each time they are asked
+- The refresh rate comes from `EnumDisplaySettingsExW` (`dmDisplayFrequency`
+  of the current mode; a driver's 0 or 1, the hardware default, reads as 60);
+  it is read with the display areas, so a change of rate alone, with no
+  change of size or position, shows at the next `getScreenDetails()` and does
+  not fire `screenschange`
+- `DisplayInformation` (HDR, rotation) needs a view that an
   unpackaged WinUI app lacks, so those stay out; the display areas need the
   Windows App SDK to be running, which a window does
 - `windowsScreenBackend` is the real `ScreenBackend`; `OrientationType` is
@@ -9473,7 +9483,7 @@ Each area is an opt-in subpath, so an app that imports none of them bundles none
 | `winui-svelte/devices/power` | `battery`, `systemPower` |
 | `winui-svelte/devices/network` | `networkInformation` |
 | `winui-svelte/devices/audio` | `audioDevices` |
-| `winui-svelte/devices/display` | `displays`, `getDisplayMonitors`, `displayAtBounds` |
+| `winui-svelte/devices/display` | `displays` (each area with `refreshRate`, left to right), `getDisplayMonitors`, `displayAtBounds`, `activeDisplayId`, `displayIdUnderCursor`, `leftToRight`, `refreshRateOf` |
 | `winui-svelte/devices/gamepad` | `gamepads`, `pressedButtons` |
 | `winui-svelte/devices/sensors` | `lightSensor`, `accelerometer`, `inclinometer` |
 

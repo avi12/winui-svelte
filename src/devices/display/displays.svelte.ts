@@ -4,6 +4,7 @@ import type { Delivery } from "#src/devices/live/delivery.js";
 import { findAllDevices } from "#src/devices/discovery/find-devices.js";
 import type { Subscription } from "#src/devices/live/live.svelte.js";
 import { liveReader } from "#src/devices/live/live.svelte.js";
+import { createRefreshRateReader } from "./refresh-rate.ts";
 import { DisplayArea } from "#src/winui.js";
 
 /** A rectangle in screen pixels. */
@@ -24,6 +25,20 @@ export interface DisplayAreaInfo {
 
   /** The display less the taskbar and other docked bars. */
   readonly workArea: PixelRectangle;
+
+  /** Frames a second of the display's current mode (`dmDisplayFrequency`; a driver's 0 or 1 reads as 60). */
+  readonly refreshRate: number;
+}
+
+/**
+ * Display areas in reading order: by the left edge, then the top one, so the
+ * leftmost display comes first whatever order Windows lists them in.
+ *
+ * @param areas - The areas.
+ * @returns A sorted copy.
+ */
+export function leftToRight(areas: readonly DisplayAreaInfo[]) {
+  return areas.toSorted((first, second) => first.outerBounds.x - second.outerBounds.x || first.outerBounds.y - second.outerBounds.y);
 }
 
 /** The reads and events `displays` uses; a test stands in for them. */
@@ -36,17 +51,22 @@ export interface DisplaySource {
  * The display source over `DisplayArea`. It needs the Windows App SDK to be
  * running (`initWindowsAppSdk`, which a window does), unlike `getDisplayMonitors`.
  *
- * @returns The display areas now present, and a subscription to the watcher
- *   that reports their coming, going and changing.
+ * @returns The display areas now present, left to right, and a subscription
+ *   to the watcher that reports their coming, going and changing.
  */
 export function windowsDisplaySource() {
+  const refreshRateOf = createRefreshRateReader();
   return {
-    list: () => [...DisplayArea.findAll() ?? []].map(area => ({
-      id: area.displayId.value,
-      isPrimary: area.isPrimary,
-      outerBounds: area.outerBounds,
-      workArea: area.workArea
-    })),
+    list() {
+      const areas = [...DisplayArea.findAll() ?? []].map(area => ({
+        id: area.displayId.value,
+        isPrimary: area.isPrimary,
+        outerBounds: area.outerBounds,
+        workArea: area.workArea,
+        refreshRate: refreshRateOf(area.outerBounds)
+      }));
+      return leftToRight(areas);
+    },
     subscriptions: [
       notify => {
         const watcher = DisplayArea.createWatcher();

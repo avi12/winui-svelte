@@ -22,7 +22,8 @@ const MAIN = {
     y: 0,
     width: 3840,
     height: 2100
-  }
+  },
+  refreshRate: 120
 } satisfies DisplayAreaInfo;
 
 const SIDE = {
@@ -39,16 +40,19 @@ const SIDE = {
     y: 0,
     width: 1080,
     height: 1880
-  }
+  },
+  refreshRate: 60
 } satisfies DisplayAreaInfo;
 
 function immediately(work: () => void) {
   work();
 }
 
-function fakeBackend({ areas, scale = 2 }: {
+function fakeBackend({ areas, scale = 2, active = undefined, underCursor = undefined }: {
   areas: DisplayAreaInfo[];
   scale?: number;
+  active?: bigint | undefined;
+  underCursor?: bigint | undefined;
 }) {
   let current = areas;
   let notify: (() => void) | undefined;
@@ -67,7 +71,9 @@ function fakeBackend({ areas, scale = 2 }: {
         ]
       },
       scale: () => scale,
-      monitors: () => Promise.resolve([])
+      monitors: () => Promise.resolve([]),
+      activeDisplayId: () => active,
+      displayIdUnderCursor: () => underCursor
     },
     set(next: DisplayAreaInfo[]) {
       current = next;
@@ -160,7 +166,33 @@ test("getScreenDetails lists every display with its geometry", async () => {
   assert.equal(side?.devicePixelRatio, 2);
   assert.equal(side?.label, "Display 2");
   assert.equal(side?.displayId, "2");
+  assert.equal(side?.refreshRate, 60);
+  assert.equal(details.screens[0]?.refreshRate, 120);
   uninstall();
+});
+
+test("the active screen and the one under the cursor are found by display id, and none when Windows names no display", async () => {
+  const located = fakeBackend({
+    areas: [MAIN, SIDE],
+    active: SIDE.id,
+    underCursor: MAIN.id
+  });
+  const uninstallLocated = installScreen({
+    backend: located.backend,
+    deliver: immediately
+  });
+  const details = await getScreenDetails();
+  assert.equal(details.activeScreen?.displayId, "2");
+  assert.equal(details.screenUnderCursor?.displayId, "1");
+  uninstallLocated();
+
+  const nowhere = fakeBackend({ areas: [MAIN] });
+  const uninstallNowhere = installScreen({
+    backend: nowhere.backend,
+    deliver: immediately
+  });
+  assert.equal((await getScreenDetails()).activeScreen, undefined);
+  uninstallNowhere();
 });
 
 test("screenschange fires when a display is attached", async () => {

@@ -55,7 +55,8 @@ test("displays list the areas and mark the primary", () => {
       y: 0,
       width: 1920,
       height: 1040
-    }
+    },
+    refreshRate: 60
   };
   const screens = displays({
     source: {

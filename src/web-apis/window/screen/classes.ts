@@ -25,7 +25,16 @@ export interface ScreenBackend {
 
   /** What the monitors' EDID says, for the `monitors` extra. */
   monitors(): Promise<readonly DisplayMonitorInfo[]>;
+
+  /** The display id of the foreground window's display; undefined with no foreground window. */
+  activeDisplayId(): bigint | undefined;
+
+  /** The display id of the display under the mouse pointer. */
+  displayIdUnderCursor(): bigint | undefined;
 }
+
+/** Where `ScreenDetails` finds the displays the user works on and points at. */
+export type ScreenLocator = Pick<ScreenBackend, "activeDisplayId" | "displayIdUnderCursor">;
 
 /**
  * The bounds and work area of a display.
@@ -215,6 +224,9 @@ export class ScreenDetailed {
   /** The area's id in Windows (`DisplayId`). WinUI-only. */
   readonly displayId: string;
 
+  /** Frames a second of the display's current mode. WinUI-only. */
+  readonly refreshRate: number;
+
   /** Made by `getScreenDetails`. */
   constructor({ area, scale, index }: {
     area: DisplayAreaInfo;
@@ -257,6 +269,7 @@ export class ScreenDetailed {
     this.devicePixelRatio = scale;
     this.label = `Display ${index + 1}`;
     this.displayId = area.id.toString();
+    this.refreshRate = area.refreshRate;
   }
 
   get [Symbol.toStringTag]() {
@@ -271,14 +284,33 @@ export class ScreenDetails extends HandlerEventTarget {
   /** What EDID says about each monitor (name, native resolution, physical size, brightness). WinUI-only. */
   readonly monitors: readonly DisplayMonitorInfo[];
 
+  private readonly locator: ScreenLocator;
+
   /** Made by `getScreenDetails`. */
-  constructor({ screens, monitors }: {
+  constructor({ screens, monitors, locator }: {
     screens: readonly ScreenDetailed[];
     monitors: readonly DisplayMonitorInfo[];
+    locator: ScreenLocator;
   }) {
     super();
     this.list = screens;
     this.monitors = monitors;
+    this.locator = locator;
+  }
+
+  private screenOf(displayId: bigint | undefined) {
+    const id = displayId?.toString();
+    return this.list.find(screen => screen.displayId === id);
+  }
+
+  /** The display of the foreground window, the one the user works on, read when asked. WinUI-only. */
+  get activeScreen() {
+    return this.screenOf(this.locator.activeDisplayId());
+  }
+
+  /** The display under the mouse pointer, read when asked. WinUI-only. */
+  get screenUnderCursor() {
+    return this.screenOf(this.locator.displayIdUnderCursor());
   }
 
   get screens() {

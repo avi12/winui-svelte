@@ -1,4 +1,4 @@
-import { getDisplayMonitors, windowsDisplaySource } from "#src/devices/display/display.js";
+import { activeDisplayId, displayIdUnderCursor, getDisplayMonitors, windowsDisplaySource } from "#src/devices/display/display.js";
 import { BASE_DPI, type ScreenBackend } from "#src/web-apis/window/screen/classes.js";
 import { bind, numberOf, U32 } from "#src/win32/win32-calls.js";
 
@@ -22,6 +22,8 @@ export function windowsScreenBackend() {
   return {
     source: windowsDisplaySource(),
     scale: systemScale,
-    monitors: () => getDisplayMonitors()
+    monitors: () => getDisplayMonitors(),
+    activeDisplayId,
+    displayIdUnderCursor
   } satisfies ScreenBackend;
 }

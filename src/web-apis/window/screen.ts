@@ -77,7 +77,8 @@ export function installScreen(options: ScreenInstallOptions = {}) {
     const monitors = await backend.monitors().catch(() => []);
     const details = new ScreenDetails({
       screens: detailsNow(),
-      monitors
+      monitors,
+      locator: backend
     });
     open.add(new WeakRef(details));
     return details;

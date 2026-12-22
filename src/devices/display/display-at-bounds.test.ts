@@ -1,5 +1,7 @@
 import { displayAtBounds } from "./display-at-bounds.ts";
 import type { DisplayAreaInfo } from "./displays.svelte.ts";
+import { leftToRight } from "./displays.svelte.ts";
+import { DEFAULT_REFRESH_RATE, refreshRateOf } from "./refresh-rate.ts";
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
@@ -24,7 +26,8 @@ function areaOf({ id, x, y, width, height }: {
     id,
     isPrimary: id === PRIMARY_ID,
     outerBounds: bounds,
-    workArea: bounds
+    workArea: bounds,
+    refreshRate: 60
   } satisfies DisplayAreaInfo;
 }
 
@@ -127,4 +130,31 @@ test("no display has those bounds or that centre", () => {
     }),
     undefined
   );
+});
+
+test("displays sort left to right, then top to bottom, negative origins first", () => {
+  assert.deepEqual(leftToRight(AREAS).map(area => area.id), [LEFT_ID, PRIMARY_ID, ABOVE_ID]);
+  const stacked = [
+    areaOf({
+      id: PRIMARY_ID,
+      x: 0,
+      y: 0,
+      width: 1920,
+      height: 1080
+    }),
+    areaOf({
+      id: ABOVE_ID,
+      x: 0,
+      y: -1080,
+      width: 1920,
+      height: 1080
+    })
+  ];
+  assert.deepEqual(leftToRight(stacked).map(area => area.id), [ABOVE_ID, PRIMARY_ID]);
+});
+
+test("a driver's 0 or 1 is the hardware default, read as 60 frames a second", () => {
+  assert.equal(refreshRateOf(0), DEFAULT_REFRESH_RATE);
+  assert.equal(refreshRateOf(1), DEFAULT_REFRESH_RATE);
+  assert.equal(refreshRateOf(144), 144);
 });
