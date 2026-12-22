@@ -620,6 +620,14 @@
       "types": "./dist/window/events/foreground.d.ts",
       "default": "./dist/window/events/foreground.js"
     },
+    "./window/message-hooks": {
+      "types": "./dist/window/host/public-message-hooks.d.ts",
+      "default": "./dist/window/host/public-message-hooks.js"
+    },
+    "./window/properties": {
+      "types": "./dist/window/properties/window-properties.d.ts",
+      "default": "./dist/window/properties/window-properties.js"
+    },
     "./devices": {
       "types": "./dist/devices/index.d.ts",
       "svelte": "./dist/devices/index.js",
