@@ -151,6 +151,8 @@ export function styleOf({ input, owner, property }: {
 
   const classNames = `${written} ${scope}`;
   const style = styleOfClassNames({
+    holder: owner,
+    property,
     elementType: styleTarget({
       property,
       owner: classNameOf(owner)

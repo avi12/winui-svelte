@@ -1,6 +1,8 @@
 
-/** The element type and the class names a Style is made for. */
+/** The Style prop, the object that holds it, and the element type and class names its Style is made for. */
 export interface StyleClassInput {
+  holder: object;
+  property: string;
   elementType: string;
   classNames: string;
 }
@@ -15,7 +17,8 @@ let resolver: StyleClassResolver | null = null;
 /**
  * Plugs the CSS engine into the Style props; `enableElementStyling` calls it.
  *
- * @param factory - What makes a Style from the element type and the class names.
+ * @param factory - What makes a Style from the element type and the class names, and puts it on the holder again
+ * when a changed stylesheet makes another.
  */
 export function installStyleClasses(factory: StyleClassResolver) {
   resolver = factory;
@@ -26,16 +29,10 @@ export function installStyleClasses(factory: StyleClassResolver) {
  *
  * @throws {Error} When no CSS engine is installed.
  */
-export function styleOfClassNames({
-  elementType,
-  classNames
-}: StyleClassInput) {
+export function styleOfClassNames(input: StyleClassInput) {
   if (resolver === null) {
     throw new Error(`Class names reached a Style prop from a component that never writes a \`class\`, a \`style\` or a <style> block: write one in that component's file, or call enableElementStyling() from "winui-svelte/element-styling" yourself`);
   }
 
-  return resolver({
-    elementType,
-    classNames
-  });
+  return resolver(input);
 }

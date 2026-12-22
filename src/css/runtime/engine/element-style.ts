@@ -272,16 +272,13 @@ export class ElementStyle implements StyledElement {
 }
 
 /**
- * The Style the rules of these classes make for an element type, for a prop
- * that takes a Style (`itemContainerStyle="row"`) rather than an element it
- * styles: the one an element of that type and class would get, without
- * states. Null when no rule applies. The Style is built when this is called,
- * so a sheet registered later does not change it.
+ * The Style the rules of these classes make for an element type, and the key
+ * of the rules it was built from (the same key while those rules are
+ * unchanged). Null when no rule applies.
  *
- * @throws {Error} When a rule sets something only an element can hold (a
- * grid's columns, the focus ring, a custom property): a Style cannot.
+ * @throws {Error} When a rule sets something only an element can hold.
  */
-export function styleOfClasses({ elementType, classNames }: {
+export function classStyle({ elementType, classNames }: {
   elementType: string;
   classNames: string;
 }) {
@@ -299,8 +296,9 @@ export function styleOfClasses({ elementType, classNames }: {
     return null;
   }
 
+  const key = [elementType, ...matched.map(({ id }) => versionedId(id)), ""].join("|");
   const built = builtFor({
-    key: [elementType, ...matched.map(({ id }) => versionedId(id)), ""].join("|"),
+    key,
     elementType,
     matched,
     inline: []
@@ -313,5 +311,25 @@ export function styleOfClasses({ elementType, classNames }: {
     );
   }
 
-  return built.style;
+  return {
+    key,
+    style: built.style
+  };
+}
+
+/**
+ * The Style the rules of these classes make for an element type, for a prop
+ * that takes a Style (`itemContainerStyle="row"`) rather than an element it
+ * styles: the one an element of that type and class would get, without
+ * states. Null when no rule applies. The Style is built when this is called,
+ * so a sheet registered later does not change it.
+ *
+ * @throws {Error} When a rule sets something only an element can hold (a
+ * grid's columns, the focus ring, a custom property): a Style cannot.
+ */
+export function styleOfClasses(input: {
+  elementType: string;
+  classNames: string;
+}) {
+  return classStyle(input)?.style ?? null;
 }

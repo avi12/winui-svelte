@@ -23,6 +23,9 @@ const sheets = new Map<string, RegisteredSheet>();
 
 export const elements = new Set<ElementStyle>();
 
+/** What else follows the sheets: a Style prop built from class names, rebuilt when its rules change. */
+export const followers = new Set<{ refresh(): void }>();
+
 const warned = new Set<string>();
 
 // The `@keyframes` of every sheet, by name (a later sheet's replaces an earlier one's).
@@ -86,7 +89,7 @@ function mergeResources(registered: RegisteredSheet) {
 }
 
 function refreshAll() {
-  for (const element of elements) {
+  for (const element of [...elements, ...followers]) {
     // A sheet that changed with its component (a tag swapped for another) reaches the old element
     // first, which may not take it, and an edited sheet may hold a rule an element cannot take.
     // Report it, keep the style the element had, and carry on to the others and to the swap, which

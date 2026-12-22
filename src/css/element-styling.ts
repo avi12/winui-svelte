@@ -1,6 +1,6 @@
 import { installStyling } from "#src/renderer/host/core/attributes.js";
 import { styledElement } from "#src/css/runtime/runtime.js";
-import { styleOfClasses } from "#src/css/runtime/engine/element-style.js";
+import { followStyleClasses } from "#src/css/runtime/engine/style-follow.js";
 import { installStyleClasses } from "#src/components/convert/style-classes.js";
 
 /**
@@ -13,5 +13,5 @@ import { installStyleClasses } from "#src/components/convert/style-classes.js";
  */
 export function enableElementStyling() {
   installStyling(styledElement);
-  installStyleClasses(styleOfClasses);
+  installStyleClasses(followStyleClasses);
 }
