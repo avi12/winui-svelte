@@ -1,3 +1,4 @@
+import { ENCLOSING } from "./emit.ts";
 import { hotStore } from "./hot-store.ts";
 import { publishClosureReport } from "./report.ts";
 import { liveClass } from "#src/vite/hot-swap/live-class.js";
@@ -24,12 +25,23 @@ interface Slot {
   readonly id: string;
   // The newest factory made under each shape, which is the captured variables with how far out each is.
   readonly factories: Map<string, Factory>;
+  // The factories it had, newest last, for a closure whose scope lacks what the newest one reads
+  readonly history: Factory[];
   readonly live: Map<string, number>;
   text: string;
 }
 
+// A function declaration a swap can add to a scope made before it: the site of its body
+interface Declared {
+  readonly site: string;
+  readonly shape: string;
+  readonly length: number;
+}
+
 interface Store {
   readonly slots: Map<string, Slot>;
+  // The function declarations of the module by name (made lazily: a store from before has none)
+  declared?: Map<string, Declared[]>;
   // The instances of functions made where no scope object exists.
   readonly shared: Map<string, Instance>;
   hasEvaluated: boolean;
@@ -44,6 +56,8 @@ interface Pending {
 
 interface Instance {
   factory: Factory | undefined;
+  // The newest factory already weighed for it, so a kept closure is not weighed at every call
+  tried?: Factory;
   callable: Callable;
 }
 
@@ -52,6 +66,10 @@ function unmade() {
 }
 
 const STORE_KEY = "winui-svelte:closures";
+// How many earlier factories of a site are kept to fall back on
+const HISTORY_LIMIT = 4;
+// The factory each was made under
+const factoryShapes = new WeakMap<Factory, string>();
 const SHAPE_SEPARATOR = ",";
 const HOP_SEPARATOR = ":";
 const scopeInstances = new WeakMap<object, Map<string, Instance>>();
@@ -145,6 +163,8 @@ export class ClosureModule {
      reason: string 
   }[] = [];
   private isCommitted = false;
+  // The declarations before this evaluation, put back if it rolls back
+  private declaredBefore: Map<string, Declared[]> | undefined;
 
   constructor({ hot, file, unswappable }: {
     hot: HotContext | undefined;
@@ -161,17 +181,34 @@ export class ClosureModule {
   }
 
   /** Registers the body of a site: the newest body for every closure of the site that can run it. */
-  define({ site, shape, factory }: {
+  define({ site, shape, factory, declares, length = 0 }: {
     site: string;
     shape: string;
     factory: Factory;
+    declares?: string;
+    length?: number;
   }) {
-    const slot = this.store.slots.get(site) ?? {
+    const existing = this.store.slots.get(site);
+    const slot = existing === undefined ? {
       id: site,
       factories: new Map<string, Factory>(),
+      history: [],
       live: new Map<string, number>(),
       text: ""
-    };
+    } : withHistory(existing);
+    factoryShapes.set(factory, shape);
+
+    if (declares !== undefined) {
+      this.addDeclaration({
+        name: declares,
+        declared: {
+          site,
+          shape,
+          length
+        }
+      });
+    }
+
     this.store.slots.set(site, slot);
     this.pending.push({
       slot,
@@ -185,6 +222,15 @@ export class ClosureModule {
     }
 
     slot.text = text;
+    for (const replaced of new Set(slot.factories.values())) {
+      const isKept = replaced !== factory && !slot.history.includes(replaced);
+      if (isKept) {
+        slot.history.push(replaced);
+      }
+    }
+
+    slot.history.splice(0, Math.max(slot.history.length - HISTORY_LIMIT, 0));
+
     for (const older of slot.factories.keys()) {
       const name = conflictOf({
         older,
@@ -222,10 +268,14 @@ export class ClosureModule {
       callable: unmade
     };
     const { factories } = slot;
+    const { store } = this;
+    const known = slot;
     function forwarder(...parameters: unknown[]) {
       return run({
         instance,
         factory: factories.get(shape),
+        slot: known,
+        store,
         scope,
         self
       })(...parameters);
@@ -258,37 +308,22 @@ export class ClosureModule {
     self: unknown;
     args: ArrayLike<unknown>;
   }) {
-    const slot = this.store.slots.get(site);
-    const factory = slot?.factories.get(shape);
-    if (slot === undefined || factory === undefined) {
-      throw new Error(`closure site ${site} was not defined`);
-    }
+    return callSite({
+      store: this.store,
+      site,
+      shape,
+      scope
+    }).apply(self, Array.from(args));
+  }
 
-    const instances = typeof scope === "object" && scope !== null ? instancesOf(scope) : this.store.shared;
-    const key = `${site}${HOP_SEPARATOR}${shape}`;
-    const instance = instances.get(key) ?? {
-      factory: undefined,
-      callable: unmade
-    };
-    if (!instances.has(key)) {
-      instances.set(key, instance);
-      countLive({
-        slot,
-        shape
-      });
-      counting.register(instance, {
-        slot,
-        shape
-      });
-    }
-
-    const callable = run({
-      instance,
-      factory,
-      scope,
-      self: undefined
-    });
-    return callable.apply(self, Array.from(args));
+  private addDeclaration({ name, declared }: {
+    name: string;
+    declared: Declared;
+  }) {
+    this.store.declared ??= new Map();
+    this.declaredBefore ??= new Map(this.store.declared);
+    const others = (this.store.declared.get(name) ?? []).filter(entry => entry.site !== declared.site);
+    this.store.declared.set(name, [...others, declared]);
   }
 
   /** Applies the swap once the module has evaluated. */
@@ -330,6 +365,10 @@ export class ClosureModule {
       return;
     }
 
+    if (this.declaredBefore !== undefined) {
+      this.store.declared = this.declaredBefore;
+    }
+
     for (const { slot, previous, previousText } of this.pending.reverse()) {
       slot.text = previousText;
       slot.factories.clear();
@@ -351,10 +390,185 @@ function instancesOf(scope: object) {
   return created;
 }
 
-// The closure's current code, made from the newest factory when that is not the one already made.
-function run({ instance, factory, scope, self }: {
+// A slot from a store made before `history` existed (the runtime swapped in under a running app)
+function withHistory(slot: Slot | Omit<Slot, "history">) {
+  if ("history" in slot) {
+    return slot;
+  }
+
+  const upgraded: Slot = Object.assign(slot, { history: [] });
+  return upgraded;
+}
+
+// A scope object of the rewritten code: its variables by name, and the one around it
+type ScopeObject = Record<string, unknown>;
+
+function isScopeObject(value: unknown): value is ScopeObject {
+  return typeof value === "object" && value !== null;
+}
+
+function scopeAt({ scope, hops }: {
+  scope: unknown;
+  hops: number;
+}) {
+  let current: unknown = scope;
+  for (let i = 0; i < hops; i++) {
+    current = isScopeObject(current) ? current[ENCLOSING] : undefined;
+  }
+
+  return isScopeObject(current) ? current : undefined;
+}
+
+// The code a function, a method or an accessor of a scope runs now, made once per scope
+function callSite({ store, site, shape, scope }: {
+  store: Store;
+  site: string;
+  shape: string;
+  scope: unknown;
+}) {
+  const slot = store.slots.get(site);
+  const factory = slot?.factories.get(shape);
+  if (slot === undefined || factory === undefined) {
+    throw new Error(`closure site ${site} was not defined`);
+  }
+
+  const instances = isScopeObject(scope) ? instancesOf(scope) : store.shared;
+  const key = `${site}${HOP_SEPARATOR}${shape}`;
+  const instance = instances.get(key) ?? {
+    factory: undefined,
+    callable: unmade
+  };
+  if (!instances.has(key)) {
+    instances.set(key, instance);
+    countLive({
+      slot,
+      shape
+    });
+    counting.register(instance, {
+      slot,
+      shape
+    });
+  }
+
+  return run({
+    instance,
+    factory,
+    slot,
+    store,
+    scope,
+    self: undefined
+  });
+}
+
+// Puts a function the new code declares into a scope made before it: a forwarder to its
+// site, as the new code would have made it there
+function addDeclared({ store, target, name, visiting }: {
+  store: Store;
+  target: ScopeObject;
+  name: string;
+  visiting: Set<string>;
+}) {
+  const candidates = store.declared?.get(name) ?? [];
+  const [declared] = candidates;
+  const isUnique = candidates.length === 1 && declared !== undefined;
+  const isSettled = !isUnique || visiting.has(declared.site);
+  if (isSettled) {
+    return isUnique;
+  }
+
+  visiting.add(declared.site);
+  const isReady = canRun({
+    store,
+    shape: declared.shape,
+    scope: target,
+    visiting
+  });
+  if (!isReady) {
+    return false;
+  }
+
+  const { site, shape, length } = declared;
+  const holder = {
+    forwarder(...parameters: unknown[]) {
+      return callSite({
+        store,
+        site,
+        shape,
+        scope: target
+      }).apply(this, parameters);
+    }
+  };
+  target[name] = rename({
+    forwarder: holder.forwarder,
+    name,
+    length
+  });
+  return true;
+}
+
+// Whether every variable a body reads is in the scope it would run against, adding the
+// functions the new code declares that the scope lacks
+function canRun({ store, shape, scope, visiting }: {
+  store: Store;
+  shape: string;
+  scope: unknown;
+  visiting: Set<string>;
+}) {
+  for (const [name, hops] of accessesOf(shape)) {
+    const target = scopeAt({
+      scope,
+      hops: Number(hops)
+    });
+    if (target === undefined) {
+      return false;
+    }
+
+    const isPresent = name in target || addDeclared({
+      store,
+      target,
+      name,
+      visiting
+    });
+    if (!isPresent) {
+      return false;
+    }
+  }
+
+  return true;
+}
+
+// The newest factory whose variables the scope has: a closure made before a swap that
+// added a variable keeps the code it had rather than read the variable as undefined
+function runnable({ factory, slot, store, scope }: {
+  factory: Factory;
+  slot: Slot;
+  store: Store;
+  scope: unknown;
+}) {
+  const candidates = [factory, ...[...withHistory(slot).history].reverse()];
+  for (const candidate of candidates) {
+    const shape = factoryShapes.get(candidate);
+    const isReady = shape === undefined || canRun({
+      store,
+      shape,
+      scope,
+      visiting: new Set()
+    });
+    if (isReady) {
+      return candidate;
+    }
+  }
+
+  return factory;
+}
+
+// The closure's current code, made from the newest factory it can run when that is not
+// the one already made.
+function run({ instance, factory, slot, store, scope, self }: {
   instance: Instance;
   factory: Factory | undefined;
+  slot: Slot;
+  store: Store;
   scope: unknown;
   self: unknown;
 }) {
@@ -362,10 +576,19 @@ function run({ instance, factory, scope, self }: {
     throw new Error("closure has no code");
   }
 
-  const isStale = instance.factory !== factory;
+  const isStale = instance.factory !== factory && instance.tried !== factory;
   if (isStale) {
-    instance.callable = factory(scope, self);
-    instance.factory = factory;
+    instance.tried = factory;
+    const chosen = runnable({
+      factory,
+      slot,
+      store,
+      scope
+    });
+    if (chosen !== instance.factory) {
+      instance.callable = chosen(scope, self);
+      instance.factory = chosen;
+    }
   }
 
   return instance.callable;

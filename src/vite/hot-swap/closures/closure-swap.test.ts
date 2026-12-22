@@ -110,7 +110,7 @@ const GROW_V1 = `export function make() {
 }
 `;
 
-test("a variable the new body reads that the old scope lacks is undefined, and a removed site keeps its body", async () => {
+test("a closure whose new body reads a variable its scope lacks keeps the code it had", async () => {
   const file = active().write({
     name: "grow.js",
     code: GROW_V1
@@ -131,7 +131,7 @@ test("a variable the new body reads that the old scope lacks is undefined, and a
 }
 `
   });
-  assert.deepEqual(made.read(), [1, undefined]);
+  assert.equal(made.read(), 1);
   assert.deepEqual(module.make().read(), [1, 5]);
 });
 
@@ -155,4 +155,37 @@ test("a site that cannot be swapped is reported with its reason", async () => {
   });
   const report = swaps.at(-1);
   assert.deepEqual(report?.unswappable.map(entry => entry.reason), ["an arrow that uses arguments of the function around it"]);
+});
+
+const INSIGHTS_V1 = `export function createInsights(state) {
+  let count = 0;
+  return {
+    view() { count += 1; return "v1:" + state + ":" + count; }
+  };
+}
+`;
+
+test("a closure made before a swap calls an inner function the swap added, against the scope it had", async () => {
+  const file = active().write({
+    name: "insights.js",
+    code: INSIGHTS_V1
+  });
+  const module = await active().runner.import<{ createInsights: (state: string) => { view: () => string } }>(file);
+  const made = module.createInsights("a");
+  assert.equal(made.view(), "v1:a:1");
+
+  await active().edit({
+    file,
+    code: `export function createInsights(state) {
+  let count = 0;
+  function writeOnView(prefix) { count += 1; return prefix + ":" + state + ":" + count; }
+  return {
+    view() { return writeOnView("v2"); }
+  };
+}
+`
+  });
+  assert.equal(made.view(), "v2:a:2");
+  assert.equal(made.view(), "v2:a:3");
+  assert.equal(module.createInsights("b").view(), "v2:b:1");
 });

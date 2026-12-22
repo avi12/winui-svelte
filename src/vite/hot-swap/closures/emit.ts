@@ -76,15 +76,21 @@ export function functionForwarder({ call, length, isGenerator }: {
 }
 
 /** The text before and after a hoisted body's source in its `define` call. */
-export function definition({ site, shape, header, isArrow }: {
+export function definition({ site, shape, header, isArrow, declaration }: {
   site: string;
   shape: string;
   header: string;
   isArrow: boolean;
+  // A function declaration's name and length, which a swap can add to scopes made before it
+  declaration: {
+    readonly name: string;
+    readonly length: number;
+  } | undefined;
 }) {
   const parameters = isArrow ? `${OUTER}, ${SELF}` : OUTER;
+  const declared = declaration === undefined ? "" : `declares: ${quoted(declaration.name)}, length: ${declaration.length}, `;
   return {
-    before: `${CLOSURE}.define({ site: ${quoted(site)}, shape: ${quoted(shape)}, factory: function (${parameters}) { return ${header}`,
+    before: `${CLOSURE}.define({ site: ${quoted(site)}, shape: ${quoted(shape)}, ${declared}factory: function (${parameters}) { return ${header}`,
     after: `; } });\n`
   };
 }

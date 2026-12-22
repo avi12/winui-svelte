@@ -75,30 +75,42 @@ export class SiteEdits extends EditsBase {
       node,
       key: "async"
     });
+    const name = identifierName(
+      childOf({
+        node,
+        key: "id"
+      })
+    );
+    const isDeclaration = node.type === "FunctionDeclaration" && name !== undefined && !isGenerator;
     return this.move({
       site,
       shape,
       start,
-      header: `${isAsync ? "async " : ""}function${isGenerator ? "*" : ""} ${identifierName(
-                                                                               childOf({
-        node,
-        key: "id"
-      })
-                                                                             ) ?? ""}`,
+      header: `${isAsync ? "async " : ""}function${isGenerator ? "*" : ""} ${name ?? ""}`,
       replacement: functionForwarder({
         call,
         length,
         isGenerator
-      })
+      }),
+      ...isDeclaration && {
+        declaration: {
+          name,
+          length
+        }
+      }
     });
   }
 
-  private move({ site, shape, start, header, replacement }: {
+  private move({ site, shape, start, header, replacement, declaration }: {
     site: Site;
     shape: string;
     start: number;
     header: string;
     replacement: string;
+    declaration?: {
+      readonly name: string;
+      readonly length: number;
+    };
   }) {
     const end = site.node.end;
     const fragment = this.output.extract({
@@ -114,7 +126,8 @@ export class SiteEdits extends EditsBase {
       site: site.id,
       shape,
       header,
-      isArrow: site.isArrow
+      isArrow: site.isArrow,
+      declaration
     });
     return [before, fragment, after];
   }
