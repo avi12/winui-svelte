@@ -1,5 +1,5 @@
 import { roInitialize } from "@microsoft/dynwinrt";
-import { ImageCapture, installMediaDevices } from "#src/web-apis/capture/media-devices.js";
+import { ImageCapture, installMediaDevices, MediaDevices } from "#src/web-apis/capture/media-devices.js";
 import { installImageCodecs } from "#src/web-apis/images/images.js";
 import { initWindowsAppSdk } from "#src/window/bootstrap/bootstrap.js";
 import assert from "node:assert/strict";
@@ -29,7 +29,9 @@ test("the default camera gives a JPEG photo within the size box, then closes", a
   const uninstallDevices = installMediaDevices();
   const uninstallCodecs = installImageCodecs();
   try {
-    const infos = await navigator.mediaDevices.enumerateDevices();
+    const mediaDevices: unknown = navigator.mediaDevices;
+    assert.ok(mediaDevices instanceof MediaDevices);
+    const infos = await mediaDevices.enumerateDevices();
     const cameras = infos.filter(info => info.kind === "videoinput");
     if (cameras.length === 0) {
       context.skip("no camera is listed");
@@ -37,7 +39,7 @@ test("the default camera gives a JPEG photo within the size box, then closes", a
     }
 
     context.diagnostic(`cameras: ${cameras.map(camera => camera.label).join(", ")}`);
-    const stream = await navigator.mediaDevices.getUserMedia({ video: true });
+    const stream = await mediaDevices.getUserMedia({ video: true });
     const [track] = stream.getVideoTracks();
     assert.ok(track);
     try {
