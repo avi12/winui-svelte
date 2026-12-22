@@ -1165,6 +1165,21 @@ matching rules asks
 A style query (`@container style(...)`) and a container
 unit are not supported
 
+## Sticky state: `@container scroll-state(stuck: ...)`
+
+`container-type: scroll-state` (alone, or with a size type:
+`inline-size scroll-state`) makes an element a scroll-state container
+`@container [name] scroll-state(stuck: top)` around a rule makes it apply
+while the nearest such container ancestor is a `position: sticky` element held
+at that edge of its scroll viewer; `bottom`, `left`, `right`, `none` and the
+logical edges (`block-start`, `block-end`, `inline-start`, `inline-end`, laid
+out left to right and top to bottom) work too
+As in CSS, the rule styles what is inside the sticky element, never the
+element itself: give the sticky element a child to style, such as the ground
+that turns opaque only while a header is held
+The sticky element says when it is held as its scroll viewer's `ViewChanged`
+reports the offset; `snapped` and `scrollable` are not supported
+
 ## Window size: `@media`
 
 `@media (min-width: 600px)`, `(max-width)`, `(min-height)`, `(max-height)` (px;

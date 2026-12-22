@@ -2,7 +2,9 @@ import { isFrameworkElement } from "#src/win2d/element/element-guard.js";
 import { nearestScrollViewer } from "./scroll-host.ts";
 import { scrollOffset } from "./scroll-link.ts";
 import { ScrollAxis } from "#src/css/parse/conditions/scroll-timeline.js";
-import { stickyExpression, StickyParameter, StickyProperty, stickyRange } from "#src/css/translate/sticky/sticky-geometry.js";
+import { stickyExpression, StickyParameter, StickyProperty, stickyRange, stuckSides } from "#src/css/translate/sticky/sticky-geometry.js";
+import { StuckEdge } from "#src/css/parse/conditions/media.js";
+import { publishStuck } from "#src/css/runtime/queries/scroll-state.js";
 import { keepElementPinned } from "#src/win2d/element/pinned-element.js";
 import type { StickyHost } from "#src/css/translate/sticky/sticky-properties.js";
 import type { StickyInsets } from "#src/css/translate/sticky/sticky-write.js";
@@ -74,13 +76,17 @@ function pinAxis({ compositor, visual, pinned, axis, insets }: {
   const target = `${TRANSLATION}.${axis === ScrollAxis.HORIZONTAL ? "X" : "Y"}`;
   const numbers = compositor.createPropertySet();
   const written = new Map<string, number>();
-  function refresh() {
+  function measure() {
     const geometry = geometryOf({
       pinned,
       axis,
       insets
     });
-    const range = stickyRange(geometry);
+    return stickyRange(geometry);
+  }
+
+  let range = measure();
+  function write() {
     for (const property of Object.values(StickyProperty)) {
       const value = range[property];
       const isChanged = written.get(property) !== value;
@@ -91,14 +97,33 @@ function pinAxis({ compositor, visual, pinned, axis, insets }: {
     }
   }
 
-  refresh();
+  function refresh() {
+    range = measure();
+    write();
+  }
+
+  write();
   const animation = compositor.createExpressionAnimation(stickyExpression(axis));
   const scrollProperties = ElementCompositionPreview.getScrollViewerManipulationPropertySet(pinned.scroller);
   animation.setReferenceParameter(StickyParameter.SCROLLER, scrollProperties);
   animation.setReferenceParameter(StickyParameter.PIN, numbers);
   visual.startAnimation(target, animation);
+  const isHorizontal = axis === ScrollAxis.HORIZONTAL;
   return {
     refresh,
+    // The edges the pin holds the element at now, for `@container scroll-state(stuck: ...)`.
+    stuckEdges() {
+      const { isNear, isFar } = stuckSides({
+        range,
+        offset: scrollOffset({
+          scroller: pinned.scroller,
+          axis
+        })
+      });
+      const nearEdge = isHorizontal ? StuckEdge.LEFT : StuckEdge.TOP;
+      const farEdge = isHorizontal ? StuckEdge.RIGHT : StuckEdge.BOTTOM;
+      return [...isNear ? [nearEdge] : [], ...isFar ? [farEdge] : []];
+    },
     release() {
       visual.stopAnimation(target);
       animation.close();
@@ -136,13 +161,31 @@ function attach({ element, insets }: {
     axis,
     insets
   }));
+  // The UI thread hears where the scroll viewer is as it moves (the compositor moves the
+  // element): it says which edges hold the element, for the rules that ask.
+  function publish() {
+    publishStuck({
+      control: element,
+      edges: new Set(axes.flatMap(each => each.stuckEdges()))
+    });
+  }
+
+  const stopViewChanged = scroller.onViewChanged(publish);
+  publish();
   return {
     refresh() {
       for (const each of axes) {
         each.refresh();
       }
+
+      publish();
     },
     release() {
+      stopViewChanged();
+      publishStuck({
+        control: element,
+        edges: new Set()
+      });
       for (const each of axes) {
         each.release();
       }

@@ -263,6 +263,21 @@ test("at-rules with no WinUI meaning say what to write instead", () => {
   assert.match(errors("@scope (.card) { .title { opacity: 1 } }").join(), /@scope has no WinUI meaning.*component build/u);
 });
 
+test("an @container scroll-state rule keeps the edge, logical edges read as a left-to-right window lays them out", () => {
+  const { sheet, diagnostics } = translateStyleSheet({
+    file: "t.svelte",
+    css: ".h { container-type: scroll-state }\n@container head scroll-state(stuck: top) { .a { opacity: 0.5 } }\n@container scroll-state( stuck : block-end ) { .b { opacity: 0.5 } }\n@container scroll-state(stuck: none) { .c { opacity: 0.5 } }",
+    resources
+  });
+  assert.deepEqual(diagnostics, []);
+  const queries = sheet.rules.flatMap(rule => rule.media === undefined ? [] : [[rule.media.container, rule.media.stuck]]);
+  assert.deepEqual(queries, [
+    ["head", "top"],
+    ["", "bottom"],
+    ["", "none"]
+  ]);
+});
+
 test("an @container rule keeps its bounds and the container's name", () => {
   const { sheet, diagnostics } = translateStyleSheet({
     file: "t.svelte",

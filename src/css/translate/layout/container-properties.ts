@@ -1,14 +1,16 @@
 import { type ExpansionInput, type GroupInput, OUTPUT_WRITE, type PropertyGroup } from "#src/css/translate/engine/property-kit.js";
 import { longhand } from "#src/css/translate/shorthand/shorthands.js";
 import { splitSlash, splitWords } from "#src/css/parse/math/values.js";
-import { registerContainer } from "#src/css/runtime/queries/containers.js";
+import { ContainerKind, registerContainer } from "#src/css/runtime/queries/containers.js";
 
 const TYPE = "container-type";
 const NAME = "container-name";
 const SHORTHAND = "container";
 const CONTAINER_TARGET = "container";
 const MAX_SHORTHAND_PARTS = 2;
-const CONTAINER_TYPES: ReadonlySet<string> = new Set(["size", "inline-size"]);
+// The write's value: the kinds, then the names, each space separated.
+const WRITE_SEPARATOR = "/";
+const SIZE_TYPES: ReadonlySet<string> = new Set(["size", "inline-size"]);
 
 /** The members `container-type` and `container-name` are lowered from, and their shorthand. */
 export const CONTAINER_MEMBERS = [TYPE, NAME, SHORTHAND];
@@ -38,20 +40,45 @@ function expandContainer({ declaration, reader }: ExpansionInput) {
   ];
 }
 
-// A container is an element with a type: it is registered, with its names, for the
-// `@container` rules of the elements under it.
+function isContainerKind(word: string): word is ContainerKind {
+  return word === ContainerKind.SIZE || word === ContainerKind.SCROLL_STATE;
+}
+
+// The kinds a `container-type` makes: `size` or `inline-size`, `scroll-state`, or
+// both (`inline-size scroll-state`); null for anything else, an empty set for `normal`.
+function kindsOf(typeValue: string) {
+  const words = splitWords(typeValue.toLowerCase());
+  const kinds = new Set<ContainerKind>();
+  for (const word of words) {
+    const isSize = SIZE_TYPES.has(word) && !kinds.has(ContainerKind.SIZE);
+    const isScrollState = word === ContainerKind.SCROLL_STATE && !kinds.has(ContainerKind.SCROLL_STATE);
+    const isNormal = word === "normal" && words.length === 1;
+    if (isSize) {
+      kinds.add(ContainerKind.SIZE);
+    } else if (isScrollState) {
+      kinds.add(ContainerKind.SCROLL_STATE);
+    } else if (!isNormal) {
+      return null;
+    }
+  }
+
+  return kinds;
+}
+
+// A container is an element with a type: it is registered, with its names and kinds,
+// for the `@container` rules of the elements under it.
 function container(input: GroupInput) {
   const type = input.readers.get(TYPE);
   const names = input.readers.get(NAME);
-  const typeWord = type?.single()?.toLowerCase();
-  const isContainer = typeWord !== undefined && CONTAINER_TYPES.has(typeWord);
-  if (!isContainer) {
-    const isUnknown = typeWord !== undefined && typeWord !== "normal";
-    if (isUnknown) {
-      type?.expected("size, inline-size or normal (a style container query has no WinUI meaning)");
-    }
+  const kinds = type === undefined ? new Set<ContainerKind>() : kindsOf(type.declaration.value);
+  if (kinds === null) {
+    type?.expected("size, inline-size, scroll-state or normal (a style container query has no WinUI meaning)");
+    return [];
+  }
 
-    const isNameAlone = names !== undefined && typeWord === undefined;
+  const isContainer = kinds.size > 0;
+  if (!isContainer) {
+    const isNameAlone = names !== undefined && type === undefined;
     if (isNameAlone) {
       names.warn("container-name does nothing without a container-type");
     }
@@ -62,7 +89,7 @@ function container(input: GroupInput) {
   return [{
     kind: OUTPUT_WRITE,
     target: CONTAINER_TARGET,
-    value: splitWords(names?.declaration.value ?? "").join(" ")
+    value: [[...kinds].join(" "), splitWords(names?.declaration.value ?? "").join(" ")].join(WRITE_SEPARATOR)
   } as const];
 }
 
@@ -73,10 +100,14 @@ export function containerGroups() {
     lower: container,
     shorthands: new Map([[SHORTHAND, expandContainer]]),
     writes: {
-      [CONTAINER_TARGET]: ({ control, value }) => registerContainer({
-        control,
-        names: value
-      })
+      [CONTAINER_TARGET]({ control, value }) {
+        const [kinds = "", names = ""] = value.split(WRITE_SEPARATOR);
+        return registerContainer({
+          control,
+          names,
+          kinds: new Set(splitWords(kinds).filter(isContainerKind))
+        });
+      }
     }
   } satisfies PropertyGroup];
 }

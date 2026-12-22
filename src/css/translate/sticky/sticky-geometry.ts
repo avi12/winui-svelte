@@ -18,6 +18,9 @@ export const StickyProperty = {
   FAR_MAX: "FarMax"
 } as const;
 
+/** A scalar of a pin's property set. */
+export type StickyProperty = typeof StickyProperty[keyof typeof StickyProperty];
+
 /** One axis of a sticky element, in px of the scrolled content. */
 export interface StickyAxisGeometry {
   readonly start: number;
@@ -59,4 +62,21 @@ export function stickyExpression(axis: ScrollAxis) {
   const near = `Clamp(${read(StickyProperty.NEAR_FROM)} - ${translation}, 0, ${read(StickyProperty.NEAR_MAX)})`;
   const far = `Clamp(${translation} + ${read(StickyProperty.FAR_FROM)}, 0, ${read(StickyProperty.FAR_MAX)})`;
   return `${near} - ${far}`;
+}
+
+/**
+ * Whether the pin holds the element at its near edge (top or left) and at its
+ * far edge (bottom or right) at this scroll offset: the expression moves it
+ * there by more than nothing, as CSS calls an element stuck.
+ */
+export function stuckSides({ range, offset }: {
+  range: Readonly<Record<StickyProperty, number>>;
+  offset: number;
+}) {
+  const near = Math.min(Math.max(range[StickyProperty.NEAR_FROM] + offset, 0), range[StickyProperty.NEAR_MAX]);
+  const far = Math.min(Math.max(range[StickyProperty.FAR_FROM] - offset, 0), range[StickyProperty.FAR_MAX]);
+  return {
+    isNear: near > 0,
+    isFar: far > 0
+  };
 }

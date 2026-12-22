@@ -19,6 +19,8 @@ import {
   styledFakeElement
 } from "#src/css/runtime/runtime/test-support/fixtures.js";
 import { containerGroups } from "#src/css/translate/layout/container-properties.js";
+import { publishStuck } from "#src/css/runtime/queries/scroll-state.js";
+import { StuckEdge } from "#src/css/parse/conditions/media.js";
 import { queryGroups } from "#src/css/translate/state/query-properties.js";
 import assert from "node:assert/strict";
 import { test } from "node:test";
@@ -280,6 +282,54 @@ test("an @container rule follows the nearest container's size, and listens only 
   assert.equal(host.handlers.has("SizeChanged"), false);
   element.dispose();
   hostElement.dispose();
+});
+
+test("an @container scroll-state rule applies while its sticky container is stuck at that edge", () => {
+  registerPropertyGroups(containerGroups());
+  registerStyleSheet(
+    sheet({
+      id: "stuck.svelte",
+      css: ".head.svelte-9 { container-type: inline-size scroll-state }\n.ground.svelte-9 { opacity: 0 }\n@container scroll-state(stuck: top) { .ground.svelte-9 { opacity: 1 } }\n@container (min-width: 300px) { .ground.svelte-9 { width: 10px } }"
+    })
+  );
+  const head = control({
+    actualWidth: 500,
+    actualHeight: 40
+  });
+  const headElement = styledFakeElement({
+    control: head,
+    elementType: "border"
+  });
+  headElement.setClasses("head svelte-9");
+  const ground = control({
+    parent: head
+  });
+  const element = styledFakeElement({
+    control: ground,
+    elementType: "border"
+  });
+  element.setClasses("ground svelte-9");
+  assert.match(ground.style ?? "", /Opacity" Value="0"/u);
+  assert.match(ground.style ?? "", /Width" Value="10"/u, "the same container still answers size queries");
+
+  publishStuck({
+    control: head,
+    edges: new Set([StuckEdge.TOP])
+  });
+  assert.match(ground.style ?? "", /Opacity" Value="1"/u);
+
+  publishStuck({
+    control: head,
+    edges: new Set([StuckEdge.BOTTOM])
+  });
+  assert.match(ground.style ?? "", /Opacity" Value="0"/u);
+
+  publishStuck({
+    control: head,
+    edges: new Set()
+  });
+  element.dispose();
+  headElement.dispose();
 });
 
 test("@starting-style styles an element until it is loaded, then the normal style takes over", () => {

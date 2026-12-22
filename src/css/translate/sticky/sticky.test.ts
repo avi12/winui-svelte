@@ -1,4 +1,4 @@
-import { stickyExpression, stickyRange } from "./sticky-geometry.ts";
+import { stickyExpression, stickyRange, stuckSides } from "./sticky-geometry.ts";
 import { keepPinned } from "./sticky-lifecycle.ts";
 import { ScrollAxis } from "#src/css/parse/conditions/scroll-timeline.js";
 import assert from "node:assert/strict";
@@ -22,6 +22,34 @@ test("a top inset holds from the element's place to the end of its containing bl
     FarFrom: 0,
     FarMax: 0
   });
+});
+
+test("a top-inset element is stuck from the moment it reaches the edge until its block carries it away", () => {
+  const range = stickyRange(HEADER);
+  const stuckAt = (offset: number) => stuckSides({
+    range,
+    offset
+  }).isNear;
+  assert.deepEqual([0, 100, 101, 250, 380, 381].map(stuckAt), [false, false, true, true, true, true]);
+  const { isFar } = stuckSides({
+    range,
+    offset: 200
+  });
+  assert.equal(isFar, false);
+});
+
+test("a bottom-inset element below the viewport is stuck at the bottom until it scrolls into place", () => {
+  const range = stickyRange({
+    ...HEADER,
+    start: 380,
+    near: null,
+    far: 10
+  });
+  const stuckAt = (offset: number) => stuckSides({
+    range,
+    offset
+  }).isFar;
+  assert.deepEqual([0, 209, 210, 300].map(stuckAt), [true, true, false, false]);
 });
 
 test("a bottom inset carries up no farther than the start of the containing block", () => {

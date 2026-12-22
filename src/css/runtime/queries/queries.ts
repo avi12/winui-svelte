@@ -1,4 +1,4 @@
-import { ContainerWatch } from "./containers.ts";
+import { containerKey, ContainerKind, ContainerWatch } from "./containers.ts";
 import type { ElementEnvironment } from "./environment.ts";
 import type { CssNative } from "#src/css/runtime/runtime.js";
 import { environmentOf } from "#src/css/runtime/runtime.js";
@@ -8,9 +8,10 @@ import type { Rule } from "#src/css/translate/types.js";
 
 /**
  * What decides, for one element, whether a rule applies beyond its state: the
- * window's size (`@media`), a container's (`@container`) and whether the
- * element has loaded yet (`@starting-style`). It lives apart from the runtime
- * so a window whose sheets use none of these carries none of it.
+ * window's size (`@media`), a container's size or scroll state (`@container`)
+ * and whether the element has loaded yet (`@starting-style`). It lives apart
+ * from the runtime so a window whose sheets use none of these carries none of
+ * it.
  */
 export class ElementQueries {
   private readonly control: object;
@@ -40,7 +41,13 @@ export class ElementQueries {
     this.watchSettling(candidates.some(rule => rule.startingStyle === true));
     const queries = candidates.flatMap(rule => rule.media ?? []);
     this.syncViewport(queries.some(query => query.container === undefined));
-    this.syncContainers(new Set(queries.flatMap(query => query.container ?? [])));
+    const containerKeys = queries.flatMap(({ container, stuck }) => container === undefined ? [] : [
+      containerKey({
+        kind: stuck === undefined ? ContainerKind.SIZE : ContainerKind.SCROLL_STATE,
+        name: container
+      })
+    ]);
+    this.syncContainers(new Set(containerKeys));
     this.syncEnvironment(new Set(queries.flatMap(query => query.container === undefined ? query.query ?? [] : [])));
   }
 
@@ -50,6 +57,15 @@ export class ElementQueries {
     const isUnconditional = media === undefined;
     if (isUnconditional) {
       return true;
+    }
+
+    const { container, stuck } = media;
+    const isScrollState = container !== undefined && stuck !== undefined;
+    if (isScrollState) {
+      return this.containers?.isStuckAt({
+        name: container,
+        edge: stuck
+      }) === true;
     }
 
     const isSizeMatching = mediaMatches({
@@ -122,8 +138,8 @@ export class ElementQueries {
   }
 
   // Listens to the containers the matching @container rules ask about.
-  private syncContainers(names: ReadonlySet<string>) {
-    const isUnneeded = names.size === 0 && this.containers === null;
+  private syncContainers(keys: ReadonlySet<string>) {
+    const isUnneeded = keys.size === 0 && this.containers === null;
     if (isUnneeded) {
       return;
     }
@@ -133,7 +149,7 @@ export class ElementQueries {
       native: this.native,
       refresh: this.refresh
     });
-    this.containers.sync(names);
+    this.containers.sync(keys);
   }
 
   // Listens to the window's size exactly while some matching rule is under an @media.

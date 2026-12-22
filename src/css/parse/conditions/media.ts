@@ -2,6 +2,18 @@
 // A rule under one applies while the size matches, and the runtime restyles the
 // element when the window is resized across a bound.
 
+/** An edge of its scroll viewer a sticky element can be held at; `none` asks that it is held at none. */
+export const StuckEdge = {
+  TOP: "top",
+  BOTTOM: "bottom",
+  LEFT: "left",
+  RIGHT: "right",
+  NONE: "none"
+} as const;
+
+/** An edge of its scroll viewer a sticky element can be held at. */
+export type StuckEdge = typeof StuckEdge[keyof typeof StuckEdge];
+
 /** The four bounds of a query. */
 type BoundName = "minWidth" | "maxWidth" | "minHeight" | "maxHeight";
 
@@ -16,6 +28,12 @@ export interface MediaCondition {
    * container of any name), whose size the bounds are about. Absent for `@media`.
    */
   container?: string;
+  /**
+   * Set for an `@container scroll-state(stuck: top)` query: the edge the
+   * container (a sticky element) must be held at, or `none`. Such a query has
+   * no bounds.
+   */
+  stuck?: StuckEdge;
   /**
    * The rest of an `@media` query, text the one evaluator (media/query.ts)
    * reads: `(prefers-reduced-motion: reduce)`. The bounds above are the size
@@ -99,9 +117,31 @@ export function parseMediaQuery(prelude: string) {
   return condition;
 }
 
+const SCROLL_STATE = /^scroll-state\(\s*stuck\s*:\s*(?<edge>[a-z-]+)\s*\)$/iu;
+
+// The edge a `stuck` value names; the logical ones as a left-to-right, top-to-bottom window lays them out.
+const STUCK_EDGES: ReadonlyMap<string, StuckEdge> = new Map([
+  ["top", StuckEdge.TOP],
+  ["bottom", StuckEdge.BOTTOM],
+  ["left", StuckEdge.LEFT],
+  ["right", StuckEdge.RIGHT],
+  ["none", StuckEdge.NONE],
+  ["block-start", StuckEdge.TOP],
+  ["block-end", StuckEdge.BOTTOM],
+  ["inline-start", StuckEdge.LEFT],
+  ["inline-end", StuckEdge.RIGHT]
+]);
+
+// `scroll-state(stuck: top)`: the edge, or null for any other scroll state.
+function stuckQuery(text: string) {
+  const edge = SCROLL_STATE.exec(text)?.groups?.["edge"]?.toLowerCase() ?? "";
+  return STUCK_EDGES.get(edge) ?? null;
+}
+
 /**
- * Reads the prelude of an `@container` rule, `[name] (min-width: 400px)`, into
- * bounds on the nearest container (of that name); null when it asks about
+ * Reads the prelude of an `@container` rule, `[name] (min-width: 400px)` or
+ * `[name] scroll-state(stuck: top)`, into bounds on the nearest container (of
+ * that name), or the edge it must be stuck at; null when it asks about
  * anything else (a style query, `inline-size` is read as width).
  */
 export function parseContainerQuery(prelude: string) {
@@ -110,6 +150,19 @@ export function parseContainerQuery(prelude: string) {
   const isParenthesized = open >= 0;
   if (!isParenthesized) {
     return null;
+  }
+
+  const scrollState = /scroll-state\s*\(/iu.exec(text);
+  if (scrollState !== null) {
+    const stuck = stuckQuery(text.slice(scrollState.index));
+    return stuck === null ? null : {
+      minWidth: null,
+      maxWidth: null,
+      minHeight: null,
+      maxHeight: null,
+      container: text.slice(0, scrollState.index).trim(),
+      stuck
+    } satisfies MediaCondition;
   }
 
   const condition = parseMediaQuery(text.slice(open).replaceAll("inline-size", "width").replaceAll("block-size", "height"));
