@@ -234,6 +234,8 @@
     "src/dev/dev-window.ts",
     "examples/keys/main.ts",
     "examples/hotkeys/main.ts",
+    "examples/foreground/main.ts",
+    "examples/stroke-budget/main.ts",
     "examples/direct3d/main.ts",
     "examples/win2d/main.ts",
     "examples/win2d-packaged/main.ts",
