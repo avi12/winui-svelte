@@ -10,6 +10,8 @@ import type { GraphicsCaptureItem } from "#winui/windows/graphics/capture/Graphi
 
 const KEEP_ALIVE_MILLISECONDS = 1000;
 
+const DRAIN_OVERSAMPLING = 2;
+
 /** What `openFrameSource` is given. */
 export interface FrameSourceOptions {
   /** The monitor or window to capture. */
@@ -74,9 +76,11 @@ export function openFrameSource({ item, targetFramesPerSecond, isCursorCaptured,
 
   // The pool is drained at the stream's own rate, not only when a frame is read: once its buffers
   // fill, Windows drops every newer frame until one is taken, so a source read once a second would
-  // hand back a frame from just after the last read and never the screen as it is now
+  // hand back a frame from just after the last read and never the screen as it is now. Windows
+  // paces the frames at the rate; the drain runs at twice it, since a tick drawn at the same rate as
+  // the frames slips past one now and then and finds two waiting, one of them dropped
   const drain = startTick({
-    framesPerSecond: targetFramesPerSecond,
+    framesPerSecond: targetFramesPerSecond * DRAIN_OVERSAMPLING,
     onTick: takeNewest
   });
   // The drain does not keep the process alive, but the first frame is found by it: until then a
@@ -119,7 +123,7 @@ export function openFrameSource({ item, targetFramesPerSecond, isCursorCaptured,
     },
     setTargetFramesPerSecond(framesPerSecond: number) {
       source.setTargetFramesPerSecond(framesPerSecond);
-      drain.setFramesPerSecond(framesPerSecond);
+      drain.setFramesPerSecond(framesPerSecond * DRAIN_OVERSAMPLING);
     },
     close() {
       drain.stop();

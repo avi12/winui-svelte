@@ -9528,6 +9528,9 @@ source.close();
   so a rate that is not a whole number of milliseconds (120 a second is 8.33
   ms) keeps its count, and a tick more than a period late is skipped rather
   than run back to back
+- Windows paces the frames (`minUpdateInterval`, three quarters of a period)
+  and the drain runs at twice the rate, so a frame is never missed by a tick
+  that slipped: a tile takes 99 percent of the frames Windows delivers
 - `monitorItemOf` takes a rectangle or a `displayId`
 - `isSoftwareRenderer: true` draws on Windows' software renderer (WARP, the
   shared device of `CanvasDevice.getSharedDevice(true)`), as on a machine with

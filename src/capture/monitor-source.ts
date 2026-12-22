@@ -18,8 +18,11 @@ import { DirectXPixelFormat } from "#winui/windows/graphics/direct-x/DirectXPixe
 // One buffer is held by the caller (the newest frame is kept), one is being drawn into, one is spare.
 const POOL_BUFFER_COUNT = 3;
 const TICKS_PER_MILLISECOND = 10_000;
-// Windows would otherwise deliver up to the monitor's refresh rate; a share
-// of the period asks for a frame a little before the next tick is due.
+// Windows paces the frames: it would otherwise deliver one each time the
+// desktop is composed, which beside a faster monitor is more often than this
+// monitor's own rate (70 a second for a 60 Hz monitor beside a 120 Hz one at
+// half a period). Three quarters of a period lets every frame of the rate
+// through and holds back the composition in between.
 const MIN_UPDATE_SHARE_OF_PERIOD = 0.75;
 const NATIVE_OBJECT = "_obj";
 
