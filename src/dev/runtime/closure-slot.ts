@@ -2,7 +2,10 @@
 // slot the dev runtime fills: the renderer imports no dev module, so a build
 // carries none of them, and the closures runtime and the renderer may be
 // separate evaluations of this module.
-const CLOSURE_SLOT_KEY = Symbol.for("winui-svelte.dev.closure-origins");
+const CLOSURE_SLOT_KEY = Symbol.for("winui-svelte.dev.closure-slot");
+// Where a dev runtime before 0.2.1 kept the origins alone, as a WeakMap that
+// cannot be redefined; a running app swapped onto this module adopts it.
+const LEGACY_ORIGINS_KEY = Symbol.for("winui-svelte.dev.closure-origins");
 
 /** The module each closure the hot swap's rewrite made was written in, and how to hear of a swap. */
 export interface ClosureSlot {
@@ -31,8 +34,16 @@ export function fillClosureSlot(slot: ClosureSlot) {
     return existing;
   }
 
-  Object.defineProperty(globalThis, CLOSURE_SLOT_KEY, { value: slot });
-  return slot;
+  const legacyOrigins: unknown = Object.getOwnPropertyDescriptor(globalThis, LEGACY_ORIGINS_KEY)?.value;
+  const filled = legacyOrigins instanceof WeakMap ? {
+    ...slot,
+    origins: legacyOrigins
+  } : slot;
+  Object.defineProperty(globalThis, CLOSURE_SLOT_KEY, {
+    value: filled,
+    configurable: true
+  });
+  return filled;
 }
 
 /**
