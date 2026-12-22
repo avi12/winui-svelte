@@ -83,6 +83,37 @@ test("a sticky element is pinned with its class and let go without it", () => {
   unregisterStyleSheet("stuck.svelte");
 });
 
+test("a sticky rule a swapped sheet removes lets the element go", () => {
+  const calls: string[] = [];
+  const host = {
+    pin({ insets }) {
+      calls.push(`pin ${insets.top}`);
+      return () => calls.push("release");
+    }
+  } satisfies StickyHost;
+  registerPropertyGroups(stickyGroups(host));
+  registerStyleSheet(
+    sheet({
+      id: "head.svelte",
+      css: ".head { position: sticky; top: 0 }"
+    })
+  );
+  const element = styledFakeElement({
+    control: control(),
+    elementType: "grid"
+  });
+  element.setClasses("head");
+  registerStyleSheet(
+    sheet({
+      id: "head.svelte",
+      css: ".head { opacity: 0.5 }\n.held-head { position: sticky; top: 0 }"
+    })
+  );
+  assert.deepEqual(calls, ["pin 0", "release"]);
+  element.dispose();
+  unregisterStyleSheet("head.svelte");
+});
+
 // What a window would draw with, as the calls it was given.
 function recordingHost() {
   const calls: string[] = [];
