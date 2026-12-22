@@ -1,8 +1,10 @@
 import assert from "node:assert/strict";
 import { spawn, spawnSync } from "node:child_process";
-import { mkdirSync, mkdtempSync, rmSync, symlinkSync, unlinkSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, symlinkSync, unlinkSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { test } from "node:test";
+import { removeFolder } from "#test/support/remove-folder.ts";
+import { PACKAGE_FOLDERS_VARIABLE } from "#src/vite/hot-swap/package-folders.js";
 
 // `winui dev` on an app with a background entrypoint and no window: a saved
 // file the background imports swaps into the running process, which keeps
@@ -15,21 +17,26 @@ const WAIT_MILLISECONDS = 30_000;
 const POLL_MILLISECONDS = 100;
 // For the watcher to see the files the background loaded
 const SETTLE_MILLISECONDS = 1000;
-const TICK_PATTERN = /tick (?<label>\w+) (?<started>\d+)/gu;
+const TICK_PATTERN = /tick (?<label>\w+) (?<started>\d+) (?<mark>\w+)/gu;
 
 const BACKGROUND = `import { defineBackground } from "winui-svelte/entrypoints";
 import { label } from "../label.ts";
+import { mark } from "../library/lib/mark.js";
 
 export default defineBackground({
   main() {
     const started = Date.now();
-    setInterval(() => console.log(\`tick \${label()} \${started}\`), 100);
+    setInterval(() => console.log(\`tick \${label()} \${started} \${mark()}\`), 100);
   }
 });
 `;
 
 function labelModule(label: string) {
   return `export function label() {\n  return "${label}";\n}\n`;
+}
+
+function markModule(mark: string) {
+  return `export function mark() {\n  return "${mark}";\n}\n`;
 }
 
 function startApp({ hasLabel }: { readonly hasLabel: boolean }) {
@@ -46,8 +53,16 @@ function startApp({ hasLabel }: { readonly hasLabel: boolean }) {
     writeFileSync(path.join(root, "label.ts"), labelModule("one"));
   }
 
+  // A package the app is developed beside, whose rebuilds the running process takes
+  const library = path.join(root, "library", "lib");
+  mkdirSync(library, { recursive: true });
+  writeFileSync(path.join(library, "mark.js"), markModule("a"));
   const child = spawn(process.execPath, ["--disable-warning=ExperimentalWarning", BIN, "dev"], {
     cwd: root,
+    env: {
+      ...process.env,
+      [PACKAGE_FOLDERS_VARIABLE]: library
+    },
     stdio: ["ignore", "pipe", "pipe"]
   });
   let output = "";
@@ -65,15 +80,12 @@ function startApp({ hasLabel }: { readonly hasLabel: boolean }) {
   };
 }
 
-function stopApp({ root, installed, child }: ReturnType<typeof startApp>) {
+async function stopApp({ root, installed, child }: ReturnType<typeof startApp>) {
   // The background is a process of its own under `winui dev`
   spawnSync("taskkill", ["/PID", String(child.pid), "/T", "/F"]);
   // The link first, so removing the app can never follow it into the repository.
   unlinkSync(installed);
-  rmSync(root, {
-    recursive: true,
-    force: true
-  });
+  await removeFolder(root);
 }
 
 function ticksOf(output: string) {
@@ -112,7 +124,38 @@ test("winui dev swaps a module the background imports into the running process",
     assert.equal(swapped?.["started"], first?.["started"], "the same process, its main not run again");
     assert.match(output(), /background worker: swapped 1 module/u);
   } finally {
-    stopApp(app);
+    await stopApp(app);
+  }
+});
+
+test("a background still swaps the app's modules after a package it runs on was rebuilt", { timeout: TIMEOUT_MILLISECONDS }, async () => {
+  const app = startApp({ hasLabel: true });
+  const { root, output } = app;
+  const isShown = (shown: string) => () => ticksOf(output()).some(tick => `${tick["label"]} ${tick["mark"]}` === shown);
+  try {
+    await until({
+      isMet: isShown("one a"),
+      output
+    });
+    const [first] = ticksOf(output());
+    await new Promise(resolve => setTimeout(resolve, SETTLE_MILLISECONDS));
+    writeFileSync(path.join(root, "library", "lib", "mark.js"), markModule("b"));
+    await until({
+      isMet: isShown("one b"),
+      output
+    });
+    for (const label of ["two", "three"]) {
+      writeFileSync(path.join(root, "label.ts"), labelModule(label));
+      await until({
+        isMet: isShown(`${label} b`),
+        output
+      });
+    }
+
+    const starts = new Set(ticksOf(output()).map(tick => tick["started"]));
+    assert.deepEqual([...starts], [first?.["started"]], "the same process, its main not run again");
+  } finally {
+    await stopApp(app);
   }
 });
 
@@ -131,7 +174,7 @@ test("a background that fails to load leaves winui dev up, and starts at the nex
       output
     });
   } finally {
-    stopApp(app);
+    await stopApp(app);
   }
 });
 
@@ -163,6 +206,6 @@ test("an error swapped code throws in a timer keeps the background running on, t
     assert.equal(swapped?.["started"], first?.["started"], "the same process, its main not run again");
     assert.doesNotMatch(output(), /the background exited/u);
   } finally {
-    stopApp(app);
+    await stopApp(app);
   }
 });

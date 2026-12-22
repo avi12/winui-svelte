@@ -2,11 +2,14 @@ import { hasEntryStarted, markEntryStarted } from "#src/dev/workers/entry-starte
 import { pathToFileURL } from "node:url";
 
 const DEV_FLAG = "--dev";
-if (!hasEntryStarted()) {
-  const [file, ...rest] = process.argv.slice(2);
-  // Read by `__WINUI_DEV__` in the app's entrypoints; a build replaces it with false
-  globalThis.__WINUI_DEV__ = rest.includes(DEV_FLAG);
-  const entry = (await import(/* @vite-ignore */ pathToFileURL(file ?? "").href)).default;
+const isStarted = hasEntryStarted();
+const [file, ...rest] = process.argv.slice(2);
+// Read by `__WINUI_DEV__` in the app's entrypoints; a build replaces it with false
+globalThis.__WINUI_DEV__ = rest.includes(DEV_FLAG);
+// Every time, its main only once: a module graph rebuilt in place holds the
+// app's modules through this import, and a module it lacks no longer swaps
+const entry = (await import(/* @vite-ignore */ pathToFileURL(file ?? "").href)).default;
+if (!isStarted) {
   // Only once the entry has loaded: one that failed to load (a missing file)
   // is evaluated again at the next save, and its main must run then
   markEntryStarted();
