@@ -37,3 +37,4 @@ export { PickerLocation } from "./window/pickers.ts";
 export { TaskbarFlashUntil, TaskbarProgressState } from "./window/taskbar/taskbar-calls.ts";
 export { DialogButton, DialogResult } from "./web-apis/dialogs/dialog-types.ts";
 export { BootstrapMode, RuntimeSource } from "./window/bootstrap/bootstrap-mode.ts";
+export { AudioCategory } from "./media/audio-stream/category.ts";
