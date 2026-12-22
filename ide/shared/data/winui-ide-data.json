@@ -3669,6 +3669,7 @@
     "height",
     "inline-size",
     "inset",
+    "interpolate-size",
     "justify-content",
     "justify-self",
     "left",
