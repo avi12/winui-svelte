@@ -306,6 +306,66 @@ test("a dev child process swaps a saved file and keeps running", async () => {
   }
 });
 
+// Like an app's background: its `main` never returns, so its import never
+// resolves, and a throw after a swap must not end it
+const LASTING_ENTRY = "import { next } from './counter.ts';\nprocess.stdin.on('data', line => {\n  if (String(line).startsWith('throw')) {\n    setTimeout(() => { throw new Error('thrown after the swap'); });\n    return;\n  }\n  process.stdout.write(`${next()}\\n`);\n});\nawait new Promise(() => {});\n";
+
+test("a dev child process whose entry never returns survives a throw after a swap", async () => {
+  const app = await devApp({ entry: LASTING_ENTRY });
+  const child = spawnEntryProcess({
+    entry: "host",
+    url: "unused.js",
+    env: {
+      ...process.env,
+      [DEV_ENTRIES_ENV]: JSON.stringify({ host: app.file })
+    },
+    stdio: ["pipe", "pipe", "ignore"]
+  });
+  try {
+    let output = "";
+    child.stdout?.on("data", chunk => {
+      output += String(chunk);
+    });
+    const ask = async ({ line, expected }: {
+      readonly line: string;
+      readonly expected: string;
+    }) => {
+      child.stdin?.write(line);
+      await within({
+        what: expected,
+        promise: new Promise<void>(resolve => {
+          const poll = setInterval(() => {
+            if (output.includes(expected)) {
+              clearInterval(poll);
+              resolve();
+            }
+          }, SETTLE_MILLISECONDS / 10);
+        })
+      });
+    };
+    await ask({
+      line: "go\n",
+      expected: "v1:1\n"
+    });
+    const swapped = nextEvent({
+      subscribe: onDevSwap,
+      what: "the swap report"
+    });
+    writeFileSync(app.counter, COUNTER_V2);
+    await swapped;
+    child.stdin?.write("throw\n");
+    await new Promise(resolve => setTimeout(resolve, SETTLE_MILLISECONDS));
+    await ask({
+      line: "go\n",
+      expected: "v2:2\n"
+    });
+    assert.equal(child.exitCode, null);
+  } finally {
+    child.kill();
+    await app.close();
+  }
+});
+
 test("a dev worker that cannot reach a dev module server runs the source and reports the limit", async () => {
   const { root, file } = appWith("import { parentPort } from 'node:worker_threads'; parentPort.postMessage('v1');");
   process.env[DEV_ENTRIES_ENV] = JSON.stringify({ lonely: file });

@@ -1,4 +1,5 @@
 import { reportRecovery } from "#src/dev/attach/dev-log.js";
+import { hasEntryStarted } from "#src/dev/workers/entry-started.js";
 import { commitSwap, rollBackSwap } from "#src/dev/runtime/swap-report.js";
 import { LiveEvent } from "#src/vite/dev/live/events.js";
 import { errorOf } from "#src/vite/compile/diagnostics.js";
@@ -175,7 +176,10 @@ export function createWorkerModuleRunner(peer: Peer) {
   }
 
   // A swap that failed before the module evaluated (it did not compile), which the collector never sees
+  // A swap reached the running code: from then on its throws are a swap's
+  let hasSwapped = false;
   function onSwapResult(result: SwapResult) {
+    hasSwapped = true;
     const isUnreported = result.kind === SwapResultKind.FAILED && result.reason !== lastRolledBack;
     if (isUnreported) {
       const error = new Error(result.reason);
@@ -216,24 +220,32 @@ export function createWorkerModuleRunner(peer: Peer) {
   // Once the entry has loaded, an error nothing caught (thrown by swapped code
   // in a timer or a promise) is reported like a failed swap, as in the
   // window's runner: left uncaught it would end the worker, a dev background
-  // with it, and the window it hosts would be opened again. Before, a failure
-  // still ends it, so an entry that cannot load starts again at the next save.
-  let isGuarded = false;
-  function guardUncaught() {
+  // with it, and the window it hosts would close. Before, a failure still
+  // ends it, so an entry that cannot load starts again at the next save. The
+  // handlers go in now: the background's import resolves only when its
+  // `main` returns, which a long-running app never does, so a guard put in
+  // after the import never guarded the background at all; a swap, or the
+  // background's `main` starting, is the sign it loaded.
+  let isLoaded = false;
+  function onUncaught(error: unknown) {
+    const isGuarded = isLoaded || hasSwapped || hasEntryStarted();
     if (isGuarded) {
+      reportFailure(errorOf(error));
       return;
     }
 
-    isGuarded = true;
-    process.on("unhandledRejection", error => reportFailure(errorOf(error)));
-    process.on("uncaughtException", error => reportFailure(errorOf(error)));
+    console.error(error);
+    process.exit(1);
   }
+
+  process.on("unhandledRejection", onUncaught);
+  process.on("uncaughtException", onUncaught);
 
   return {
     /** Loads a module through the runner of now (a rebuilt module graph has a new one). */
     async import(url: string) {
       const loaded = await swap.runner.import(url);
-      guardUncaught();
+      isLoaded = true;
       return loaded;
     }
   };
