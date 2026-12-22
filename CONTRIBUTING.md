@@ -227,6 +227,29 @@ or to `ContentPreTranslateMessage` handling (run `examples/keys` or any app):
   Notepad (`test/interaction/click-through.test.ts` asks Windows who a click would reach
   but sends none)
 
+What only a person with a real mouse can check, once per release that touches
+input, the pump or the window frame (run `examples/stroke-budget`, which covers
+a display with a borderless, topmost tool window; `bun run test:windows`
+replays its strokes with no pointer and prints the draw budget):
+
+- On the 4K display, press, drag a loop slowly, then fast with a gaming mouse,
+  and release; the stroke follows with no lag you can see
+- Press, drag out of the window past the screen's edge onto a second monitor,
+  release there; the stroke ends once and the capture is released
+- Press, Alt+Tab, then release; the stroke ends (the capture is lost) and
+  nothing stays captured
+- A right click ends the stroke and clears it, as Escape would
+- A global hotkey with another app in front (`examples/hotkeys`) fires without
+  the window ever taking the focus
+- A triple click on one spot within the double-click time counts as three
+  (WinUI gives no click count; the app counts)
+- The cursor shapes (cross, move, resize) follow the CSS `cursor` over the
+  right areas
+- With `isActivatable={false}` the moves still arrive; with it on, the window
+  takes the focus only when asked
+- Touch and pen are out of scope: a pen arrives as `pointerType` `pen`, with
+  the same events
+
 Tests must never inject real input into the desktop of whoever runs them: no
 `SetCursorPos`, `mouse_event`, `SendInput`, `keybd_event`, no clicks on the
 taskbar or the notification area, and no messages posted to windows the test

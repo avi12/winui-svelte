@@ -37,6 +37,8 @@ to keep every window off screen and unactivated (what the tests do)
 | `tray-entrypoint` | An app whose tray is `entrypoints/tray.ts`, built apart into `tray.js`, with a menu in levels; `main.ts` and `window.ts` never import it |
 | `tray-entrypoint-svelte` | The same, with the tray written as markup in `entrypoints/tray.svelte` (`{#each}` over recent items, `{#if}`), lowered at build so `tray.js` carries no Svelte |
 | `hotkeys` | A window hidden and shown by a global hotkey, with no tray icon |
+| `foreground` | Following the window in front (events, polling or not at all) and bringing a window to the front |
+| `stroke-budget` | A freehand stroke drawn four ways (a Polyline set or appended to, Path data, a Canvas 2D), with and without a glow, on a borderless topmost window covering a display; a `run` command replays a synthetic stroke and reports each frame's cost |
 | `counter`, `hello`, `lists`, ... | The focused examples the tests drive |
 
 `test/app/examples.test.ts` mounts the gallery, todo and settings in a real window
