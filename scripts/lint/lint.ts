@@ -20,6 +20,9 @@ const LIGHT_GIGABYTES = 0.5;
 const MILLISECONDS_PER_SECOND = 1000;
 const BUILD = "build";
 const IS_FULL = process.argv.includes("--full");
+// `--skip=check:package,check:editor`: steps another job runs (CI shards check:package).
+const SKIP_PREFIX = "--skip=";
+const SKIPPED = new Set(process.argv.filter(argument => argument.startsWith(SKIP_PREFIX)).flatMap(argument => argument.slice(SKIP_PREFIX.length).split(",")));
 
 interface StepResult {
   isOk: boolean;
@@ -157,7 +160,7 @@ const ALL_STEPS: Step[] = [
   }
 ];
 
-const STEPS = ALL_STEPS.filter(({ isFullOnly }) => IS_FULL || isFullOnly !== true);
+const STEPS = ALL_STEPS.filter(({ name, isFullOnly }) => (IS_FULL || isFullOnly !== true) && !SKIPPED.has(name));
 
 function gigabytesOf({ gigabytes = LIGHT_GIGABYTES }: Step) {
   return gigabytes;

@@ -161,11 +161,19 @@ function runAsync({ args, timeoutMilliseconds }: { args: string[]; timeoutMillis
 
 // The checker spends minutes creating a TypeScript program per entry point and
 // resolution mode, so the entry points are dealt out to a process each.
+// `--shard=2/6`: the third of six jobs checks every sixth entry point (CI runs
+// the six side by side); `--tarball=<path>` checks a tarball packed before.
+const shardSchema = z.string().regex(/^\d+\/\d+$/u).transform(text => text.split("/").map(Number));
+const shardArgument = process.argv.find(argument => argument.startsWith("--shard="))?.slice("--shard=".length);
+const [SHARD_INDEX = 0, SHARD_COUNT = 1] = shardArgument === undefined ? [] : shardSchema.parse(shardArgument);
+const GIVEN_TARBALL = process.argv.find(argument => argument.startsWith("--tarball="))?.slice("--tarball=".length);
+
 function entryPointShards() {
   const manifest: unknown = JSON.parse(readFileSync(path.join(PACKAGE_ROOT, "package.json"), "utf8"));
   const exportsMap = z.object({ exports: z.record(z.string(), z.unknown()) }).parse(manifest).exports;
   const shards: string[][] = Array.from({ length: ATTW_PROCESSES }, () => []);
-  for (const [iEntry, entry] of Object.keys(exportsMap).entries()) {
+  const entries = Object.keys(exportsMap).filter((_, iEntry) => iEntry % SHARD_COUNT === SHARD_INDEX);
+  for (const [iEntry, entry] of entries.entries()) {
     shards[iEntry % ATTW_PROCESSES]?.push(entry);
   }
 
@@ -177,8 +185,11 @@ const SCRATCH_FOLDER = path.join(PACKAGE_ROOT, ".verify");
 mkdirSync(SCRATCH_FOLDER, { recursive: true });
 const PACK_FOLDER = mkdtempSync(path.join(SCRATCH_FOLDER, "pack-"));
 try {
-  run(["pack", "--pack-destination", PACK_FOLDER]);
-  const tarball = path.join(PACK_FOLDER, readdirSync(PACK_FOLDER).filter(name => name.endsWith(".tgz"))[0] ?? "");
+  if (GIVEN_TARBALL === undefined) {
+    run(["pack", "--pack-destination", PACK_FOLDER]);
+  }
+
+  const tarball = GIVEN_TARBALL === undefined ? path.join(PACK_FOLDER, readdirSync(PACK_FOLDER).filter(name => name.endsWith(".tgz"))[0] ?? "") : path.resolve(GIVEN_TARBALL);
   const files = tarballFiles(tarball);
   const forbidden = files.filter(file => forbiddenInTarball.some(pattern => pattern.test(file)));
   const hasForbidden = forbidden.length > 0;
@@ -197,11 +208,12 @@ try {
   // The types import the bindings (#winui/*, dist/bindings) and what they
   // import (@microsoft/dynwinrt), which the checker's sandbox cannot resolve
   // from inside the tarball: that is its only complaint.
+  const isFirstShard = SHARD_INDEX === 0;
   await Promise.all([
-    runAsync({
+    ...isFirstShard ? [runAsync({
       args: ["exec", "publint", "run", tarball, "--strict"],
       timeoutMilliseconds: PACK_TIMEOUT_MILLISECONDS
-    }),
+    })] : [],
     ...entryPointShards().map(entryPoints => runAsync({
       args: [
         "exec",
