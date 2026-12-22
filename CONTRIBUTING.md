@@ -624,9 +624,43 @@ To add a Svelte release
   (`scripts/svelte-matrix/peer-range.test.ts` fails otherwise)
 - run `pnpm test` (the bundle test reads the one-Button size)
 
+## Dependencies
+
+Updates are made by hand, not by a bot: `pnpm -r outdated`, then `cargo
+update` in each crate, then the NuGet references and the actions; one group
+per commit, each through `pnpm lint` and `pnpm test`
+What is held back, and why:
+
+- `svelte` stays on 5.58: 5.61 adds a native custom renderer and moves the
+  internals `runtime-patch.ts` anchors on; the patch and the Svelte matrix
+  are rewritten for it first
+- `@microsoft/dynwinrt` and its codegen stay on 0.1.0-preview.24:
+  preview.26 changes the generated enums (each maps its numbers back to
+  names) and makes many values nullable, which the component generator and
+  about 850 places in `src` must take first
+- `oxlint` stays on 1.97: 1.98's `no-unused-private-class-members` reports a
+  private method called on another instance of its class, or by name from a
+  table
+- `typescript` stays on 6: TypeScript 7 is the `tsrs` port the repository
+  already runs, and `svelte-check` needs the TypeScript 6 package
+- `@types/node` stays on 24, as `engines.node` is 24
+- `@types/vscode` equals the lowest VS Code the extension supports
+  (`engines.vscode`)
+- `@types/web` is pinned to the DOM types that leave out `navigator.serial`,
+  which `src/web-apis/ports/serial.ts` declares; later ones declare Web
+  Serial themselves, with types that clash with ours
+- `fallow` stays on 2: fallow 3 reports about 25 new findings (test
+  fixtures, `.d.svelte.ts` default exports, class members) that need a
+  pass of their own
+- `lint-config` stays on 0.15: 0.16 replaces ESLint with template-lint for
+  Svelte, a migration of its own
+- the `windows` and `windows-core` crates stay below 0.63 in
+  `direct3d-native` and `shell-server`: 0.63 and later are a migration, as
+  their COM types lose `Send` and `Sync`, which the shell server relies on
+
 ## Patches
 
-`patches/svelte-language-server@0.18.8.patch` (applied by pnpm through
+`patches/svelte-language-server@0.19.2.patch` (applied by pnpm through
 `patchedDependencies` in `pnpm-workspace.yaml`) stops the editor check from
 reporting the inlay hints svelte2tsx writes for a component's content snippet
 It affects only `pnpm check:editor`, never the published package
