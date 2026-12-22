@@ -26,7 +26,7 @@
   const FIXED_TARGET = Number(host.options["target"] ?? Number.NaN);
 
   let handle: WindowHandle | undefined = $state();
-  let isAllowed = $state(false);
+  let isBorderless = $state(false);
   let labels = $state<Record<string, string>>({});
   const screens = displays();
   let current = new Map<string, (framesPerSecond: number) => void>();
@@ -45,22 +45,20 @@
   }
 
   const blank = new Uint8Array(TILE.width * TILE.height * CHANNELS);
-  const tiles = $derived.by(() => {
-    if (!isAllowed) {
-      return [];
-    }
-
-    return screens.areas.map(area => ({
+  const tiles = $derived(
+    screens.areas.map(area => ({
       id: area.id,
       refreshRate: area.refreshRate,
       source: writeableBitmapOf({
         ...TILE,
         pixels: blank
       })
-    }));
-  });
+    }))
+  );
 
   $effect(() => {
+    // A capture opened before the user allowed it keeps its border: opened again once they have
+    void isBorderless;
     // Windows composes a capture as often as the fastest monitor, so a tile is capped at its own monitor's rate.
     const opened = tiles.map(tile => openTile({
       displayId: tile.id,
@@ -125,8 +123,9 @@
     current.get(name)?.(Number(command["framesPerSecond"]));
   });
 
-  void allowBorderlessCapture().finally(() => {
-    isAllowed = true;
+  // A packaged app's first request waits for the user's answer, so the tiles do not wait for it
+  void allowBorderlessCapture().then(isAllowed => {
+    isBorderless = isAllowed;
     host.report({ kind: "ready" });
   });
 </script>

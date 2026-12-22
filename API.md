@@ -9666,6 +9666,9 @@ source.close();
 
 - `allowBorderlessCapture` asks Windows once per process to leave out the
   border; it resolves false (the border stays) without the capability or on refusal
+  In a packaged app the first request may wait for the user to answer Windows'
+  prompt, so open the source without waiting for it, and open it again once it
+  resolves true
 - The frame pool is drained at the stream's own rate, so a source read once a
   second still returns the screen as it is now; the drain runs on `startTick`,
   a timer whose deadlines are counted from the start (start plus n periods),
@@ -9748,6 +9751,10 @@ const draw = startTick({
   rest of the gap to 120 is frames Windows never delivered, since it delivers
   one only when the composed desktop changed, so a feed reaches the rate only
   when the screen changes that often
+- On the software renderer (WARP) the 3840 by 2160 monitor at 60 Hz took 58.8
+  of the 61 frames a second Windows delivered (12 seconds, 2026-12-23), a read
+  at 240 by 135 took 0.92 ms (2.44 at the 95th percentile), and the process
+  used about 12 percent of one core
 - Windows composes a capture as often as the fastest monitor: at a target of
   120 a 60 Hz monitor beside a 120 Hz one delivered 117 frames a second, so a
   tile's target is capped at its own monitor's `refreshRate`

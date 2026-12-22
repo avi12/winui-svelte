@@ -255,6 +255,17 @@ replays its strokes with no pointer and prints the draw budget):
 - Touch and pen are out of scope: a pen arrives as `pointerType` `pen`, with
   the same events
 
+What only a person with a second monitor can check, after a change to
+`src/capture` or `src/devices/display` (run `examples/capture-tiles`, which
+draws a live tile per monitor):
+
+- Unplug a monitor, or turn it off in Settings, while the tiles run; its tile
+  goes and the others carry on; plug it in again and the tile comes back
+- Change a monitor's refresh rate in Settings; its tile's target follows
+- In a packaged app that declares both capture capabilities, the first
+  `allowBorderlessCapture()` may show Windows' prompt; the tiles are live with
+  their border while it waits, and lose it once it is allowed
+
 Tests must never inject real input into the desktop of whoever runs them: no
 `SetCursorPos`, `mouse_event`, `SendInput`, `keybd_event`, no clicks on the
 taskbar or the notification area, and no messages posted to windows the test
