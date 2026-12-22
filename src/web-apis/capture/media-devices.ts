@@ -23,6 +23,7 @@ export type {
 } from "#src/web-apis/capture/media-recorder.js";
 export { BlobEvent, installMediaRecorder, MediaRecorder, MediaRecorderErrorEvent } from "#src/web-apis/capture/media-recorder.js";
 export { CropTarget, ImageCapture } from "#src/web-apis/capture/screen-capture.js";
+export type { PhotoSettings } from "#src/web-apis/capture/photo.js";
 export type { CameraFrames } from "#src/web-apis/camera/camera-frames.js";
 export { runCameraWorker } from "#src/web-apis/camera/camera-worker-job.js";
 export type { CameraWorkerStart, SpawnCameraWorker } from "#src/web-apis/camera/camera-worker.js";

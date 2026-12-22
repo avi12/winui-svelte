@@ -7990,7 +7990,19 @@ UI thread is a single-threaded one, where opening fails with `0x8001010E`;
   multithreaded one; everything, the axes and the `MediaCapture` included
 - `new ImageCapture(track).grabFrame()` gives a camera track's newest picture
   as an `ImageBitmap` (RGBA), waiting for the camera's first frame;
-  `track.cameraFrames` is what it reads through
+  `track.cameraFrames` is what it reads through; each read copies the newest
+  frame out and closes its `SoftwareBitmap` and `MediaFrameReference` on every
+  path, so the reader's small pool of frames never stalls
+- `new ImageCapture(track).takePhoto({ imageWidth, imageHeight })` gives the
+  same picture as an image file: a JPEG by default, shrunk with its aspect
+  kept to fit the box (never enlarged), through the encoder the canvas's
+  `convertToBlob` uses, so `installImageCodecs()` comes first; the extras
+  `type` and `quality` (0 to 1) choose the format, and the grabbed frame is
+  freed whether the encode succeeds or not
+- The cameras are the `videoinput` entries of `enumerateDevices()`; open one
+  with `getUserMedia({ video: { deviceId: { exact: id } } })`
+- `test/web-apis/camera.test.ts` opens a real camera only where
+  `WINUI_SVELTE_CAMERA=1` is set and one is listed, and skips otherwise
 - The worker's messages are a ProtocolMap over a `MessagePort`, and its frames
   arrive through a shared buffer, not copied into a message
 - An app that bundles its code, so the library's worker module is not beside
@@ -7999,12 +8011,20 @@ UI thread is a single-threaded one, where opening fails with `0x8001010E`;
   Worker(entryUrl, start) })`
 
 ```ts
+import { installImageCodecs } from "winui-svelte/web-apis/images";
 import { installMediaDevices } from "winui-svelte/web-apis/media-devices";
 
 installMediaDevices();
 const stream = await navigator.mediaDevices.getUserMedia({ video: true });
 const [track] = stream.getVideoTracks();
 const bitmap = await new ImageCapture(track).grabFrame();
+
+installImageCodecs();
+const still = await new ImageCapture(track).takePhoto({
+  imageWidth: 1280,
+  imageHeight: 1280,
+  quality: 0.7
+});
 ```
 
 #### Screen capture (`getDisplayMedia`, `ImageCapture`, `cropTo`)

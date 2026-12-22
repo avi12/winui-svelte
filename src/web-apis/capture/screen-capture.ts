@@ -11,6 +11,7 @@ import { fitWithin, wholeOf } from "#src/capture/region.js";
 import { clampedFramesPerSecond, parseRegion } from "#src/capture/schema.js";
 import { ImageData } from "#src/win2d/context-2d/content/image-data.js";
 import type { CameraFrames } from "#src/web-apis/camera/camera-frames.js";
+import { encodePhoto, type PhotoSettings } from "./photo.ts";
 
 // The Screen Capture, Region Capture and Image Capture parts of the web that a
 // display track needs: `track.cropTo(CropTarget)`, `new ImageCapture(track)`
@@ -236,8 +237,8 @@ async function cameraBitmapOf(frames: CameraFrames) {
 
 /**
  * The standard `ImageCapture`, for a display or camera track: `grabFrame()`
- * gives the track's picture now, as an `ImageBitmap`. `takePhoto`,
- * `getPhotoCapabilities` and `getPhotoSettings` are not here.
+ * gives the track's picture now, as an `ImageBitmap`; `takePhoto()` gives it
+ * as an image file. `getPhotoCapabilities` and `getPhotoSettings` are not here.
  */
 export class ImageCapture {
   readonly track: MediaStreamTrack;
@@ -291,6 +292,27 @@ export class ImageCapture {
         message: "Only the frames of a screen or a camera track are delivered"
       })
     );
+  }
+
+  /**
+   * The track's picture now, as an image file: a JPEG by default, shrunk to
+   * fit `imageWidth` by `imageHeight`. The frame it is made from is freed
+   * whether the encode succeeds or not.
+   *
+   * @param settings - The size box, and the extras `type` and `quality`.
+   * @returns The photo.
+   * @throws {DOMException} As `grabFrame` does.
+   */
+  async takePhoto(settings: PhotoSettings = {}) {
+    const bitmap = await this.grabFrame();
+    try {
+      return await encodePhoto({
+        bitmap,
+        settings
+      });
+    } finally {
+      bitmap.close();
+    }
   }
 
   get [Symbol.toStringTag]() {

@@ -4,6 +4,7 @@ import { readCanvas } from "#src/web-apis/images/images/bitmap.js";
 import { activeCodec } from "#src/web-apis/images/images/codec.js";
 import { pngBytesOf } from "#src/web-apis/images/png-writer.js";
 import type { CanvasElement } from "#src/win2d/context-2d/element/canvas-element.js";
+import type { ImageData } from "#src/win2d/context-2d/content/image-data.js";
 
 const PNG_DATA_PREFIX = "data:image/png;base64,";
 
@@ -29,23 +30,43 @@ function encodedType({ codec, type }: {
   return codec.canEncode(asked) ? asked : ImageMimeType.PNG;
 }
 
-async function encodeCanvas({ canvas, type, quality }: EncodeOptions) {
+/**
+ * Encodes pixels to an image file with Windows' codecs: the one encoder the
+ * canvas and `ImageCapture.takePhoto` share. A type Windows cannot write gives
+ * a PNG, as the platform does.
+ *
+ * @param options - `image`: the pixels; `type`: the media type asked for; `quality`: 0 to 1 for a lossy type.
+ * @returns The file, typed as what was encoded.
+ */
+export async function encodeImage({ image, type, quality }: {
+  readonly image: ImageData;
+  readonly type: string | undefined;
+  readonly quality: unknown;
+}) {
   const codec = activeCodec();
-  const isEmpty = canvas.width === 0 || canvas.height === 0;
-  if (isEmpty) {
-    return undefined;
-  }
-
   const encoded = encodedType({
     codec,
     type
   });
   const bytes = await codec.encode({
-    image: readCanvas(canvas),
+    image,
     type: encoded,
     quality: qualityOf(quality)
   });
   return new Blob([bytes.slice()], { type: encoded });
+}
+
+function encodeCanvas({ canvas, type, quality }: EncodeOptions) {
+  const isEmpty = canvas.width === 0 || canvas.height === 0;
+  if (isEmpty) {
+    return Promise.resolve(undefined);
+  }
+
+  return encodeImage({
+    image: readCanvas(canvas),
+    type,
+    quality
+  });
 }
 
 /** What `convertToBlob` takes. */

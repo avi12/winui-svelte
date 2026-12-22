@@ -54,8 +54,10 @@ export function fakeCodec() {
     type: string;
     quality: number | undefined;
   }[] = [];
+  const sizes: string[] = [];
   return {
     encoded,
+    sizes,
     codec: {
       canDecode: (type: string) => type === "image/png" || type === "image/gif",
       canEncode: (type: string) => type === "image/png" || type === "image/jpeg",
@@ -76,9 +78,11 @@ export function fakeCodec() {
         };
       },
       async encode(request: {
+        image: ImageData;
         type: string;
         quality: number | undefined;
       }) {
+        sizes.push(`${request.image.width}x${request.image.height}`);
         encoded.push({
           type: request.type,
           quality: request.quality
