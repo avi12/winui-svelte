@@ -57,7 +57,7 @@ monorepo needs no build step (the repository is a pnpm workspace, see
 | `winui-svelte/incremental` | `src/incremental/index.ts` | `createIncrementalSource()`, `IncrementalSource`, `IncrementalStatus`, `IncrementalState` (opt-in; see Incremental loading) |
 | `winui-svelte/image-search` | `src/image-search/index.ts` | `openImageSearch()`, `imageSearchUrl()`, `buildImageSearchRequest()`, `ImageSearchEngine` (opt-in; see Image search) |
 | `winui-svelte/downloads` | `src/downloads/index.ts` | `Downloads` (`chrome.downloads`), `fetchToFile()`, `markOfTheWeb()`, `DownloadError` (opt-in; see Downloads) |
-| `winui-svelte/updater` | `src/updater/index.ts` | `Updater`, `install()`, `uninstall()`, `createRelease()`, `fetchFeed()`, `compareVersions()`: Squirrel-style per-user install and updates (opt-in; see Updater) |
+| `winui-svelte/updater` | `src/updater/index.ts` | `Updater`, `install()`, `uninstall()`, `createRelease()`, `buildSetupExes()`, `fetchFeed()`, `compareVersions()`: Squirrel-style per-user install and updates (opt-in; see Updater) |
 | `winui-svelte/security` | `src/security/index.ts` | `protectData()`, `unprotectData()`, `wipe()`, `ProtectionScope`, `DataProtectionError`: Windows DPAPI, compatible with .NET `ProtectedData` (opt-in; see Security) |
 | `winui-svelte/app/widget-provider` | `src/app/com-server/widgets/widget-provider.ts` | `serveWidgetProvider`, `publishWidget`, `sendWidgetMessage` (see Widgets, previews and thumbnails) |
 | `winui-svelte/app/preview-handler` | `src/app/com-server/shell-handlers/preview-handler.ts` | `servePreviewHandler`, `PreviewKind` |
@@ -5709,6 +5709,12 @@ await createRelease({
   the repository, not in the npm package): it starts the newest folder, waits
   for the old process, rolls back a version that fails to start and sends the
   events above
+- `buildSetupExes({ crateDirectory, binaryName, feedUrl, name, version,
+  outputDirectory })` builds an app's one-click setup (a binary crate on the
+  Rust crate `winui-svelte-setup`, `setup/` in the repository) twice, with the
+  feed address compiled in: `<name>-<version>.exe` installs that release and
+  `<name>-setup.exe` the newest; run it after `createRelease`, into the same
+  folder, so the exes sit beside the zip they install
 - `installedVersions(root)` lists the `app-x.y.z` folders, newest first
 - Not done: delta packages
 - Most apps use it through `chrome.runtime`: `requestUpdateCheck`,
