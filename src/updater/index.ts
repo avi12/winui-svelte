@@ -1,4 +1,5 @@
 export { createRelease } from "./release/build-release.ts";
+export { buildSetupExes } from "./release/setup-exe.ts";
 export type { InstallIdentity, InstallOptions, UninstallOptions } from "./install/install.ts";
 export { install, uninstall } from "./install/install.ts";
 export { installedVersions } from "./install/install-layout.ts";
