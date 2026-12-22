@@ -44,6 +44,7 @@ The package installs with any of the three; an app runs on Bun 1.4.5 or newer
 - Windows, tray icons, notifications, hotkeys, taskbar and jump lists from code
 - Following the app in front and giving the foreground back to it (`winui-svelte/window/foreground`)
 - Secrets sealed for the user or the machine with Windows DPAPI (`winui-svelte/security`: `protectData`, `unprotectData`)
+- Microphone and speakers as PCM streams on one audio graph, with echo cancellation; camera stills through `ImageCapture.takePhoto`
 - Accessible through UI Automation, as WinUI makes each control
 - Hot swap in development: a saved file updates the open window
 - One file per entry for production; plain Node or Bun runs it

@@ -9026,6 +9026,85 @@ applied after them
 `state` follows the events; `canSeek` has none of its own and is read with the
 others
 
+## Audio streams (`winui-svelte/media/audio-stream`)
+
+The microphone and the speakers as 16-bit PCM streams, for a realtime voice
+app that sends the microphone up a socket and plays the voice that comes
+back, over one `AudioGraph`
+It is opt-in and does nothing at import
+
+```ts
+import {
+  AudioCategory,
+  createAudioSession,
+  createMicrophoneStream,
+  createSpeakerStream
+} from "winui-svelte/media/audio-stream";
+
+const session = await createAudioSession({ category: AudioCategory.COMMUNICATIONS });
+const microphone = await createMicrophoneStream({
+  session,
+  deviceId,
+  sampleRate: 16_000,
+  chunkMilliseconds: 40,
+  onchunk: pcm16 => socket.send(pcm16),
+  onlevel: peak => glow.follow(peak)
+});
+const speaker = await createSpeakerStream({
+  session,
+  sampleRate: 24_000,
+  leadMilliseconds: 80,
+  onlevel: peak => glow.follow(peak)
+});
+speaker.write(modelPcm16);
+speaker.flush();
+microphone.isMuted = true;
+await session.close();
+```
+
+- `createAudioSession({ category, samplesPerQuantum })` builds and starts the
+  graph with the default speakers; the microphone and the speaker streams of
+  one session share it, which is what turns Windows' echo cancellation on
+  for `AudioCategory.COMMUNICATIONS` (the default); without
+  `samplesPerQuantum` the quantum is the device's lowest latency, and the
+  session reports the graph's `sampleRate`, `channels` and
+  `samplesPerQuantum`; it rejects with `AudioDeviceError` (its `status` names
+  Windows' reason) when there is no graph or no speakers
+- `createMicrophoneStream({ session, deviceId, sampleRate, chunkMilliseconds,
+  pollMilliseconds, maxQueuedChunks, onchunk, onlevel })` opens the
+  microphone (`deviceId` is a `DeviceInformation` id, as `audioDevices`
+  lists it; the default one without it), mixes it to mono, resamples it and
+  calls `onchunk` with whole chunks of 16-bit little-endian PCM (640 samples
+  for 40 ms at 16 kHz); `isMuted` sends silence of the same size and level 0;
+  `stats` counts `polls`, `gaps` (time the graph skipped, filled with
+  silence so the stream stays continuous) and `droppedChunks` (more than
+  `maxQueuedChunks` in one poll drops the oldest); the Windows microphone
+  switch off rejects with `MicrophoneAccessDeniedError`
+- `createSpeakerStream({ session, sampleRate, leadMilliseconds,
+  maxQueuedMilliseconds, pollMilliseconds, onlevel, onunderrun })` plays what
+  `write(pcm16)` queues, resampled to the graph's rate and kept
+  `leadMilliseconds` ahead in the graph; `write` returns false and queues
+  nothing when it would pass `maxQueuedMilliseconds`; `flush()` drops the
+  queue and what the graph already holds (barge-in); `queuedMilliseconds`
+  and `underruns` say how it fares, and `onunderrun` is called when the queue
+  runs dry while playing
+- `onlevel` gets the peak (0 to 1) of what each pump touched, at most about
+  30 times a second
+- Nothing subscribes to a graph event: dynwinrt delivers none raised on the
+  graph's own thread, so each stream polls with a plain `setInterval`, on the
+  UI thread or in a worker that called `roInitialize()`; a stream ends with
+  `close()` or with its session
+- `test/media/audio-stream.test.ts` runs the pumps over a real graph with no
+  microphone (a frame input node into a frame output node, the speakers at
+  gain 0 clocking it) where `WINUI_SVELTE_AUDIO=1` is set; on the
+  maintainer's machine (48 kHz stereo, 10 ms quanta) a 2 second tone came
+  back whole at 440 Hz with no gap and no dropped chunk, though the 10 ms
+  timer fired only 128 times (about every 15.6 ms): a late `getFrame()`
+  returns everything since the last one
+- Not measured yet: echo cancellation with real speakers and a person, the
+  latency from `write` to the ear, a device unplugged while streaming, and
+  a long run's memory
+
 ## Win2D (`winui-svelte/win2d`)
 
 Opt-in: an app that does not import it bundles none of it and never loads
