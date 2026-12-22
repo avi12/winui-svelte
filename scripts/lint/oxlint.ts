@@ -2,7 +2,7 @@ import { typeAwareEnvironment } from "./type-aware-environment.ts";
 import { spawnSync } from "node:child_process";
 import path from "node:path";
 
-// `pnpm lint:oxlint`: oxlint with its type-aware rules, run by tsrs-lint (type-aware-environment.ts).
+// `bun run lint:oxlint`: oxlint with its type-aware rules, run by tsrs-lint (type-aware-environment.ts).
 // Arguments after the script name go to oxlint, so `--fix` and file paths work.
 
 const PACKAGE_ROOT = path.join(import.meta.dirname, "..", "..");

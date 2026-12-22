@@ -242,7 +242,7 @@ function generatedFiles(project: string) {
   return output;
 }
 
-// After `pnpm bindings`, a class the components import that the bindings do
+// After `bun run bindings`, a class the components import that the bindings do
 // not hold would fail only when the window loads: say so now.
 function reportMissingBindings({ project, wanted }: {
   project: string;
@@ -260,7 +260,7 @@ function reportMissingBindings({ project, wanted }: {
   });
   const hasMissing = missing.length > 0;
   if (hasMissing) {
-    process.stderr.write(`bindings missing for ${missing.map(type => type.name).join(", ")}; run pnpm bindings\n`);
+    process.stderr.write(`bindings missing for ${missing.map(type => type.name).join(", ")}; run bun run bindings\n`);
   }
 }
 
@@ -295,7 +295,7 @@ if (IS_CHECK) {
   const problems = [...differing.map(entry => entry.file), ...stale];
   const hasProblems = problems.length > 0;
   if (hasProblems) {
-    process.stderr.write(`the generated components are stale; run pnpm gen:components\n${problems.join("\n")}\n`);
+    process.stderr.write(`the generated components are stale; run bun run gen:components\n${problems.join("\n")}\n`);
     process.exitCode = 1;
   }
 } else {

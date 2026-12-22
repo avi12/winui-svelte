@@ -93,7 +93,7 @@ export function linkLocal({ root, framework }: {
   }
 }
 
-/** Removes the links, leaving the folders for `pnpm install` to restore from the lockfile. */
+/** Removes the links, leaving the folders for `bun install` to restore from the lockfile. */
 export function unlinkLocal({ root, framework }: {
   root: string;
   framework: Framework;
@@ -118,7 +118,7 @@ function isDanglingLink(installed: string) {
 }
 
 function removeLink(installed: string) {
-  // pnpm installs a symlink or junction into its store; a copy in its place is removed whole, since only node_modules holds it.
+  // Bun installs a symlink or junction into its store; a copy in its place is removed whole, since only node_modules holds it.
   const isPresent = existsSync(installed) || isDanglingLink(installed);
   if (isPresent) {
     rmSync(installed, { recursive: !lstatSync(installed).isSymbolicLink() });

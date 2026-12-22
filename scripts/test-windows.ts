@@ -6,7 +6,7 @@ import { mkdirSync, readdirSync, writeFileSync } from "node:fs";
 import { constants, setPriority } from "node:os";
 import path from "node:path";
 
-// `pnpm test:windows`: every test that opens real windows, one file at a time,
+// `bun run test:windows`: every test that opens real windows, one file at a time,
 // in the background. The windows open off screen and are never activated
 // (WINUI_SVELTE_BACKGROUND, src/window/events/background-mode.ts), and the processes
 // run at below-normal priority, so the desktop stays free to work on. Each
@@ -46,7 +46,7 @@ const DEFAULT_DESKTOP_TESTS = new Map([
   ["packaged-bootstrap.test.ts", "a registered package runs on the default desktop, and its WebView2 needs an ordinary desktop session"],
   ["win2d-packaged.test.ts", "a registered package runs on the default desktop, and its WebView2 needs an ordinary desktop session"]
 ]);
-// The mount test is `pnpm test`'s; every other test/*.test.ts opens windows.
+// The mount test is `bun run test`'s; every other test/*.test.ts opens windows.
 const NOT_WINDOW_TESTS = new Set(["mount-all.test.ts"]);
 
 function windowTestFiles() {

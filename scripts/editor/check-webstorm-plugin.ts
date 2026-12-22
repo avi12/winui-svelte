@@ -6,7 +6,7 @@
 //
 //   node scripts/editor/check-webstorm-plugin.ts [--require] [--skip-build] [--verify]
 //
-// The build runs the plugin's tests (the Kotlin lint is `pnpm lint:kotlin`); --verify
+// The build runs the plugin's tests (the Kotlin lint is `bun run lint:kotlin`); --verify
 // only runs JetBrains' Plugin Verifier over the built plugin against the installed
 // WebStorm (API removed or changed, and the experimental and deprecated API it
 // still uses), which is how a plugin learns it will break before an IDE update does.

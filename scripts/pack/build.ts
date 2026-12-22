@@ -47,7 +47,7 @@ import path from "node:path";
 // (@sveltejs/package, the usual tool, hands a *.d.svelte.ts file to TypeScript
 // as source and fails, so tsrs and a copy do it.)
 
-// What `pnpm bindings` (winapp) generates from WinUI's metadata, and where
+// What `bun run bindings` (winapp) generates from WinUI's metadata, and where
 // package.json's `#winui/*` finds it once built. Shipped whole: they declare
 // `"sideEffects": false`, so an app's bundler keeps only the controls it uses.
 const GENERATED_BINDINGS = WINAPP_BINDINGS;
@@ -139,7 +139,7 @@ function copyExtraLibraries({ extra, architecture }: {
   );
   const isPartial = restoredLibraries.length > 0 && restoredLibraries.length < extra.libraries.length;
   if (isPartial) {
-    throw new Error(`${architecture} has only ${restoredLibraries.join(", ")} of ${extra.libraries.join(", ")} (${extra.name}): run pnpm bindings`);
+    throw new Error(`${architecture} has only ${restoredLibraries.join(", ")} of ${extra.libraries.join(", ")} (${extra.name}): run bun run bindings`);
   }
 
   for (const library of restoredLibraries) {
@@ -179,7 +179,7 @@ function resolveSourceAliases() {
   }
 }
 
-// The type check belongs to `pnpm check` (and so to lint, which every release
+// The type check belongs to `bun run check` (and so to lint, which every release
 // runs), so the build only fails when nothing was emitted: that way an area's
 // refactor can be built and tested while another area still has type errors to
 // fix. tsrs emits into a folder beside dist/, as deep as it so that source maps
@@ -291,7 +291,7 @@ const IS_UP_TO_DATE = !IS_FORCED
   && existsSync(STAMP_FILE)
   && readFileSync(STAMP_FILE, "utf8") === STAMP;
 if (IS_UP_TO_DATE) {
-  process.stdout.write("dist: up to date (pnpm build --force rebuilds)\n");
+  process.stdout.write("dist: up to date (bun run build --force rebuilds)\n");
   process.exit(0);
 }
 

@@ -4,29 +4,29 @@ import { test } from "node:test";
 
 const NODE = "C:\node\node.exe";
 
-test("a pnpm script runs through node", () => {
+test("a package manager that ships as a script runs through node", () => {
   assert.deepEqual(
     invocationOf({
-      execPath: "C:pnpm\binpnpm.cjs",
+      execPath: "C:npm\binnpm-cli.js",
       nodePath: NODE,
       args: ["run", "build"]
     }),
     {
       command: NODE,
-      args: ["C:pnpm\binpnpm.cjs", "run", "build"]
+      args: ["C:npm\binnpm-cli.js", "run", "build"]
     }
   );
 });
 
-test("the standalone pnpm executable is spawned directly", () => {
+test("the Bun executable is spawned directly", () => {
   assert.deepEqual(
     invocationOf({
-      execPath: "C:pnpmPNPM.EXE",
+      execPath: "C:bunbun.exe",
       nodePath: NODE,
       args: ["run", "build"]
     }),
     {
-      command: "C:pnpmPNPM.EXE",
+      command: "C:bunbun.exe",
       args: ["run", "build"]
     }
   );

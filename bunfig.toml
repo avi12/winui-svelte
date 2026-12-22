@@ -1,0 +1,14 @@
+[install]
+# A release must be a day old before it installs, as pnpm's default was.
+minimumReleaseAge = 86400
+# tsrs is a beta that ships often; its packages are newer than the minimum release age.
+minimumReleaseAgeExcludes = [
+  "tsrs",
+  "@tsrs/darwin-arm64",
+  "@tsrs/darwin-x64",
+  "@tsrs/linux-arm64-gnu",
+  "@tsrs/linux-arm64-musl",
+  "@tsrs/linux-x64-gnu",
+  "@tsrs/linux-x64-musl",
+  "@tsrs/win32-x64",
+]

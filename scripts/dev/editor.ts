@@ -1,4 +1,4 @@
-// `pnpm dev:vscode` and `pnpm dev:webstorm`: the framework's own `dev` for one
+// `bun run dev:vscode` and `bun run dev:webstorm`: the framework's own `dev` for one
 // editor plugin, in the sandbox IDE the framework starts, after saying which
 // build of the framework (npm or the sibling checkout) it runs.
 import { FRAMEWORKS, sourceOf } from "#scripts/dev/frameworks.ts";
@@ -34,9 +34,9 @@ console.log(
   root: ROOT,
   consumer: folder,
   framework
-})} (pnpm dev:local-frameworks / dev:npm-frameworks switch it)`
+})} (bun run dev:local-frameworks / dev:npm-frameworks switch it)`
 );
-const run = spawnSync("pnpm dev", {
+const run = spawnSync("bun run dev", {
   cwd: path.join(ROOT, folder),
   stdio: "inherit",
   shell: true

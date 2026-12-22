@@ -1,6 +1,6 @@
-// `pnpm dev:local-frameworks` links ../intellij-svelte and ../vscode-svelte into
-// the checkout, `pnpm dev:npm-frameworks` restores the npm releases, and
-// `pnpm dev:frameworks` says which is active.
+// `bun run dev:local-frameworks` links ../intellij-svelte and ../vscode-svelte into
+// the checkout, `bun run dev:npm-frameworks` restores the npm releases, and
+// `bun run dev:frameworks` says which is active.
 import { FRAMEWORKS, FrameworkSource, linkLocal, sourceOf, unlinkLocal } from "#scripts/dev/frameworks.ts";
 import { spawnSync } from "node:child_process";
 import path from "node:path";
@@ -33,7 +33,7 @@ if (command === "local") {
       framework
     });
   }
-  spawnSync("pnpm install --frozen-lockfile", {
+  spawnSync("bun install --frozen-lockfile", {
     cwd: ROOT,
     stdio: "inherit",
     shell: true

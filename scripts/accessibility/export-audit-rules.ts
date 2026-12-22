@@ -26,7 +26,7 @@ const IS_CHECK = values.check === true;
 if (IS_CHECK) {
   const isCurrent = readFileSync(OUTPUT_FILE, "utf8") === DATA;
   if (!isCurrent) {
-    console.error("src/accessibility/audit/accessibility-rules.json is out of date: run pnpm gen:accessibility-rules");
+    console.error("src/accessibility/audit/accessibility-rules.json is out of date: run bun run gen:accessibility-rules");
     process.exitCode = 1;
   }
 } else {

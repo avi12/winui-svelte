@@ -1,5 +1,5 @@
-// pnpm sets npm_execpath to what started it: its own script (run through Node)
-// or, for the standalone build, the pnpm executable itself.
+// The package manager sets npm_execpath to what started it: Bun's executable,
+// or a script run through Node for a manager that ships as one.
 
 const EXECUTABLE_SUFFIX = ".exe";
 
@@ -22,10 +22,10 @@ export function invocationOf({ execPath, nodePath, args }: {
   };
 }
 
-export function pnpmInvocation(args: string[]) {
+export function packageManagerInvocation(args: string[]) {
   const execPath = process.env["npm_execpath"];
-  const isRunThroughPnpm = execPath !== undefined;
-  if (!isRunThroughPnpm) {
+  const isRunThroughPackageManager = execPath !== undefined;
+  if (!isRunThroughPackageManager) {
     return undefined;
   }
 

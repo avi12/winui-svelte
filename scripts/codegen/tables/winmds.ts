@@ -34,7 +34,7 @@ export const componentWinmds = [
 ];
 
 // Classes whose bindings scripts/bindings/after-winapp.ts makes after winapp's
-// run (`pnpm bindings`), so they stay out of the list winapp is given: WebView2's
+// run (`bun run bindings`), so they stay out of the list winapp is given: WebView2's
 // events name Microsoft.Web.WebView2.Core types, and winapp passes that winmd to
 // dynwinrt-codegen neither to emit nor to resolve against; the swap chain panels
 // reach Microsoft.UI.Input.PointerEventArgs and Windows.UI.Core.PointerEventArgs

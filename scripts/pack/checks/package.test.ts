@@ -9,7 +9,7 @@ import { test } from "node:test";
 import { z } from "zod";
 
 // package.json's exports and the `#winui` bindings are what a consumer
-// resolves, so they point at what `pnpm build` makes (dist), never at the
+// resolves, so they point at what `bun run build` makes (dist), never at the
 // TypeScript sources.
 
 const PACKAGE_ROOT = path.join(import.meta.dirname, "..", "..", "..");
@@ -91,7 +91,7 @@ test("every export is a file of dist once it is built", { skip: !IS_BUILT }, () 
   for (const target of Object.values(manifest.exports).flatMap(targetsOf)) {
     const isPattern = target.includes("*");
     const shipped = isPattern ? target.slice(0, target.indexOf("*")) : target;
-    assert.ok(existsSync(path.join(PACKAGE_ROOT, shipped)), `${target} is missing: pnpm build did not make it`);
+    assert.ok(existsSync(path.join(PACKAGE_ROOT, shipped)), `${target} is missing: bun run build did not make it`);
   }
 });
 
@@ -111,7 +111,7 @@ test("the bindings and the Windows App SDK bootstrapper ship in dist", { skip: !
   }
 
   const bootstrapper = path.join(PACKAGE_ROOT, "dist", "bin", process.arch, "Microsoft.WindowsAppRuntime.Bootstrap.dll");
-  assert.ok(existsSync(bootstrapper), `${bootstrapper} is missing: pnpm build did not copy it`);
+  assert.ok(existsSync(bootstrapper), `${bootstrapper} is missing: bun run build did not copy it`);
 });
 
 test("the extra packages' native libraries ship wherever they were restored", { skip: !IS_BUILT }, () => {
@@ -121,7 +121,7 @@ test("the extra packages' native libraries ship wherever they were restored", { 
     const isRestored = existsSync(path.join(restoredFolder, library));
     if (isRestored) {
       const shipped = path.join(PACKAGE_ROOT, "dist", "bin", process.arch, library);
-      assert.ok(existsSync(shipped), `${shipped} is missing: pnpm build did not copy it`);
+      assert.ok(existsSync(shipped), `${shipped} is missing: bun run build did not copy it`);
     }
   }
 });
@@ -138,7 +138,7 @@ const withheldSource = /\.test\.ts$|[/\\]test-support[/\\]|fake-controls\.ts$|tr
 
 test("every source map points at TypeScript the package ships", { skip: !IS_BUILT }, () => {
   const maps = filesIn(path.join(PACKAGE_ROOT, "dist")).filter(file => SHIPPED_SOURCE_MAPS.some(suffix => file.endsWith(suffix)));
-  assert.ok(maps.length > 0, "pnpm build made no source maps");
+  assert.ok(maps.length > 0, "bun run build made no source maps");
   for (const map of maps) {
     const { sources } = sourceMapSchema.parse(JSON.parse(readFileSync(map, "utf8")));
     for (const source of sources) {

@@ -43,5 +43,5 @@ export function missingPrebuilts(root: string) {
  */
 export function warningOf(missing: MissingPlatform) {
   const count = missing.files.length;
-  return `warning: ${count} prebuilt binaries for ${missing.platform} are missing (${missing.files.join(", ")}); a package built here would not run on ${missing.platform}: take them from the native CI workflow's artifacts, or build them on that platform (pnpm build:barcode:all and its siblings need Rust, which an app never does)`;
+  return `warning: ${count} prebuilt binaries for ${missing.platform} are missing (${missing.files.join(", ")}); a package built here would not run on ${missing.platform}: take them from the native CI workflow's artifacts, or build them on that platform (bun run build:barcode:all and its siblings need Rust, which an app never does)`;
 }

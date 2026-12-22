@@ -2,12 +2,12 @@ import { typeAwareEnvironment } from "./type-aware-environment.ts";
 import { spawnSync } from "node:child_process";
 import path from "node:path";
 
-// `pnpm lint:summary`: every linter's violations counted per rule and per
+// `bun run lint:summary`: every linter's violations counted per rule and per
 // top-level folder, so a refactor can pick an area and watch its count fall.
 //
-//   pnpm lint:summary                  all tools
-//   pnpm lint:summary eslint tsc       only these (eslint, oxlint, tsc, svelte-check)
-//   pnpm lint:summary --folder src/css only the folder's violations, with files
+//   bun run lint:summary                  all tools
+//   bun run lint:summary eslint tsc       only these (eslint, oxlint, tsc, svelte-check)
+//   bun run lint:summary --folder src/css only the folder's violations, with files
 
 const PACKAGE_ROOT = path.join(import.meta.dirname, "..", "..");
 const BYTES_PER_KILOBYTE = 1024;

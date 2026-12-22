@@ -166,7 +166,7 @@ function slotKeysOf({ model, name }: {
   }).map(slot => slot.key);
 }
 
-// The metadata is the one `pnpm restore` locked, so these need it.
+// The metadata is the one `bun run restore` locked, so these need it.
 test("every row of observedProperties is a read-only property of a component, with its event", { skip: !HAS_METADATA }, () => {
   const model = buildModel(LOCK_PATH);
   const names = model.classes.map(level => level.observed.map(entry => `${level.type.name}.${entry.winName}`));

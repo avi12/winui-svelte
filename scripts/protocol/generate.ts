@@ -88,7 +88,7 @@ for (const [file, content] of OUTPUTS) {
 
   if (current !== content) {
     hasDrift = true;
-    console.error(`${file} is out of date; run pnpm gen:protocol`);
+    console.error(`${file} is out of date; run bun run gen:protocol`);
   }
 }
 

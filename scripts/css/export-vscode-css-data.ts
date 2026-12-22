@@ -26,7 +26,7 @@ const IS_CHECK = values.check === true;
 if (IS_CHECK) {
   const isCurrent = readFileSync(OUTPUT_FILE, "utf8") === DATA;
   if (!isCurrent) {
-    console.error("src/css/validate/vscode-css-data.json is out of date: run pnpm gen:css-data");
+    console.error("src/css/validate/vscode-css-data.json is out of date: run bun run gen:css-data");
     process.exitCode = 1;
   }
 } else {

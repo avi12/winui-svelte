@@ -1,15 +1,15 @@
 import { holdOutput } from "#scripts/child-output.ts";
-import { pnpmInvocation } from "#scripts/package-manager.ts";
+import { packageManagerInvocation } from "#scripts/package-manager.ts";
 import { spawn } from "node:child_process";
 import { availableParallelism, freemem } from "node:os";
 import path from "node:path";
 
-// `pnpm lint`: every check, whether or not another failed, so a single run
+// `bun run lint`: every check, whether or not another failed, so a single run
 // lists everything to fix. Exits 1 if any step failed. As many steps run side
 // by side as the free memory and the processors allow, each after the steps it
 // needs; a step's output is printed whole when it ends, with the time it took,
 // so the lines of two never interleave.
-// `pnpm lint:summary` counts what they report per rule and folder.
+// `bun run lint:summary` counts what they report per rule and folder.
 
 const PACKAGE_ROOT = path.join(import.meta.dirname, "..", "..");
 const BYTES_PER_GIGABYTE = 1024 ** 3;
@@ -46,7 +46,7 @@ interface Step {
 // whole budget runs alone.
 // `isFullOnly`: the IDE inspections (WebStorm about 5 GB) and the packed-
 // tarball check (about 3.7 GB, 8 minutes) hold the most memory, so only
-// `pnpm lint:full`, which CI and a release run, includes them.
+// `bun run lint:full`, which CI and a release run, includes them.
 // Longest first, so the slow ones start while the short ones fill the gaps.
 // Those that read dist/ (an import of `winui-svelte`, a `#winui/*` binding, a
 // generator's types) wait for the build: a fresh checkout has none.
@@ -167,10 +167,10 @@ function gigabytesOf({ gigabytes = LIGHT_GIGABYTES }: Step) {
 }
 
 function runStep(name: string) {
-  const invocation = pnpmInvocation(["run", name]);
+  const invocation = packageManagerInvocation(["run", name]);
   const child = invocation
     ? spawn(invocation.command, invocation.args, { cwd: PACKAGE_ROOT })
-    : spawn("pnpm", ["run", name], {
+    : spawn("bun", ["run", name], {
       cwd: PACKAGE_ROOT,
       shell: true
     });
@@ -218,11 +218,11 @@ async function main() {
       started.add(name);
       running += 1;
       heldGigabytes += gigabytesOf(step);
-      console.log(`==> pnpm ${name}`);
+      console.log(`==> bun run ${name}`);
       const startedAt = performance.now();
       const { isOk, output } = await runStep(name);
       const seconds = Math.round((performance.now() - startedAt) / MILLISECONDS_PER_SECOND);
-      process.stdout.write(`\n==> pnpm ${name}: ${isOk ? "passed" : "FAILED"} in ${seconds} s\n${output}`);
+      process.stdout.write(`\n==> bun run ${name}: ${isOk ? "passed" : "FAILED"} in ${seconds} s\n${output}`);
 
       if (!isOk) {
         failed.push(name);

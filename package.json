@@ -32,7 +32,12 @@
     "url": "https://avi12.com"
   },
   "type": "module",
-  "packageManager": "pnpm@11.29.0",
+  "packageManager": "bun@1.4.5",
+  "workspaces": [
+    "ide/shared",
+    "ide/vscode",
+    "ide/webstorm-svelte"
+  ],
   "os": [
     "win32"
   ],
@@ -859,7 +864,7 @@
     "templates",
     "src/**/*.ts",
     "!src/**/*.test.ts",
-    "!src/**/test-support",
+    "!src/**/test-support/**",
     "!src/**/*-test-support.*",
     "!dist/**/*-test-support.*",
     "shell-server/winui-svelte-shell-server.x64.exe",
@@ -903,14 +908,14 @@
     "provenance": true
   },
   "scripts": {
-    "restore": "winapp restore && pnpm bindings:after-winapp",
-    "bindings": "winapp node generate-bindings && pnpm bindings:after-winapp",
+    "restore": "winapp restore && bun run bindings:after-winapp",
+    "bindings": "winapp node generate-bindings && bun run bindings:after-winapp",
     "gen:barcode-notices": "node --disable-warning=ExperimentalWarning scripts/barcode/notices.ts",
     "gen:barcode-notices:check": "node --disable-warning=ExperimentalWarning scripts/barcode/notices.ts --check",
-    "build:barcode:all": "pnpm build:barcode --target x86_64-pc-windows-msvc && pnpm build:barcode --target aarch64-pc-windows-msvc",
-    "build:callback:all": "pnpm build:callback --target x86_64-pc-windows-msvc && pnpm build:callback --target aarch64-pc-windows-msvc",
-    "build:direct3d:all": "pnpm build:direct3d --target x86_64-pc-windows-msvc && pnpm build:direct3d --target aarch64-pc-windows-msvc",
-    "build:native:x64": "pnpm build:barcode --target x86_64-pc-windows-msvc && pnpm build:callback --target x86_64-pc-windows-msvc && pnpm build:direct3d --target x86_64-pc-windows-msvc && pnpm build:shell-server",
+    "build:barcode:all": "bun run build:barcode --target x86_64-pc-windows-msvc && bun run build:barcode --target aarch64-pc-windows-msvc",
+    "build:callback:all": "bun run build:callback --target x86_64-pc-windows-msvc && bun run build:callback --target aarch64-pc-windows-msvc",
+    "build:direct3d:all": "bun run build:direct3d --target x86_64-pc-windows-msvc && bun run build:direct3d --target aarch64-pc-windows-msvc",
+    "build:native:x64": "bun run build:barcode --target x86_64-pc-windows-msvc && bun run build:callback --target x86_64-pc-windows-msvc && bun run build:direct3d --target x86_64-pc-windows-msvc && bun run build:shell-server",
     "check:barcode": "cd barcode-native && cargo fmt --check && cargo clippy --all-targets --locked -- -D warnings",
     "check:callback": "cd callback-native && cargo fmt --check && cargo clippy --all-targets --locked -- -D warnings",
     "check:direct3d": "cd direct3d-native && cargo fmt --check && cargo clippy --all-targets --locked -- -D warnings",
@@ -927,8 +932,8 @@
     "dev:frameworks": "node --disable-warning=ExperimentalWarning scripts/dev/frameworks-cli.ts",
     "dev:local-frameworks": "node --disable-warning=ExperimentalWarning scripts/dev/frameworks-cli.ts local",
     "dev:npm-frameworks": "node --disable-warning=ExperimentalWarning scripts/dev/frameworks-cli.ts npm",
-    "check": "pnpm check:types && pnpm check:svelte",
-    "test:bun": "pnpm build && bun scripts/test-bun.ts",
+    "check": "bun run check:types && bun run check:svelte",
+    "test:bun": "bun run build && bun scripts/test-bun.ts",
     "check:types": "tsrs --noEmit",
     "check:svelte": "svelte-check --tsconfig ./tsconfig.json --fail-on-warnings",
     "check:editor": "node --disable-warning=ExperimentalWarning scripts/editor/check-editor.ts",
@@ -960,16 +965,16 @@
     "gen:components:check": "node --disable-warning=ExperimentalWarning scripts/codegen/generate.ts --check",
     "lint": "node --disable-warning=ExperimentalWarning scripts/lint/lint.ts",
     "lint:full": "node --disable-warning=ExperimentalWarning scripts/lint/lint.ts --full",
-    "lint:fix": "node --disable-warning=ExperimentalWarning scripts/lint/oxlint.ts --fix && eslint --concurrency 2 --fix --no-warn-ignored && node --disable-warning=ExperimentalWarning scripts/lint/oxlint.ts --fix && pnpm lint:kotlin:fix",
+    "lint:fix": "node --disable-warning=ExperimentalWarning scripts/lint/oxlint.ts --fix && eslint --concurrency 2 --fix --no-warn-ignored && node --disable-warning=ExperimentalWarning scripts/lint/oxlint.ts --fix && bun run lint:kotlin:fix",
     "lint:kotlin": "avi12-lint --only=kotlin",
     "lint:kotlin:fix": "avi12-lint --fix --only=kotlin",
     "lint:oxlint": "node --disable-warning=ExperimentalWarning scripts/lint/oxlint.ts",
     "lint:eslint": "eslint --concurrency off --cache --cache-location .verify/eslint-cache .",
     "lint:stylelint": "stylelint \"{src,examples,test,scripts,ide}/**/*.svelte\" --ignore-pattern src/components/generated",
     "lint:summary": "node --disable-warning=ExperimentalWarning scripts/lint/summary.ts",
-    "test": "pnpm build && node --disable-warning=ExperimentalWarning scripts/test-node.ts \"src/**/*.test.ts\" \"scripts/**/*.test.ts\" \"ide/shared/**/*.test.ts\" \"ide/vscode/**/*.test.ts\" \"ide/webstorm-svelte/**/*.test.ts\" test/mount/mount-all.test.ts",
+    "test": "bun run build && node --disable-warning=ExperimentalWarning scripts/test-node.ts \"src/**/*.test.ts\" \"scripts/**/*.test.ts\" \"ide/shared/**/*.test.ts\" \"ide/vscode/**/*.test.ts\" \"ide/webstorm-svelte/**/*.test.ts\" test/mount/mount-all.test.ts",
     "verify:electron": "node --disable-warning=ExperimentalWarning scripts/verify/electron-smoke.ts",
-    "test:windows": "pnpm build && node --disable-warning=ExperimentalWarning scripts/test-windows.ts",
+    "test:windows": "bun run build && node --disable-warning=ExperimentalWarning scripts/test-windows.ts",
     "prepare": "node --disable-warning=ExperimentalWarning scripts/hooks/install.ts"
   },
   "dependencies": {
@@ -1646,5 +1651,15 @@
         }
       ]
     }
+  },
+  "trustedDependencies": [
+    "@ast-grep/cli",
+    "esbuild"
+  ],
+  "overrides": {
+    "cross-spawn": "^7.1.1"
+  },
+  "patchedDependencies": {
+    "svelte-language-server@0.19.2": "patches/svelte-language-server@0.19.2.patch"
   }
 }

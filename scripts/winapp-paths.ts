@@ -1,6 +1,6 @@
 import path from "node:path";
 
-// What `winapp restore` and `pnpm bindings` leave in this repository, named
+// What `winapp restore` and `bun run bindings` leave in this repository, named
 // once for the scripts that read them.
 
 const PACKAGE_ROOT = path.join(import.meta.dirname, "..");

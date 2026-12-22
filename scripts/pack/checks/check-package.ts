@@ -1,5 +1,5 @@
 import { holdOutput } from "#scripts/child-output.ts";
-import { pnpmInvocation } from "#scripts/package-manager.ts";
+import { packageManagerInvocation } from "#scripts/package-manager.ts";
 import { execFileSync, spawn } from "node:child_process";
 import {
   mkdirSync,
@@ -14,7 +14,7 @@ import path from "node:path";
 import { gunzipSync } from "node:zlib";
 import { z } from "zod";
 
-// Packs the package with pnpm (what is published) and checks the tarball the
+// Packs the package with Bun (what is published) and checks the tarball the
 // way a consumer meets it: publint for the manifest, @arethetypeswrong/cli for
 // the types of every entry point, and the file list for what must never ship.
 
@@ -114,17 +114,17 @@ function tarballFiles(tarball: string) {
   return files;
 }
 
-function pnpmInvocationOrThrow(args: string[]) {
-  const invocation = pnpmInvocation(args);
+function packageManagerInvocationOrThrow(args: string[]) {
+  const invocation = packageManagerInvocation(args);
   if (!invocation) {
-    throw new Error("Run this through pnpm: pnpm check:package");
+    throw new Error("Run this through Bun: bun run check:package");
   }
 
   return invocation;
 }
 
 function run(args: string[]) {
-  const invocation = pnpmInvocationOrThrow(args);
+  const invocation = packageManagerInvocationOrThrow(args);
   execFileSync(invocation.command, invocation.args, {
     cwd: PACKAGE_ROOT,
     stdio: "inherit",
@@ -132,17 +132,17 @@ function run(args: string[]) {
   });
 }
 
-// pnpm exec, in the background: output is held and printed when it ends, so
+// bun x, in the background: output is held and printed when it ends, so
 // the checks that run side by side do not interleave.
 function runAsync({ args, timeoutMilliseconds }: { args: string[]; timeoutMilliseconds: number }) {
-  const invocation = pnpmInvocationOrThrow(args);
+  const invocation = packageManagerInvocationOrThrow(args);
   const child = spawn(invocation.command, invocation.args, { cwd: PACKAGE_ROOT });
   return new Promise<void>((resolve, reject) => {
     const output = holdOutput(child);
     const timer = setTimeout(() => {
-      // /T ends the pnpm process tree this step started, and only that tree.
+      // /T ends the bun process tree this step started, and only that tree.
       execFileSync("taskkill", ["/T", "/F", "/PID", String(child.pid)], { stdio: "ignore" });
-      reject(new Error(`pnpm ${args.join(" ")} hung for over ${timeoutMilliseconds / MILLISECONDS_PER_MINUTE} minutes and was stopped`));
+      reject(new Error(`bun ${args.join(" ")} hung for over ${timeoutMilliseconds / MILLISECONDS_PER_MINUTE} minutes and was stopped`));
     }, timeoutMilliseconds);
     child.on("close", code => {
       clearTimeout(timer);
@@ -154,7 +154,7 @@ function runAsync({ args, timeoutMilliseconds }: { args: string[]; timeoutMillis
         return;
       }
 
-      reject(new Error(`pnpm ${args.join(" ")} exited with ${code}`));
+      reject(new Error(`bun ${args.join(" ")} exited with ${code}`));
     });
   });
 }
@@ -186,7 +186,7 @@ mkdirSync(SCRATCH_FOLDER, { recursive: true });
 const PACK_FOLDER = mkdtempSync(path.join(SCRATCH_FOLDER, "pack-"));
 try {
   if (GIVEN_TARBALL === undefined) {
-    run(["pack", "--pack-destination", PACK_FOLDER]);
+    run(["pm", "pack", "--destination", PACK_FOLDER]);
   }
 
   const tarball = GIVEN_TARBALL === undefined ? path.join(PACK_FOLDER, readdirSync(PACK_FOLDER).filter(name => name.endsWith(".tgz"))[0] ?? "") : path.resolve(GIVEN_TARBALL);
@@ -211,12 +211,12 @@ try {
   const isFirstShard = SHARD_INDEX === 0;
   await Promise.all([
     ...isFirstShard ? [runAsync({
-      args: ["exec", "publint", "run", tarball, "--strict"],
+      args: ["x", "publint", "run", tarball, "--strict"],
       timeoutMilliseconds: PACK_TIMEOUT_MILLISECONDS
     })] : [],
     ...entryPointShards().map(entryPoints => runAsync({
       args: [
-        "exec",
+        "x",
         "attw",
         tarball,
         "--profile",

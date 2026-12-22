@@ -18,7 +18,7 @@ import { z } from "zod";
 // color and brush, which the editors show beside a `var(--name)`.
 //
 // The default is the Windows App SDK WinUI package that .winapp/winmds.lock.json
-// (`pnpm restore` writes it) names, from the NuGet cache it lists.
+// (`bun run restore` writes it) names, from the NuGet cache it lists.
 
 const SOURCE_FOLDER = import.meta.dirname;
 const OUTPUT_FILE = path.join(SOURCE_FOLDER, "..", "..", "src", "css", "winui-resources.g.json");

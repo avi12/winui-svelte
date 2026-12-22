@@ -6,12 +6,12 @@ import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { parseArgs } from "node:util";
 
-// pnpm check:svelte-matrix [--version 5.57.3] [--install-only]
+// bun run check:svelte-matrix [--version 5.57.3] [--install-only]
 // Installs each release of the matrix from the npm registry into
 // .verify/svelte-<version> (its own folder; the shared node_modules is never
 // touched), checks the tarball's integrity against the matrix, and runs the
 // renderer, host, tree, blocks and transition tests with the loader pointed at
-// that copy (after one `pnpm build`, which the tests read). Slow (a few minutes), so it is not part of `pnpm lint`.
+// that copy (after one `bun run build`, which the tests read). Slow (a few minutes), so it is not part of `bun run lint`.
 
 const PACKAGE_ROOT = path.join(import.meta.dirname, "..", "..");
 const VERIFY_ROOT = path.join(PACKAGE_ROOT, ".verify");
@@ -42,7 +42,7 @@ function install({ version, integrity }: {
     }
   });
   writeFileSync(path.join(folder, "package.json"), manifest);
-  const installed = spawnSync("pnpm install --ignore-workspace --ignore-scripts", {
+  const installed = spawnSync("bun install --ignore-scripts", {
     cwd: folder,
     encoding: "utf8",
     shell: true
@@ -52,8 +52,8 @@ function install({ version, integrity }: {
     return `install failed: ${installed.stderr}${installed.stdout}`;
   }
 
-  const lockfile = readFileSync(path.join(folder, "pnpm-lock.yaml"), "utf8");
-  const isPinned = lockfile.includes(`integrity: ${integrity}`);
+  const lockfile = readFileSync(path.join(folder, "bun.lock"), "utf8");
+  const isPinned = lockfile.includes(`"${integrity}"`);
   return isPinned ? undefined : `integrity of svelte@${version} is not the one in scripts/svelte-matrix/versions.json`;
 }
 
@@ -78,14 +78,14 @@ function runTests(version: string) {
   return result.status === 0 ? undefined : failures.slice(0, 1).join(" | ") || "tests failed";
 }
 
-const built = spawnSync("pnpm build", {
+const built = spawnSync("bun run build", {
   cwd: PACKAGE_ROOT,
   encoding: "utf8",
   shell: true
 });
 const IS_BUILT = built.status === 0;
 if (!IS_BUILT) {
-  throw new Error(`pnpm build failed: ${built.stderr}`);
+  throw new Error(`bun run build failed: ${built.stderr}`);
 }
 
 const { values } = parseArgs({

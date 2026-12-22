@@ -1,7 +1,7 @@
-// The pre-commit hook (installed by `pnpm install`, through `prepare`): the
+// The pre-commit hook (installed by `bun install`, through `prepare`): the
 // fixers run on the staged files and their changes are staged again, then
 // fallow audits what changed against HEAD. Type-aware oxlint stays in
-// `pnpm lint`, because it reads dist/ and a fresh clone has none.
+// `bun run lint`, because it reads dist/ and a fresh clone has none.
 import { batchesOf, isFixable, namesOf, partiallyStaged } from "#scripts/hooks/staged.ts";
 import { spawnSync } from "node:child_process";
 
@@ -9,7 +9,7 @@ function run({ command, args }: {
   command: string;
   args: readonly string[];
 }) {
-  // One command line, so the shell sees no separate arguments; Windows needs it for pnpm.cmd.
+  // One command line, so the shell sees no separate arguments; Windows needs it for a .cmd shim.
   const line = [command, ...args.map(argument => JSON.stringify(argument))].join(" ");
   const result = spawnSync(line, {
     stdio: "inherit",
@@ -45,8 +45,8 @@ function main() {
   ];
   const batches = batchesOf({ files: staged });
   const isFixed = fixers.every(fixer => batches.every(batch => run({
-    command: "pnpm",
-    args: ["exec", ...fixer, ...batch]
+    command: "bunx",
+    args: [...fixer, ...batch]
   })));
   if (!isFixed) {
     return false;
@@ -57,8 +57,8 @@ function main() {
     args: ["add", "--", ...batch]
   }));
   return isRestaged && run({
-    command: "pnpm",
-    args: ["exec", "fallow", "audit", "--base", "HEAD"]
+    command: "bunx",
+    args: ["fallow", "audit", "--base", "HEAD"]
   });
 }
 

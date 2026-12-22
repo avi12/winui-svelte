@@ -21,12 +21,13 @@ jobs:
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v7
-      - uses: pnpm/action-setup@v6
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version-file: package.json
       - uses: actions/setup-node@v7
         with:
           node-version: 24
-          cache: pnpm
-      - run: pnpm install --frozen-lockfile
+      - run: bun install --frozen-lockfile
       - uses: ./.github/actions/restore-windows-sdk
       # The addons change rarely; their outputs are cached by their sources.
       - name: Look for built addons
@@ -43,13 +44,13 @@ jobs:
       - if: steps.natives.outputs.cache-hit != 'true'
         run: rustup target add aarch64-pc-windows-msvc
       - if: steps.natives.outputs.cache-hit != 'true'
-        run: pnpm build:barcode:all
+        run: bun run build:barcode:all
       - if: steps.natives.outputs.cache-hit != 'true'
-        run: pnpm build:callback:all
+        run: bun run build:callback:all
       - if: steps.natives.outputs.cache-hit != 'true'
-        run: pnpm build:direct3d:all
+        run: bun run build:direct3d:all
       - if: steps.natives.outputs.cache-hit != 'true'
-        run: pnpm build:shell-server --all
+        run: bun run build:shell-server --all
       # The addon's generated types are committed; a build that changes them was not committed
       - run: git diff --exit-code barcode-native/index.d.cts callback-native/index.d.cts direct3d-native/index.d.cts
       - name: Keep the addons
@@ -62,9 +63,9 @@ jobs:
             direct3d-native/*.node
             shell-server/*.exe
             shell-server/*.dll
-      - run: pnpm build
+      - run: bun run build
       - name: Pack the tarball
-        run: pnpm pack --pack-destination ${{ runner.temp }}
+        run: bun pm pack --destination ${{ runner.temp }}
       - name: Keep the tarball
         uses: actions/upload-artifact@v7
         with:
@@ -78,7 +79,9 @@ jobs:
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v7
-      - uses: pnpm/action-setup@v6
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version-file: package.json
       # The image's own SDK is older, and its analyzers fail code the pinned one accepts
       - uses: actions/setup-dotnet@v6
         with:
@@ -86,13 +89,12 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version: 24
-          cache: pnpm
-      - run: pnpm install --frozen-lockfile
+      - run: bun install --frozen-lockfile
       - uses: ./.github/actions/restore-windows-sdk
       - uses: actions/download-artifact@v8
         with:
           name: natives
-      - run: pnpm lint:full --skip=check:package
+      - run: bun run lint:full --skip=check:package
 
   # attw takes about half a minute per entry point; each job checks a sixth of them.
   package:
@@ -104,12 +106,13 @@ jobs:
         shard: [0, 1, 2, 3, 4, 5]
     steps:
       - uses: actions/checkout@v7
-      - uses: pnpm/action-setup@v6
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version-file: package.json
       - uses: actions/setup-node@v7
         with:
           node-version: 24
-          cache: pnpm
-      - run: pnpm install --frozen-lockfile
+      - run: bun install --frozen-lockfile
       - uses: actions/download-artifact@v8
         with:
           name: tarball
@@ -118,7 +121,7 @@ jobs:
         shell: pwsh
         run: |
           $tarball = (Get-ChildItem "$env:RUNNER_TEMP/tarball" -Filter 'winui-svelte-*.tgz').FullName
-          pnpm check:package "--tarball=$tarball" "--shard=${{ matrix.shard }}/6"
+          bun run check:package "--tarball=$tarball" "--shard=${{ matrix.shard }}/6"
 
   test:
     needs: prepare
@@ -126,7 +129,9 @@ jobs:
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v7
-      - uses: pnpm/action-setup@v6
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version-file: package.json
       # The image's own SDK is older, and its analyzers fail code the pinned one accepts
       - uses: actions/setup-dotnet@v6
         with:
@@ -134,8 +139,7 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version: 24
-          cache: pnpm
-      - run: pnpm install --frozen-lockfile
+      - run: bun install --frozen-lockfile
       - uses: ./.github/actions/restore-windows-sdk
       - uses: actions/download-artifact@v8
         with:
@@ -144,7 +148,7 @@ jobs:
       - name: Install the Windows App Runtime
         shell: pwsh
         run: ./scripts/ci/install-windows-app-runtime.ps1
-      - run: pnpm test
+      - run: bun run test
 
   # The same tests under Bun, beside the Node run rather than after it.
   bun:
@@ -153,7 +157,9 @@ jobs:
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v7
-      - uses: pnpm/action-setup@v6
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version-file: package.json
       # The image's own SDK is older, and its analyzers fail code the pinned one accepts
       - uses: actions/setup-dotnet@v6
         with:
@@ -161,11 +167,7 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version: 24
-          cache: pnpm
-      - uses: oven-sh/setup-bun@v2
-        with:
-          bun-version: 1.4.5
-      - run: pnpm install --frozen-lockfile
+      - run: bun install --frozen-lockfile
       - uses: ./.github/actions/restore-windows-sdk
       - uses: actions/download-artifact@v8
         with:
@@ -173,7 +175,7 @@ jobs:
       - name: Install the Windows App Runtime
         shell: pwsh
         run: ./scripts/ci/install-windows-app-runtime.ps1
-      - run: pnpm build
+      - run: bun run build
       - name: Test under Bun
         run: bun scripts/test-bun.ts
 
@@ -182,12 +184,10 @@ jobs:
     runs-on: windows-latest
     timeout-minutes: 15
     steps:
-      # Only for the pnpm version package.json pins
       - uses: actions/checkout@v7
-      - uses: pnpm/action-setup@v6
       - uses: oven-sh/setup-bun@v2
         with:
-          bun-version: 1.4.5
+          bun-version-file: package.json
       - uses: actions/setup-node@v7
         with:
           node-version: 24
@@ -203,7 +203,7 @@ jobs:
           Set-Location $app
           '{ "name": "consumer", "private": true, "type": "module" }' | Set-Content package.json
           $tarball = (Get-ChildItem $env:RUNNER_TEMP -Filter 'winui-svelte-*.tgz').FullName
-          pnpm add $tarball
+          bun add $tarball
           $shipped = 'node_modules/winui-svelte/dist/bin/x64'
           foreach ($library in 'Microsoft.WindowsAppRuntime.Bootstrap.dll', 'WebView2Loader.dll', 'Microsoft.Web.WebView2.Core.dll') {
             if (-not (Test-Path (Join-Path $shipped $library))) { throw "the package ships no $library" }

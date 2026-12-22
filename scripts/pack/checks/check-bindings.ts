@@ -5,7 +5,7 @@ import path from "node:path";
 // Every `#winui/<path>` the built code imports must have its binding in dist/bindings: the bindings
 // are generated per class (scripts/codegen/tables.ts), and one left out (0.0.20 shipped without
 // InputDesktopResourceCursor, from CI's stale binding cache) breaks every app that loads the module
-// importing it. Run after `pnpm build`, before publishing.
+// importing it. Run after `bun run build`, before publishing.
 
 const PACKAGE_ROOT = path.join(import.meta.dirname, "..", "..", "..");
 const DIST = path.join(PACKAGE_ROOT, "dist");

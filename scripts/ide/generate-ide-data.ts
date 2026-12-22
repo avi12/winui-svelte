@@ -25,7 +25,7 @@ const IS_CHECK = values.check === true;
 if (IS_CHECK) {
   const isCurrent = readFileSync(IDE_DATA_FILE, "utf8").replaceAll("\r\n", "\n") === TEXT;
   if (!isCurrent) {
-    console.error("ide/shared/data/winui-ide-data.json is out of date: run pnpm gen:ide-data");
+    console.error("ide/shared/data/winui-ide-data.json is out of date: run bun run gen:ide-data");
     process.exitCode = 1;
   }
 } else {

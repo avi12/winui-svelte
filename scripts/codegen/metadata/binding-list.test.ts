@@ -35,9 +35,9 @@ function listedModules() {
 }
 
 // src/winui.ts is the package's one import site of the bindings, which are
-// generated from this list (`pnpm bindings`) and shipped in dist/bindings. A
+// generated from this list (`bun run bindings`) and shipped in dist/bindings. A
 // class added there goes in `coreClasses` of tables.ts, and
-// `pnpm gen:components` lists it.
+// `bun run gen:components` lists it.
 test("every class src/winui.ts imports is among the classes the bindings are generated for", () => {
   const source = readFileSync(path.join(PACKAGE_ROOT, "src", "winui.ts"), "utf8");
   const modules = [...source.matchAll(/"#winui\/([^"]+)"/gu)].map(match => match[1]?.toLowerCase());

@@ -9,7 +9,7 @@ export function builtVsix(version: string) {
 }
 
 export function buildExtension() {
-  const built = spawnSync("pnpm exec vscode-svelte build", {
+  const built = spawnSync("bunx vscode-svelte build", {
     cwd: EXTENSION_ROOT,
     stdio: "inherit",
     shell: true
@@ -18,7 +18,7 @@ export function buildExtension() {
     return false;
   }
 
-  const packed = spawnSync("pnpm", ["dlx", "@vscode/vsce", "package", "--no-dependencies", "--allow-missing-repository"], {
+  const packed = spawnSync("bunx", ["@vscode/vsce", "package", "--no-dependencies", "--allow-missing-repository"], {
     cwd: EXTENSION_ROOT,
     stdio: "inherit",
     shell: true

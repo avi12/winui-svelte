@@ -6,7 +6,7 @@ import { COMPONENT_WINMD, DEVICES_WINMD } from "#scripts/codegen/tables/winmds.t
  * (Bluetooth, radios, power, input, network, audio, gamepads, sensors), of
  * winui-svelte/web-apis (geolocation, media capture, speech, USB, HID, serial,
  * credentials, wake lock, sockets, files) and of the as-is examples: scripts/bindings/after-winapp.ts makes their
- * bindings after winapp's run, so a full `pnpm bindings` (about twelve
+ * bindings after winapp's run, so a full `bun run bindings` (about twelve
  * minutes) is not needed to add one.
  */
 export const lateClasses = [

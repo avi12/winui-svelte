@@ -8,7 +8,7 @@ import { test } from "node:test";
 const LOCK_PATH = path.join(import.meta.dirname, "..", "..", ".winapp", "winmds.lock.json");
 const HAS_METADATA = existsSync(LOCK_PATH);
 
-// The metadata is the one `pnpm restore` locked, so these need it.
+// The metadata is the one `bun run restore` locked, so these need it.
 test("the model finds the components, their bindables and attached properties", { skip: !HAS_METADATA }, () => {
   const model = buildModel(LOCK_PATH);
   function find(name: string) {

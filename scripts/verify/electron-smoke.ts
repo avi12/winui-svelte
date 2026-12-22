@@ -6,11 +6,11 @@ import path from "node:path";
 // Electron app does it: the main process spawns a Node process that starts the
 // Windows App SDK and the window, and speaks to it in JSON lines over stdio.
 // Electron is installed in a throwaway folder under .verify, never into this
-// package, and this is not a step of `pnpm lint` or `pnpm test`:
+// package, and this is not a step of `bun run lint` or `bun run test`:
 //
-//   pnpm verify:electron
+//   bun run verify:electron
 //
-// It needs `pnpm build` and the restored Windows App SDK, and starts a window
+// It needs `bun run build` and the restored Windows App SDK, and starts a window
 // off screen, never activated.
 
 const PACKAGE_ROOT = path.join(import.meta.dirname, "..", "..");
@@ -77,7 +77,6 @@ function run({ command, args, cwd, env = {} }: {
       ...env
     },
     encoding: "utf8",
-    shell: command === "pnpm",
     timeout: TIMEOUT_MILLISECONDS
   });
 }
@@ -97,8 +96,8 @@ function installElectron() {
   }
 
   run({
-    command: "pnpm",
-    args: ["add", "electron", "--ignore-workspace"],
+    command: "bun",
+    args: ["add", "electron"],
     cwd: SMOKE_FOLDER
   });
   run({

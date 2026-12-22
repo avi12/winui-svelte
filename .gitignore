@@ -2,11 +2,11 @@
 # What CI hashes to key its cache of .winapp.
 .winapp-inputs.json
 node_modules/
-# pnpm build: the published output.
+# bun run build: the published output.
 dist/
 # What tsrs emits before the build copies it into dist/.
 .emit/
-# The tarballs pnpm pack makes for the package check.
+# The tarballs bun pm pack makes for the package check.
 *.tgz
 .claude/worktrees/
 # Scratch space for checks and fresh-clone verification; deleted when done.

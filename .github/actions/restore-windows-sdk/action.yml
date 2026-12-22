@@ -40,7 +40,7 @@ runs:
     - name: Restore the SDK and generate its bindings
       if: steps.cache.outputs.cache-hit != 'true' && steps.base.outputs.cache-hit != 'true'
       shell: pwsh
-      run: pnpm exec winapp restore
+      run: bunx winapp restore
     - name: Keep winapp's restore
       if: steps.cache.outputs.cache-hit != 'true' && steps.base.outputs.cache-hit != 'true'
       uses: actions/cache/save@v6
@@ -52,7 +52,7 @@ runs:
     - name: Add the bindings winapp does not make
       if: steps.cache.outputs.cache-hit != 'true'
       shell: pwsh
-      run: pnpm bindings:after-winapp
+      run: bun run bindings:after-winapp
     - name: Keep the restored bindings
       if: steps.cache.outputs.cache-hit != 'true'
       uses: actions/cache/save@v6

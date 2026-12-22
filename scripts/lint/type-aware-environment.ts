@@ -1,7 +1,7 @@
 import path from "node:path";
 
 const PACKAGE_ROOT = path.join(import.meta.dirname, "..", "..");
-const WINDOWS_LAUNCHER_EXTENSION = ".CMD";
+const WINDOWS_LAUNCHER_EXTENSION = ".exe";
 
 /**
  * Type-aware oxlint runs the linter named by `OXLINT_TSGOLINT_PATH` as `<path> headless ...`; tsrs's `tsrs-lint`

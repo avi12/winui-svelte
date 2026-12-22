@@ -13,7 +13,7 @@ import path from "node:path";
 // For every type, property, event and attached property of the components
 // that has no documentation yet, it reads the page Microsoft publishes for it
 // and adds the text to documentation-fallback.json, which the generator reads
-// as its lowest-priority source (so `pnpm gen:components` stays offline and
+// as its lowest-priority source (so `bun run gen:components` stays offline and
 // deterministic). A member already in the file is kept; delete its line to
 // fetch it again. The sources are pinned to the commit the file records:
 //

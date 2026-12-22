@@ -9,7 +9,7 @@ import { test } from "node:test";
 // documentation-fallback.json). The members below are the ones Microsoft
 // documents nowhere: the page of each is empty or absent in
 // MicrosoftDocs/winapps-winrt-api and learn.microsoft.com shows only a
-// placeholder. When Microsoft writes one, `pnpm fetch:documentation` finds it,
+// placeholder. When Microsoft writes one, `bun run fetch:documentation` finds it,
 // and this list shrinks (a name here that is documented fails the test).
 
 const GENERATED_FOLDER = path.join(import.meta.dirname, "..", "..", "..", "src", "components", "generated");
