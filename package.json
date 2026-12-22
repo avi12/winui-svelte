@@ -1009,7 +1009,7 @@
     "eslint-plugin-svelte": "^3.24.1",
     "fallow": "2.104.0",
     "globals": "^17.15.0",
-    "intellij-svelte": "^0.0.2",
+    "intellij-svelte": "^0.0.3",
     "lint-config": "github:avi12/lint-config#v0.15.2",
     "oxlint": "1.97.0",
     "postcss": "^8.5.35",
@@ -1018,13 +1018,13 @@
     "stylelint": "^17.16.0",
     "stylelint-config-ccb": "^3.32.0",
     "svelte": "5.58.0",
-    "svelte-check": "^4.8.0",
+    "svelte-check": "^4.8.1",
     "svelte-eslint-parser": "^1.13.0",
     "svelte-language-server": "0.18.8",
-    "tsrs": "7.1.0-rc.4",
+    "tsrs": "7.1.0",
     "typescript": "^6.0.3",
-    "typescript-eslint": "^8.75.0",
-    "vite": "~8.4.2"
+    "typescript-eslint": "^8.76.0",
+    "vite": "~8.4.5"
   },
   "winapp": {
     "jsBindings": {
