@@ -1,6 +1,6 @@
 import type { ShellBackend, ShortcutProperties } from "./backend.ts";
 import { failure, ShellFailure, SUCCESS } from "./kinds.ts";
-import { createPropertyStore, PropertyKey } from "./files/property-store.ts";
+import { createPropertyStore, PropertyKey } from "#src/win32/property-store.js";
 import { DynWinRtValue, WinGuid } from "@microsoft/dynwinrt";
 import { initializeCom } from "@microsoft/dynwinrt/com/unsafe";
 import { DynCom, DynComMethodSig, DynComUnsafe } from "@microsoft/dynwinrt/com/unsafe";

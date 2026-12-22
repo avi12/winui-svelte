@@ -2,7 +2,7 @@ import type { JumpListBackend, ShellLinkSpec } from "./tasks.ts";
 import { DynWinRtValue, WinGuid } from "@microsoft/dynwinrt";
 import { DynCom, DynComMethodSig, DynComUnsafe } from "@microsoft/dynwinrt/com/unsafe";
 import { DynComRawMemory, DynComRawOwnedComPointer, DynComRawPointer } from "@microsoft/dynwinrt/com/unsafe/raw";
-import { createPropertyStore, PropertyKey } from "#src/app/shell/files/property-store.js";
+import { createPropertyStore, PropertyKey } from "#src/win32/property-store.js";
 import { bindDll, I32, POINTER, POINTER_BYTES } from "#src/win32/win32-calls.js";
 
 // ICustomDestinationList, IObjectCollection, IShellLinkW and IPropertyStore
