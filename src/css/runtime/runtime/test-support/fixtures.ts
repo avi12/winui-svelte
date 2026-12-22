@@ -45,6 +45,9 @@ interface FakeControl {
   completions: (() => void)[];
   // The sizes held as the control's own value
   held: Record<string, number>;
+  // The local values the style attribute wrote, by WinUI property
+  locals: Record<string, string>;
+  localWrites: number;
   brushes: string[];
   states: Partial<Record<string, string>>;
 }
@@ -63,6 +66,8 @@ export function control(properties: Record<string, NativeValue> = {}) {
     animations: [],
     completions: [],
     held: {},
+    locals: {},
+    localWrites: 0,
     brushes: [],
     states
   };
@@ -133,6 +138,12 @@ export const fakeNative: CssNative = {
     const fakeControl = fake(target);
     fakeControl.style = style === null ? null : String(read(style, "xaml"));
     fakeControl.styleChanges++;
+  },
+  setLocal({ control, property, value }) {
+    const fakeControl = fake(control);
+    fakeControl.locals[property] = value;
+    fakeControl.localWrites++;
+    return () => delete fakeControl.locals[property];
   },
   viewportOf(target) {
     const { width, height } = fake(target).properties;

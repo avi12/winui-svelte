@@ -6,6 +6,8 @@ import { trackListParts } from "#src/components/values/values.js";
 import { XAML_NAMESPACES } from "#src/css/translate/engine/cascade.js";
 import { tracksChanged } from "#src/renderer/host/core/panel-watch.js";
 import { installCssRuntime } from "./runtime.ts";
+import type { LocalValueWinui } from "./local-values.ts";
+import { createLocalValueWriter } from "./local-values.ts";
 
 /**
  * The WinUI the CSS runtime touches: the package's WinUI import site (the
@@ -55,7 +57,7 @@ const XAML_ELEMENT_NAME = /^<\w+/u;
  * merged, a Style looked up and set on a control, a grid's definitions
  * replaced, and a control's event subscribed.
  */
-export function createCssNative(winui: CssWinui) {
+export function createCssNative(winui: CssWinui & LocalValueWinui) {
   // `parent` reads as a bare DependencyObject, which has no size and no Loaded or SizeChanged to listen to.
   function asFrameworkElement(parent: object) {
     try {
@@ -238,6 +240,7 @@ export function createCssNative(winui: CssWinui) {
         }
       };
     },
+    setLocal: createLocalValueWriter(winui),
     assign(control, values) {
       Object.assign(control, values);
     },
@@ -345,6 +348,6 @@ export function createCssNative(winui: CssWinui) {
 }
 
 /** The renderer's single call, after Application.create: `installCss(winui)`. */
-export function installCss(winui: CssWinui) {
+export function installCss(winui: CssWinui & LocalValueWinui) {
   installCssRuntime(createCssNative(winui));
 }

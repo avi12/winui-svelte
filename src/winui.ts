@@ -6,7 +6,12 @@
 
 export { Application } from "#winui/microsoft/ui/xaml/Application";
 export { ColumnDefinition } from "#winui/microsoft/ui/xaml/controls/ColumnDefinition";
+export { Border } from "#winui/microsoft/ui/xaml/controls/Border";
+export { ContentPresenter } from "#winui/microsoft/ui/xaml/controls/ContentPresenter";
+export { Control } from "#winui/microsoft/ui/xaml/controls/Control";
 export { Grid } from "#winui/microsoft/ui/xaml/controls/Grid";
+export { Panel } from "#winui/microsoft/ui/xaml/controls/Panel";
+export { RelativePanel } from "#winui/microsoft/ui/xaml/controls/RelativePanel";
 export { RowDefinition } from "#winui/microsoft/ui/xaml/controls/RowDefinition";
 export { ScrollBarVisibility } from "#winui/microsoft/ui/xaml/controls/ScrollBarVisibility";
 export { ScrollMode } from "#winui/microsoft/ui/xaml/controls/ScrollMode";

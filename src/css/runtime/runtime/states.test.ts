@@ -101,17 +101,21 @@ test("style= and style: beat every class", () => {
   element.setClasses("early");
   assert.match(target.style ?? "", /Value="0.5"/u);
 
+  // A local value outranks the class's Style setter in WinUI, as inline outranks a class in CSS.
   element.setInlineStyle("opacity: 0.25; padding: 4px");
-  assert.match(target.style ?? "", /Value="0.25"/u);
-  assert.match(target.style ?? "", /Value="4,4,4,4"/u);
+  assert.match(target.style ?? "", /Value="0.5"/u);
+  assert.deepEqual(target.locals, {
+    Opacity: "0.25",
+    Padding: "4,4,4,4"
+  });
 
   // style:opacity={0.75} reaches the renderer as a longer style string.
   element.setInlineStyle("opacity: 0.25; padding: 4px; opacity: 0.75");
-  assert.match(target.style ?? "", /Value="0.75"/u);
+  assert.equal(target.locals["Opacity"], "0.75");
 
   element.setInlineStyle(null);
   assert.match(target.style ?? "", /Value="0.5"/u);
-  assert.doesNotMatch(target.style ?? "", /Padding/u);
+  assert.deepEqual(target.locals, {});
   element.dispose();
 });
 

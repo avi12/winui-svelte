@@ -11,6 +11,7 @@ import { matchingRanked } from "#src/css/translate/engine/cascade.js";
 import { COMPOSITION_PROPERTIES } from "#src/css/translate/engine/property-kit.js";
 import type { Rule } from "#src/css/translate/types.js";
 import { stateSupport } from "./state-support.ts";
+import { splitInline } from "./inline-locals.ts";
 
 /** Keeps the style of one element in step with its classes, states and queries. */
 export class ElementStyle implements StyledElement {
@@ -26,6 +27,11 @@ export class ElementStyle implements StyledElement {
   private has: ElementHas | null | undefined;
   private appliedWrites = "";
   private writeUndos: (() => void)[] = [];
+  // The local values the style attribute wrote, by WinUI property, and what clears each.
+  private readonly locals = new Map<string, {
+    value: string;
+    clear: () => void;
+  }>();
   private isDisposed = false;
   private readonly refreshText: () => void;
 
@@ -117,7 +123,15 @@ export class ElementStyle implements StyledElement {
     this.has?.publish(this.states);
     this.queries?.sync(every.map(({ rule }) => rule));
     const matched = candidates.filter(({ rule }) => this.isRuleActive(rule));
-    const inline = this.inlineDeclarations();
+    const { locals, styled: inline } = splitInline({
+      elementType: this.elementType,
+      inline: this.inlineDeclarations(),
+      matched
+    });
+    this.applyLocals({
+      currentNative,
+      locals
+    });
     const inlineKey = inline.map(({ property, value }) => `${property}:${value}`).join(";");
     const isAnimated = [...matched.flatMap(({ rule }) => rule.declarations), ...inline].some(({ property }) => property === "animation-name");
     // The key carries each rule's sheet version, so an element is restyled
@@ -152,6 +166,42 @@ export class ElementStyle implements StyledElement {
       writes: [...built.writes, ...resourceWrites(matched)]
     });
     this.appliedKey = isUnstyled ? null : key;
+  }
+
+  // Writes each changed local value and clears the ones the attribute dropped,
+  // so a value that changes every frame costs one property write.
+  private applyLocals({ currentNative, locals }: {
+    currentNative: CssNative;
+    locals: ReadonlyMap<string, string>;
+  }) {
+    for (const [property, { clear }] of this.locals) {
+      if (!locals.has(property)) {
+        clear();
+        this.locals.delete(property);
+      }
+    }
+
+    for (const [property, value] of locals) {
+      const isApplied = this.locals.get(property)?.value === value;
+      if (isApplied) {
+        continue;
+      }
+
+      const clear = currentNative.setLocal({
+        control: this.control,
+        property,
+        value
+      });
+      if (clear === null) {
+        warnOnce(`<${this.elementType}> has no ${property}, so its style attribute leaves it out there`);
+        continue;
+      }
+
+      this.locals.set(property, {
+        value,
+        clear
+      });
+    }
   }
 
   private applyWrites({ currentNative, writes }: {

@@ -13,6 +13,16 @@ export interface CssNative extends WriteSeam {
   /** Whether the application's resources (merged dictionaries included) hold `key`. */
   hasApplicationResource(key: string): boolean;
   setStyle(control: object, style: object | null): void;
+  /**
+   * Writes a `LOCAL_PROPERTIES` property onto the control as its local value,
+   * from its XAML text; returns what clears it, or null when the control has
+   * no such property.
+   */
+  setLocal(input: {
+    control: object;
+    property: string;
+    value: string;
+  }): (() => void) | null;
   /** The size of the window content the control is in, in px; null while it is in none. */
   viewportOf(control: object): Viewport | null;
   /** Calls `handler` when that size changes (or the control gets into a window); null if it cannot be watched. */
