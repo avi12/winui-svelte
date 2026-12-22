@@ -63,10 +63,16 @@ async function copyRuntime({ unpacked, outDirectory }: {
 /**
  * Writes the runtime and the executable that declares it into a built app.
  *
- * @param options - The output folder and `buildApp`'s `selfContained`.
+ * @param options - The output folder and `buildApp`'s `selfContained`; the
+ *   `node.exe` to copy (this process's by default) and an application manifest
+ *   to merge into the copy's.
  * @returns The executable's path.
  */
-export async function writeSelfContainedRuntime({ outDirectory, executableName = DEFAULT_EXECUTABLE_NAME, runtimePackage = cachedRuntimePackage(), winappExecutable }: SelfContainedOptions & { outDirectory: string }) {
+export async function writeSelfContainedRuntime({ outDirectory, executableName = DEFAULT_EXECUTABLE_NAME, runtimePackage = cachedRuntimePackage(), winappExecutable, nodeExecutable = process.execPath, manifest: applicationManifest }: SelfContainedOptions & {
+  outDirectory: string;
+  nodeExecutable?: string;
+  manifest?: string | undefined;
+}) {
   const folder = path.resolve(outDirectory);
   const executable = path.join(folder, executableName);
   const winapp = winappAt({ executable: winappExecutable });
@@ -81,14 +87,15 @@ export async function writeSelfContainedRuntime({ outDirectory, executableName =
     });
     const manifest = path.join(unpacked, "activation.manifest");
     await writeFile(manifest, activationManifest(await readFile(path.join(unpacked, APPX_MANIFEST), "utf8")));
-    await copyFile(process.execPath, executable);
+    await copyFile(nodeExecutable, executable);
     await removeSignature({
       winapp,
       file: executable
     });
     const resource = `${executable};#1`;
+    const merged = applicationManifest === undefined ? [] : [applicationManifest];
     await winapp({
-      commandArguments: ["tool", "mt", "-nologo", "-manifest", manifest, `-inputresource:${resource}`, `-outputresource:${resource}`]
+      commandArguments: ["tool", "mt", "-nologo", "-manifest", manifest, ...merged, `-inputresource:${resource}`, `-outputresource:${resource}`]
     });
   } finally {
     await rm(unpacked, {

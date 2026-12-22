@@ -393,6 +393,7 @@
         "src/data-transfer/native.ts",
         "src/input/native.ts",
         "src/security/native.ts",
+        "src/vite/single-executable/native.ts",
         "examples/hotkeys/native.ts",
         "src/win32/win32-calls.ts",
         "src/win32/win32-icons.ts",

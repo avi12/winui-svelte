@@ -1,4 +1,4 @@
-export type { BuildAppOptions } from "./build.ts";
+export type { BuildAppOptions, ExecutableOptions, HostMode } from "./build.ts";
 export { buildApp } from "./build.ts";
 export { compileDiagnostic, describeError, formatDiagnostic } from "./compile/diagnostics.ts";
 export type { ModuleServerOptions } from "./dev/server.ts";

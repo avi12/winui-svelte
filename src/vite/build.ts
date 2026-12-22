@@ -5,6 +5,7 @@ import { windowConfig, winuiSvelte } from "./plugins/plugin.ts";
 import { writeRuntimeKit } from "./runtime/runtime-kit.ts";
 import { writeSelfContainedRuntime } from "./runtime/self-contained/write.ts";
 import type { SelfContainedOptions } from "./runtime/self-contained/write.ts";
+import type { ExecutableOptions } from "./single-executable/options.ts";
 import { ThreadFormat } from "./runner-format/thread-format.ts";
 import type { DevThreadsConfig } from "#src/config/define-config.js";
 import path from "node:path";
@@ -12,6 +13,7 @@ import type { InlineConfig } from "vite";
 import { build, mergeConfig } from "vite";
 
 export type { SelfContainedOptions } from "./runtime/self-contained/write.ts";
+export type { ExecutableOptions, HostMode } from "./single-executable/options.ts";
 
 /** What `buildApp` needs to know about the app. */
 export interface BuildAppOptions {
@@ -38,6 +40,12 @@ export interface BuildAppOptions {
    * declares it. Start the app with that copy (`app.exe main.js`).
    */
   selfContained?: SelfContainedOptions;
+  /**
+   * Also writes the app's own executable: a copy of a `node.exe` that runs the
+   * built files beside it, started with no arguments and no console window.
+   * With `selfContained` it is that executable, under this `fileName`.
+   */
+  executable?: ExecutableOptions;
   /** Vite settings merged over these, for an `alias` or another plugin. */
   config?: InlineConfig;
   /**
@@ -168,7 +176,7 @@ function configOf({ root, name, file, outDirectory, isMinified, isFirst, isBackg
  * @param options - The app's folder, entries and output.
  * @returns The names of the files written, relative to `outDirectory`.
  */
-export async function buildApp({ root, entries = {}, outDirectory, isMinified = false, selfContained, config = {}, appId, threadFormat = ThreadFormat.BUNDLE, threads }: BuildAppOptions) {
+export async function buildApp({ root, entries = {}, outDirectory, isMinified = false, selfContained, executable, config = {}, appId, threadFormat = ThreadFormat.BUNDLE, threads }: BuildAppOptions) {
   const discovered = discoverEntrypoints(root);
   const { [Entrypoint.TRAY]: trayFile, ...appEntries } = {
     ...discovered,
@@ -228,6 +236,21 @@ export async function buildApp({ root, entries = {}, outDirectory, isMinified = 
   }
 
   writeRuntimeKit(outDirectory);
+  const isExecutable = executable !== undefined;
+  if (isExecutable) {
+    const { writeSingleExecutable } = await import("./single-executable/write.ts");
+    files.push(
+      ...await writeSingleExecutable({
+        root,
+        outDirectory,
+        files,
+        executable,
+        selfContained
+      })
+    );
+    return files;
+  }
+
   const isSelfContained = selfContained !== undefined;
   if (isSelfContained) {
     await writeSelfContainedRuntime({
