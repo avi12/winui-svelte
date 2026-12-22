@@ -100,6 +100,7 @@ test("packs an unsigned full package and a signed sparse one", {
 
     const signed = await packageApp({
       ...options,
+      runtimeExecutable: unsigned.executablePath,
       packagePath: path.join(scratch, "sparse.msix"),
       certificate: {
         path: certificate,

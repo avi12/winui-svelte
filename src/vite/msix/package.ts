@@ -6,6 +6,17 @@ import { copyFile, mkdir, writeFile } from "node:fs/promises";
 import path from "node:path";
 import type { z } from "zod";
 
+// The executable `buildApp` made is in the folder already, and a file cannot be copied over itself.
+async function copyRuntime({ runtimeExecutable, executablePath }: {
+  runtimeExecutable: string;
+  executablePath: string;
+}) {
+  const isInPlace = path.resolve(runtimeExecutable).toLowerCase() === executablePath.toLowerCase();
+  if (!isInPlace) {
+    await copyFile(runtimeExecutable, executablePath);
+  }
+}
+
 // Puts into the app's folder what its identity needs: a copy of the runtime
 // under the app's own name, the logo and the manifest.
 async function stage({ app, layout }: {
@@ -23,7 +34,10 @@ async function stage({ app, layout }: {
   });
   await mkdir(path.dirname(logoPath), { recursive: true });
   await Promise.all([
-    copyFile(runtimeExecutable, executablePath),
+    copyRuntime({
+      runtimeExecutable,
+      executablePath
+    }),
     copyFile(logo, logoPath),
     writeFile(manifestPath, text)
   ]);
