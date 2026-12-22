@@ -10,7 +10,7 @@ import { test } from "node:test";
 // component is moved to another folder and back (its importer rewritten and
 // the old file deleted, in either order), then has its class renamed. An
 // importer saved before the file it imports exists swaps once the file is
-// written. Each swap must keep the component's
+// written. A padding rule then changes while its control is mounted. Each swap must keep the component's
 // style on the control it shows: the probe reads the opacity its rule sets.
 // Skipped where the Windows App SDK was not restored.
 
@@ -21,31 +21,41 @@ const POLL_MILLISECONDS = 100;
 // Long enough for the dev server to have tried the save before the next one.
 const SETTLE_MILLISECONDS = 1500;
 
-function card({ where, className, opacity }: {
+function card({ where, className, opacity, padding = "padding-top: 24px;\n    padding-inline: 24px;" }: {
   where: string;
   className: string;
   opacity: string;
+  padding?: string;
 }) {
   return `<script lang="ts">
-  import { TextBlock } from "winui-svelte/components";
+  import { StackPanel, TextBlock } from "winui-svelte/components";
   import { control } from "winui-svelte";
 
   const POLL_MILLISECONDS = 200;
   let block: { opacity: number } | null = null;
+  let box: { padding: { top: number; bottom: number } } | null = null;
 
   $effect(() => {
-    const timer = setInterval(() => console.log("probe", JSON.stringify({ where: "${where}", opacity: block?.opacity.toFixed(2) ?? null })), POLL_MILLISECONDS);
+    const timer = setInterval(() => console.log("probe", JSON.stringify({ where: "${where}", opacity: block?.opacity.toFixed(2) ?? null, padding: box === null ? null : \`\${box.padding.top},\${box.padding.bottom}\` })), POLL_MILLISECONDS);
     return () => clearInterval(timer);
   });
 </script>
 
-<TextBlock class="${className}" text="card" {@attach control<{ opacity: number }>(made => {
-  block = made;
-})} />
+<StackPanel class="box" {@attach control<NonNullable<typeof box>>(made => {
+  box = made;
+})}>
+  <TextBlock class="${className}" text="card" {@attach control<{ opacity: number }>(made => {
+    block = made;
+  })} />
+</StackPanel>
 
 <style>
   .${className} {
     opacity: ${opacity};
+  }
+
+  .box {
+    ${padding}
   }
 </style>
 `;
@@ -117,7 +127,7 @@ process.exitCode = await startDev({
   }
 
   try {
-    await shows(/probe \{"where":"first","opacity":"0\.40"\}/u);
+    await shows(/probe \{"where":"first","opacity":"0\.40","padding":"24,0"\}/u);
 
     await context.test("its importer rewritten first, the old file deleted, then the moved file written", async () => {
       mkdirSync(path.join(root, "ui"));
@@ -134,9 +144,9 @@ process.exitCode = await startDev({
         })
       );
       output = "";
-      await shows(/probe \{"where":"moved","opacity":"0\.40"\}/u);
+      await shows(/probe \{"where":"moved","opacity":"0\.40","padding":"24,0"\}/u);
       output = "";
-      await shows(/probe \{"where":"moved","opacity":"0\.40"\}/u);
+      await shows(/probe \{"where":"moved","opacity":"0\.40","padding":"24,0"\}/u);
     });
 
     await context.test("moved back: the new file written, its importer rewritten, then the old file deleted", async () => {
@@ -153,7 +163,7 @@ process.exitCode = await startDev({
         recursive: true
       });
       output = "";
-      await shows(/probe \{"where":"back","opacity":"0\.40"\}/u);
+      await shows(/probe \{"where":"back","opacity":"0\.40","padding":"24,0"\}/u);
     });
 
     await context.test("its class renamed, rule and markup in one save", async () => {
@@ -166,7 +176,21 @@ process.exitCode = await startDev({
         })
       );
       output = "";
-      await shows(/probe \{"where":"renamed","opacity":"0\.30"\}/u);
+      await shows(/probe \{"where":"renamed","opacity":"0\.30","padding":"24,0"\}/u);
+    });
+
+    await context.test("a padding rule changed while the control is mounted", async () => {
+      writeFileSync(
+        path.join(root, "Card.svelte"),
+        card({
+          where: "renamed",
+          className: "heading",
+          opacity: "0.3",
+          padding: "padding-inline: 24px;\n    padding-block: 24px 16px;"
+        })
+      );
+      output = "";
+      await shows(/probe \{"where":"renamed","opacity":"0\.30","padding":"24,16"\}/u);
     });
   } finally {
     spawnSync("taskkill", ["/PID", String(child.pid), "/T", "/F"]);
