@@ -1695,6 +1695,11 @@ interface UiErrorReport { readonly error: unknown; readonly origin: string }
 type UiErrorListener = (report: UiErrorReport) => void;
 function onUiError(listener: UiErrorListener): () => void;
 function reportUiError(report: UiErrorReport): void;
+// From winui-svelte/bootstrap: an error nothing caught (a timer, an unawaited
+// promise) is reported the same way and ends only the task that threw, as on
+// a web page. runOnUiThread and a built background install it themselves;
+// call it first on any other thread you start
+function keepRunningOnUncaught(): void;
 
 // `setInterval` (or `setTimeout` when isRepeating is false) with the stop
 // handed back as a function; the same scheduler as the standard timers
