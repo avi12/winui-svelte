@@ -1,5 +1,5 @@
+import { boundsOf } from "#test/support/example-process.ts";
 import {
-  boundsOf,
   BRIGHT_GREEN,
   brightRectangleOf,
   BrightWindow,

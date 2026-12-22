@@ -214,3 +214,27 @@ export function reportedNumber({ report, field }: {
 
   return value;
 }
+
+// The `bounds` a report carries (an example's window position and size), as numbers.
+export function boundsOf(report: Report) {
+  const { bounds } = report;
+  const isRecord = typeof bounds === "object" && bounds !== null && !Array.isArray(bounds);
+  if (!isRecord) {
+    throw new TypeError("the report carries no bounds");
+  }
+
+  const record: Report = bounds;
+  function side(field: string) {
+    return reportedNumber({
+      report: record,
+      field
+    });
+  }
+
+  return {
+    x: side("x"),
+    y: side("y"),
+    width: side("width"),
+    height: side("height")
+  };
+}

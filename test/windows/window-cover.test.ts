@@ -1,8 +1,9 @@
+import { boundsOf } from "#test/support/example-process.ts";
 import { ExampleProcess, IS_WINDOWS_APP_SDK_RESTORED } from "#test/support/example-process.ts";
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
 import { test } from "node:test";
-import { boundsOf, FOREGROUND, recordOf, TIMEOUT_MILLISECONDS } from "#test/windows/window-frame-fixtures.ts";
+import { FOREGROUND, recordOf, TIMEOUT_MILLISECONDS } from "#test/windows/window-frame-fixtures.ts";
 
 const HOST_GONE_MILLISECONDS = 30_000;
 

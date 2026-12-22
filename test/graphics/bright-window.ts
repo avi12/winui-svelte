@@ -1,5 +1,3 @@
-import type { Report } from "#test/support/example-process.ts";
-import { reportedNumber } from "#test/support/example-process.ts";
 import type { Rectangle } from "./window-pixels.ts";
 import type { ChildProcessByStdio } from "node:child_process";
 import { spawn, spawnSync } from "node:child_process";
@@ -91,29 +89,6 @@ export class BrightWindow {
   close() {
     spawnSync("taskkill", ["/PID", String(this.child.pid), "/T", "/F"]);
   }
-}
-
-export function boundsOf(report: Report) {
-  const { bounds } = report;
-  const isRecord = typeof bounds === "object" && bounds !== null && !Array.isArray(bounds);
-  if (!isRecord) {
-    throw new Error("the report carries bounds");
-  }
-
-  const record: Report = bounds;
-  function side(name: string) {
-    return reportedNumber({
-      report: record,
-      field: name
-    });
-  }
-
-  return {
-    x: side("x"),
-    y: side("y"),
-    width: side("width"),
-    height: side("height")
-  };
 }
 
 // The bottom-right corner of the display's work area.
