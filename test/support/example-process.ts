@@ -89,6 +89,16 @@ export class ExampleProcess {
     });
   }
 
+  // Runs an app's own executable with no arguments, as a shortcut does, from a folder that is not the app's.
+  static startExecutable({ file }: { file: string }) {
+    return ExampleProcess.spawnProgram({
+      program: file,
+      args: [],
+      env: {},
+      folder: PACKAGE_ROOT
+    });
+  }
+
   private static spawnNode({ script, args, env, folder = PACKAGE_ROOT, executable = process.execPath }: {
     executable?: string;
     script: string;
@@ -96,7 +106,21 @@ export class ExampleProcess {
     env: Record<string, string>;
     folder?: string;
   }) {
-    const child = spawn(executable, ["--disable-warning=ExperimentalWarning", "--enable-source-maps", script, ...args], {
+    return ExampleProcess.spawnProgram({
+      program: executable,
+      args: ["--disable-warning=ExperimentalWarning", "--enable-source-maps", script, ...args],
+      env,
+      folder
+    });
+  }
+
+  private static spawnProgram({ program, args, env, folder }: {
+    program: string;
+    args: string[];
+    env: Record<string, string>;
+    folder: string;
+  }) {
+    const child = spawn(program, args, {
       cwd: folder,
       env: {
         ...backgroundEnvironment(),

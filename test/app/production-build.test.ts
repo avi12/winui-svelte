@@ -3,6 +3,7 @@ import { exportAliases, ExportTarget } from "#scripts/export-aliases.ts";
 import { filesIn } from "#scripts/files-in.ts";
 import { buildApp } from "#src/vite/build.js";
 import type { SelfContainedOptions } from "#src/vite/build.js";
+import { isBun } from "#src/runtime/runtime-engine.js";
 import assert from "node:assert/strict";
 import { mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { createRequire } from "node:module";
@@ -34,11 +35,12 @@ function nativeModuleOf(outDirectory: string) {
   return createRequire(path.join(outDirectory, "main.js")).resolve("@microsoft/dynwinrt");
 }
 
-async function buildExample({ isMinified, selfContained }: {
+async function buildExample({ isMinified, selfContained, executableName }: {
   isMinified: boolean;
   selfContained?: SelfContainedOptions;
+  executableName?: string;
 }) {
-  const outDirectory = mkdtempSync(path.join(tmpdir(), isMinified ? "minified-" : "plain-"));
+  const outDirectory = mkdtempSync(path.join(tmpdir(), isMinified ? "minified-" : "plain with spaces-"));
   await buildApp({
     root: PACKAGE_ROOT,
     entries: {
@@ -48,6 +50,12 @@ async function buildExample({ isMinified, selfContained }: {
     outDirectory,
     isMinified,
     ...(selfContained === undefined ? {} : { selfContained }),
+    ...executableName !== undefined && {
+      executable: {
+        fileName: executableName,
+        nodeExecutable: process.execPath
+      }
+    },
     config: {
       resolve: {
         alias: exportAliases(ExportTarget.BUILT)
@@ -141,3 +149,44 @@ test("the example built self-contained runs on its own executable and runtime", 
     });
   }
 });
+
+for (const [name, selfContained] of [
+  ["", undefined],
+  [" and runtime", {}]
+] as const) {
+  test(`the example built as a single executable opens its window with its own program${name}`, {
+    skip: !IS_WINDOWS_APP_SDK_RESTORED || isBun(),
+    timeout: TIMEOUT_MILLISECONDS
+  }, async () => {
+    const executableName = "my example.exe";
+    const outDirectory = await buildExample({
+      isMinified: false,
+      executableName,
+      ...selfContained !== undefined && {
+         selfContained 
+      }
+    });
+    try {
+      const example = ExampleProcess.startExecutable({ file: path.join(outDirectory, executableName) });
+      try {
+        await example.ask({
+          command: {
+            cmd: "increment"
+          },
+          kind: "view",
+          isWanted: report => report["count"] === 1 && report["isResourceApplied"] === true
+        });
+        assert.equal(await example.stop(), true, "the app did not leave when its window closed");
+        assert.equal(await example.exited, 0);
+      } finally {
+        example.kill();
+      }
+    } finally {
+      rmSync(outDirectory, {
+        recursive: true,
+        force: true,
+        maxRetries: 5
+      });
+    }
+  });
+}
