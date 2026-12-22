@@ -4511,8 +4511,16 @@ if (isBack && tracker.lastRealApp !== null) {
   sends no input and returns whether the window ended in front
   It is best effort: a foreground window of a higher integrity level or a hung
   one still refuses; the tray menu window takes the foreground through it
-- Not measured yet: the idle cost of each mode (the tray's 30 Hz timer costs
-  about 2 percent of a core in an idle window)
+- Idle cost, measured by `test/windows/foreground.test.ts` (one PC,
+  2026-12-22, six stretches of 5 seconds each): the median share of one core
+  of an idle window was 0.30 percent following nothing, 0.59 percent in
+  `events` and 0.88 percent in `polling` at 100 ms; the process clock counts in
+  steps of about 0.3 percent over a stretch, so the three are one to two steps
+  apart, against about 2 percent for the tray's 30 Hz timer
+- The foreground belongs to the input desktop: on a desktop of its own (where
+  `bun run test:windows` runs) `GetForegroundWindow` reads no window and
+  `bringWindowToFront` is refused, so a test cannot prove that a window takes
+  the front; the checklist below does
 
 Manual checklist: press the app's hotkey from Notepad, then from the desktop,
 then from a browser on a second monitor; each time the key goes back to where

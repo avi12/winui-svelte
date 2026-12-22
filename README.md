@@ -42,6 +42,8 @@ The package installs with any of the three; an app runs on Bun 1.4.5 or newer
 - CSS in a `<style>` block, translated to what WinUI can say, with a clear error for what it cannot
 - Light and dark follow Windows; acrylic and mica are real backdrops
 - Windows, tray icons, notifications, hotkeys, taskbar and jump lists from code
+- Following the app in front and giving the foreground back to it (`winui-svelte/window/foreground`)
+- Secrets sealed for the user or the machine with Windows DPAPI (`winui-svelte/security`: `protectData`, `unprotectData`)
 - Accessible through UI Automation, as WinUI makes each control
 - Hot swap in development: a saved file updates the open window
 - One file per entry for production; plain Node or Bun runs it
