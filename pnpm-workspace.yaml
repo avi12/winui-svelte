@@ -26,7 +26,7 @@ minimumReleaseAgeExclude:
   - intellij-svelte@0.0.2
   - vscode-svelte@0.0.3
 patchedDependencies:
-  svelte-language-server@0.18.8: patches/svelte-language-server@0.18.8.patch
+  svelte-language-server@0.19.2: patches/svelte-language-server@0.19.2.patch
 overrides:
   "svelte-language-server>svelte": "$svelte"
   "prettier-plugin-svelte>svelte": "$svelte"
