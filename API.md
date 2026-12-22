@@ -8132,11 +8132,10 @@ A packaged app declares in `AppxManifest.xml`, under `<Capabilities>`:
 
 ```xml
 <Package
-  xmlns:uap6="http://schemas.microsoft.com/appx/manifest/uap/windows10/6"
   xmlns:uap11="http://schemas.microsoft.com/appx/manifest/uap/windows10/11"
-  IgnorableNamespaces="uap6 uap11">
+  IgnorableNamespaces="uap11">
   <Capabilities>
-    <uap6:Capability Name="graphicsCaptureProgrammatic" />
+    <uap11:Capability Name="graphicsCaptureProgrammatic" />
     <uap11:Capability Name="graphicsCaptureWithoutBorder" />
   </Capabilities>
 </Package>
