@@ -13,7 +13,9 @@ function isPrunePayload(value: unknown): value is { paths: string[] } {
  * dispose and prune handlers still run, but it is no longer a hot module of
  * the runner, so a later update for it (the file is deleted, or edited while
  * nothing loads it) is not fetched, which failed with "Failed to load url" on
- * every save once the file was gone. Imported again, it evaluates anew.
+ * every save once the file was gone. Imported again, it evaluates anew, with
+ * empty hot data: Vite drops a pruned module's data but keeps its hot context,
+ * which would read it as undefined from then on.
  *
  * @param options - The runner's HMR client and its evaluated modules.
  */
@@ -35,6 +37,16 @@ export function forgetPrunedModules({ hmrClient, evaluatedModules }: {
     }
   }
 
+  const prune = hmrClient.prunePaths.bind(hmrClient);
+  hmrClient.prunePaths = async paths => {
+    try {
+      await prune(paths);
+    } finally {
+      for (const path of paths) {
+        hmrClient.dataMap.set(path, {});
+      }
+    }
+  };
   hmrClient.customListenersMap.set(BEFORE_PRUNE_EVENT, [
     ...hmrClient.customListenersMap.get(BEFORE_PRUNE_EVENT) ?? [],
     forget

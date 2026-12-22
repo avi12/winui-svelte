@@ -63,3 +63,37 @@ test("a module deleted after its importer dropped it is not swapped, and comes b
   });
   assert.equal(loaded.value, 4);
 });
+
+test("a module dropped and imported again swaps its next edit", async () => {
+  const part = active().write({
+    name: "part.js",
+    code: "export const part = 1;\n"
+  });
+  const importingPart = "import { part } from \"./part.js\";\nexport const value = part;\n";
+  const main = active().write({
+    name: "dropping.js",
+    code: importingPart
+  });
+  const loaded = await active().runner.import<Main>(main);
+  assert.equal(loaded.value, 1);
+  await active().settle();
+  await active().edit({
+    file: main,
+    code: "export const value = 0;\n"
+  });
+  await active().settle();
+  await active().edit({
+    file: main,
+    code: importingPart
+  });
+  assert.equal(loaded.value, 1);
+  await active().settle();
+
+  const reimported = await active().runner.import<{ readonly part: number }>(part);
+  await active().edit({
+    file: part,
+    code: "export const part = 5;\n"
+  });
+  assert.equal(reimported.part, 5);
+  assert.equal(active().lines.some(line => line.includes("hot-swap")), false, "no swap failed on the module's hot data");
+});
