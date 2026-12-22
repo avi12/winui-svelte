@@ -9,6 +9,13 @@ import { splitCommas } from "#src/css/parse/math/values.js";
 const ELEVATION = "-winui-elevation";
 const BOX_SHADOW = "box-shadow";
 
+/**
+ * The elements that draw a shadow of their own unless IsDefaultShadowEnabled
+ * is off (a flyout's and a menu's presenter), which `box-shadow: none` turns
+ * off. The metadata test keeps it the list of the types that have the property.
+ */
+export const DEFAULT_SHADOW_OWNERS: ReadonlySet<string> = new Set(["flyout-presenter", "menu-flyout-presenter"]);
+
 // The Z of Translation is a ThemeShadow's depth; the X and Y are what `translate`
 // says, read again without reporting (the translate group has reported already).
 function translationWithDepth({ input, depth }: {
@@ -80,7 +87,9 @@ function elevation(input: GroupInput) {
 
 /**
  * `box-shadow`: the first shadow of the list becomes a ThemeShadow whose depth
- * is its blur radius (or its larger offset when it has no blur). WinUI's shadow
+ * is its blur radius (or its larger offset when it has no blur); `none` on a
+ * flyout's or a menu's presenter turns off the shadow it draws by default
+ * (IsDefaultShadowEnabled). WinUI's shadow
  * takes no offset, spread or color, which a warning says; `inset` has no
  * counterpart. `-winui-elevation` wins where both are written. With
  * `-winui-shadow: composition` the shadow group draws it instead, and this
@@ -91,6 +100,16 @@ function boxShadow(input: GroupInput) {
   const isComposition = input.computed.get(SHADOW_MODE)?.value.trim().toLowerCase() === ShadowMode.COMPOSITION;
   const [first = ""] = splitCommas(reader.declaration.value);
   const isNone = first.trim().toLowerCase() === "none";
+  const isOwnShadowOff = isNone && DEFAULT_SHADOW_OWNERS.has(input.options.elementType ?? "");
+  if (isOwnShadowOff) {
+    return [
+      setter({
+        property: "IsDefaultShadowEnabled",
+        value: "False"
+      })
+    ];
+  }
+
   const isLoweredElsewhere = isComposition || isNone;
   if (isLoweredElsewhere) {
     return [];

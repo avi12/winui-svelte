@@ -751,6 +751,9 @@ blur, its larger offset) is the depth, as if written `-winui-elevation`, and a
 warning says the color, offset and spread are dropped
 `inset` is an error
 `-winui-elevation` wins where both are written
+`box-shadow: none` on a flyout's or a menu's presenter (a class given to
+`flyoutPresenterStyle` or `menuFlyoutPresenterStyle`) turns off the shadow it
+draws by default (`IsDefaultShadowEnabled`)
 Windows 11 casts the shadow with
 nothing more; earlier, or for an app that targets a Windows SDK older than
 22000, it draws only on the elements named in the shadow's `Receivers`, which a
