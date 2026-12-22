@@ -8107,8 +8107,10 @@ track.stop();
   over a still screen is drawn from it at the next grab; frames between two
   grabs are dropped, never queued
 - A loop of `grabFrame()` on a timer or `requestAnimationFrame`, on the UI
-  thread, is the live feed; `FrameArrived` is only awaited for the first
-  frame; a track that has ended
+  thread, is the live feed; `FrameArrived` is never listened to (Windows
+  raises it on a thread of its own, and with a handler attached a window's UI
+  thread stopped running its timers and commands for good), so the first
+  frame too is found by polling the pool; a track that has ended
   rejects `grabFrame()` and `cropTo()` with `InvalidStateError`, a track that
   is not a screen (a camera) with `NotSupportedError`
 - Clones of a track share the crop and the limits; the capture has no border
@@ -9443,8 +9445,36 @@ source.close();
 - `allowBorderlessCapture` asks Windows once per process to leave out the
   border; it resolves false (the border stays) without the capability or on refusal
 - The frame pool is drained at the stream's own rate, so a source read once a
-  second still returns the screen as it is now
+  second still returns the screen as it is now; the drain runs on `startTick`,
+  a timer whose deadlines are counted from the start (start plus n periods),
+  so a rate that is not a whole number of milliseconds (120 a second is 8.33
+  ms) keeps its count, and a tick more than a period late is skipped rather
+  than run back to back
 - `monitorItemOf` takes a rectangle or a `displayId`
+- `isSoftwareRenderer: true` draws on Windows' software renderer (WARP, the
+  shared device of `CanvasDevice.getSharedDevice(true)`), as on a machine with
+  no GPU: the same code, a lower rate
+- `source.frameCounts()` is `{ delivered, taken }` since the source opened:
+  the frames Windows delivered (the dropped ones included) and the ones taken
+  as the newest; a preview's rate is how fast `taken` grows
+- Pixels out are RGBA (`readFrame`'s `pixels`, four bytes a pixel, rows from
+  the top): the GPU draws Windows' BGRA surface into an RGBA target, so there
+  is no raw BGRA still to hold; a frozen still is a `readFrame` of the whole
+  monitor at full size, kept as it is (the frame's own copy, never reused),
+  and the circled part is cropped from those kept pixels, since a later
+  `readFrame` shows the screen as it is by then
+- JPEG bytes of a display or a region take three steps, the encoder being the
+  canvas's (`installImageCodecs`, the one JPEG encoder in the library):
+
+```ts
+const frame = source.readFrame({ region, size });
+const canvas = createCanvas2D({ width: frame.width, height: frame.height });
+const context = canvas.getContext("2d");
+const image = context.createImageData(frame.width, frame.height);
+image.data.set(frame.pixels);
+context.putImageData(image, 0, 0);
+const jpeg = new Uint8Array(await (await canvas.convertToBlob({ type: "image/jpeg", quality: 0.7 })).arrayBuffer());
+```
 
 ## UI Automation client (`winui-svelte/automation`)
 

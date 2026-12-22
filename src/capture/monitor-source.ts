@@ -11,7 +11,9 @@ import { DirectXPixelFormat } from "#winui/windows/graphics/direct-x/DirectXPixe
 
 // The capture of one monitor, as far as the frame pool: the item, the pool,
 // the session. Frames are taken by the thread that calls `nextFrame`, at its
-// own rate; FrameArrived only says when the first one is there.
+// own rate. FrameArrived is never listened to: Windows raises it on a thread of
+// its own, and with a handler attached a window's UI thread stopped running its
+// timers and commands for good, so the first frame is known when a poll finds it.
 
 // One buffer is held by the caller (the newest frame is kept), one is being drawn into, one is spare.
 const POOL_BUFFER_COUNT = 3;
@@ -55,7 +57,7 @@ function configure({ session, framesPerSecond }: {
   session.minUpdateInterval = { duration: BigInt(Math.floor(periodTicks * MIN_UPDATE_SHARE_OF_PERIOD)) };
 }
 
-// The newest frame waiting; the older ones are given back to the pool, which is how frames are dropped.
+// The newest frame waiting, and how many were; the older ones are given back to the pool, which is how frames are dropped.
 function newestFrameOf(pool: Direct3D11CaptureFramePool) {
   let latest: Direct3D11CaptureFrame | null = pool.tryGetNextFrame();
   const isEmpty = latest === null;
@@ -63,19 +65,24 @@ function newestFrameOf(pool: Direct3D11CaptureFramePool) {
     return undefined;
   }
 
+  let waiting = 1;
   for (let newer = pool.tryGetNextFrame(); newer !== null; newer = pool.tryGetNextFrame()) {
     latest.close();
     latest = newer;
+    waiting += 1;
   }
 
-  return latest;
+  return {
+    frame: latest,
+    waiting
+  };
 }
 
 /**
  * Starts capturing a monitor or window, with no border.
  *
  * @param options - The Win2D device, the item, the rate and the cursor.
- * @returns `size`, `whenFirstFrame`, `nextFrame`, `setTargetFramesPerSecond` and `close`.
+ * @returns `size`, `whenFirstFrame`, `nextFrame`, `framesDelivered`, `setTargetFramesPerSecond` and `close`.
  * @throws {Error} when Windows refuses the capture (no capability, no consent)
  */
 export function openMonitorSource({ device, item, targetFramesPerSecond, isCursorCaptured }: MonitorSourceOptions) {
@@ -91,19 +98,23 @@ export function openMonitorSource({ device, item, targetFramesPerSecond, isCurso
     framesPerSecond: targetFramesPerSecond
   });
   const firstFrame = Promise.withResolvers<void>();
-  const stopListening = pool.onceFrameArrived(() => firstFrame.resolve());
   session.startCapture();
+  let delivered = 0;
 
   return {
     size: () => poolSize,
     whenFirstFrame: () => firstFrame.promise,
+    framesDelivered: () => delivered,
     nextFrame() {
-      const frame = newestFrameOf(pool);
-      const isMissing = frame === undefined;
+      const newest = newestFrameOf(pool);
+      const isMissing = newest === undefined;
       if (isMissing) {
         return undefined;
       }
 
+      const { frame, waiting } = newest;
+      delivered += waiting;
+      firstFrame.resolve();
       const { contentSize } = frame;
       const isResized = contentSize.width !== poolSize.width || contentSize.height !== poolSize.height;
       if (isResized) {
@@ -127,7 +138,6 @@ export function openMonitorSource({ device, item, targetFramesPerSecond, isCurso
       });
     },
     close() {
-      stopListening();
       session.close();
       pool.close();
     }
