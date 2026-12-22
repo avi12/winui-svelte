@@ -3,7 +3,7 @@ import { defaultProfile, defineMenu } from "#src/tray/menu/index.js";
 import type { MenuProfile } from "#src/tray/menu/index.js";
 import type { ComponentInternals } from "svelte";
 
-// Never run: `pnpm check` (tsc) reads it. The editor takes the ids of the menu
+// Never run: `bun run check` (tsc) reads it. The editor takes the ids of the menu
 // it is given, and nothing else: each line under `@ts-expect-error` is refused,
 // and the check fails if one were accepted.
 

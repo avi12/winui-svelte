@@ -20,8 +20,8 @@ import { test } from "node:test";
 
 // The effect graph of the CSS filters, headless: the graph is built over
 // bitmaps, drawn on a render target, and its pixels read back. Skipped where
-// the Win2D library was not restored (pnpm restore) or the bindings were not
-// built (pnpm build).
+// the Win2D library was not restored (bun run restore) or the bindings were not
+// built (bun run build).
 
 const SIZE = 16;
 const HALF = SIZE / 2;

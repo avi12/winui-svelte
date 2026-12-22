@@ -91,7 +91,7 @@ height; the system is never asked)
 
 The resource names, their colors and the other tables the plugin shows are
 `../shared/data/winui-ide-data.json` (added as a resource folder), `fluent-glyphs.json` and
-`winui-css-mappings.json`; `pnpm gen:ide-data` and `pnpm gen:components` write
+`winui-css-mappings.json`; `bun run gen:ide-data` and `bun run gen:components` write
 them, never edit them by hand
 
 The build, the tests and the install are in the repository's `CONTRIBUTING.md`

@@ -11,7 +11,7 @@ import type {
   TextBoxComponentProps
 } from "#src/components/index.js";
 
-// Never run: `pnpm check` (tsc) reads it. Each value prop is given a value it
+// Never run: `bun run check` (tsc) reads it. Each value prop is given a value it
 // must refuse, under an `@ts-expect-error` that fails the check if the wrong
 // value were accepted. test/components/Values.fixture.svelte writes the forms it takes.
 export const refused: {

@@ -19,7 +19,7 @@ import { test } from "node:test";
 // prop (which needs the resource catalogue the build writes beside the
 // bundle). The bundle is built into the system temp folder, away from
 // the package and its node_modules, so the build must carry everything the
-// app reads at run time. Run through `pnpm test:windows`.
+// app reads at run time. Run through `bun run test:windows`.
 
 const PACKAGE_ROOT = path.join(import.meta.dirname, "..", "..");
 const EXAMPLE_FOLDER = path.join(PACKAGE_ROOT, "examples", "production");

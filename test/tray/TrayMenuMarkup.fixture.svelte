@@ -1,5 +1,5 @@
 <script lang="ts">
-  // Never mounted: `pnpm check` (svelte-check, under exactOptionalPropertyTypes)
+  // Never mounted: `bun run check` (svelte-check, under exactOptionalPropertyTypes)
   // reads it. The tray menu written as markup, and as a model with ids that
   // stay literal: what must be accepted. tray-menu-props.types.ts holds what
   // must be rejected.

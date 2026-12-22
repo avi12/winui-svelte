@@ -11,7 +11,7 @@ import dev.winui.svelte.preview.StepJump
 import dev.winui.svelte.preview.WindowMaterial
 import dev.winui.svelte.resource.WinuiResource
 
-/** The data set `pnpm gen:ide-data` writes, which the VS Code extension reads too. */
+/** The data set `bun run gen:ide-data` writes, which the VS Code extension reads too. */
 internal object WinuiIdeData {
   private const val RESOURCE = "/winui-ide-data.json"
 

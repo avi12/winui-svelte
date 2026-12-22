@@ -1,9 +1,9 @@
 # Contributing to winui-svelte
 
-Windows only (the package draws WinUI 3 windows), Node 24 or newer, and **pnpm**
-(the version in `package.json`'s `packageManager`; `corepack enable` picks it
-up)
-No npm, no yarn, no second lockfile
+Windows only (the package draws WinUI 3 windows), Node 24 or newer, and **Bun**
+(the version in `package.json`'s `packageManager`), the package manager
+No pnpm, no yarn, no second lockfile; run a script with `bun run <name>`
+(`bun test` is Bun's own test runner, not the `test` script)
 
 The coding rules are in [CLAUDE.md](CLAUDE.md): Google's TypeScript style guide,
 plus the house rules that sit on top of it
@@ -12,20 +12,20 @@ Read it before sending code
 ## Set up
 
 ```powershell
-pnpm install
-pnpm restore      # downloads the Windows App SDK and its metadata
-pnpm bindings     # generates the WinUI bindings, then WebView2's
+bun install
+bun run restore      # downloads the Windows App SDK and its metadata
+bun run bindings     # generates the WinUI bindings, then WebView2's
 ```
 
-`pnpm install` also installs the pre-commit hook (`scripts/hooks`, into the
+`bun install` also installs the pre-commit hook (`scripts/hooks`, into the
 repository's shared hooks folder, so every worktree has it): on the staged files
-it runs oxlint `--fix`, ESLint `--fix` and oxlint, then `pnpm fallow:audit`
+it runs oxlint `--fix`, ESLint `--fix` and oxlint, then `bun run fallow:audit`
 and re-stages what they fixed; a commit with a finding is refused, and the hook is
 never skipped
 
-`pnpm restore` reads `winapp.yaml` and writes `.winapp/`, which is not
+`bun run restore` reads `winapp.yaml` and writes `.winapp/`, which is not
 committed
-`pnpm bindings` reads `package.json`'s `winapp.jsBindings` (the list
+`bun run bindings` reads `package.json`'s `winapp.jsBindings` (the list
 of WinUI classes) and writes `.winapp/bindings` in two steps: `winapp node
 generate-bindings`, then `scripts/bindings/after-winapp.ts`. The second exists
 because winapp gives the code generator no `Microsoft.Web.WebView2.Core`
@@ -39,29 +39,30 @@ beside the bootstrappers
 The same step does it for every package of
 `extraPackages` (Win2D, whose winmd it generates whole) and for `lateClasses`
 (single Windows App SDK classes the Win2D helpers need), so a class of those
-lists is added by running `pnpm bindings:after-winapp`, not the full run
+lists is added by running `bun run bindings:after-winapp`, not the full run
 The first run downloads the SDK and takes about ten
 minutes; it is a cache after that
-Run `pnpm bindings` again when the class
-list changes (`pnpm gen:components` rewrites it)
+Run `bun run bindings` again when the class
+list changes (`bun run gen:components` rewrites it)
 
 The components import the bindings as `#winui/*`, which `package.json`'s
-`imports` map to `dist/bindings`: `pnpm build` copies `.winapp/bindings` there,
+`imports` map to `dist/bindings`: `bun run build` copies `.winapp/bindings` there,
 along with the native libraries in `dist/bin/<architecture>` (the Windows App
 SDK bootstrapper, `WebView2Loader.dll` and `Microsoft.Web.WebView2.Core.dll`),
 so the published package carries them all and an app installs only
 `winui-svelte`
-Build once before `pnpm check` or the examples
+Build once before `bun run check` or the examples
 
 ## Bun
 
-The package supports Bun 1.4.5 beside Node.js; `pnpm` stays the package manager
+The package supports Bun 1.4.5 beside Node.js as a runtime, and Bun is the
+package manager
 Everything that differs between the two runtimes asks `isBun()`
 (`src/runtime/runtime-engine.ts`)
 
 ```powershell
-pnpm test:bun                   # the unit tests and the mount test under Bun
-pnpm build
+bun run test:bun                   # the unit tests and the mount test under Bun
+bun run build
 bun scripts/test-windows.ts     # the window tests under Bun
 ```
 
@@ -72,24 +73,24 @@ Bun's test runner writes no spec log, so a failed window test is read from its
 
 | Command | What it does |
 | --- | --- |
-| `pnpm build` | compiles `src` into `dist/` (what is published); returns in about 2 seconds when nothing it reads changed since the last build (`pnpm build --force` rebuilds) |
-| `pnpm lint:full` | `pnpm lint` plus the memory-heavy steps (`check:editor`, `check:webstorm`, `check:webstorm-plugin`, `check:package`); CI and a release run it |
-| `pnpm lint` | every light check, side by side (at most 4 at once, never two of the memory-heavy ones (`tsc` with `svelte-check`, the editor check, the tarball check) together, and WebStorm alone at the end, the steps that read `dist/` after the build, each step's output printed whole when it ends) and all of them even when one fails: build, oxlint, ESLint (the house rules in `CLAUDE.md`, from `avi12/lint-config`), stylelint, `tsc`, `svelte-check`, fallow, the generated-files check and the tarball check |
-| `pnpm lint:eslint` | ESLint at two workers with a cache under `.verify`; it reads no type information, so a cached result never lags a change in another file; the shared rules come from the `lint-config` package of the public `avi12/lint-config` repository, installed from a tag |
-| `pnpm lint:fix` | the fixers over the whole tree: ESLint `--fix` (which also removes unused imports), then oxlint `--fix` |
-| `pnpm fallow:audit` | fallow on what changed against `HEAD` only |
-| `pnpm lint:summary` | counts the violations per rule and per folder (`--folder src/css` lists one folder's files) |
-| `pnpm test` | build, then every unit test and the mount test (every component made in a real WinUI window that opens off screen and never takes focus) |
-| `pnpm bindings` | the WinUI bindings in `.winapp/bindings`: winapp's run, then WebView2's (`scripts/bindings/`) |
-| `pnpm test:windows` | every `test/*.test.ts` that opens real windows (all but the mount test), one file at a time, in the background (see below). Needs an ordinary desktop session |
-| `pnpm gen:components` | regenerates `src/components/generated`, the class list in `package.json` and the tables in the README from WinUI's metadata. Never edit those files by hand |
-| `pnpm gen:ide-data` | writes `ide/shared/data/winui-ide-data.json`, the one data set both editor plugins read and `web-types.json` is derived from (`pnpm gen:ide-data:check` is a step of `pnpm lint`): the WinUI resource names with their light and dark swatches (`scripts/css/export-winui-resources.ts` writes the swatches), every `winui-svelte/enums` set with its members, the `@attach` helpers and web event names of the entry points, and the CSS properties the translation handles. Run it, then `pnpm gen:components`, after changing any of them |
-| `pnpm fetch:documentation` | by hand, never in `gen:components`: reads Microsoft's published reference for each member the NuGet XML does not document and records its text in `scripts/codegen/documentation/documentation-fallback.json` (pinned to a commit; CC BY 4.0, credited in `NOTICE`), then run `pnpm gen:components` |
-| `pnpm check:svelte-matrix` | runs the Svelte-facing tests against every release of the peer range (slow; see "Svelte versions") |
-| `pnpm check:package` | packs the tarball and runs publint and Are The Types Wrong on it |
+| `bun run build` | compiles `src` into `dist/` (what is published); returns in about 2 seconds when nothing it reads changed since the last build (`bun run build --force` rebuilds) |
+| `bun run lint:full` | `bun run lint` plus the memory-heavy steps (`check:editor`, `check:webstorm`, `check:webstorm-plugin`, `check:package`); CI and a release run it |
+| `bun run lint` | every light check, side by side (at most 4 at once, never two of the memory-heavy ones (`tsc` with `svelte-check`, the editor check, the tarball check) together, and WebStorm alone at the end, the steps that read `dist/` after the build, each step's output printed whole when it ends) and all of them even when one fails: build, oxlint, ESLint (the house rules in `CLAUDE.md`, from `avi12/lint-config`), stylelint, `tsc`, `svelte-check`, fallow, the generated-files check and the tarball check |
+| `bun run lint:eslint` | ESLint at two workers with a cache under `.verify`; it reads no type information, so a cached result never lags a change in another file; the shared rules come from the `lint-config` package of the public `avi12/lint-config` repository, installed from a tag |
+| `bun run lint:fix` | the fixers over the whole tree: ESLint `--fix` (which also removes unused imports), then oxlint `--fix` |
+| `bun run fallow:audit` | fallow on what changed against `HEAD` only |
+| `bun run lint:summary` | counts the violations per rule and per folder (`--folder src/css` lists one folder's files) |
+| `bun run test` | build, then every unit test and the mount test (every component made in a real WinUI window that opens off screen and never takes focus) |
+| `bun run bindings` | the WinUI bindings in `.winapp/bindings`: winapp's run, then WebView2's (`scripts/bindings/`) |
+| `bun run test:windows` | every `test/*.test.ts` that opens real windows (all but the mount test), one file at a time, in the background (see below). Needs an ordinary desktop session |
+| `bun run gen:components` | regenerates `src/components/generated`, the class list in `package.json` and the tables in the README from WinUI's metadata. Never edit those files by hand |
+| `bun run gen:ide-data` | writes `ide/shared/data/winui-ide-data.json`, the one data set both editor plugins read and `web-types.json` is derived from (`bun run gen:ide-data:check` is a step of `bun run lint`): the WinUI resource names with their light and dark swatches (`scripts/css/export-winui-resources.ts` writes the swatches), every `winui-svelte/enums` set with its members, the `@attach` helpers and web event names of the entry points, and the CSS properties the translation handles. Run it, then `bun run gen:components`, after changing any of them |
+| `bun run fetch:documentation` | by hand, never in `gen:components`: reads Microsoft's published reference for each member the NuGet XML does not document and records its text in `scripts/codegen/documentation/documentation-fallback.json` (pinned to a commit; CC BY 4.0, credited in `NOTICE`), then run `bun run gen:components` |
+| `bun run check:svelte-matrix` | runs the Svelte-facing tests against every release of the peer range (slow; see "Svelte versions") |
+| `bun run check:package` | packs the tarball and runs publint and Are The Types Wrong on it |
 
 Examples and tests resolve `winui-svelte` the way a consumer does, through
-`package.json`'s `exports`, which point at `dist/`: run `pnpm build` after
+`package.json`'s `exports`, which point at `dist/`: run `bun run build` after
 changing `src/` and before running an example
 
 ## Develop locally
@@ -99,11 +100,11 @@ swap, and never in your own IDE window
 
 | Command | What it does |
 |---|---|
-| `pnpm dev:webstorm` | `intellij-svelte dev` for `ide/webstorm-svelte` |
-| `pnpm dev:vscode` | `vscode-svelte dev` for `ide/vscode` |
-| `pnpm dev:frameworks` | says whether each framework is the npm release or a sibling checkout |
-| `pnpm dev:local-frameworks` | links `../intellij-svelte` and `../vscode-svelte` into the root and `ide/*`, to test a change not yet released |
-| `pnpm dev:npm-frameworks` | removes those links and restores the lockfile's releases |
+| `bun run dev:webstorm` | `intellij-svelte dev` for `ide/webstorm-svelte` |
+| `bun run dev:vscode` | `vscode-svelte dev` for `ide/vscode` |
+| `bun run dev:frameworks` | says whether each framework is the npm release or a sibling checkout |
+| `bun run dev:local-frameworks` | links `../intellij-svelte` and `../vscode-svelte` into the root and `ide/*`, to test a change not yet released |
+| `bun run dev:npm-frameworks` | removes those links and restores the lockfile's releases |
 
 The links replace folders in `node_modules` only; `package.json` and the
 lockfile stay as committed
@@ -113,7 +114,7 @@ Run one sandbox IDE at a time, and stop only the process you started
 ## Tests that need a desktop session
 
 Every test window runs in the background, so you can keep working on the same
-desktop while they run: `WINUI_SVELTE_BACKGROUND=1` (set by `pnpm test:windows`
+desktop while they run: `WINUI_SVELTE_BACKGROUND=1` (set by `bun run test:windows`
 and by `test/support/example-process.ts`, read by `src/window/events/background-mode.ts`)
 makes each window open left of every display (computed from the virtual
 screen, never a fixed coordinate), never activate it, never keep it always on
@@ -168,12 +169,12 @@ window's close and kills the example it started
 Set `WINUI_SVELTE_TEST_DESKTOP=default` to run every file on the default
 desktop instead; a file run with `node --test` directly is not on its own
 desktop either, so run it through the script
-(`pnpm test:windows test/controls/forms.test.ts`)
+(`bun run test:windows test/controls/forms.test.ts`)
 
 Start the whole run and read the result later:
 
 ```sh
-pnpm test:windows
+bun run test:windows
 cat .verify/test-windows.txt
 ```
 
@@ -181,7 +182,7 @@ cat .verify/test-windows.txt
 priority, each with a timeout of ten minutes; `.verify/test-windows.txt` has a
 PASS, FAIL or TIMEOUT line per file, `.verify/test-windows/<name>.log` the spec
 output and `<name>.xml` the JUnit report; name files to run only those
-(`pnpm test:windows test/web/web.test.ts`)
+(`bun run test:windows test/web/web.test.ts`)
 Run each file as its own scheduled task when the machine is shared
 Every scheduled task for a window test uses the action
 `conhost.exe --headless cmd.exe /c "<file>.cmd"`; a bare `.cmd` pops a
@@ -276,9 +277,9 @@ Everything the generator decides by hand is a table in
   The hosts are
   in `src/components/hand-written/items`; the component then takes `items`,
   `key` and `item` in place of its children and items source
-- Then run `pnpm gen:components` (it rewrites the components, the class list in
-  `package.json`, the components table in API.md and the quick start in the README), `pnpm bindings` (the new classes need
-  bindings) and `pnpm test`
+- Then run `bun run gen:components` (it rewrites the components, the class list in
+  `package.json`, the components table in API.md and the quick start in the README), `bun run bindings` (the new classes need
+  bindings) and `bun run test`
   Put what the new components must do in
   `test/components/Slots.fixture.svelte` and its expectations in `test/mount/mount-all.svelte.ts`
   (a value object in a property, items written with `{#each}`), and an emission
@@ -289,10 +290,10 @@ Everything the generator decides by hand is a table in
 
 The names the dev server, the window and the launcher agree on (live events,
 launcher switches, environment names) live in `protocol/contract.json`
-Run `pnpm gen:protocol` after editing it; it rewrites the TypeScript, Rust and
+Run `bun run gen:protocol` after editing it; it rewrites the TypeScript, Rust and
 C# constants (`src/vite/dev/live/protocol.generated.ts`,
 `launcher/src/protocol.rs`, `dotnet-host/Protocol.cs`), never edit those
-`pnpm gen:protocol:check` fails on drift, and the fixtures in `test/golden`
+`bun run gen:protocol:check` fails on drift, and the fixtures in `test/golden`
 are read by a TypeScript, a Rust and a .NET test, so a changed message shape
 fails all three until the contract changes
 
@@ -310,13 +311,13 @@ The counts and the gaps are committed in
 
 ## Editor integration
 
-Two checks run what an editor underlines, so a pass in `pnpm lint` means the
+Two checks run what an editor underlines, so a pass in `bun run lint` means the
 editor is clean too:
 
 | Check | Asks | Notes |
 | --- | --- | --- |
-| `pnpm check:editor` | the Svelte language server VS Code's Svelte extension runs | any diagnostic, and any inlay hint where a type collapsed to `any`, fails |
-| `pnpm check:webstorm` | WebStorm's own command-line inspections | runs where WebStorm is installed (`WEBSTORM_HOME`, the per-user install, the Toolbox, Program Files) and the Svelte plugin is in its config; elsewhere it skips and passes. About a minute; `--require` makes a missing WebStorm a failure |
+| `bun run check:editor` | the Svelte language server VS Code's Svelte extension runs | any diagnostic, and any inlay hint where a type collapsed to `any`, fails |
+| `bun run check:webstorm` | WebStorm's own command-line inspections | runs where WebStorm is installed (`WEBSTORM_HOME`, the per-user install, the Toolbox, Program Files) and the Svelte plugin is in its config; elsewhere it skips and passes. About a minute; `--require` makes a missing WebStorm a failure |
 
 `check:webstorm` starts a WebStorm of its own, isolated under `.verify/webstorm`,
 so it is safe to run while WebStorm is open on this project
@@ -427,7 +428,7 @@ The icon is the glyph in the installed "Segoe Fluent Icons" (Windows 11) or
 neither font there is no icon and the completion is the platform's
 The names the web-types already offer are decorated, not repeated, and where
 they offer none the plugin adds the names itself; the table is
-`ide/webstorm/src/main/resources/fluent-glyphs.json`, written by `pnpm
+`ide/webstorm/src/main/resources/fluent-glyphs.json`, written by `bun run
 gen:components` from `FluentGlyph` (a test fails if they differ)
 
 Hovering a Fluent icon's name in `glyph="..."` (or a single icon character)
@@ -492,7 +493,7 @@ spec)
 
 No add-on knows a component: to make a new prop previewable, type it with
 `PictureSource` (`src/winrt/picture-source.ts`, exported from `winui-svelte/media`
-and `winui-svelte/tray`) and run `pnpm gen:ide-data`
+and `winui-svelte/tray`) and run `bun run gen:ide-data`
 
 `PictureSource<Extra>` is a string plus the other forms the prop takes
 (`IconPixels`, `TaskbarPictures`); a generated prop is typed through
@@ -524,15 +525,15 @@ Pictures decode as far as the IDE can: `.ico` (the best frame; PNG frames and
 frame), `.bmp`, `.svg`, and `.webp` where the IDE reads it; any other kind
 shows a marker with its type and size
 
-The props and their conversions are not written by hand: `pnpm gen:components`
+The props and their conversions are not written by hand: `bun run gen:components`
 asks the translator which CSS property sets each WinUI property and what each
 value lowers to, and writes `ide/webstorm/src/main/resources/winui-css-mappings.json`
-(`pnpm gen:components:check` covers it); a prop whose CSS property also sets
+(`bun run gen:components:check` covers it); a prop whose CSS property also sets
 other WinUI properties, or that no plain value reaches, is listed as
 `unsupported` with the reason
 
 ```sh
-pnpm check:webstorm-plugin
+bun run check:webstorm-plugin
 ```
 
 builds the plugin against the installed WebStorm and the Svelte plugin build that
@@ -547,12 +548,12 @@ other may, and `without-dependency` must report nothing
 The zip is `ide/webstorm/build/distributions/winui-svelte-webstorm-<pluginVersion>.zip`
 (the version is `pluginVersion` in `ide/webstorm/gradle.properties`);
 install it with Settings, Plugins, Install Plugin from Disk, or run
-`pnpm install:webstorm-plugin`, which builds the plugin and unpacks it into the
+`bun run install:webstorm-plugin`, which builds the plugin and unpacks it into the
 plugins folder of your own WebStorm (`--skip-build` reuses the zip); it never
 closes WebStorm, and while one runs it writes nothing and exits 2, so close
 WebStorm first and start it afterwards to load the plugin
 The plugin states no upper build (`untilBuild` is unset), so it loads in every
-later WebStorm until one breaks it; `pnpm check:webstorm-plugin-compat` is how to
+later WebStorm until one breaks it; `bun run check:webstorm-plugin-compat` is how to
 learn that first: JetBrains' Plugin Verifier runs the built zip against the
 installed WebStorm and lists the API that is gone, changed or experimental
 (today only the old inlay hints API of `GlyphInlayProvider` and
@@ -562,7 +563,7 @@ of `pluginVerification` in `ide/webstorm/build.gradle.kts` to verify against
 every recommended release (it downloads each IDE)
 The Kotlin follows Google's Kotlin style guide with sb-companion's 2-space indent (the Android guide says 4; the row for `.kt` in `CLAUDE.md` says the rest) and is linted as in sb-companion: ktlint (formatting, `ide/webstorm/.editorconfig`)
 and detekt (correctness, `ide/webstorm/config/detekt/detekt.yml`), both run by the
-`ktLint` Gradle task that the check includes; `pnpm lint:fix` runs `ktLintFix`
+`ktLint` Gradle task that the check includes; `bun run lint:fix` runs `ktLintFix`
 (detekt 1.23.8 reads Kotlin 2.4, and the ktlint Gradle plugin is 14.2.0 with ktlint 1.8.0)
 The command-line inspection cannot apply a quick fix, so the edit is covered by
 the plugin's own tests (`ide/webstorm/gradlew test`, run with the same
@@ -601,34 +602,34 @@ about 3 s, and a saved edit shows in about 0.25 s with the window's state kept
 
 ## Svelte versions
 
-`pnpm check:svelte-matrix` proves the peer range
+`bun run check:svelte-matrix` proves the peer range
 `scripts/svelte-matrix/versions.json` lists the releases, each with the
 integrity the npm registry publishes
 For each one it installs that exact release from the registry into
-`.verify/svelte-<version>` with its own `pnpm install --ignore-workspace
+`.verify/svelte-<version>` with its own `bun install --ignore-workspace
 --ignore-scripts` (the shared `node_modules` is never touched), checks the
 integrity, and runs the renderer, host, tree, blocks and transition tests, and
 the anchor test, with `WINUI_SVELTE_SVELTE_ROOT` pointing the loader (and the
 Svelte compiler) at that copy
-It takes about a minute, so `pnpm lint` does not run it; run it before a
+It takes about a minute, so `bun run lint` does not run it; run it before a
 release and after any edit of `runtime-patch.ts`
-`pnpm check:svelte-matrix --version 5.57.3` runs one release
+`bun run check:svelte-matrix --version 5.57.3` runs one release
 
 To add a Svelte release
 - add it to `versions.json` with its integrity (`npm view svelte@<version>
-  dist.integrity`), in order, and run `pnpm check:svelte-matrix --version
+  dist.integrity`), in order, and run `bun run check:svelte-matrix --version
   <version>`
 - if an anchor moved, change `runtime-patch.ts` so one edit matches both
   shapes, or mark the edit optional when the older releases alone have it
 - the peer range in `package.json` must read `<oldest> - <newest>` of the list
   (`scripts/svelte-matrix/peer-range.test.ts` fails otherwise)
-- run `pnpm test` (the bundle test reads the one-Button size)
+- run `bun run test` (the bundle test reads the one-Button size)
 
 ## Dependencies
 
-Updates are made by hand, not by a bot: `pnpm -r outdated`, then `cargo
+Updates are made by hand, not by a bot: `bun outdated --recursive`, then `cargo
 update` in each crate, then the NuGet references and the actions; one group
-per commit, each through `pnpm lint` and `pnpm test`
+per commit, each through `bun run lint` and `bun run test`
 What is held back, and why:
 
 - `svelte` stays on 5.58: 5.61 adds a native custom renderer and moves the
@@ -660,10 +661,10 @@ What is held back, and why:
 
 ## Patches
 
-`patches/svelte-language-server@0.19.2.patch` (applied by pnpm through
-`patchedDependencies` in `pnpm-workspace.yaml`) stops the editor check from
+`patches/svelte-language-server@0.19.2.patch` (applied by Bun through
+`patchedDependencies` in `package.json`) stops the editor check from
 reporting the inlay hints svelte2tsx writes for a component's content snippet
-It affects only `pnpm check:editor`, never the published package
+It affects only `bun run check:editor`, never the published package
 Drop it when
 a language-server release fixes the hint
 
@@ -677,7 +678,7 @@ release on an `editors-vX.Y.Z` tag, apart from the package's `vX.Y.Z`:
 2. Tag `editors-vX.Y.Z` and push the tag; `.github/workflows/editors.yml`
    builds the `.vsix` and creates the release with it attached
 3. The runner has no WebStorm, so the plugin is attached by hand: run
-   `pnpm install:webstorm-plugin` (it builds the zip) and then
+   `bun run install:webstorm-plugin` (it builds the zip) and then
    `gh release upload editors-vX.Y.Z ide/webstorm/build/distributions/winui-svelte-webstorm-X.Y.Z.zip`
 
 ### The registries
@@ -696,10 +697,10 @@ at 40 px; render the PNG again after changing the SVG)
 
 ## Releasing
 
-Releases go out only when the maintainer asks: bump `version`, `pnpm lint`,
-`pnpm test`, commit, tag `vX.Y.Z` and push; the publish workflow runs
-`pnpm publish --provenance`
-`pnpm pack --dry-run` shows what will ship, which
+Releases go out only when the maintainer asks: bump `version`, `bun run lint`,
+`bun run test`, commit, tag `vX.Y.Z` and push; the publish workflow packs with
+`bun pm pack` and publishes that tarball with `npm publish --provenance`
+`bun pm pack --dry-run` shows what will ship, which
 must never include `CLAUDE.md`, the tests or the test support; it does include
 `dist` with its source maps and the `src` TypeScript they point at
 
@@ -708,15 +709,15 @@ must never include `CLAUDE.md`, the tests or the test support; it does include
 `BarcodeDetector` decodes in `barcode-native`, a Rust addon over rxing; it needs
 the Rust toolchain
 
-- `pnpm build:barcode` builds the addon for this machine and writes its types to
-  `barcode-native/index.d.cts`, which is committed; run it before `pnpm test` on a
+- `bun run build:barcode` builds the addon for this machine and writes its types to
+  `barcode-native/index.d.cts`, which is committed; run it before `bun run test` on a
   fresh checkout
-- `pnpm build:barcode --target aarch64-pc-windows-msvc` cross-builds, after
+- `bun run build:barcode --target aarch64-pc-windows-msvc` cross-builds, after
   `rustup target add aarch64-pc-windows-msvc` and with the ARM64 build tools of
   Visual Studio installed; CI and the publish workflow build both architectures
-- `pnpm check:barcode` (part of `pnpm lint`) runs `cargo fmt` and `cargo clippy`;
+- `bun run check:barcode` (part of `bun run lint`) runs `cargo fmt` and `cargo clippy`;
   run `cargo deny check` in `barcode-native` after changing a dependency
-- `pnpm gen:barcode-notices` rewrites the licence notices of the linked crates,
+- `bun run gen:barcode-notices` rewrites the licence notices of the linked crates,
   after changing a dependency
 - The types in the addon are the contract: a format is added to the Rust
   `Symbology` enum and to the TypeScript `Symbology` object, and a test compares
@@ -727,15 +728,15 @@ the Rust toolchain
 `winui-svelte/native-callback` and `winui-svelte/direct3d` run on the Rust addons
 `callback-native` and `direct3d-native`, which follow the barcode addon's steps
 
-- `pnpm build:callback` and `pnpm build:direct3d` build for this machine; run them
-  before `pnpm test` on a fresh checkout, and commit the `index.d.cts` they write
-- `pnpm build:callback:all` and `pnpm build:direct3d:all` build both
+- `bun run build:callback` and `bun run build:direct3d` build for this machine; run them
+  before `bun run test` on a fresh checkout, and commit the `index.d.cts` they write
+- `bun run build:callback:all` and `bun run build:direct3d:all` build both
   architectures, as CI and the publish workflow do
-- `pnpm build:native:x64` builds the barcode, callback and direct3d addons and
+- `bun run build:native:x64` builds the barcode, callback and direct3d addons and
   the shell server for x64 only, for a consumer that links a checkout
-- `pnpm check:callback` and `pnpm check:direct3d` are part of `pnpm lint`; run
+- `bun run check:callback` and `bun run check:direct3d` are part of `bun run lint`; run
   `cargo deny check` in the crate after changing a dependency
-- `pnpm gen:barcode-notices` rewrites the notices of all three addons
+- `bun run gen:barcode-notices` rewrites the notices of all three addons
 
 ## Licence
 

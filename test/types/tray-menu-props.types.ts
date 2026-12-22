@@ -10,7 +10,7 @@ import type { MenuProfile } from "#src/tray/menu/index.js";
 import TrayIcon from "#src/tray/icon/TrayIcon.svelte";
 import type { ComponentInternals, Snippet } from "svelte";
 
-// Never run: `pnpm check` (tsc) reads it. The tray menu components take the
+// Never run: `bun run check` (tsc) reads it. The tray menu components take the
 // model's own fields and nothing else: each line under `@ts-expect-error` is
 // refused, and the check fails if one were accepted. (svelte-check does not
 // honour that directive in markup, so these are the props objects.)

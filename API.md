@@ -5,8 +5,8 @@ Names are fixed once
 this file lands; the other parts code against them
 Everything is TypeScript
 source: `package.json` `exports` point at `.ts` files, so an app in the
-monorepo needs no build step (the repository is a pnpm workspace, see
-`pnpm-workspace.yaml`)
+monorepo needs no build step (the repository is a Bun workspace, see
+`workspaces` in `package.json`)
 
 ## Entry points
 
@@ -95,15 +95,14 @@ monorepo needs no build step (the repository is a pnpm workspace, see
 
 The table is the source layout: `exports` point at `.ts` files so the monorepo
 needs no build
-`pnpm build` compiles them to `dist/` and `publishConfig`
-(which pnpm applies when it packs) points `exports` there, with a
-`types` and a `svelte` condition on each
+`bun run build` compiles them to `dist/`, where the published `exports`
+point, with a `types` and a `svelte` condition on each
 
 ### The bindings are the package's
 
 The package imports `#winui/*`, which its `package.json` maps to
 `dist/bindings`: the WinUI bindings `winapp node generate-bindings` writes,
-copied there by `pnpm build` and published whole
+copied there by `bun run build` and published whole
 They declare
 `"sideEffects": false`, and the Vite plugin tells the bundler so, so an app
 bundles only the controls it uses
@@ -113,7 +112,7 @@ CommonJS)
 The Windows App SDK bootstrapper ships in `dist/bin/<arch>` (with
 WebView2's native libraries), which `initWindowsAppSdk()` finds without
 arguments
-`pnpm bindings` makes the bindings: winapp's run, then WebView2's
+`bun run bindings` makes the bindings: winapp's run, then WebView2's
 (see below)
 
 ## Renderer (`winui-svelte`)
@@ -1659,7 +1658,7 @@ A package that has an identity but no such dependency (a sparse package) still
 calls the bootstrapper, which Windows refuses with `0x80070032` in any packaged
 process; declare the dependency
 `test/packaged/packaged-bootstrap.test.ts` proves it with a throwaway package
-(`WINUI_SVELTE_PACKAGED_TEST=1 pnpm test:windows test/packaged/packaged-bootstrap.test.ts`),
+(`WINUI_SVELTE_PACKAGED_TEST=1 bun run test:windows test/packaged/packaged-bootstrap.test.ts`),
 and `test/support/test-package.ts` is the harness for any test that needs an
 identity: register a loose layout package, run a script under it, remove it
 
@@ -1668,7 +1667,7 @@ as the `RT_MANIFEST` resource (id 1, type 24) with `<dpiAware>true/pm</dpiAware>
 and `<dpiAwareness>PerMonitorV2,PerMonitor</dpiAwareness>` after the injection
 and before signing, with a PE resource editor (`postject` cannot write it);
 the call is then a no-op that reports success, and stays as the safety net for
-`pnpm dev` under plain `node.exe`; the repository has no single-executable
+`bun run dev` under plain `node.exe`; the repository has no single-executable
 build yet, so the embedding step belongs to that work
 
 ```ts
@@ -2253,7 +2252,7 @@ The Windows App SDK is started by
 the window's own process, so the Electron renderer is not involved
 This path was run with Electron 45 (Node 24): its main process spawned
 Node, which opened the window and answered `info` and `close` over stdio
-(`pnpm verify:electron` repeats it in a throwaway install under `.verify`)
+(`bun run verify:electron` repeats it in a throwaway install under `.verify`)
 The window also starts inside Electron's own Node (`ELECTRON_RUN_AS_NODE`,
 `utilityProcess`, a worker of the main process)
 `electron.exe` declares only per-monitor (v1) DPI awareness, with which
@@ -2692,7 +2691,7 @@ brushes; see "Gradients" in `src/css/API.md`
 
 `<WebView2 source="https://..." onnavigationcompleted={...} />` is generated
 like the rest
-Its bindings are made by `pnpm bindings` after winapp's run
+Its bindings are made by `bun run bindings` after winapp's run
 (`scripts/bindings/after-winapp.ts`), since winapp gives the code generator no
 WebView2 Core metadata (about 3 MB of bindings)
 That step also restores
@@ -3702,7 +3701,7 @@ Not observed: the properties of `FrameworkElement` (`actualWidth`,
 
 ### Bindings for the next features
 
-`featureClasses` in `scripts/codegen/tables.ts` lists the classes `pnpm bindings`
+`featureClasses` in `scripts/codegen/tables.ts` lists the classes `bun run bindings`
 makes though nothing in `src/` imports them yet: `FullScreenPresenter`,
 `CompactOverlayPresenter`, `DesktopAcrylicController`, `MicaController`,
 `SystemBackdropConfiguration`, the Windows App SDK `FileSavePicker`,
@@ -7344,7 +7343,7 @@ back, as `chrome.permissions` does
    promises, events are `onX(callback)` returning an unsubscribe function,
    vectors iterate, properties are accessors, `default` and `arguments` get a
    trailing underscore; bind a class that is missing by adding it to
-   `lateClasses` and running `pnpm bindings:after-winapp`
+   `lateClasses` and running `bun run bindings:after-winapp`
 
 ### Notification (`winui-svelte/web-apis/notification`)
 
@@ -8106,7 +8105,7 @@ A packaged app declares in `AppxManifest.xml`, under `<Capabilities>`:
 - Win2D needs its own entries in the same manifest (`win2dActivatableClasses`,
   see Win2D, "Packaged apps"): the render target and the device are Win2D
 - An unpackaged app needs neither
-- `test/graphics/capture.test.ts` (in `pnpm test:windows`) opens a bright green window
+- `test/graphics/capture.test.ts` (in `bun run test:windows`) opens a bright green window
   and reads it back through all of the above in a real window; the unit
   tests (`src/web-apis/capture/screen-capture.test.ts`, `src/capture/region.test.ts`)
   run over a stand-in for the frames
@@ -8706,8 +8705,8 @@ for (const finding of auditAccessibility(content)) {
   gradients, acrylic and images are left alone
 - The rules are one table, `accessibilityRules`; `ruleDescriptions()` is the
   table without its predicates, and `winui-svelte/accessibility/rules.json`
-  is the same as JSON for an editor (`pnpm gen:accessibility-rules`, checked by
-  `pnpm gen:accessibility-rules:check` in the lint gate)
+  is the same as JSON for an editor (`bun run gen:accessibility-rules`, checked by
+  `bun run gen:accessibility-rules:check` in the lint gate)
 - `auditTree({ root, host })` runs the rules over any tree a host describes,
   which is how the unit tests run them without WinUI
 - `examples/accessibility` holds a failing and a fixed form;
@@ -8993,7 +8992,7 @@ Opt-in: an app that does not import it bundles none of it and never loads
 `Microsoft.Graphics.Canvas.dll`
 Win2D is the NuGet package
 `Microsoft.Graphics.Win2D` (the WinUI 3 build, MIT, Microsoft); `winapp.yaml`
-restores it, `pnpm build` ships the library in `dist/bin/<architecture>`, and
+restores it, `bun run build` ships the library in `dist/bin/<architecture>`, and
 `initWindowsAppSdk` puts that folder on `PATH`
 
 The four controls are components made from the metadata like the rest:
@@ -9090,7 +9089,7 @@ manifest; the `PATH` that `initWindowsAppSdk` sets is not consulted
 Win2D ships no framework package, so every Win2D class fails there with
 `0x80040154` (class not registered) until the manifest names it, and CSS
 `filter: blur()` and every Win2D effect do nothing
-The same app unpackaged (`pnpm dev`) is fine
+The same app unpackaged (`bun run dev`) is fine
 
 `win2dActivatableClasses` writes the entries, one `ActivatableClass` of one
 `InProcessServer` per Win2D class the bindings hold; put the result in the
@@ -9458,7 +9457,7 @@ Each area is an opt-in subpath, so an app that imports none of them bundles none
 | `winui-svelte/devices/gamepad` | `gamepads`, `pressedButtons` |
 | `winui-svelte/devices/sensors` | `lightSensor`, `accelerometer`, `inclinometer` |
 
-The bindings for these classes come from `pnpm bindings` (the classes are in
+The bindings for these classes come from `bun run bindings` (the classes are in
 `lateClasses` in `scripts/codegen/tables.ts`)
 Everything here was checked to work from `node.exe` with no package identity;
 "Failure modes" below lists what an unpackaged app cannot do
@@ -9699,7 +9698,7 @@ The Microsoft Store and package APIs (`Windows.Services.Store.StoreContext`,
 `Windows.ApplicationModel.Package`, `PackageCatalog`, `StartupTask`) as typed
 async calls and events, opt-in
 Every call that needs a package identity answers `{ hasPackage: false }` outside
-a package (plain Node.js, Electron, `pnpm dev`) and never throws for the missing
+a package (plain Node.js, Electron, `bun run dev`) and never throws for the missing
 identity; inside one it answers `{ hasPackage: true, value }`
 The check is `GetCurrentPackageFullName`, not the exception `Package.Current`
 throws

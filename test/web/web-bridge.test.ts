@@ -14,7 +14,7 @@ import { test } from "node:test";
 // (scripts/test-windows.ts), where the browser can start; it needs an ordinary
 // desktop session, since in a process that a sandbox or a service started the
 // browser cannot be launched and WebView2 reports 0x8007139F. Skipped where the
-// Windows App SDK or the WebView2 library was not restored (pnpm restore), or
+// Windows App SDK or the WebView2 library was not restored (bun run restore), or
 // the WebView2 Runtime is not installed. It has a profile folder of its own.
 
 const TIMEOUT_MILLISECONDS = 300_000;

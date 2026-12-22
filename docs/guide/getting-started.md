@@ -7,7 +7,7 @@
 | OS | Windows 10 1809 (17763) or newer, Windows 11 |
 | Runtime | Bun 1.4.5 or newer, or Node 24 or newer ([what differs under Bun](../../README.md#running-under-bun)) |
 | Windows App SDK runtime | 2.7, installed on the machine. A missing runtime makes `initWindowsAppSdk` throw `WindowsAppRuntimeMissing`; the package does not install it (your app ships the installer and offers it) |
-| Svelte | 5.51.1 to 5.58.1 (the peer range `5.51.1 - 5.58.1` is what `pnpm check:svelte-matrix` proves; the package edits a few spots of Svelte's runtime and says so, naming the file and the release, when one no longer matches) |
+| Svelte | 5.51.1 to 5.58.1 (the peer range `5.51.1 - 5.58.1` is what `bun run check:svelte-matrix` proves; the package edits a few spots of Svelte's runtime and says so, naming the file and the release, when one no longer matches) |
 | Vite | 8 (for the dev server and hot reload) |
 
 

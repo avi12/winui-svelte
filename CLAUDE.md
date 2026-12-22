@@ -5,19 +5,19 @@ for Tauri, Electron or plain Node
 Windows only
 This file is for contributors
 and coding agents; it is never published to npm (`files` in `package.json` is an
-allowlist, and `pnpm pack --dry-run` must not list it)
+allowlist, and `bun pm pack --dry-run` must not list it)
 
 # Stack
-- Two runtimes: Node.js and Bun; a difference between them is decided by `isBun()` (`src/runtime/runtime-engine.ts`), never by a check of its own; `pnpm test:bun` runs the unit tests under Bun, and CI runs it
-- pnpm only: `packageManager` is pinned, `pnpm-lock.yaml` is committed, every script, CI step and doc uses `pnpm`
-  Never `npm` or `yarn`, and never a second lockfile
+- Two runtimes: Node.js and Bun; a difference between them is decided by `isBun()` (`src/runtime/runtime-engine.ts`), never by a check of its own; `bun run test:bun` runs the unit tests under Bun, and CI runs it
+- Bun only, as the package manager: `packageManager` is pinned, `bun.lock` is committed, every script, CI step and doc uses `bun` (`bun run <script>`, `bunx`, `bun pm pack`); npm only publishes the tarball Bun packed, for trusted publishing
+  Never `pnpm` or `yarn`, and never a second lockfile; a script is `bun run test`, never `bun test`, which is Bun's own test runner
 - TypeScript, ESM only, `strict` plus `noUncheckedIndexedAccess`, `exactOptionalPropertyTypes`, `noImplicitOverride` and `verbatimModuleSyntax`
 - Svelte 5 (runes) on the custom renderer the package ships; the generated components come from WinUI's metadata through `scripts/codegen` (never hand-edit `src/components/generated`)
 - What the generator decides by hand is a table in `scripts/codegen/tables.ts` or its modules in `scripts/codegen/tables/` (`rootClasses` for the families that become components, `itemsHosted` for the controls that take `items`/`key`/`item`, `nonConstructible`, `bindingsAfterWinapp`)
-  Change the table and run `pnpm gen:components`, never the output
+  Change the table and run `bun run gen:components`, never the output
   Only `Window` and the item hosts (`src/components/hand-written/items`) are hand-written
-  The WinUI bindings come from `pnpm bindings` (winapp, then `scripts/bindings/after-winapp.ts`); the API is in `API.md`, the contributor steps in `CONTRIBUTING.md`
-- `pnpm test:windows` needs an ordinary desktop session (WebView2 cannot launch its browser in a sandboxed process)
+  The WinUI bindings come from `bun run bindings` (winapp, then `scripts/bindings/after-winapp.ts`); the API is in `API.md`, the contributor steps in `CONTRIBUTING.md`
+- `bun run test:windows` needs an ordinary desktop session (WebView2 cannot launch its browser in a sandboxed process)
 - Licence: Apache-2.0: keep `LICENSE` and `NOTICE` (forks must carry the copyright and NOTICE)
 
 # Which rules win
@@ -39,7 +39,7 @@ allowlist, and `pnpm pack --dry-run` must not list it)
 
 # Other languages
 Every file follows Google's guide for its language
-Read the guide before writing in a language you have not touched in this repository; where a tool's own format is fixed (npm's `package.json` keys, GitHub Actions' YAML schema, pnpm's lockfile) the tool wins for that file and nowhere else
+Read the guide before writing in a language you have not touched in this repository; where a tool's own format is fixed (npm's `package.json` keys, GitHub Actions' YAML schema, Bun's lockfile) the tool wins for that file and nowhere else
 
 | Files | Guide | Applied here |
 |---|---|---|
@@ -105,11 +105,11 @@ Never write against a guide "because the file is small": the style is the same e
 - An unknown attribute or a wrong value type on a component must fail `svelte-check`; keep a test that proves it
 
 # Linting
-After each change run `pnpm lint` and `pnpm test`
+After each change run `bun run lint` and `bun run test`
 Fix what they flag; never silence a rule to pass: a lint-disable comment is an error in oxlint and ESLint ignores it, so an exemption goes in the config (`.oxlintrc.json`, `eslint.config.js`) with its reason, never at the line
-After anything that removes or rewires code, run the dead-code audit (`pnpm fallow`) and clean up the orphans by hand
+After anything that removes or rewires code, run the dead-code audit (`bun run fallow`) and clean up the orphans by hand
 
-- `pnpm lint` runs every light step, and `pnpm lint:full` adds `check:editor`, `check:webstorm`, `check:webstorm-plugin` (the IDE inspections) and `check:package` (the heaviest steps); both run every step even when an earlier one fails, so one run lists everything: `build`, oxlint (type-aware), ESLint, stylelint, `check:types` (`tsrs`), `check:svelte` (`svelte-check`), `check:editor` (the VS Code Svelte language server's diagnostics), `check:webstorm` (WebStorm's own inspections, see below), fallow, `gen:components:check` and `check:package` (publint and are-the-types-wrong on the packed tarball)
+- `bun run lint` runs every light step, and `bun run lint:full` adds `check:editor`, `check:webstorm`, `check:webstorm-plugin` (the IDE inspections) and `check:package` (the heaviest steps); both run every step even when an earlier one fails, so one run lists everything: `build`, oxlint (type-aware), ESLint, stylelint, `check:types` (`tsrs`), `check:svelte` (`svelte-check`), `check:editor` (the VS Code Svelte language server's diagnostics), `check:webstorm` (WebStorm's own inspections, see below), fallow, `gen:components:check` and `check:package` (publint and are-the-types-wrong on the packed tarball)
   It exits 1 if any failed
   Steps run in parallel within the free memory: each memory-heavy one names its `gigabytes` in `scripts/lint/lint.ts`, and those running at once stay under four fifths of what was free at the start
 - The shared rules live in the public repository `avi12/lint-config`, installed from a tag as the one package `github:avi12/lint-config#vX.Y.Z` (`lint-config`, whose presets are reached by path: `lint-config/eslint/svelte`, `node_modules/lint-config/packages/oxlint-config/...`, `lint-config/stylelint`, the fallow preset): ESLint lints only `.svelte` files (the Svelte layer; every rule oxlint can run, including the custom layout rules, JSDoc and tree shaking, runs in oxlint), oxlint carries `naming/convention`, and `avi12-lint` runs them with the text check and the Rust, C# and Kotlin ast-grep packs
@@ -119,25 +119,25 @@ After anything that removes or rewires code, run the dead-code audit (`pnpm fall
 - ESLint reads no type information (that is what made each worker take 1.5 GB); the rules that need types run in type-aware oxlint
 - The type check and the build run `tsrs`; `libReplacement` in `tsconfig.json` pins the DOM types to `@types/web` (`@typescript/lib-dom`), whose version does not declare `navigator.serial`, which `src/web-apis/ports/serial.ts` declares itself
   `svelte-check` still reads TypeScript 6
-- Type-aware oxlint rules run through `tsrs-lint` (tsrs, a Rust port of TypeScript 7), never Go's tsgolint: `scripts/lint/type-aware-environment.ts` is the one place that points oxlint at it, and `pnpm lint:oxlint`, `pnpm lint:fix` and `pnpm lint:summary` all go through it; run `oxlint --type-aware` by hand only with that environment
-- `pnpm lint:fix` runs the fixers over the whole tree (ESLint `--fix`, which also removes unused imports, then oxlint `--fix`)
-  The pre-commit hook (`scripts/hooks`, installed by `pnpm install`) runs the same fixers and `pnpm fallow:audit` on the staged files; never skip it
-- `pnpm lint:summary [eslint|oxlint|tsc|svelte-check ...] [--folder src/css]` counts the violations per rule and per top-level folder (and lists the files of one folder)
+- Type-aware oxlint rules run through `tsrs-lint` (tsrs, a Rust port of TypeScript 7), never Go's tsgolint: `scripts/lint/type-aware-environment.ts` is the one place that points oxlint at it, and `bun run lint:oxlint`, `bun run lint:fix` and `bun run lint:summary` all go through it; run `oxlint --type-aware` by hand only with that environment
+- `bun run lint:fix` runs the fixers over the whole tree (ESLint `--fix`, which also removes unused imports, then oxlint `--fix`)
+  The pre-commit hook (`scripts/hooks`, installed by `bun install`) runs the same fixers and `bun run fallow:audit` on the staged files; never skip it
+- `bun run lint:summary [eslint|oxlint|tsc|svelte-check ...] [--folder src/css]` counts the violations per rule and per top-level folder (and lists the files of one folder)
   Use it to pick an area and watch its count fall
-- `pnpm build` fails only when tsc emitted nothing; type errors are `pnpm check`'s to report
-- `pnpm check:webstorm` runs WebStorm's own command-line inspection, headless, over a shadow copy of the working tree (`scripts/editor/check-webstorm.ts`), with the checks listed in `scripts/editor/webstorm/profile.xml` (the one list; add a check by naming its inspection id)
-  It is mandatory in `pnpm lint:full` wherever WebStorm is installed; `pnpm lint:full` must pass before a release and runs in CI, while the default `pnpm lint` omits it (with `check:editor` and `check:webstorm-plugin`) to keep memory low
+- `bun run build` fails only when tsc emitted nothing; type errors are `bun run check`'s to report
+- `bun run check:webstorm` runs WebStorm's own command-line inspection, headless, over a shadow copy of the working tree (`scripts/editor/check-webstorm.ts`), with the checks listed in `scripts/editor/webstorm/profile.xml` (the one list; add a check by naming its inspection id)
+  It is mandatory in `bun run lint:full` wherever WebStorm is installed; `bun run lint:full` must pass before a release and runs in CI, while the default `bun run lint` omits it (with `check:editor` and `check:webstorm-plugin`) to keep memory low
   Where it is not (CI, a VS Code-only machine) it says so and passes with exit 0; `--require` makes a missing WebStorm a failure
   It never touches a running WebStorm: it starts an instance of its own with config, system, plugin and log folders under `.verify/webstorm`, and only ever stops the pid it started
   It runs with the TypeScript language service on, as WebStorm does by default, so type errors stay `tsc`'s and `svelte-check`'s to report; it adds the Svelte plugin's checks, unresolved references and imports, and unused and unreachable code
   `--ide-types` turns the service off so the IDE's own type evaluator reports instead; that is noisy (it disagrees with `tsc` on code `tsc` accepts) and is for looking, not gating
   A finding that is WebStorm misreading a string or template as code is silenced where it stands with `// noinspection <id>` and the reason
-- The WebStorm plugin (`ide/webstorm`, Kotlin, never in the npm package) is built and checked by `pnpm check:webstorm-plugin` (its tests, ktlint, detekt and a headless inspection in the isolated WebStorm; `pnpm check:webstorm-plugin-compat` runs the Plugin Verifier over it, after every WebStorm update)
-  `pnpm install:webstorm-plugin` builds it and unpacks it into the developer's own WebStorm (`scripts/editor/install-webstorm-plugin.ts`); run it when the user asks to install or update the plugin, or after a plugin change they want to try
-  Never close, restart or kill WebStorm: while one runs the script writes nothing and exits 2, then tell the user to close WebStorm and run `pnpm install:webstorm-plugin --skip-build`, or to install the printed zip with Settings, Plugins, Install Plugin from Disk
+- The WebStorm plugin (`ide/webstorm`, Kotlin, never in the npm package) is built and checked by `bun run check:webstorm-plugin` (its tests, ktlint, detekt and a headless inspection in the isolated WebStorm; `bun run check:webstorm-plugin-compat` runs the Plugin Verifier over it, after every WebStorm update)
+  `bun run install:webstorm-plugin` builds it and unpacks it into the developer's own WebStorm (`scripts/editor/install-webstorm-plugin.ts`); run it when the user asks to install or update the plugin, or after a plugin change they want to try
+  Never close, restart or kill WebStorm: while one runs the script writes nothing and exits 2, then tell the user to close WebStorm and run `bun run install:webstorm-plugin --skip-build`, or to install the printed zip with Settings, Plugins, Install Plugin from Disk
   After it installs, the user starts WebStorm to load the plugin: a relaunch alone loads whatever zip was installed last, so a new build must be installed first
 - `ide/vscode` and `ide/shared` (the logic the editors share) have their own `package.json`, so the root `#src/*` subpath imports do not reach it and a subpath import cannot point outside the package; the files under `ide/shared/src` that import the root `src` or the WebStorm resource JSON with `../` are exempt from `house/no-parent-imports` in `.oxlintrc.json` (it is bundled by esbuild and tested by `node --test`, with no alias in either)
-- The VS Code extension (`ide/vscode`, TypeScript, never in the npm package) is built and installed by `pnpm install:vscode-extension` (`scripts/editor/install-vscode-extension.ts`, which runs `code --install-extension`); run it when the user asks to install or update the extension, then tell them to reload the VS Code window
+- The VS Code extension (`ide/vscode`, TypeScript, never in the npm package) is built and installed by `bun run install:vscode-extension` (`scripts/editor/install-vscode-extension.ts`, which runs `code --install-extension`); run it when the user asks to install or update the extension, then tell them to reload the VS Code window
 - Every rule below is an error
   The rules live in `lint-config` (from `avi12/lint-config`), with this repository's overrides in `eslint.config.js` and `.oxlintrc.json`; the compiler flags in `tsconfig.json`
 
@@ -148,12 +148,12 @@ After anything that removes or rewires code, run the dead-code audit (`pnpm fall
 - **House rules:** a compound or comparing `if` condition (and a compound ternary condition) is extracted into a named boolean (an `else if` stays inline); no `.forEach` / `.reduce`; one destructured parameter from two (declarations and methods); no written return types (a type predicate is the exception); no magic numbers beyond `0`, `1`, `-1`, `2`; early returns (`no-else-return`, `no-lonely-if`, `max-depth` 3, `max-nested-callbacks` 3, no nested ternary); no `../` import (use `#src/*.js`, or `#scripts/*.ts` from one tooling script to another); no import cycle (type-only ones are ignored); no em dash (`avi12-lint text-check` owns it, and rejects suppress comments)
 - **Public API:** JSDoc with a description on every exported function, class, interface, type alias and enum in `src/`, no types in the JSDoc
 - **Tree shaking:** a statement at the top level of a module in `src/` (a call, an `if`, a loop, a `try`) fails; the entry points (`src/window/bootstrap/bootstrap.ts`, `src/window/bootstrap/thread.ts`) are exempt, and a test bundles a one-component app against a size budget
-- **Kotlin (`ide/webstorm`):** ktlint (`ide/webstorm/.editorconfig`) and detekt (`ide/webstorm/config/detekt/detekt.yml`, `maxIssues: 0`, no rule silenced) through the `ktLint` Gradle task, which `pnpm check:webstorm-plugin` and so `pnpm lint` run; `pnpm lint:fix` runs `ktLintFix`; one concern per file, named after its top-level declaration (detekt `MatchingDeclarationName`), at most 11 functions per object or class (`TooManyFunctions`), nesting, condition and method-size limits at detekt's defaults
+- **Kotlin (`ide/webstorm`):** ktlint (`ide/webstorm/.editorconfig`) and detekt (`ide/webstorm/config/detekt/detekt.yml`, `maxIssues: 0`, no rule silenced) through the `ktLint` Gradle task, which `bun run check:webstorm-plugin` and so `bun run lint` run; `bun run lint:fix` runs `ktLintFix`; one concern per file, named after its top-level declaration (detekt `MatchingDeclarationName`), at most 11 functions per object or class (`TooManyFunctions`), nesting, condition and method-size limits at detekt's defaults
 - **Generated components** (`src/components/generated`) are excluded from the style rules because the generator is where they are fixed; tsc, `svelte-check`, `props-strictness.ts`, the editor check and `gen:components:check` cover them
 
 ## What no tool enforces (review catches it)
 - The Google guides for Markdown, JSON, XML, PowerShell and YAML (see "Other languages"): no linter runs over them yet, so review is the gate
-  Check every new or edited file of those kinds against its row before committing; if a violation can be found by a script, add the check to `pnpm lint` instead of relying on review
+  Check every new or edited file of those kinds against its row before committing; if a violation can be found by a script, add the check to `bun run lint` instead of relying on review
 - A type assertion with a one-line reason: oxlint's rule is stricter and allows none, so a genuinely needed assertion goes in the `typescript/consistent-type-assertions` file list of `.oxlintrc.json`
 - An `if` whose condition is a call with an unclear intent: only compound conditions and comparisons are flagged
 - A function with 2+ parameters that is an exempt shape (a key/value accessor, a callback whose signature WinUI or Svelte dictates): the rule flags it, and the file joins the matching list in `eslint.config.js`
@@ -165,14 +165,14 @@ After anything that removes or rewires code, run the dead-code audit (`pnpm fall
 - Kotlin (`ide/webstorm`): duplicated logic merged into one home (a gate check, a tag or attribute match, a class-name or rule helper, a settings read, a test fixture or builder); every closed set of values an enum or sealed type; pure logic kept free of platform imports and unit-tested, platform glue thin; no dead declaration; no lazy-needing work at load
 
 # Tidiness
-- After each feature, remove what it orphaned (exports, helpers, scripts, files, docs), then run `pnpm fallow`; it must finish clean
+- After each feature, remove what it orphaned (exports, helpers, scripts, files, docs), then run `bun run fallow`; it must finish clean
 - No dead code, no commented-out code, no TODO without an owner, no stale docs: a README, CONTRIBUTING or DESIGN passage that describes something removed is fixed in the same change
 
 # Commits and releases
 - Digestible commits: one self-contained logical change each, with a message saying what and why; large work lands as a sequence
 - `main` is the default branch
-- Releases go out only when asked: bump the version, `pnpm gen:components` (`web-types.json` carries it), `pnpm build`, `pnpm pack --dry-run` (check the file list and size), commit `chore(release): X.Y.Z` and push `main`, then create the GitHub release; never a local `pnpm publish`
-- Creating the GitHub release is what publishes to npm: `.github/workflows/publish.yml` runs on `release: published`, checks the tag equals `package.json`'s version and runs `pnpm publish --provenance` (npm trusted publishing; a version already on npm is skipped)
+- Releases go out only when asked: bump the version, `bun run gen:components` (`web-types.json` carries it), `bun run build`, `bun pm pack --dry-run` (check the file list and size), commit `chore(release): X.Y.Z` and push `main`, then create the GitHub release; never a local `npm publish`
+- Creating the GitHub release is what publishes to npm: `.github/workflows/publish.yml` runs on `release: published`, checks the tag equals `package.json`'s version and packs with `bun pm pack` and runs `npm publish --provenance` on that tarball (npm trusted publishing; a version already on npm is skipped)
   `gh release create vX.Y.Z --target main --title X.Y.Z --notes-file <notes>`: the notes (the only change log; there is no CHANGELOG file) list the highlights since the last release, grouped by what a user of the package sees, and link the commit range (`vPREVIOUS...vX.Y.Z`) for the rest
   When Claude writes the release, the notes end with the line `🤖 Generated with [Claude Code](https://claude.com/claude-code)`, so readers can see it was made with Claude
   Every published version has its release, since the release is what publishes it

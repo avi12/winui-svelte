@@ -10,7 +10,7 @@ consumer does (`winui-svelte`, `winui-svelte/components`, `winui-svelte/state`,
 
 ## Run one
 
-From the package's folder, after `pnpm build`:
+From the package's folder, after `bun run build`:
 
 ```sh
 bun \
@@ -42,7 +42,7 @@ to keep every window off screen and unactivated (what the tests do)
 `test/app/examples.test.ts` mounts the gallery, todo and settings in a real window
 and checks that every page shows its key control and that the app closes
 cleanly
-It is part of `pnpm test:windows`
+It is part of `bun run test:windows`
 
 ## Shared by the apps
 

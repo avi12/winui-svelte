@@ -5,8 +5,8 @@ import assert from "node:assert/strict";
 
 // The Canvas 2D context, headless: a canvas draws on a render target without a
 // window, so each test draws and reads the pixels back. Skipped where the Win2D
-// library was not restored (pnpm restore) or the bindings were not built
-// (pnpm build).
+// library was not restored (bun run restore) or the bindings were not built
+// (bun run build).
 
 export const SIZE = 32;
 

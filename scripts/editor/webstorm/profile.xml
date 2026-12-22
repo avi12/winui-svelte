@@ -1,7 +1,7 @@
 <component name="InspectionProjectProfileManager">
   <profile version="1.0">
     <option name="myName" value="WinuiSvelte" />
-    <!-- The checks `pnpm check:webstorm` fails on: this list is the only one
+    <!-- The checks `bun run check:webstorm` fails on: this list is the only one
          (see scripts/editor/webstorm/problems.ts). A check is added by naming
          its inspection id; ids are in the runner's .descriptions.json. -->
 

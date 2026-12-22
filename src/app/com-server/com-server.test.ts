@@ -14,7 +14,7 @@ import { test } from "node:test";
 // Registers a throwaway sparse package for the current user (Developer Mode),
 // activates its command through COM as Explorer would (no window, no UI) and
 // its background task through the debugger's interface, then removes it all.
-// Needs `pnpm build`, `pnpm build:shell-server` and, for the client,
+// Needs `bun run build`, `bun run build:shell-server` and, for the client,
 // `cargo build --release --examples` in shell-server/.
 
 const TIMEOUT_MILLISECONDS = 180_000;

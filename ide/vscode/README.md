@@ -89,12 +89,12 @@ materials and unsupported properties come from `winui-ide-data.json`
 
 The extension runs under [vscode-svelte](../../../vscode-svelte), checked out
 beside this repository and linked as a development dependency (`link:`), so
-`pnpm install` puts its `vscode-svelte` command in place: the installed copy
+`bun install` puts its `vscode-svelte` command in place: the installed copy
 runs `lib` and `ide/shared` through the repository's Vite inside VS Code, so an
 edit applies without a reinstall or a window reload, and no dev server runs
 
 1. Install the packaged `.vsix` once
-2. Run `pnpm --filter winui-svelte-vscode install:dev`, then reload the window
+2. Run `bun run --filter winui-svelte-vscode install:dev`, then reload the window
    once; add `--extensions-dir <folder>` for a VS Code that was started with it
 
 An edit swaps in the edited module and the modules that import it, then restarts
@@ -124,6 +124,6 @@ rule in `<style>`) or `styleDirective` (a `style:` directive)
 
 `winuiSvelte.resourceHints` (on by default) turns the `var(--...)` completion
 and hover off; the names and colors come from `winui-ide-data.json`, which
-`pnpm gen:ide-data` writes for both editors
+`bun run gen:ide-data` writes for both editors
 
 The same features exist for WebStorm, in the plugin of this repository

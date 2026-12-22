@@ -17,7 +17,7 @@ import {
 } from "#src/enums.js";
 import type { BalloonOptions } from "#src/tray/index.js";
 
-// Never run: `pnpm check` (tsc) reads it. A prop that takes a closed set of
+// Never run: `bun run check` (tsc) reads it. A prop that takes a closed set of
 // values takes exactly that set: each set is given a member, by name and as
 // the exported enum's value, and an out-of-set value under an
 // `@ts-expect-error` that fails the check if it were accepted.

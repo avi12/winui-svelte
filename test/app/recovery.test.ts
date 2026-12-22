@@ -172,7 +172,7 @@ test("a thread rebuilds its module graph in place after a half written build, a 
     assert.equal(child.exitCode, null, "the process ended");
   }
 
-  // A build as `pnpm build` runs one: its stamp gone while it writes.
+  // A build as `bun run build` runs one: its stamp gone while it writes.
   async function build(write: () => Promise<void> | void) {
     rmSync(stamp, { force: true });
     await write();

@@ -94,7 +94,7 @@ tasks.withType<io.gitlab.arturbosch.detekt.Detekt>().configureEach {
 
 tasks.register("ktLint") {
   group = "verification"
-  description = "Run ktlint + detekt through Gradle (pnpm lint:kotlin runs the same checks without it)."
+  description = "Run ktlint + detekt through Gradle (bun run lint:kotlin runs the same checks without it)."
   dependsOn("ktlintCheck", "detekt")
 }
 

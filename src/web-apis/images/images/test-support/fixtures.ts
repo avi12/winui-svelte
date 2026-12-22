@@ -5,7 +5,7 @@ import assert from "node:assert/strict";
 // createImageBitmap, ImageDecoder and the canvas encoders. The logic runs over
 // a stand-in codec; the encoded bytes and the round trips run over Windows'
 // own codecs, headless. Skipped where the Win2D library was not restored
-// (pnpm restore) or the bindings were not built (pnpm build).
+// (bun run restore) or the bindings were not built (bun run build).
 
 export { IS_AVAILABLE };
 

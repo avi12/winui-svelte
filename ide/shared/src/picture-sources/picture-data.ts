@@ -2,7 +2,7 @@ import { Theme } from "winui-svelte-ide/css/css-media.ts";
 import raw from "../../data/winui-ide-data.json" with { type: "json" };
 import { z } from "zod";
 
-// The members the library types as a picture (`PictureSource`), which `pnpm gen:ide-data` finds with the checker:
+// The members the library types as a picture (`PictureSource`), which `bun run gen:ide-data` finds with the checker:
 // the previews read only this, so a new picture prop needs no edit here.
 
 const dataSchema = z.object({

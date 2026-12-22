@@ -10,7 +10,7 @@ import { test } from "node:test";
 // The web example (examples/web) in a real WinUI window, off screen and never
 // activated: a WebView2 starts its browser, loads a page and says so through
 // its events. Skipped where the Windows App SDK or the WebView2 library was not
-// restored (pnpm restore), or the WebView2 Runtime is not installed. It runs
+// restored (bun run restore), or the WebView2 Runtime is not installed. It runs
 // on a desktop of its own, with a profile folder of its own. It needs an
 // ordinary desktop session: in a process that a sandbox or a service started,
 // the browser cannot be launched and WebView2 reports 0x8007139F.

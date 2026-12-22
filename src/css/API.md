@@ -1625,7 +1625,7 @@ For example, `repeat(auto-fill, 100px)` is reported as `repeat(auto-fill, ...) h
 no WinUI equivalent: write explicit tracks, for example repeat(3, 1fr) or 1fr 1fr 1fr`
 
 `vscode-css-data.json` is generated from the same tables by
-`pnpm gen:css-data`, and `pnpm gen:css-data:check` (part of `pnpm lint`) fails when
+`bun run gen:css-data`, and `bun run gen:css-data:check` (part of `bun run lint`) fails when
 it is stale
 These modules run in the editor and the build only; an app's window bundle never
 imports them

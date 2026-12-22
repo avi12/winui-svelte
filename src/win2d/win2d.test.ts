@@ -33,7 +33,7 @@ import { test } from "node:test";
 
 // Win2D drawing, headless: a CanvasRenderTarget has no window, so each test
 // draws and reads the pixels back. Skipped where the Win2D library was not
-// restored (pnpm restore) or the bindings were not built (pnpm build).
+// restored (bun run restore) or the bindings were not built (bun run build).
 
 const SIZE = 32;
 const MIDDLE = SIZE / 2;

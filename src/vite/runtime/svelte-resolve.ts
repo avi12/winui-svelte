@@ -7,7 +7,7 @@ const SVELTE_SPECIFIER = "svelte";
 /**
  * The environment variable that points the loader at another installation of
  * Svelte (a folder with `node_modules/svelte` in it), for the compatibility
- * matrix (`pnpm check:svelte-matrix`).
+ * matrix (`bun run check:svelte-matrix`).
  */
 export const SVELTE_ROOT_ENV = "WINUI_SVELTE_SVELTE_ROOT";
 const svelteFolder = /[\\/]node_modules[\\/](?:svelte|esm-env)[\\/]/u;

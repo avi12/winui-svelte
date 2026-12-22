@@ -9,7 +9,7 @@ import { test } from "node:test";
 // draw again when their state changes, and draw while a template calls a
 // blocking WinRT call, where a Draw handler may not write state.
 // Skipped where the Windows App SDK or the Win2D library was not restored
-// (pnpm restore). The drawing itself is proved by pixels, without a window, in
+// (bun run restore). The drawing itself is proved by pixels, without a window, in
 // src/win2d/win2d.test.ts.
 
 const TIMEOUT_MILLISECONDS = 300_000;

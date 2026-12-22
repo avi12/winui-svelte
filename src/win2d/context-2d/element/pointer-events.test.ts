@@ -15,15 +15,16 @@ import { test } from "node:test";
 
 // The WinUI pointer handlers of a Canvas2D control, raised with event data
 // shaped like PointerRoutedEventArgs (a test must not inject real input).
-// Skipped where the Win2D library was not restored (pnpm restore) or the
-// bindings were not built (pnpm build).
+// Skipped where the Win2D library was not restored (bun run restore) or the
+// bindings were not built (bun run build).
 
 const NATIVE_LIBRARY = path.join(import.meta.dirname, "..", "..", "..", "..", ".winapp", "bin", process.arch, "Microsoft.Graphics.Canvas.dll");
 const BINDINGS = path.join(import.meta.dirname, "..", "..", "..", "..", "dist", "bindings", "microsoft", "graphics", "canvas", "CanvasDevice.js");
 const IS_AVAILABLE = existsSync(NATIVE_LIBRARY) && existsSync(BINDINGS);
 const POSITION_X = 12;
 const POSITION_Y = 34;
-const WHEEL_DELTA = 120;if (IS_AVAILABLE) {
+const WHEEL_DELTA = 120;
+if (IS_AVAILABLE) {
   roInitialize(1);
   initWindowsAppSdk();
 }

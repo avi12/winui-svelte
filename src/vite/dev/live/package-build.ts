@@ -17,7 +17,7 @@ import type { Plugin } from "vite";
 const PACKAGE_BUILD_PLUGIN_NAME = "winui-svelte:package-build";
 
 /**
- * Where `pnpm build` (`scripts/pack/build.ts`) keeps its stamp, from the
+ * Where `bun run build` (`scripts/pack/build.ts`) keeps its stamp, from the
  * package root: removed when a build starts, written once it has finished.
  */
 export const BUILD_STAMP = path.join(".verify", "build-stamp");

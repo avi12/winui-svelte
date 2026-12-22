@@ -8,7 +8,7 @@ import { test } from "node:test";
 
 // Direct3D off screen: no panel and no window, drawn with the software adapter
 // and proved by the pixels read back. Skipped where the addon was not built
-// (pnpm build:direct3d).
+// (bun run build:direct3d).
 
 const ADDON = path.join(import.meta.dirname, "..", "..", "direct3d-native", `winui-svelte-direct3d.win32-${process.arch}-msvc.node`);
 const options = { skip: !existsSync(ADDON) };

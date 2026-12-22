@@ -9,7 +9,7 @@ export interface IdentityOptions {
 
 /**
  * Whether this process has a package identity (an MSIX package or a sparse
- * package). Plain Node.js, Electron and `pnpm dev` have none, and every call
+ * package). Plain Node.js, Electron and `bun run dev` have none, and every call
  * of `winui-svelte/store` that needs one reports `hasPackage: false` there.
  *
  * @param options - Optional.

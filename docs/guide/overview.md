@@ -6,7 +6,7 @@ Everything an app needs, in the order a new project hits it
 Each point links to the section with the detail, and [API.md](https://github.com/avi12/winui-svelte/blob/main/API.md) has every
 signature
 
-- **Setup:** `pnpm add winui-svelte`, one `winuiSvelte()` plugin in
+- **Setup:** `bun add winui-svelte`, one `winuiSvelte()` plugin in
   `vite.config.ts`, and `winuiDiagnostics()` in `svelte.config.js` so scoped
   classes on components do not warn ([Quick start](getting-started.md#quick-start))
 - **Components:** import them in PascalCase from `winui-svelte/components`

@@ -32,7 +32,7 @@ const appModel = bindDll({
 /**
  * Whether this process has a package identity (MSIX, or a sparse package).
  *
- * @returns False for plain Node.js, Electron and `pnpm dev`.
+ * @returns False for plain Node.js, Electron and `bun run dev`.
  */
 export function hasPackageIdentity() {
   return withMemory({

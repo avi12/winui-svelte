@@ -137,8 +137,8 @@ where an unawaited `sendMessage` would end the process with an unhandled
 ## Running
 
 ```
-pnpm test
+bun run test
 ```
 
 The state tests run with the rest of the package's (`src/state/**/*.test.ts`);
-`pnpm check` type-checks them
+`bun run check` type-checks them

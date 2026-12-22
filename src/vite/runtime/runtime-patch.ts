@@ -13,7 +13,7 @@ import { z } from "zod";
 // An anchor is matched by its tokens, whatever the whitespace between them
 // (Svelte re-indents a function when it wraps it in a block). One that is gone
 // fails loudly, naming the file and the Svelte release: it is a release the
-// package has not been checked against (`pnpm check:svelte-matrix`).
+// package has not been checked against (`bun run check:svelte-matrix`).
 
 interface Edit {
   readonly from: string;

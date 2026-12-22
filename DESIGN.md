@@ -157,7 +157,7 @@ calls `flushSync`), and `hostState<T>()` / `send(action)` over a transport (type
 - Every generated component is mounted at least once in a real WinUI window
   run in the background (off screen, never activated), so a control the
   generator gets wrong fails a test
-- Every other window test (`pnpm test:windows`) also runs in the background:
+- Every other window test (`bun run test:windows`) also runs in the background:
   `WINUI_SVELTE_BACKGROUND=1` makes `WindowHost` (and the mount test) open
   each window left of the virtual screen, with no activation, no taskbar
   button and no always-on-top; the runner takes one file at a time at
@@ -165,7 +165,7 @@ calls `flushSync`), and `hostState<T>()` / `send(action)` over a transport (type
 - Off screen and no-activate do not keep the foreground: focusing a control
   (a form's first invalid field, a UI Automation call) activates its window
   anyway, and the focus change was measured taking the foreground from the
-  person at the desk; so `pnpm test:windows` starts each file on a desktop
+  person at the desk; so `bun run test:windows` starts each file on a desktop
   object of its own (`scripts/desktop/run-on-desktop.ps1`), whose windows can
   never take the foreground; the one file that cannot run there
   (`tray-shell.test.ts`: the notification area is the shell's) stays on the
@@ -173,7 +173,7 @@ calls `flushSync`), and `hostState<T>()` / `send(action)` over a transport (type
   WebView2 (each run with a profile folder of its own) run hidden
 - Edge+'s window is checked pixel by pixel against its references after every
   change to the package (0 differing pixels)
-- `pnpm check:editor` opens every `.svelte` file of the package in the Svelte
+- `bun run check:editor` opens every `.svelte` file of the package in the Svelte
   language server VS Code runs (pinned, with
   `patches/svelte-language-server@0.18.8.patch`, which hides the `: any` hint
   it shows on every component tag for the content snippet it generates) and

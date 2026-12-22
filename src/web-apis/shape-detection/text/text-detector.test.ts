@@ -9,8 +9,8 @@ import { test } from "node:test";
 
 // Real detection: sentences drawn with Win2D (headless, no window), read back
 // with the OCR that ships with Windows through the TextDetector. Skipped where
-// the Win2D library was not restored (pnpm restore), the bindings were not
-// built (pnpm build) or no recognizer language is installed (Settings, Time
+// the Win2D library was not restored (bun run restore), the bindings were not
+// built (bun run build) or no recognizer language is installed (Settings, Time
 // and language).
 
 const NATIVE_LIBRARY = path.join(import.meta.dirname, "..", "..", "..", "..", ".winapp", "bin", process.arch, "Microsoft.Graphics.Canvas.dll");
@@ -38,7 +38,7 @@ const { ImageData } = await import("#src/win2d/context-2d/content/image-data.js"
 const languages = IS_AVAILABLE ? TextDetector.availableOcrLanguages() : [];
 const SKIP = IS_AVAILABLE
   ? languages.length === 0 && "no OCR recognizer language is installed on this machine"
-  : "the Win2D library or the built bindings are missing (pnpm restore, pnpm build)";
+  : "the Win2D library or the built bindings are missing (bun run restore, bun run build)";
 const HEBREW_SKIP = SKIP || (!languages.some(tag => tag.toLowerCase().startsWith("he")) && "no Hebrew OCR recognizer is installed on this machine");
 
 interface Box {

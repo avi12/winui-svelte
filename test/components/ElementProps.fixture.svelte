@@ -1,5 +1,5 @@
 <script lang="ts">
-  // Never mounted: `pnpm check` (svelte-check, under exactOptionalPropertyTypes)
+  // Never mounted: `bun run check` (svelte-check, under exactOptionalPropertyTypes)
   // reads it. What a component takes that WinUI's metadata does not say: a
   // class as a string, an array or an object, and an attached property given
   // a reference that has no control yet.

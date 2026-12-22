@@ -9,7 +9,7 @@ while every edit still swaps live (no window reload, no host restart)
   test that proves it
 - Nothing here may grow the one-Button bundle budget (121000 bytes); dev-only
   code lives under `src/vite` and never reaches an app bundle
-- pnpm, early returns, named enums for closed sets, no new dependency unless
+- Bun, early returns, named enums for closed sets, no new dependency unless
   an item says so
 - Agents own disjoint files, never run git; one gate agent commits and merges
 
@@ -36,7 +36,7 @@ imperative shell split; both items below are our own judgment
 
 | # | Item | What changes | How an edit still hot swaps live | Test |
 |---|---|---|---|---|
-| 1 | One contract file | `protocol/contract.json` names the live events, the launcher switches and environment names; `scripts/protocol/generate.ts` emits the TS `as const` objects, the Rust consts and the C# consts; `events.ts`, `apply.rs` and `lifecycle.rs` read the generated values | The generated names are identical, so a running window and a rebuilt dev server agree; Vite swaps the changed constants module | `pnpm gen:protocol:check` fails on drift; a test asserts all three outputs list the same names |
+| 1 | One contract file | `protocol/contract.json` names the live events, the launcher switches and environment names; `scripts/protocol/generate.ts` emits the TS `as const` objects, the Rust consts and the C# consts; `events.ts`, `apply.rs` and `lifecycle.rs` read the generated values | The generated names are identical, so a running window and a rebuilt dev server agree; Vite swaps the changed constants module | `bun run gen:protocol:check` fails on drift; a test asserts all three outputs list the same names |
 | 2 | Result type at the swap seam | `failed-swap-guard.ts` and `runner.ts` return `SwapResult` (`applied`, `reset`, `restart`, `failed` with a reason) instead of throwing | The guard still keeps the old module live on `failed`, so a broken edit never blanks the window | `failed-swap-guard` tests assert each result kind; the existing broken-edit swap test stays green |
 | 3 | Typed apply state machine | A pure reducer `nextSwapState(state, event)` over `SwapState` (`idle`, `settling`, `applying`, `applied`, `failed`) replaces the ad hoc flags in `live/server.ts` | Same events, same order; only the bookkeeping moves | Table test of every transition, including an edit during `applying` |
 | 4 | Restart reasons as an enum | `SwapRestartReason` (`native-addon`, `dependency`, `host-schema`, `winui-resource`) names what cannot swap; the dev server prints the reason and leaves the window running | Nothing restarts; the pending reason is shown until the user reloads | Unit test per reason; the dev server test checks no restart is issued |

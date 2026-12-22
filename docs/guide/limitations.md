@@ -4,7 +4,7 @@
 
 An app with one `Button` bundles to under the byte budget of the bundle test
 (`scripts/pack/bundle/treeshake.test.ts`, the one place the number lives; it is
-lowered as the package shrinks and never raised, and `pnpm test` fails when the
+lowered as the package shrinks and never raised, and `bun run test` fails when the
 bundle grows past it), because the package is tree-shakeable: a consumer that
 imports `Button` does not bundle `NavigationView`
 
@@ -84,7 +84,7 @@ Stated plainly, so nobody finds them by surprise:
   wants `isBorderless`
 - **Svelte is held to the releases checked.** The package reads a few spots of
   Svelte's runtime with edits, so the peer range is the span of releases the
-  matrix (`pnpm check:svelte-matrix`) runs the tests against, and it widens
+  matrix (`bun run check:svelte-matrix`) runs the tests against, and it widens
   only after a release passes; 5.51.0 and older do not match an anchor
 - **Write an attribute on a raw element in kebab case** (`corner-radius="4"`)
   Svelte's compiler lowercases the names of static attributes, so

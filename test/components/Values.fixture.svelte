@@ -1,5 +1,5 @@
 <script lang="ts">
-  // Never mounted: `pnpm check` (svelte-check) reads it. Each value prop is
+  // Never mounted: `bun run check` (svelte-check) reads it. Each value prop is
   // written in the forms it takes; value-props.types.ts holds the ones it refuses.
   import type { DataTemplateInput, DateInput } from "#src/components/convert.js";
   import {

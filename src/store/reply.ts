@@ -1,7 +1,7 @@
 /**
  * What a call that needs a package identity answers: the value, or
  * `hasPackage: false` when this process runs outside a package (plain
- * Node.js, Electron, `pnpm dev`). It never throws for the missing identity.
+ * Node.js, Electron, `bun run dev`). It never throws for the missing identity.
  */
 export type PackageReply<T> =
   | {

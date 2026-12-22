@@ -1,5 +1,5 @@
 // The WinRT types the winui-svelte/devices modules use, from the bindings the
-// app generated (`pnpm bindings`, which makes the classes of `lateClasses` in
+// app generated (`bun run bindings`, which makes the classes of `lateClasses` in
 // scripts/codegen/tables.ts), reached through `#winui/*`. The one import site
 // of the bindings for the devices modules; they read nothing else.
 
