@@ -145,9 +145,35 @@ jobs:
         shell: pwsh
         run: ./scripts/ci/install-windows-app-runtime.ps1
       - run: pnpm test
+
+  # The same tests under Bun, beside the Node run rather than after it.
+  bun:
+    needs: prepare
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      # The image's own SDK is older, and its analyzers fail code the pinned one accepts
+      - uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: pnpm
       - uses: oven-sh/setup-bun@v2
         with:
           bun-version: 1.4.5
+      - run: pnpm install --frozen-lockfile
+      - uses: ./.github/actions/restore-windows-sdk
+      - uses: actions/download-artifact@v8
+        with:
+          name: natives
+      - name: Install the Windows App Runtime
+        shell: pwsh
+        run: ./scripts/ci/install-windows-app-runtime.ps1
+      - run: pnpm build
       - name: Test under Bun
         run: bun scripts/test-bun.ts
 
