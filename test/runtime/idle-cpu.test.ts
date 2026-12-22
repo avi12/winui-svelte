@@ -1,4 +1,5 @@
-import { ExampleProcess, IS_WINDOWS_APP_SDK_RESTORED, processorMilliseconds } from "#test/support/example-process.ts";
+import { ExampleProcess, IS_WINDOWS_APP_SDK_RESTORED } from "#test/support/example-process.ts";
+import { medianOf, pause, stretchesOf } from "#test/support/processor-load.ts";
 import { buildRelay, RelayProcess } from "#test/packaged/relay-process.ts";
 import assert from "node:assert/strict";
 import { test } from "node:test";
@@ -18,33 +19,10 @@ import { test } from "node:test";
 const TIMEOUT_MILLISECONDS = 590_000;
 const SETTLE_MILLISECONDS = 15_000;
 const TREE_SETTLE_MILLISECONDS = 25_000;
-const STRETCH_MILLISECONDS = 5000;
-const STRETCHES = 6;
 const RELAY_RUNS = 5;
-const PERCENT = 100;
 const MAXIMUM_PERCENT_OF_A_CORE = 10;
 const MAXIMUM_MEDIAN_PERCENT_OF_A_CORE = 1.5;
 const MAXIMUM_ROUND_TRIP_MILLISECONDS = 100;
-
-function pause(milliseconds: number) {
-  return new Promise(resolve => setTimeout(resolve, milliseconds));
-}
-
-// The share of one core the process used over the next `milliseconds`.
-async function percentOfCoreOver({ pid, milliseconds }: {
-  pid: number;
-  milliseconds: number;
-}) {
-  const before = processorMilliseconds(pid);
-  const started = performance.now();
-  await pause(milliseconds);
-  return (processorMilliseconds(pid) - before) / (performance.now() - started) * PERCENT;
-}
-
-function medianOf(values: number[]) {
-  const sorted = values.toSorted((first, second) => first - second);
-  return sorted[Math.floor(sorted.length / 2)] ?? 0;
-}
 
 function assertIdle({ percents, what }: {
   percents: number[];
@@ -55,20 +33,6 @@ function assertIdle({ percents, what }: {
   console.log(`${what}: median ${median.toFixed(2)}%, maximum ${maximum.toFixed(2)}% of one core over ${percents.length} stretches`);
   assert.ok(maximum < MAXIMUM_PERCENT_OF_A_CORE, `${what}: a stretch used ${maximum.toFixed(2)}% of a core`);
   assert.ok(median < MAXIMUM_MEDIAN_PERCENT_OF_A_CORE, `${what}: the median stretch used ${median.toFixed(2)}% of a core`);
-}
-
-async function stretchesOf(pid: number) {
-  const percents: number[] = [];
-  for (let iStretch = 0; iStretch < STRETCHES; iStretch += 1) {
-    percents.push(
-      await percentOfCoreOver({
-        pid,
-        milliseconds: STRETCH_MILLISECONDS
-      })
-    );
-  }
-
-  return percents;
 }
 
 test("a sidecar window with a tray icon, a port, pipes and a watcher is idle in every run", {
