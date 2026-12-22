@@ -171,6 +171,11 @@ desktop instead; a file run with `node --test` directly is not on its own
 desktop either, so run it through the script
 (`bun run test:windows test/controls/forms.test.ts`)
 
+The single executable is built with the Node that runs the tests
+(`src/vite/single-executable/single-executable.test.ts`)
+Node 24 and Node 25.5 or later embed the script in different ways, so set
+`WINUI_SVELTE_EXECUTABLE_NODE` to a `node.exe` of the other kind to cover both
+
 Start the whole run and read the result later:
 
 ```sh
