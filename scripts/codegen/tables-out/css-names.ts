@@ -1,6 +1,7 @@
 import { computeDeclarations, resolveBuiltVariable } from "#src/css/translate/engine/cascade.js";
 import { loadWinuiCatalogue } from "#src/css/translate/engine/catalogue.js";
 import { buildTimeGroups, LAZY_GROUPS } from "#src/css/translate/engine/lazy-groups.js";
+import { setter } from "#src/css/translate/engine/property-kit.js";
 import { lowerDeclarations, propertyGroups } from "#src/css/translate/properties.js";
 import { translateStyleSheet } from "#src/css/translate/translate.js";
 
@@ -36,11 +37,13 @@ const PROBE_VALUES = [
 
 const resources = loadWinuiCatalogue();
 const extraGroups = LAZY_GROUPS.flatMap(lazy => lazy.groups());
+const groupProperties = new Set(extraGroups.map(group => group.property));
 
 /**
  * What the translator lowers one CSS declaration to: the Style setters, each
- * the WinUI property and the value it is set to; none where the declaration
- * lowers to nothing (a value the property does not take).
+ * the WinUI property and the value it is set to, and the property a group writes
+ * to each element because no Style can hold it (a shape's dashes); none where
+ * the declaration lowers to nothing (a value the property does not take).
  */
 export function settersOf({ cssName, value }: {
   cssName: string;
@@ -57,7 +60,7 @@ export function settersOf({ cssName, value }: {
     return [];
   }
 
-  return lowerDeclarations({
+  const { setters, writes } = lowerDeclarations({
     computed: computeDeclarations({
       matched: [rule],
       inline: []
@@ -69,7 +72,12 @@ export function settersOf({ cssName, value }: {
       report() {}
     },
     extraGroups
-  }).setters;
+  });
+  const written = writes.filter(({ target }) => groupProperties.has(target)).map(({ target, value: text }) => setter({
+    property: target,
+    value: text
+  }));
+  return [...setters, ...written];
 }
 
 function winuiPropertiesOf(cssName: string) {

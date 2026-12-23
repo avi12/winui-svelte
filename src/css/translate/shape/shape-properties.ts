@@ -14,7 +14,7 @@ const STROKE_WIDTH = "stroke-width";
 const STROKE_DASHARRAY = "stroke-dasharray";
 const STROKE_DASHOFFSET = "stroke-dashoffset";
 const STROKE_LINECAP = "stroke-linecap";
-const DASHES_TARGET = "stroke-dashes";
+const DASHES_TARGET = "StrokeDashArray";
 const LENGTH_SEPARATOR = ",";
 const NONE = "none";
 const TRANSPARENT = "transparent";
@@ -212,7 +212,7 @@ function dashGroup(dashesOf: DashesOf | undefined) {
 
   return {
     members: [STROKE_DASHARRAY],
-    property: "StrokeDashArray",
+    property: DASHES_TARGET,
     lower: strokeDashArray,
     writes: {
       [DASHES_TARGET]({ control, value }) {
