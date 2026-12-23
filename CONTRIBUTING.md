@@ -630,11 +630,20 @@ An edit marked optional is for releases that still have its anchor
 The dev server (`src/vite`) is what an app author waits on
 Cold start of `examples/hello` (the window is up) went from about 9 s to
 about 3 s, and a saved edit shows in about 0.25 s with the window's state kept
-- A named import from `winui-svelte/components` is rewritten, in `serve`
-  only, to imports of the modules that declare the names
-  (`src/vite/plugins/barrel.ts`); the window then fetches the controls it uses, not
+- Names taken from `winui-svelte` or `winui-svelte/components` are taken, in
+  `serve` only, from the modules that declare them
+  (`src/vite/plugins/barrel`); the window then fetches the controls it uses, not
   all six hundred
-  A new barrel the package exports goes in `BARRELS`
+  It covers `import`, `export ... from`, and an import made as the code runs whose
+  names can be told: `const { mountControl } = await import("winui-svelte")`
+  A new barrel the package exports goes in `BARRELS`, and the package's own
+  modules import a component from its file, never from an index
+- The server compiles ahead: what a module imports, as soon as it has compiled
+  the module (`warmupRequest` in `src/vite/dev/module-environment.ts`), and the
+  app's component as soon as it starts, while the window's thread still starts
+  its runtime
+- What the disk says of a package's file or folder is kept for a quarter of a second
+  (`src/vite/dev/live/brief-answers.ts`), as every import asks it again
 - A `<style>` is translated once per content: the validator and the sheet
   module share one translation (`translateComponent`), and an edit that
   leaves the style alone translates nothing

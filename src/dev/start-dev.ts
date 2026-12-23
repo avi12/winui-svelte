@@ -109,7 +109,7 @@ async function openSession(options: DevOptions) {
   const control = new MessageChannel();
   let current = options;
   // Read through the latest options, so a swapped host's test applies.
-  async function serve({ root, configFile }: DevOptions) {
+  async function serve({ root, configFile, component: first }: DevOptions) {
     applyAllocatorDefaults(process.env);
     const { startModuleServer } = await import("#src/vite/dev/server.js");
     return startModuleServer({
@@ -120,7 +120,8 @@ async function openSession(options: DevOptions) {
       }),
       isNative: file => current.isNative?.(file) === true,
       port: modules.port1,
-      pipe
+      pipe,
+      first
     });
   }
 

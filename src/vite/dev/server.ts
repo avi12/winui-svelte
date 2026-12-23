@@ -1,30 +1,22 @@
-import { describeError, errorOf } from "#src/vite/compile/diagnostics.js";
 import { WINDOW_ENVIRONMENT, winuiSvelte, WORKER_ENVIRONMENT } from "#src/vite/plugins/plugin.js";
 import { packageCompiler } from "./compiler/package-compiler.ts";
 import { runnerChannel, runnerClients } from "./hot-channel.ts";
 import { LiveEvent } from "./live/events.ts";
-import { moduleTypeOf } from "./live/module-type.ts";
 import { missedWritesPlugin } from "./live/missed-writes.ts";
-import { fileNow, forgetInstalledPackages, movedDependenciesPlugin, servedFile, withFile } from "./live/moved-dependencies.ts";
-import { isPackageBuildFile, packageBuildPlugin, packageBuilt } from "./live/package-build.ts";
-import type { RevalidationOptions } from "./live/revalidate.ts";
+import { movedDependenciesPlugin } from "./live/moved-dependencies.ts";
+import { packageBuildPlugin, packageBuilt } from "./live/package-build.ts";
 import { externalVersions, liveFilesPlugin } from "./live/server.ts";
-import { LOG_EVENT } from "./runner.ts";
-import { missingImportsPlugin, noteFailedImport } from "./swap/missing-imports.ts";
+import { missingImportsPlugin } from "./swap/missing-imports.ts";
+import { moduleEnvironment } from "./module-environment.ts";
 import { createReloadTracker } from "./swap/state/reload-tracker.ts";
-import { parseSwapResult, SWAP_RESULT_EVENT } from "./swap/state/swap-result.ts";
-import type { SwapEvent } from "./swap/state/swap-state.ts";
-import { SwapEventKind } from "./swap/state/swap-state.ts";
 import { windowChannel } from "./window-channel.ts";
 import { publishWorkerLink } from "./workers/link.ts";
 import { ModuleEnvironmentName, serveModulePipe } from "./workers/module-pipe.ts";
 import path from "node:path";
-import { fileURLToPath, pathToFileURL } from "node:url";
 import type { MessagePort } from "node:worker_threads";
 import { MessageChannel } from "node:worker_threads";
-import type { HotChannel, HotPayload, InlineConfig, Plugin, ResolvedConfig } from "vite";
-import { createServer, DevEnvironment, mergeConfig } from "vite";
-import type { FetchFunctionOptions } from "vite/module-runner";
+import type { HotPayload, InlineConfig, Plugin } from "vite";
+import { createServer, mergeConfig } from "vite";
 
 // A save that empties the file before it writes it (an editor, an agent's
 // write) is seen first as an empty file: Vite's read of a changed file waits
@@ -76,6 +68,8 @@ export interface ModuleServerOptions {
    * the dev run did not start, which finds it in the dev run file.
    */
   pipe?: string;
+  /** The module the window loads first, as a path under `root`: compiled at once, while the window's thread starts its runtime. */
+  first?: string;
 }
 
 // The package's import sites of the bindings (its own, and the generated
@@ -100,9 +94,6 @@ const UNWATCHED_FOLDERS = [
   "dist", "target", ".cache", "coverage", ".winapp", ".worktrees", ".claude", ".verify", ".fallow", ".idea"
 ];
 const queryOrHash = /[?#].*$/u;
-const FILE_URL_SCHEME = "file:";
-const MODULE_NOT_FOUND = "ERR_MODULE_NOT_FOUND";
-const GONE_FILE_CODES = new Set<unknown>(["ENOENT", "ERR_LOAD_URL"]);
 const scriptExtension = /\.[cm]?[jt]s$/u;
 
 // The watcher's ignore patterns for a root: each unwatched folder at any depth
@@ -118,17 +109,6 @@ function isSameFile({ file, other }: {
   other: string;
 }) {
   return path.relative(file, other) === "";
-}
-
-// A module that is not a file on disk (a component's sheet, `X.svelte-winui-css.js`)
-// has its id, a drive path, for its url. Asked for again by that url (a
-// revalidation, a hot update), Vite would take the drive letter for a package
-// name and look for it in node_modules: it is asked for by id instead.
-const DRIVE_PATH = /^[A-Za-z]:[\\/]/u;
-const ID_PREFIX = "/@id/";
-
-function asRequest(id: string) {
-  return DRIVE_PATH.test(id) ? `${ID_PREFIX}${id}` : id;
 }
 
 function isBundledBinding(file: string) {
@@ -179,158 +159,6 @@ function reloadCause() {
       };
     }
   };
-}
-
-// An external's url as first handed to Node, which loaded it by that url: the
-// same package installed again elsewhere stays the module Node holds.
-function stableExternal({ url, importer }: {
-  url: string;
-  importer: string | undefined;
-}) {
-  if (!url.startsWith(FILE_URL_SCHEME)) {
-    return url;
-  }
-
-  const file = fileURLToPath(url);
-  const served = servedFile({
-    file,
-    importer: importer?.replace(queryOrHash, "")
-  });
-  return served === file ? url : pathToFileURL(served).href;
-}
-
-// A window asks again for every module it ever loaded, also one whose file is
-// gone since (a component moved to another folder): it keeps what it has.
-function isGoneSince({ error, options }: {
-  error: unknown;
-  options: RevalidationOptions | undefined;
-}) {
-  const isGone = error instanceof Error && "code" in error && GONE_FILE_CODES.has(error.code);
-  return isGone && options?.isRevalidation === true;
-}
-
-function isNotFound(error: unknown) {
-  return error instanceof Error && "code" in error && error.code === MODULE_NOT_FOUND;
-}
-
-class ModuleEnvironment extends DevEnvironment {
-  private readonly isNative: (file: string) => boolean;
-
-  private readonly versioned: (url: string) => string;
-
-  constructor({ name, config, channel, isNative, versioned, dispatch }: {
-    /** The window reports each swap's result here; the workers' environment has none. */
-    dispatch?: (event: SwapEvent) => void;
-    versioned: (url: string) => string;
-    name: string;
-    config: ResolvedConfig;
-    channel: HotChannel;
-    isNative: (file: string) => boolean;
-  }) {
-    super(name, config, {
-      hot: true,
-      transport: channel
-    });
-    this.isNative = isNative;
-    this.versioned = versioned;
-    this.hot.on(LOG_EVENT, (line: string) => {
-      process.stderr.write(`[vite] ${line}\n`);
-    });
-    this.hot.on(SWAP_RESULT_EVENT, (data: string) => {
-      const result = parseSwapResult(data);
-      if (result !== undefined) {
-        dispatch?.({
-          kind: SwapEventKind.FINISHED,
-          result
-        });
-      }
-    });
-  }
-
-  // A bare import resolves from its importer's folder, as installed now; a
-  // lookup that finds a package gone (a reinstall moved it) is made again
-  // without what Vite remembered of the old install.
-  private async fetchFromNow({ id, importer, options }: {
-    id: string;
-    importer: string | undefined;
-    options: FetchFunctionOptions | undefined;
-  }) {
-    const from = importer === undefined ? undefined : withFile({
-      id: importer,
-      swap: fileNow
-    });
-    try {
-      return await super.fetchModule(asRequest(id), from, options);
-    } catch (error) {
-      if (!isNotFound(error)) {
-        throw error;
-      }
-
-      forgetInstalledPackages(this.config);
-      return await super.fetchModule(asRequest(id), from, options);
-    }
-  }
-
-  override async fetchModule(id: string, importer?: string, options?: RevalidationOptions) {
-    const resolved = await this.pluginContainer.resolveId(id, importer);
-    const file = resolved?.id.replace(queryOrHash, "");
-    // Never a file of a package build under way: it may be half written.
-    const isPackageFile = file !== undefined && isPackageBuildFile({
-      file
-    });
-    if (isPackageFile) {
-      await packageBuilt();
-    }
-
-    const isNativeFile = file !== undefined && this.isNative(file);
-    if (isNativeFile) {
-      return {
-        externalize: this.versioned(pathToFileURL(file).href),
-        type: moduleTypeOf(file)
-      };
-    }
-
-    // The runner only learns that a fetch failed; the developer needs the file
-    // and line, here on the host's stderr.
-    try {
-      const fetched = await this.fetchFromNow({
-        id,
-        importer,
-        options
-      });
-      if (!("externalize" in fetched)) {
-        return fetched;
-      }
-
-      const stable = stableExternal({
-        url: fetched.externalize,
-        importer
-      });
-      return {
-        ...fetched,
-        externalize: this.versioned(stable)
-      };
-    } catch (error) {
-      const isExpected = isGoneSince({
-        error,
-        options
-      });
-      if (isExpected) {
-        throw error;
-      }
-
-      process.stderr.write(`[vite] ${describeError(errorOf(error))}\n`);
-
-      if (importer !== undefined) {
-        noteFailedImport({
-          environment: this.name,
-          importer: importer.replace(queryOrHash, "")
-        });
-      }
-
-      throw error;
-    }
-  }
 }
 
 /**
@@ -436,7 +264,8 @@ export async function startModuleServer(options: ModuleServerOptions) {
     environments: {
       [WINDOW_ENVIRONMENT]: {
         dev: {
-          createEnvironment: (name, config) => new ModuleEnvironment({
+          preTransformRequests: true,
+          createEnvironment: (name, config) => moduleEnvironment({
             name,
             config,
             channel: windowChannel({
@@ -455,7 +284,8 @@ export async function startModuleServer(options: ModuleServerOptions) {
       // The dev workers (`spawnWorker`) load their modules here, apart from the window's module graph
       [WORKER_ENVIRONMENT]: {
         dev: {
-          createEnvironment: (name, config) => new ModuleEnvironment({
+          preTransformRequests: true,
+          createEnvironment: (name, config) => moduleEnvironment({
             name,
             config,
             channel: runnerChannel({
@@ -470,6 +300,10 @@ export async function startModuleServer(options: ModuleServerOptions) {
     }
   } satisfies InlineConfig)
                        );
+  if (options.first !== undefined) {
+    void server.environments[WINDOW_ENVIRONMENT]?.warmupRequest(options.first);
+  }
+
   function openWorkerLink() {
     const link = new MessageChannel();
     workers.attach(link.port1);

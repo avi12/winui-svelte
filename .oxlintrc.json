@@ -453,7 +453,7 @@
         "src/renderer/testing/fake-controls.ts",
         "src/renderer/tree/dom.ts",
         "src/vite/plugins/externals.ts",
-        "src/vite/dev/server.ts",
+        "src/vite/dev/module-environment.ts",
         "src/dev/runtime/kept.ts",
         "src/vite/runtime/svelte-resolve.ts",
         "src/web-apis/animation/view-transitions.test.ts",
