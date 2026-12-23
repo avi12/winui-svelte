@@ -75,13 +75,16 @@ function install({ parent, store }: {
 
 const SSR_IMPORT = /__vite_ssr_import__\("(?<url>[^"]+)"/gu;
 
+function codeOf(fetched: object) {
+  return "code" in fetched && typeof fetched.code === "string" ? fetched.code : "";
+}
+
 // The imports of a fetched module that name `name`'s files, past the hot swap runtime's own.
 function importsOf({ fetched, name }: {
   fetched: object;
   name: string;
 }) {
-  const code = "code" in fetched && typeof fetched.code === "string" ? fetched.code : "";
-  return [...code.matchAll(SSR_IMPORT)].map(match => match.groups?.["url"] ?? "").filter(url => url.includes(`/${name}/`));
+  return [...codeOf(fetched).matchAll(SSR_IMPORT)].map(match => match.groups?.["url"] ?? "").filter(url => url.includes(`/${name}/`));
 }
 
 function idOf(fetched: object) {
@@ -176,6 +179,84 @@ test("a linked package's dependencies installed again under another layout keep 
     await server.close();
     channel.port2.close();
     unlinkSync(linked);
+    rmSync(parent, {
+      recursive: true,
+      force: true
+    });
+  }
+});
+
+const SHEET_IMPORT = /__vite_ssr_import__\("(?<url>[^"]+-winui-css\.js)"/u;
+
+function sheetOf(fetched: object) {
+  return SHEET_IMPORT.exec(codeOf(fetched))?.groups?.["url"] ?? "";
+}
+
+// 0.2.2 took the sheet, which is no file, for a file of a package that moved: a window with one of the package's own
+// styled components (a settings card) did not open, but only in an app that installed the package from npm.
+test("a styled component of an installed package brings its sheet, also once the package is installed elsewhere", async () => {
+  const parent = realpathSync.native(mkdtempSync(path.join(tmpdir(), "winui-sheet-")));
+  function installStyled(folder: string) {
+    writeAll({
+      parent,
+      files: {
+        [`app/node_modules/${folder}/styled/package.json`]: "{ \"name\": \"styled\", \"version\": \"1.0.0\", \"type\": \"module\", \"exports\": { \"./*\": \"./*\" } }\n",
+        [`app/node_modules/${folder}/styled/Card.svelte`]: "<text-block class=\"card\">Hello</text-block>\n<style>\n  .card { font-size: 20px; }\n</style>\n"
+      }
+    });
+    rmSync(path.join(parent, "app", "node_modules", "styled"), {
+      force: true,
+      recursive: false
+    });
+    symlinkSync(path.join(parent, "app", "node_modules", folder, "styled"), path.join(parent, "app", "node_modules", "styled"), "junction");
+  }
+
+  writeAll({
+    parent,
+    files: {
+      "app/entry.ts": "import \"styled/Card.svelte\";\n"
+    }
+  });
+  installStyled(".pnpm/styled@1.0.0/node_modules");
+  const server = await startModuleServer({
+    root: path.join(parent, "app"),
+    config: {
+      environments: {
+        [WINDOW_ENVIRONMENT]: {
+          resolve: {
+            noExternal: ["styled"]
+          }
+        }
+      }
+    }
+  });
+  try {
+    const environment = server.environments[WINDOW_ENVIRONMENT];
+    assert.ok(environment !== undefined);
+    const entry = await environment.fetchModule("/entry.ts", undefined, { cached: false });
+    const [cardUrl = ""] = importsOf({
+      fetched: entry,
+      name: "styled"
+    });
+    async function sheetCode() {
+      assert.ok(environment !== undefined);
+      const card = await environment.fetchModule(cardUrl, idOf(entry), { cached: false });
+      const sheet = await environment.fetchModule(sheetOf(card), idOf(card), { cached: false });
+      return codeOf(sheet);
+    }
+
+    assert.match(await sheetCode(), /20/u);
+
+    installStyled(".bun/styled@1.0.0/node_modules");
+    rmSync(path.join(parent, "app", "node_modules", ".pnpm"), {
+      recursive: true,
+      force: true
+    });
+    environment.moduleGraph.invalidateAll();
+    assert.match(await sheetCode(), /20/u);
+  } finally {
+    await server.close();
+    unlinkSync(path.join(parent, "app", "node_modules", "styled"));
     rmSync(parent, {
       recursive: true,
       force: true

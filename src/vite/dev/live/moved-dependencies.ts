@@ -2,6 +2,7 @@ import { existsSync, readFileSync, realpathSync } from "node:fs";
 import path from "node:path";
 import type { Plugin } from "vite";
 import { z } from "zod";
+import { briefAnswers } from "./brief-answers.ts";
 
 /**
  * Dependencies installed again while the dev server runs (`bun install`
@@ -41,6 +42,17 @@ const servedRoots = new Map<string, ServedPackage>();
 const firstRootOf = new Map<string, ServedPackage>();
 // A package's place now, by its key, when it is the same package as one first served elsewhere.
 const movedTo = new Map<string, ServedPackage>();
+
+function hasManifest(root: string) {
+  return existsSync(path.join(root, PACKAGE_MANIFEST));
+}
+
+const installed = briefAnswers(root => hasManifest(root) || undefined);
+
+// Whether a package is in this folder, or was a moment ago
+function isInstalledAt(root: string) {
+  return installed.answer(root) === true;
+}
 
 function keyOf(file: string) {
   return path.normalize(file).toLowerCase();
@@ -108,10 +120,10 @@ function lookUp({ from, served }: {
   let folder = path.dirname(from);
   for (;;) {
     const candidate = path.join(folder, NODE_MODULES, served.name);
-    const installed = existsSync(path.join(candidate, PACKAGE_MANIFEST)) ? realpathSync.native(candidate) : null;
-    const isSamePackage = installed !== null && versionAt(installed)?.version === served.version;
+    const root = hasManifest(candidate) ? realpathSync.native(candidate) : null;
+    const isSamePackage = root !== null && versionAt(root)?.version === served.version;
     if (isSamePackage) {
-      return installed;
+      return root;
     }
 
     const above = path.dirname(folder);
@@ -125,8 +137,7 @@ function lookUp({ from, served }: {
 
 // Where a served package is now: where it was, or where its anchor finds it.
 function rootNow(served: ServedPackage) {
-  const isInPlace = existsSync(path.join(served.root, PACKAGE_MANIFEST));
-  if (isInPlace) {
+  if (hasManifest(served.root)) {
     return served.root;
   }
 
@@ -142,16 +153,17 @@ function rootNow(served: ServedPackage) {
   });
 }
 
-/** Where `file` is now: itself while it exists, else the same file of its package where the package is now. */
+/** Where `file` is now: itself while its package is in place, else the same file of its package where the package is now. */
 export function fileNow(file: string) {
-  if (existsSync(file)) {
+  const found = packageOf(file);
+  const served = found === null ? undefined : servedRoots.get(keyOf(found.root));
+  const isInPlace = served === undefined || isInstalledAt(served.root);
+  if (isInPlace) {
     return file;
   }
 
-  const found = packageOf(file);
-  const served = found === null ? undefined : servedRoots.get(keyOf(found.root));
-  const root = served === undefined ? null : rootNow(served);
-  return served === undefined || root === null ? file : path.join(root, path.relative(served.root, file));
+  const root = rootNow(served);
+  return root === null ? file : path.join(root, path.relative(served.root, file));
 }
 
 /**
@@ -185,7 +197,7 @@ export function servedFile({ file, importer }: {
 
   const first = firstRootOf.get(identityOf(manifest));
   // Gone from there, or there only as a link to here (a store the package manager links in)
-  const hasMoved = first !== undefined && (!existsSync(path.join(first.root, PACKAGE_MANIFEST)) || isLinkTo({
+  const hasMoved = first !== undefined && (!hasManifest(first.root) || isLinkTo({
     link: first.root,
     folder: found.root
   }));
@@ -229,20 +241,27 @@ const packageCacheSchema = z.object({
 });
 
 /**
- * Drops what Vite remembers of installed packages (where `svelte` is from a
- * folder), which a reinstall left pointing at folders that are gone. Not in
- * Vite's public types.
+ * Drops what is remembered of installed packages, which a reinstall left
+ * pointing at folders that are gone: which were there a moment ago, and
+ * Vite's own (where `svelte` is from a folder), not in its public types.
  */
 export function forgetInstalledPackages(config: object) {
+  installed.forget();
   const parsed = packageCacheSchema.safeParse(config);
   if (parsed.success) {
     parsed.data.packageCache.clear();
   }
 }
 
-function isMissing(id: string) {
+// Whether `id` is of an installed package that is gone from its folder. Never told by the file itself: a component's
+// sheet (`X.svelte-winui-css.js`) is in a package's folder by its id only.
+function isGone({ id, isThere }: {
+  id: string;
+  isThere: (root: string) => boolean;
+}) {
   const file = id.replace(queryOrHash, "");
-  return path.isAbsolute(file) && packageOf(file) !== null && !existsSync(file);
+  const found = path.isAbsolute(file) ? packageOf(file) : null;
+  return found !== null && !isThere(found.root);
 }
 
 /**
@@ -255,16 +274,20 @@ export function movedDependenciesPlugin() {
     name: "winui-svelte:moved-dependencies",
     enforce: "pre",
     async resolveId(source, importer, options) {
-      const from = importer === undefined ? undefined : withFile({
-        id: importer,
-        swap: fileNow
-      });
-      const resolve = () => this.resolve(source, from, {
-        ...options,
-        skipSelf: true
-      });
+      const resolve = () => this.resolve(
+        source, importer === undefined ? undefined : withFile({
+          id: importer,
+          swap: fileNow
+        }), {
+          ...options,
+          skipSelf: true
+        }
+      );
       let resolved = await resolve();
-      const isStale = resolved !== null && isMissing(resolved.id);
+      const isStale = resolved !== null && isGone({
+        id: resolved.id,
+        isThere: isInstalledAt
+      });
       if (resolved === null || isStale) {
         forgetInstalledPackages(this.environment.config);
         resolved = await resolve() ?? resolved;
@@ -286,13 +309,20 @@ export function movedDependenciesPlugin() {
       };
     },
     load(id) {
-      if (!isMissing(id)) {
+      const hasMoved = isGone({
+        id,
+        isThere: hasManifest
+      });
+      if (!hasMoved) {
         return null;
       }
 
+      installed.forget();
       const file = id.replace(queryOrHash, "");
       const now = fileNow(file);
-      return now === file ? null : readFileSync(now, "utf8");
+      // A component's sheet is read by the plugin that makes it
+      const isRead = now !== file && existsSync(now);
+      return isRead ? readFileSync(now, "utf8") : null;
     }
   } satisfies Plugin;
 }

@@ -6,6 +6,7 @@ import { formatDiagnostic } from "./translate/translate.ts";
 import { formatValidation } from "./validate/diagnostic.ts";
 import { markupStyleProperties } from "./validate/checks/markup-declarations.ts";
 import { validateComponent } from "./validate/validate.ts";
+import { fileNow } from "#src/vite/dev/live/moved-dependencies.js";
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import type { CompileOptions } from "svelte/compiler";
@@ -39,6 +40,11 @@ const EMPTY_SHEET = "export default null;";
 
 /** A `<style>` that says what WinUI cannot, with a line per problem. */
 class RefusedSheetError extends Error {}
+
+// A component of a package that was installed again elsewhere keeps the id it was first served by.
+function sourceOf(file: string) {
+  return readFileSync(fileNow(file), "utf8");
+}
 
 function withoutStyle(source: string) {
   return source.replace(styleBlocks, STYLE_OPENING);
@@ -92,7 +98,7 @@ export function winuiCss(options: WinuiCssOptions) {
     filename: string;
     warn: (message: string) => void;
   }) {
-    const source = readFileSync(filename, "utf8");
+    const source = sourceOf(filename);
     const problems = validateComponent({
       source,
       filename,
@@ -166,7 +172,7 @@ export function winuiCss(options: WinuiCssOptions) {
         return null;
       }
 
-      const source = readFileSync(id, "utf8");
+      const source = sourceOf(id);
       withoutStyles.set(id, withoutStyle(source));
       const shared = withSharedSheets(code);
       const hasStyle = source.includes(STYLE_OPENING) || markupStyleProperties(source).length > 0;
@@ -242,7 +248,7 @@ export function winuiCss(options: WinuiCssOptions) {
       const isSharedFile = filename.endsWith(CSS_EXTENSION);
       if (isSharedFile) {
         return compileCssFileModule({
-          source: readFileSync(filename, "utf8"),
+          source: sourceOf(filename),
           sheetId: sheetIdOf(filename),
           resources,
           runtimeModule,

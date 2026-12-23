@@ -15,7 +15,8 @@ const JOIN_ALIAS = "winuiJoin";
  * registers the sheet again (`accept`), and each evaluation removes the
  * sheets of the components and `.css` files that no longer exist under `root`
  * (moved, renamed or deleted): their rules would otherwise go on styling the
- * controls that come after, remounts included.
+ * controls that come after, remounts included. An installed package's stay: a
+ * reinstall moves its files, and the window goes on showing its components.
  */
 export function hotRegistration({ root, runtimeModule }: {
   root: string;
@@ -29,7 +30,7 @@ export function hotRegistration({ root, runtimeModule }: {
     "if (import.meta.hot) {",
     "  import.meta.hot.accept();",
     `  for (const id of ${IDS_ALIAS}()) {`,
-    `    const isGone = /\\.(?:svelte|css)$/u.test(id) && !${EXISTS_ALIAS}(${JOIN_ALIAS}(${JSON.stringify(root)}, id));`,
+    `    const isGone = /\\.(?:svelte|css)$/u.test(id) && !id.includes("node_modules/") && !${EXISTS_ALIAS}(${JOIN_ALIAS}(${JSON.stringify(root)}, id));`,
     "    if (isGone) {",
     `      ${UNREGISTER_ALIAS}(id);`,
     "    }",
