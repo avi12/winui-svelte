@@ -1,3 +1,4 @@
+import { briefAnswers } from "./brief-answers.ts";
 import { EXTERNAL_VERSION_QUERY, LiveEvent } from "./events.ts";
 import { changeRouter } from "./route-change.ts";
 import { applyPlan } from "#src/vite/dev/swap/plan/apply-plan.js";
@@ -39,6 +40,8 @@ function stampOf(folder: string) {
 /** Follows the files Node loads itself, and versions the URL of one that changed. */
 export function externalVersions(changed: () => void) {
   const first = new Map<string, number>();
+  // A folder a reinstall emptied has no stamp
+  const stamps = briefAnswers(folder => existsSync(folder) ? stampOf(folder) : undefined);
   const watchers = new Map<string, FSWatcher>();
   const notify = coalesce<string>({
     delay: SETTLE_MILLISECONDS,
@@ -52,12 +55,12 @@ export function externalVersions(changed: () => void) {
       }
 
       const folder = path.dirname(fileURLToPath(url));
-      // A folder a reinstall emptied: Node holds what it loaded from there by this url.
-      if (!existsSync(folder)) {
+      const stamp = stamps.answer(folder);
+      // Node holds what it loaded by this url from a folder that is gone.
+      if (stamp === undefined) {
         return url;
       }
 
-      const stamp = stampOf(folder);
       if (!watchers.has(folder)) {
         const watcher = watch(folder, (_event, name) => {
           if (LOADED_BY_NODE.test(name ?? "")) {
