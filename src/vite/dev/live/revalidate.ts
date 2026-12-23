@@ -1,3 +1,4 @@
+import { bareCode } from "./compiled-code.ts";
 import { createHash } from "node:crypto";
 import type { FetchFunctionOptions, ModuleRunner } from "vite/module-runner";
 import { z } from "zod";
@@ -7,8 +8,6 @@ import { z } from "zod";
  * it restarted (a changed config, env file or dependency) or after a file
  * Node loads itself changed.
  */
-const timestamps = /[?&]t=\d+/gu;
-const sourceMap = /\n\/\/# source(?:MappingURL|URL)=.*$/gmu;
 
 /** How a window asks for a module again. */
 export interface RevalidationOptions extends FetchFunctionOptions {
@@ -29,7 +28,7 @@ const fetchedSchema = z.object({
 
 /** A digest of a module's code without its timestamps and source map, so two copies compare without both being kept. */
 function digestOf(code: string) {
-  return createHash("sha1").update(code.replaceAll(timestamps, "").replaceAll(sourceMap, "")).digest("base64");
+  return createHash("sha1").update(bareCode(code)).digest("base64");
 }
 
 /** The urls of the modules to swap: each changed one, and the importers of a changed external. */

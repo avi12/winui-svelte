@@ -22,7 +22,9 @@ const manifest = versioned({
     [MODULE_ID]: {
       code: "export const count = 1;",
       id: MODULE_ID,
-      url: "/threads/counter.ts"
+      url: "/threads/counter.ts",
+      // As the server that made the build told its own runner, which had not evaluated it
+      invalidate: true
     }
   },
   externals: {}
@@ -55,7 +57,10 @@ test("the local line answers a fetch as the dev server did, by the request the r
     data: {
       id: "response:7",
       data: {
-         result: manifest.modules[MODULE_ID] 
+        result: {
+          ...manifest.modules[MODULE_ID],
+          invalidate: false
+        }
       }
     }
   }

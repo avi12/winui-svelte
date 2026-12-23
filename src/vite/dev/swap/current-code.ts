@@ -1,0 +1,88 @@
+import { isSameCode } from "#src/vite/dev/live/compiled-code.js";
+import type { RevalidationOptions } from "#src/vite/dev/live/revalidate.js";
+import type { ModuleRunner } from "vite/module-runner";
+
+/**
+ * Makes a runner take a changed module whichever thread the server compiled it
+ * for first. Vite's server knows whether it has compiled a module, not which
+ * code each runner was given: with several on one server (an app's windows and
+ * threads, its workers) the first to ask for a changed module got it, and one
+ * that asked after that compile was told to keep what it had, for good.
+ */
+const FETCH_MODULE = "fetchModule";
+
+type Invoke = (name: string, data: unknown[]) => Promise<unknown>;
+
+/** The runner's line to the server, which is not in its public type. */
+interface Connected {
+  readonly transport: {
+    invoke: Invoke;
+  };
+}
+
+function hasInvoke(value: unknown): value is Connected {
+  return typeof value === "object" && value !== null && "transport" in value && typeof value.transport === "object" && value.transport !== null && "invoke" in value.transport && typeof value.transport.invoke === "function";
+}
+
+interface CompiledModule {
+  readonly id: string;
+  readonly code: string;
+  readonly invalidate?: boolean;
+}
+
+function isCompiled(value: unknown): value is CompiledModule {
+  return typeof value === "object" && value !== null && "id" in value && typeof value.id === "string" && "code" in value && typeof value.code === "string";
+}
+
+function isOptions(value: unknown): value is RevalidationOptions {
+  return typeof value === "object" && value !== null;
+}
+
+/** Has `runner` compare what the server answers with what it was last given, on every module it asks for. */
+export function takeCurrentCode(runner: ModuleRunner) {
+  const connected: unknown = runner;
+  if (!hasInvoke(connected)) {
+    return;
+  }
+
+  // By module id. Not what the runner runs: a module whose new code failed keeps the old, and is not tried at each import
+  const given = new Map<string, string>();
+  const { transport } = connected;
+  const invoke = transport.invoke.bind(transport);
+  transport.invoke = async (name, data) => {
+    const [url, importer, options] = data;
+    const isAsked = name === FETCH_MODULE && isOptions(options) && options.isRevalidation !== true;
+    if (!isAsked) {
+      return invoke(name, data);
+    }
+
+    const answer = await invoke(name, [url, importer, {
+      ...options,
+      cached: false
+    }]);
+    if (!isCompiled(answer)) {
+      return answer;
+    }
+
+    const evaluated: unknown = runner.evaluatedModules.getModuleById(answer.id)?.meta;
+    const held = given.get(answer.id) ?? (isCompiled(evaluated) ? evaluated.code : undefined);
+    given.set(answer.id, answer.code);
+    const isNew = answer.invalidate === true || held === undefined;
+    if (isNew) {
+      return answer;
+    }
+
+    const isCurrent = isSameCode({
+      code: answer.code,
+      held
+    });
+    if (!isCurrent) {
+      return {
+        ...answer,
+        invalidate: true
+      };
+    }
+
+    return options.cached === true ? { cache: true } : answer;
+  };
+}

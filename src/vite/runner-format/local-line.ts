@@ -67,11 +67,16 @@ function answerOf({ manifest, name, data }: { readonly manifest: ThreadManifest;
     };
   }
 
-  // A copy: the runner writes into the answer it keeps
+  // A copy: the runner writes into the answer it keeps. It is never told to
+  // evaluate a module again, as the server that made the build told its own
+  // runner on the first compile: a build's code does not change
   const fetched = typeof answer === "string" ? manifest.modules[answer] : answer;
   return {
      result: {
-     ...fetched 
+     ...fetched,
+     ...fetched !== undefined && "invalidate" in fetched && {
+       invalidate: false
+     }
   } 
   };
 }

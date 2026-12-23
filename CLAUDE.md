@@ -178,5 +178,5 @@ After anything that removes or rewires code, run the dead-code audit (`bun run f
   Every published version has its release, since the release is what publishes it
 - Local checks read this checkout, so code here that is in no commit makes them pass and is in no release (0.1.0 to 0.2.1 shipped with `winui dev` broken this way): commit or remove what you find uncommitted, and never leave a fix uncommitted in a shared checkout
   `bun run check:consumer` is what tells: it installs the tarball in a fresh app outside the repository and opens windows under `winui dev`, `startDev` and a build, under Node.js and Bun, refusing uncommitted code; CI runs it on every push
-  A bug that reached a published version gets a scenario or a step in `scripts/consumer/scenarios.ts` in the commit that fixes it
+  A bug that reached a published version gets, in the commit that fixes it, a test that fails on that version: a scenario or a step in `scripts/consumer/scenarios.ts` when only the installed package shows it, else a test beside the code that forces the order or the state it needs
 - Release gate: no release until every WinUI 3 component is fully operational from Svelte (the coverage guard in `scripts/codegen/metadata/coverage.ts` shows 0 gaps and each remaining exclusion is justified) and the user explicitly asks
