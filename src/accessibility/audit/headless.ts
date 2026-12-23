@@ -206,6 +206,7 @@ function describe(element: Node) {
        element,
        key: "height"
     }),
+    opacity: 1,
     foreground: null,
     background: null,
     fontSize: DEFAULT_FONT_SIZE,

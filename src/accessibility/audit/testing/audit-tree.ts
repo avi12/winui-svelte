@@ -22,6 +22,8 @@ export interface ElementFacts {
   readonly hasAccelerator: boolean;
   readonly width: number;
   readonly height: number;
+  /** From 0 (nothing of it or of what is under it is drawn) to 1. */
+  readonly opacity: number;
   readonly foreground: Rgba | null;
   readonly background: Rgba | null;
   readonly fontSize: number;
@@ -50,6 +52,8 @@ interface Visited {
   readonly path: string;
   readonly facts: ElementFacts;
   readonly background: Rgba | null;
+  /** Whether it is drawn at all: neither it nor anything around it is fully transparent. */
+  readonly isDrawn: boolean;
 }
 
 function isOpaque(color: Rgba | null): color is Rgba {
@@ -81,9 +85,9 @@ function backgroundOver({ layer, inherited }: {
   });
 }
 
-function contrastOf({ facts, background }: Visited) {
+function contrastOf({ facts, background, isDrawn }: Visited) {
   const { foreground } = facts;
-  const isResolvable = isOpaque(foreground) && background !== null;
+  const isResolvable = isDrawn && isOpaque(foreground) && background !== null;
   return isResolvable ? contrastRatio({
     foreground,
     background
@@ -112,7 +116,8 @@ function walk<Element extends object>({ host, element, parent, index, visited }:
   const here = {
     path: `${prefix}${facts.className}[${index}]`,
     facts,
-    background: own
+    background: own,
+    isDrawn: parent?.isDrawn !== false && facts.opacity > 0
   };
   visited.push(here);
   for (const [iChild, child] of host.childrenOf(element).entries()) {

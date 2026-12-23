@@ -154,6 +154,7 @@ function factsOf(element: DependencyObject) {
       hasAccelerator: (visual.keyboardAccelerators?.size ?? 0) > 0,
       width: framework.actualWidth,
       height: framework.actualHeight,
+      opacity: visual.opacity,
       ...appearanceOf(element)
     };
   } finally {

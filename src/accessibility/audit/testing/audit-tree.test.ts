@@ -22,6 +22,7 @@ const BASE_FACTS: ElementFacts = {
   hasAccelerator: false,
   width: 100,
   height: 40,
+  opacity: 1,
   foreground: null,
   background: null,
   fontSize: 14,
@@ -199,6 +200,22 @@ describe("auditTree", () => {
       })]
     });
     assert.deepEqual(ruleIds(veil), ["low-contrast-text"]);
+  });
+
+  test("text nothing of is drawn has no contrast to find, whatever around it is fully transparent", () => {
+    const pale = text({ foreground: color("#eeeeee") });
+    function surfaceAt(opacity: number) {
+      return element({
+        facts: {
+          background: color("white"),
+          opacity
+        },
+        children: [element({ children: [pale] })]
+      });
+    }
+
+    assert.deepEqual(ruleIds(surfaceAt(0)), []);
+    assert.deepEqual(ruleIds(surfaceAt(0.5)), ["low-contrast-text"]);
   });
 
   test("a collapsed element and what is under it are skipped", () => {
