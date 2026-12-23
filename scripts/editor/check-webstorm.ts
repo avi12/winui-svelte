@@ -16,12 +16,15 @@ import {
   syncShadowProject
 } from "#scripts/editor/webstorm/isolated-ide.ts";
 import { findWebStorm, sveltePluginFor } from "#scripts/editor/webstorm/locate.ts";
+import { isInMarkupString } from "#scripts/editor/webstorm/markup-strings.ts";
 import { enabledInspections, readProblems } from "#scripts/editor/webstorm/problems.ts";
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { parseArgs } from "node:util";
 
 const PROFILE_PATH = path.join(import.meta.dirname, "webstorm", "profile.xml");
+const PACKAGE_ROOT = path.join(import.meta.dirname, "..", "..");
+const TYPESCRIPT_FILE = /\.[cm]?ts$/u;
 const MILLISECONDS_PER_SECOND = 1000;
 // The IDE sometimes fails to resolve the ambient rune declarations ($props and
 // the like) on a run, a few problems that the next run does not report, and
@@ -59,7 +62,12 @@ async function inspectOnce({ ideHome, sveltePlugin, isUsingIdeTypes }: {
   return readProblems({
     resultsFolder: RESULTS_FOLDER,
     inspections: enabledInspections(readFileSync(PROFILE_PATH, "utf8"))
-  });
+  }).filter(({ file, line, column }) => !TYPESCRIPT_FILE.test(file) || !isInMarkupString({
+    file,
+    source: readFileSync(path.join(PACKAGE_ROOT, file), "utf8"),
+    line,
+    column
+  }));
 }
 
 async function main() {

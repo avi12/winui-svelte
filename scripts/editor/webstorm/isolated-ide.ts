@@ -243,10 +243,24 @@ function linkDependencies() {
   for (const entry of readdirSync(source, { withFileTypes: true })) {
     const link = path.join(target, entry.name);
     const isLinkable = entry.isDirectory() || entry.isSymbolicLink();
-    const isLinkNeeded = isLinkable && !existsSync(link);
-    if (isLinkNeeded) {
-      symlinkSync(realpathSync(path.join(source, entry.name)), link, "junction");
+    if (!isLinkable) {
+      continue;
     }
+
+    const dependency = realpathSync(path.join(source, entry.name));
+    const made = lstatSync(link, { throwIfNoEntry: false });
+    const isMade = made !== undefined;
+    const isKept = isMade && (!made.isSymbolicLink() || existsSync(link) && realpathSync(link) === dependency);
+    if (isKept) {
+      continue;
+    }
+
+    // A link made before a reinstall leads nowhere, or to the version before
+    if (isMade) {
+      unlinkSync(link);
+    }
+
+    symlinkSync(dependency, link, "junction");
   }
 
   const bindings = path.join(REPO_ROOT, BUILT_BINDINGS);
