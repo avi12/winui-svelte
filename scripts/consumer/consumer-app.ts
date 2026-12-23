@@ -38,7 +38,8 @@ export type Runtime = typeof Runtime[keyof typeof Runtime];
 
 const installedManifestSchema = z.object({
   version: z.string(),
-  bin: z.object({ winui: z.string() })
+  bin: z.object({ winui: z.string() }),
+  exports: z.record(z.string(), z.union([z.string(), z.record(z.string(), z.unknown())]))
 });
 
 function appEnvironment() {
@@ -143,6 +144,13 @@ export class ConsumerApp {
   /** The version that was installed. */
   version() {
     return this.manifest().version;
+  }
+
+  /** The subpaths the installed package exports (`"."`, `"./components"`), without those that are types only. */
+  packageExports() {
+    return Object.entries(this.manifest().exports)
+      .filter(([, target]) => typeof target === "string" || Object.keys(target).some(condition => condition !== "types"))
+      .map(([name]) => name);
   }
 
   /** Where the app's `file` is. */

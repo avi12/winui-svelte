@@ -22,6 +22,7 @@ const SCRIPT_OPENING = "<script lang=\"ts\">";
 // What the title's control really holds, read back from WinUI
 const PROBE = `
   import { elementRef } from "winui-svelte";
+  import { SettingsCard } from "winui-svelte/settings";
 
   const PROBE_MILLISECONDS = 100;
   const title = elementRef();
@@ -50,7 +51,8 @@ function writeHello(app: ConsumerApp) {
   app.edit({
     file: "App.svelte",
     from: TITLE_OPENING,
-    to: "<TextBlock class=\"title\" {@attach title.attach}>"
+    // A component of the package with a <style> of its own beside it
+    to: "<SettingsCard header=\"Card\" />\n  <TextBlock class=\"title\" {@attach title.attach}>"
   });
 }
 
@@ -121,35 +123,129 @@ await buildApp({
 });
 `;
 
+// Builds the guide's app around the given window thread, and waits for what its window shows
+async function showsWhenBuilt({ app, runtime, files }: {
+  readonly app: ConsumerApp;
+  readonly runtime: Runtime;
+  readonly files: Readonly<Record<string, string>>;
+}) {
+  writeHello(app);
+  for (const [file, text] of Object.entries({
+    "main.ts": WINDOW_HOST,
+    ...files
+  })) {
+    app.write({
+      file,
+      text
+    });
+  }
+
+  app.run({
+    runtime,
+    file: "build.ts"
+  });
+  const window = app.start({
+    runtime,
+    file: path.join("dist-app", "main.js")
+  });
+  try {
+    await window.shows(/title 24 Hello from WinUI/u);
+  } finally {
+    window.stop();
+  }
+}
+
 const productionBuild: Scenario = {
   name: "buildApp: the built window shows the same component",
+  run: options => showsWhenBuilt({
+    ...options,
+    files: {
+      "window.ts": WINDOW_THREAD,
+      "build.ts": BUILD_SCRIPT
+    }
+  })
+};
+
+const SWAPPABLE_WINDOW_THREAD = `import { loadThreadModule } from "winui-svelte/dev/runtime";
+import { runOnUiThread } from "winui-svelte/thread";
+
+await runOnUiThread(async () => {
+  const thread = await loadThreadModule({
+    thread: "ui",
+    bundled: () => import("./ui-thread.ts")
+  });
+  await thread.open();
+});
+`;
+const UI_THREAD = `import { createWindow, runWindow } from "winui-svelte/window";
+import component from "./App.svelte";
+
+export function open() {
+  return runWindow({
+    onStart() {
+      createWindow({ component, title: "Consumer", isBackground: true });
+    }
+  });
+}
+`;
+const BUILD_ROOT_LINE = "  root: import.meta.dirname,\n";
+
+const swappableBuild: Scenario = {
+  name: "buildApp with threadFormat \"runner\": the window made of the dev server's modules shows the same component",
+  run: options => showsWhenBuilt({
+    ...options,
+    files: {
+      "window.ts": SWAPPABLE_WINDOW_THREAD,
+      "ui-thread.ts": UI_THREAD,
+      "build.ts": BUILD_SCRIPT.replace(BUILD_ROOT_LINE, line => `${line}  threadFormat: "runner",\n  threads: { ui: "ui-thread.ts" },\n`)
+    }
+  })
+};
+
+// What runs in a build, an editor or the host's own process, never in a window
+const TOOLING_EXPORT = /^\.\/(?:compile|config|css\/sheet-module|css\/vite|dev|dotnet|preprocess|runner|stylelint|testing|vite)(?:\/|$)/u;
+const SCRIPT_EXPORT = /^\.(?:\/[^.*]+)?$/u;
+const EVERYTHING_FILE = "everything.ts";
+const SERVE_SCRIPT = `import { startModuleServer, WINDOW_ENVIRONMENT } from "winui-svelte/vite";
+
+const server = await startModuleServer({ root: import.meta.dirname });
+const environment = server.environments[WINDOW_ENVIRONMENT];
+const importers = new Map([["/${EVERYTHING_FILE}", undefined]]);
+for (const [url, importer] of importers) {
+  try {
+    const fetched = await environment.fetchModule(url, importer);
+    const compiled = "id" in fetched ? environment.moduleGraph.getModuleById(fetched.id).transformResult : null;
+    for (const imported of [...compiled?.deps ?? [], ...compiled?.dynamicDeps ?? []]) {
+      if (!importers.has(imported)) {
+        importers.set(imported, fetched.id);
+      }
+    }
+  } catch {
+    process.exitCode = 1;
+  }
+}
+
+console.log("served", importers.size);
+await server.close();
+process.exit();
+`;
+
+const everyModule: Scenario = {
+  name: "the dev server serves every module a window can import from the package",
   async run({ app, runtime }) {
-    writeHello(app);
+    const windowExports = app.packageExports().filter(name => SCRIPT_EXPORT.test(name) && !TOOLING_EXPORT.test(name));
     app.write({
-      file: "window.ts",
-      text: WINDOW_THREAD
+      file: EVERYTHING_FILE,
+      text: windowExports.map((name, i) => `export * as part${i} from "${name.replace(".", "winui-svelte")}";\n`).join("")
     });
     app.write({
-      file: "main.ts",
-      text: WINDOW_HOST
-    });
-    app.write({
-      file: "build.ts",
-      text: BUILD_SCRIPT
+      file: "serve.ts",
+      text: SERVE_SCRIPT
     });
     app.run({
       runtime,
-      file: "build.ts"
+      file: "serve.ts"
     });
-    const window = app.start({
-      runtime,
-      file: path.join("dist-app", "main.js")
-    });
-    try {
-      await window.shows(/title 24 Hello from WinUI/u);
-    } finally {
-      window.stop();
-    }
   }
 };
 
@@ -243,4 +339,4 @@ const scaffoldedApp: Scenario = {
 };
 
 /** Every scenario, in the order they run. */
-export const SCENARIOS: readonly Scenario[] = [gettingStarted, productionBuild, scaffoldedApp];
+export const SCENARIOS: readonly Scenario[] = [gettingStarted, everyModule, productionBuild, swappableBuild, scaffoldedApp];
