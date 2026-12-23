@@ -43,7 +43,11 @@ function lower({ elementType, declarations }: {
     }
   });
   return {
-    setters: lowered.setters.map(entry => [entry.property, entry.kind === "setter" ? entry.value : entry.xaml]),
+    // What the Style holds, then what each shape is given for itself
+    setters: [
+      ...lowered.setters.map(entry => [entry.property, entry.kind === "setter" ? entry.value : entry.xaml]),
+      ...lowered.writes.map(({ target, value }) => [target, value])
+    ],
     errors
   };
 }
@@ -54,10 +58,10 @@ const rows: [string, string, string, string[][]][] = [
   ["fill none is transparent", "ellipse", "fill: none", [["Fill", "#00FFFFFF"]]],
   ["dashes are multiples of the thickness", "rectangle", "stroke-width: 2px; stroke-dasharray: 8px 4px", [
     ["StrokeThickness", "2"],
-    ["StrokeDashArray", "4,2"]
+    ["stroke-dashes", "4,2"]
   ]],
-  ["dashes with commas and no stroke-width", "line", "stroke-dasharray: 5px, 3px, 1px", [["StrokeDashArray", "5,3,1"]]],
-  ["dasharray none clears the dashes", "line", "stroke-dasharray: none", [["StrokeDashArray", ""]]],
+  ["dashes with commas and no stroke-width", "line", "stroke-dasharray: 5px, 3px, 1px", [["stroke-dashes", "5,3,1"]]],
+  ["dasharray none clears the dashes", "line", "stroke-dasharray: none", [["stroke-dashes", ""]]],
   ["dashoffset is a multiple of the thickness", "line", "stroke-width: 4px; stroke-dashoffset: 6px", [
     ["StrokeThickness", "4"],
     ["StrokeDashOffset", "1.5"]

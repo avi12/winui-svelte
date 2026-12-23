@@ -2,10 +2,11 @@ import {
   enumMap,
   keywordProperty,
   lengthProperty,
+  OUTPUT_WRITE,
   setter,
   simple
 } from "#src/css/translate/engine/property-kit.js";
-import type { GroupInput } from "#src/css/translate/engine/property-kit.js";
+import type { GroupInput, PropertyGroup } from "#src/css/translate/engine/property-kit.js";
 import type { Reader } from "#src/css/parse/syntax/reader.js";
 import { parseLength, parseNumber, splitWords } from "#src/css/parse/math/values.js";
 
@@ -13,6 +14,8 @@ const STROKE_WIDTH = "stroke-width";
 const STROKE_DASHARRAY = "stroke-dasharray";
 const STROKE_DASHOFFSET = "stroke-dashoffset";
 const STROKE_LINECAP = "stroke-linecap";
+const DASHES_TARGET = "stroke-dashes";
+const LENGTH_SEPARATOR = ",";
 const NONE = "none";
 const TRANSPARENT = "transparent";
 const DEFAULT_THICKNESS = 1;
@@ -97,25 +100,19 @@ function dashLengths({ reader, thickness }: {
 function strokeDashArray(input: GroupInput) {
   const reader = input.reading(STROKE_DASHARRAY);
   const isNone = reader.declaration.value.trim().toLowerCase() === NONE;
-  if (isNone) {
-    return [setter({
-      property: "StrokeDashArray",
-      value: ""
-    })];
-  }
-
-  const lengths = dashLengths({
+  const lengths = isNone ? [] : dashLengths({
     reader,
     thickness: thicknessOf({
       input,
       reader
     })
   });
-  const isUnreadable = lengths === null || lengths.length === 0;
-  return isUnreadable ? [] : [setter({
-    property: "StrokeDashArray",
-    value: lengths.join(",")
-  })];
+  const isUnreadable = lengths === null || lengths.length === 0 && !isNone;
+  return isUnreadable ? [] : [{
+    kind: OUTPUT_WRITE,
+    target: DASHES_TARGET,
+    value: lengths.join(LENGTH_SEPARATOR)
+  } as const];
 }
 
 /** `stroke-dashoffset`: a length in px, as StrokeDashOffset in multiples of the stroke's thickness. */
@@ -201,19 +198,54 @@ export const SHAPE_MEMBERS = [
   "fill-rule"
 ];
 
-/** The CSS properties of an SVG shape that a WinUI Shape draws with. */
-export function shapeGroups() {
+/** Makes the value a shape's `strokeDashArray` takes from lengths. */
+type DashesOf = (lengths: readonly number[]) => object;
+
+// Each shape gets a list of its own: of the shapes that share a Style, WinUI gives a setter's only to the first
+function dashGroup(dashesOf: DashesOf | undefined) {
+  function setDashes({ control, lengths }: {
+    control: object;
+    lengths: readonly number[];
+  }) {
+    Object.assign(control, { strokeDashArray: dashesOf?.(lengths) });
+  }
+
+  return {
+    members: [STROKE_DASHARRAY],
+    property: "StrokeDashArray",
+    lower: strokeDashArray,
+    writes: {
+      [DASHES_TARGET]({ control, value }) {
+        if (dashesOf === undefined) {
+          return null;
+        }
+
+        setDashes({
+          control,
+          lengths: value === "" ? [] : value.split(LENGTH_SEPARATOR).map(Number)
+        });
+        return () => setDashes({
+          control,
+          lengths: []
+        });
+      }
+    }
+  } satisfies PropertyGroup;
+}
+
+/**
+ * The CSS properties of an SVG shape that a WinUI Shape draws with. `dashesOf`
+ * makes a dash pattern: the window's is `winui-svelte/css/shape`'s; the build
+ * needs none.
+ */
+export function shapeGroups(dashesOf?: DashesOf) {
   return [
     simple({
       member: "fill",
       property: "Fill",
       parse: fillBrush
     }),
-    {
-      members: [STROKE_DASHARRAY],
-      property: "StrokeDashArray",
-      lower: strokeDashArray
-    },
+    dashGroup(dashesOf),
     {
       members: [STROKE_DASHOFFSET],
       property: "StrokeDashOffset",
