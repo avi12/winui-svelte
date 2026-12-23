@@ -10,6 +10,10 @@ const RESERVED_KEYS = new Set(["offset", "easing", "composite"]);
 // A declaration Svelte adds only to work around a browser, which WinUI needs not.
 const IGNORED_PROPERTIES = new Set(["overflow", "minHeight", "minWidth"]);
 
+// What dividing by the size of an element that has none gives (`animate:flip` of a row that is hidden): it is not CSS,
+// and a browser drops the declaration without a word
+const NOT_CSS = /\b(?:NaN|Infinity)\b/u;
+
 /**
  * Reads a Web Animations keyframe into a pose of what WinUI animates.
  * `transform` (its `translate`, `scale` and `rotate` functions), `translate`,
@@ -25,7 +29,7 @@ export function readKeyframe(keyframe: Keyframe) {
   const pose: Pose = {};
   const unsupported: string[] = [];
   for (const [property, value] of Object.entries(keyframe)) {
-    const isSkipped = RESERVED_KEYS.has(property) || IGNORED_PROPERTIES.has(property) || value == null;
+    const isSkipped = RESERVED_KEYS.has(property) || IGNORED_PROPERTIES.has(property) || value == null || NOT_CSS.test(String(value));
     if (isSkipped) {
       continue;
     }

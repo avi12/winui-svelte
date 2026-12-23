@@ -59,7 +59,20 @@ test("a property or a value WinUI cannot take is named and the rest is kept", ()
   assert.deepEqual(pose, { opacity: 1 });
   assert.deepEqual(unsupported, ["filter", "transform"]);
   assert.deepEqual(readKeyframe({ transform: "none" }).pose, {});
-  assert.deepEqual(readKeyframe({ transform: "translate(NaNpx, 0px)" }).unsupported, ["transform"]);
+});
+
+test("what the size of a hidden element gives, which is no number, is dropped without a word, as a browser does", () => {
+  assert.deepEqual(
+    readKeyframe({
+      opacity: 1,
+      transform: "translate(NaNpx, 0px) scale(Infinity, 1)"
+    }), {
+      pose: {
+         opacity: 1 
+      },
+      unsupported: []
+    }
+  );
 });
 
 test("filter: blur() is a blur in pixels, and none is no blur", () => {
