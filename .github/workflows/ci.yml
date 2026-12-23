@@ -4,6 +4,8 @@ on:
   push:
     branches: [main]
   pull_request:
+  # publish.yml runs all of this on the released tag, and ships the tarball it made
+  workflow_call:
 
 permissions:
   contents: read
@@ -64,6 +66,8 @@ jobs:
             shell-server/*.exe
             shell-server/*.dll
       - run: bun run build
+      # A binding the built code imports but the build lacks ships a broken package (0.0.20)
+      - run: bun run check:bindings
       - name: Pack the tarball
         run: bun pm pack --destination ${{ runner.temp }}
       - name: Keep the tarball
@@ -182,7 +186,11 @@ jobs:
   consumer:
     needs: prepare
     runs-on: windows-latest
-    timeout-minutes: 15
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        runtime: [node, bun]
     steps:
       - uses: actions/checkout@v7
       - uses: oven-sh/setup-bun@v2
@@ -217,3 +225,14 @@ jobs:
           node -e "require('./node_modules/winui-svelte/barcode-native/index.cjs').supportedFormats()"
           node --input-type=module -e "await import('winui-svelte/bootstrap')"
           bun -e "await import('winui-svelte/bootstrap')"
+      - run: bun install --frozen-lockfile
+      - name: Install the Windows App Runtime
+        shell: pwsh
+        run: ./scripts/ci/install-windows-app-runtime.ps1
+      # A window under the dev server, a production build and the winui command,
+      # from the tarball alone: 0.1.0 to 0.2.1 imported well and opened no window
+      - name: Use the tarball as an app does
+        shell: pwsh
+        run: |
+          $tarball = (Get-ChildItem $env:RUNNER_TEMP -Filter 'winui-svelte-*.tgz').FullName
+          bun run check:consumer "--tarball=$tarball" "--runtime=${{ matrix.runtime }}"

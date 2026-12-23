@@ -957,6 +957,8 @@
     "check:webstorm-plugin": "node --disable-warning=ExperimentalWarning scripts/editor/check-webstorm-plugin.ts",
     "check:svelte-matrix": "node --disable-warning=ExperimentalWarning scripts/svelte-matrix/check.ts",
     "check:package": "node --disable-warning=ExperimentalWarning scripts/pack/checks/check-package.ts",
+    "check:consumer": "node --disable-warning=ExperimentalWarning scripts/consumer/check-consumer.ts",
+    "check:release": "node --disable-warning=ExperimentalWarning scripts/release/check-release.ts",
     "check:bindings": "node --disable-warning=ExperimentalWarning scripts/pack/checks/check-bindings.ts",
     "fallow": "fallow",
     "fallow:audit": "fallow audit --base HEAD",

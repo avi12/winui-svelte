@@ -88,6 +88,8 @@ Bun's test runner writes no spec log, so a failed window test is read from its
 | `bun run fetch:documentation` | by hand, never in `gen:components`: reads Microsoft's published reference for each member the NuGet XML does not document and records its text in `scripts/codegen/documentation/documentation-fallback.json` (pinned to a commit; CC BY 4.0, credited in `NOTICE`), then run `bun run gen:components` |
 | `bun run check:svelte-matrix` | runs the Svelte-facing tests against every release of the peer range (slow; see "Svelte versions") |
 | `bun run check:package` | packs the tarball and runs publint and Are The Types Wrong on it |
+| `bun run check:consumer` | installs the tarball in a fresh app and uses it as an app does: a window under the dev server, a build and the `winui` command, under Node.js and Bun |
+| `bun run check:release` | whether HEAD can be released: committed, pushed, a new version, CI green |
 
 Examples and tests resolve `winui-svelte` the way a consumer does, through
 `package.json`'s `exports`, which point at `dist/`: run `bun run build` after
@@ -736,9 +738,21 @@ at 40 px; render the PNG again after changing the SVG)
 
 ## Releasing
 
-Releases go out only when the maintainer asks: bump `version`, `bun run lint`,
-`bun run test`, commit, tag `vX.Y.Z` and push; the publish workflow packs with
-`bun pm pack` and publishes that tarball with `npm publish --provenance`
+Releases go out only when the maintainer asks: bump `version`, `bun run
+gen:components`, `bun run lint:full`, `bun run test`, commit and push, and once
+CI is green on that commit `bun run check:release` says whether it can go out
+Creating the GitHub release `vX.Y.Z` publishes it: the publish workflow runs all
+of CI on the tag, and `npm publish --provenance` ships the very tarball those
+checks packed, linted and used in a fresh app, so a version with a red check
+never reaches npm
+
+`bun run check:consumer` is that last check: it installs the tarball in an app
+outside the repository and opens real windows with it, under the dev server and
+from a build, under Node.js and Bun (`scripts/consumer/scenarios.ts`)
+It refuses code that is in no commit, since such code makes every check here
+pass and is in no release; a bug that reached a published version gets its
+scenario there
+
 `bun pm pack --dry-run` shows what will ship, which
 must never include `CLAUDE.md`, the tests or the test support; it does include
 `dist` with its source maps and the `src` TypeScript they point at
