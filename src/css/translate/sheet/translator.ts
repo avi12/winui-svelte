@@ -8,7 +8,7 @@ import type { PositionMapper } from "#src/css/parse/syntax/source-map.js";
 import type { ResourceKind } from "#src/css/runtime/sheets/resources.js";
 import type { LayerOrder } from "#src/css/translate/engine/layers.js";
 import type { AtRuleBlock } from "#src/css/parse/syntax/parser.js";
-import { unsupportedAtRuleReason } from "#src/css/translate/shorthand/unsupported-properties.js";
+import { unsupportedAtRuleReason } from "#src/css/translate/unsupported/reasons.js";
 import { replaceSafeAreaInsets } from "#src/css/parse/conditions/environment-variables.js";
 import { replaceLightDark } from "#src/css/parse/color/light-dark.js";
 import { resolveModernColors } from "#src/css/parse/color/modern-colors.js";

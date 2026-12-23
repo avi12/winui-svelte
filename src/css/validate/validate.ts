@@ -13,6 +13,7 @@ import { translateComponent } from "#src/css/runtime/sheets/sheet-module.js";
 import { elementPropertyDiagnostics } from "#src/css/validate/checks/element-properties.js";
 import { parseCss } from "#src/css/parse/syntax/parser.js";
 import { markupDeclarations } from "#src/css/validate/checks/markup-declarations.js";
+import { unsupportedValueReason } from "#src/css/translate/unsupported/reasons.js";
 
 /** What to validate: a `.svelte` file's source. */
 export interface ValidateInput {
@@ -148,6 +149,22 @@ function gridFindings(located: Located) {
   })));
 }
 
+// Why a value the translation refused has no WinUI meaning, where the tables say.
+function valueFindings(located: Located) {
+  const refusal = unsupportedValueReason(located);
+  const isUnexplained = refusal === null;
+  return isUnexplained ? [] : [finding({
+    code: ValidationCode.UNSUPPORTED_PROPERTY,
+    severity: SEVERITY_ERROR,
+    message: `${located.property}: ${refusal.part} has no WinUI meaning (${refusal.reason})`,
+    suggestion: "",
+    start: located.valueStart + refusal.start,
+    end: located.valueStart + refusal.end,
+    declarationStart: located.start,
+    isAdvice: true
+  })];
+}
+
 function codeOf(message: string) {
   const isAtRule = AT_RULE_MESSAGE.test(message);
   if (isAtRule) {
@@ -281,7 +298,7 @@ export function validateComponent(input: ValidateInput) {
     source
   }));
   const failedAt = new Set(fromTranslation.filter(item => item.severity === SEVERITY_ERROR).map(item => item.declarationStart));
-  const all = located.flatMap(item => [...unitFindings(item), ...gridFindings(item)]);
+  const all = located.flatMap(item => [...unitFindings(item), ...gridFindings(item), ...valueFindings(item)]);
   const own = all.filter(item => {
     const isExplaining = item.isAdvice === true;
     const isOverlapped = all.some(other => other.isAdvice !== true && other.start < item.end && item.start < other.end);

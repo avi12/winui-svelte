@@ -2,7 +2,7 @@ import type { IdeData } from "./ide-data.ts";
 import { resourceData } from "./resource-data.ts";
 import { EasingCurveKind, easingKeywords, parseEasing } from "#src/css/translate/animation/easing.js";
 import { CURSOR_SHAPES, cursorsWinuiLacks } from "#src/css/translate/state/cursor-properties.js";
-import { unsupportedReasonEntries } from "#src/css/translate/shorthand/unsupported-properties.js";
+import { unsupportedReasonEntries } from "#src/css/translate/unsupported/reasons.js";
 
 // The tables the CSS previews of both editors draw: the named easings, the
 // shadow depths WinUI uses and the properties that have no WinUI meaning.

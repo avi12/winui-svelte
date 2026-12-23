@@ -1637,7 +1637,7 @@ imports them
 
 ## What stays unsupported, and why
 
-`unsupported-properties.ts` holds the reason shown for each property no group
+`translate/unsupported` holds the reason shown for each property no group
 handles
 Declarations like these fail the build with it:
 

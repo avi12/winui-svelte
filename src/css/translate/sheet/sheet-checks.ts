@@ -9,7 +9,7 @@ import { isTemplateDriven } from "#src/css/translate/state/state-properties.js";
 import type { ResourceCatalogue } from "#src/css/runtime/sheets/resources.js";
 import { buildTimeGroups } from "#src/css/translate/engine/lazy-groups.js";
 import { hasStyle, resolveVariable } from "#src/css/runtime/sheets/resources.js";
-import { unsupportedReason } from "#src/css/translate/shorthand/unsupported-properties.js";
+import { unsupportedReason } from "#src/css/translate/unsupported/reasons.js";
 import { gridTrackProblem } from "#src/css/translate/layout/grid-track-verdicts.js";
 import { expandDeclaration } from "#src/css/translate/shorthand/shorthands.js";
 import { computeDeclarations } from "#src/css/translate/engine/cascade.js";
