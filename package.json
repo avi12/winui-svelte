@@ -968,6 +968,9 @@
     "gen:css-data": "node --disable-warning=ExperimentalWarning scripts/css/export-vscode-css-data.ts",
     "gen:accessibility-rules": "node --disable-warning=ExperimentalWarning scripts/accessibility/export-audit-rules.ts",
     "gen:accessibility-rules:check": "node --disable-warning=ExperimentalWarning scripts/accessibility/export-audit-rules.ts --check",
+    "gen:css-support": "node --disable-warning=ExperimentalWarning scripts/css/support/export-css-support.ts",
+    "report:css-support": "node --disable-warning=ExperimentalWarning scripts/css/support/report.ts",
+    "gen:css-support:check": "node --disable-warning=ExperimentalWarning scripts/css/support/export-css-support.ts --check",
     "gen:css-data:check": "node --disable-warning=ExperimentalWarning scripts/css/export-vscode-css-data.ts --check",
     "gen:ide-data": "node --disable-warning=ExperimentalWarning scripts/ide/generate-ide-data.ts",
     "check:learn-links": "node --disable-warning=ExperimentalWarning scripts/ide/check-learn-links.ts",
@@ -1044,7 +1047,8 @@
     "tsrs": "7.1.0",
     "typescript": "^6.0.3",
     "typescript-eslint": "^8.76.0",
-    "vite": "~8.4.5"
+    "vite": "~8.4.5",
+    "web-features": "3.51.0"
   },
   "winapp": {
     "jsBindings": {

@@ -164,6 +164,11 @@
             "allowedNames": ["manifest_path", "dep_kinds"]
           },
           {
+            "reason": "The key of the web-features data is its own",
+            "files": ["scripts/css/support/features.ts"],
+            "allowedNames": ["compat_features"]
+          },
+          {
             "reason": "Public enum members keep their released names; renaming one is a breaking change for every consumer",
             "files": [
               "examples/form/SignupForm.svelte",
