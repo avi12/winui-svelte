@@ -7,10 +7,6 @@ export const FlexBasisKind = {
   LENGTH: "length"
 } as const;
 
-/** The forms of a flex basis. */
-type FlexBasisKind = (typeof FlexBasisKind)[keyof typeof FlexBasisKind];
-
-
 /** A flex item's `flex-basis`: its content size, or a length in px. */
 export type FlexBasis =
   | {

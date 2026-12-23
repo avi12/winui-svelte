@@ -9,10 +9,6 @@ const DataTransferItemKind = {
   FILE: "file"
 } as const;
 
-/** The values of `DataTransferItem.kind`. */
-type DataTransferItemKind = (typeof DataTransferItemKind)[keyof typeof DataTransferItemKind];
-
-
 /** The names the standard formats have on the web. */
 export const FormatType = {
   text: "text/plain",

@@ -14,10 +14,6 @@ const TrackValueKind = {
   ANGLE: "angle"
 } as const;
 
-/** The types of an animated value. */
-type TrackValueKind = (typeof TrackValueKind)[keyof typeof TrackValueKind];
-
-
 const FUNCTION = /^([a-z][a-z0-9]*)\((.*)\)$/isu;
 
 const TRANSFORM_PREFIX = "(UIElement.RenderTransform).(CompositeTransform.";
@@ -338,7 +334,6 @@ export const VALUES = new Map<string, (reading: Reading) => TrackValue[] | null>
   ["border-color", colorValues],
   ...DISCRETE_MEMBERS.map(member => [member, discreteValues] as const)
 ]);
-
 
 /** The kinds of value WinUI animates: a Double, a Color of a brush, or an enum or boolean member, which steps. */
 export const TrackKind = {

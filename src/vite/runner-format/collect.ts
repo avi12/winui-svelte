@@ -102,6 +102,7 @@ function importsToFollow({ answer, isBuiltin, bySpecifier }: {
      readonly code: string;
      readonly id: string;
      readonly file?: string | null | undefined;
+     // noinspection JSUnusedLocalSymbols: an index signature names its key for the reader
      readonly [key: string]: unknown 
   };
   readonly isBuiltin: (specifier: string) => boolean;

@@ -6,5 +6,3 @@ export const MemberDocKind = {
   METHOD: "M"
 } as const;
 
-/** One of the values of `MemberDocKind`. */
-type MemberDocKind = (typeof MemberDocKind)[keyof typeof MemberDocKind];

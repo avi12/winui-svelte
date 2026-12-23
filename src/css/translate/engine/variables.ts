@@ -12,10 +12,6 @@ const VariableValueKind = {
   RESOURCE: "resource"
 } as const;
 
-/** Where a variable colour comes from. */
-type VariableValueKind = (typeof VariableValueKind)[keyof typeof VariableValueKind];
-
-
 /** One custom property declaration, with the color scheme block it was written in. */
 export interface Variable {
   name: string;
@@ -366,7 +362,6 @@ export function aliasEntries({ entries, catalogue }: {
     xaml: `<StaticResource x:Key="${alias}" ResourceKey="${entry.key}"/>`
   } satisfies ResourceEntry))).filter(alias => !own.has(`${alias.scheme}:${alias.key}`));
 }
-
 
 // A key's xaml per scheme: a later entry of the same scheme and key replaces an earlier one.
 function xamlByScheme(entries: readonly ResourceEntry[]) {

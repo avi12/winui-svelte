@@ -5,9 +5,6 @@ export const SpeechBoundaryKind = {
   MARK: "mark"
 } as const;
 
-/** The boundaries of an utterance. */
-type SpeechBoundaryKind = (typeof SpeechBoundaryKind)[keyof typeof SpeechBoundaryKind];
-
 /** The `SpeechSynthesisErrorCode` values. */
 export const SpeechSynthesisErrorCode = {
   CANCELED: "canceled",

@@ -5,9 +5,6 @@ export const MatchKind = {
   MAYBE: "maybe"
 } as const;
 
-/** Whether a selector matches. */
-type MatchKind = (typeof MatchKind)[keyof typeof MatchKind];
-
 /** Whether an element matches: yes, no, or not knowable from the markup (with why). */
 export type Match =
   | {

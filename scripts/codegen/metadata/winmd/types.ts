@@ -7,9 +7,6 @@ export const TypeSignatureKind = {
   PARAMETER: "parameter"
 } as const;
 
-/** The forms of a type signature. */
-type TypeSignatureKind = (typeof TypeSignatureKind)[keyof typeof TypeSignatureKind];
-
 /** A type's namespace and name. */
 export interface TypeName {
   namespace: string;

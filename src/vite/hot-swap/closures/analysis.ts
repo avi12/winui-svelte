@@ -53,6 +53,7 @@ const VISITORS = new Map<string, Visitor>([
   ["ExportDefaultDeclaration", "visitExport"]
 ]);
 
+// noinspection JSUnusedLocalSymbols: each visitor is called by the name a table gives its node
 class Analyzer extends AnalyzerBase {
 
   run(program: ESTree.Program) {

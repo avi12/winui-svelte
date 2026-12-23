@@ -11,10 +11,6 @@ export const TrayExtraKind = {
   MENU_ICONS: "menuIcons"
 } as const;
 
-/** The opt-in extras of a tray icon. */
-type TrayExtraKind = (typeof TrayExtraKind)[keyof typeof TrayExtraKind];
-
-
 /** What an extra may use of a live tray icon. */
 export interface TrayContext {
   /** Sends one Shell_NotifyIcon call for this icon; false when the shell refused. */

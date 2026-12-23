@@ -8,10 +8,6 @@ const CdpMouseEvent = {
   MOVED: "mouseMoved"
 } as const;
 
-/** The mouse events of the DevTools protocol. */
-type CdpMouseEvent = (typeof CdpMouseEvent)[keyof typeof CdpMouseEvent];
-
-
 /** The kind of a key event. */
 export const KeyEventType = {
   KEY_DOWN: "keyDown",

@@ -8,9 +8,6 @@ export const PathCommandKind = {
   CLOSE: "close"
 } as const;
 
-/** The commands of a parsed SVG path. */
-type PathCommandKind = (typeof PathCommandKind)[keyof typeof PathCommandKind];
-
 // SVG path data (`M 0 0 L 10 10 C ... Z`, as `path()` and an SVG `d` write it)
 // as absolute commands: relative ones are made absolute, `H` and `V` become
 // lines, and `S` and `T` get the control point they reflect.

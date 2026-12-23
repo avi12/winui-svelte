@@ -11,10 +11,6 @@ export const FilterStepKind = {
   SHADOW: "shadow"
 } as const;
 
-/** The steps a CSS filter lowers to. */
-type FilterStepKind = (typeof FilterStepKind)[keyof typeof FilterStepKind];
-
-
 // The CSS filter functions, in the terms of an effect graph: every colour
 // function (grayscale, sepia, saturate, hue-rotate, invert, opacity,
 // brightness, contrast) is the 4 by 5 matrix the Filter Effects spec defines,
