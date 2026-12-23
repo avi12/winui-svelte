@@ -6,16 +6,14 @@
   import type { ResolvedMenuItem } from "#src/tray/menu/types.js";
   import type { TrayMenuFlyoutProps } from "./tray-menu-flyout-props.ts";
   import type { MenuFlyout as MenuFlyoutControl } from "#src/components/generated/bindings.js";
-  import {
-    FontIcon,
-    ImageIcon,
-    MenuFlyout,
-    MenuFlyoutItem,
-    MenuFlyoutSeparator,
-    MenuFlyoutSubItem,
-    RadioMenuFlyoutItem,
-    ToggleMenuFlyoutItem
-  } from "#src/components/index.js";
+  import FontIcon from "#src/components/generated/FontIcon.svelte";
+  import ImageIcon from "#src/components/generated/ImageIcon.svelte";
+  import MenuFlyout from "#src/components/generated/MenuFlyout.svelte";
+  import MenuFlyoutItem from "#src/components/generated/MenuFlyoutItem.svelte";
+  import MenuFlyoutSeparator from "#src/components/generated/MenuFlyoutSeparator.svelte";
+  import MenuFlyoutSubItem from "#src/components/generated/MenuFlyoutSubItem.svelte";
+  import RadioMenuFlyoutItem from "#src/components/generated/RadioMenuFlyoutItem.svelte";
+  import ToggleMenuFlyoutItem from "#src/components/generated/ToggleMenuFlyoutItem.svelte";
   import { control } from "#src/components/runtime.js";
   import { untrack } from "svelte";
 

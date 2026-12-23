@@ -1,4 +1,4 @@
-import { barrelImports } from "./barrel.ts";
+import { barrelImports } from "./barrel/barrel.ts";
 import { WINUI_COMPILE_OPTIONS } from "#src/vite/compile/compile.js";
 import { trayDevelopmentPlugin } from "#src/vite/entrypoints/tray-dev/plugin.js";
 import { hasSideEffects } from "./externals.ts";

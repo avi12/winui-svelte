@@ -4,6 +4,7 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { test } from "node:test";
+import { pathToFileURL } from "node:url";
 import type { ResolvedConfig } from "vite";
 import { parseAst } from "vite";
 
@@ -60,6 +61,104 @@ test("a named import of a barrel becomes imports of the modules that declare the
     const root = path.dirname(barrel).replaceAll("\\", "/");
     assert.ok(result !== null && result !== undefined && typeof result === "object");
     assert.equal(result.code, `import { default as A } from "${root}/generated/A.js"; import { value, helper as help } from "${root}/values.js";\nuse(A, value, help);\n`);
+  });
+});
+
+const MAIN_SPECIFIER = "winui-svelte";
+
+test("the package's main entry, which exports the controls too, is a barrel as well", async () => {
+  await withBarrel(async barrel => {
+    const root = path.dirname(barrel).replaceAll("\\", "/");
+    const result = await transformOf({
+      barrel,
+      importer: "/app/App.svelte",
+      code: `import { value } from "${MAIN_SPECIFIER}";\nuse(value);\n`,
+      command: "serve"
+    });
+    assert.equal(result?.code, `import { value } from "${root}/values.js";\nuse(value);\n`);
+  });
+});
+
+test("names exported again from a barrel come from the modules that declare them", async () => {
+  await withBarrel(async barrel => {
+    const root = path.dirname(barrel).replaceAll("\\", "/");
+    const result = await transformOf({
+      barrel,
+      importer: "/app/parts.ts",
+      code: `export { A as Button, value } from "${MAIN_SPECIFIER}";\n`,
+      command: "serve"
+    });
+    assert.equal(result?.code, `export { default as Button } from "${root}/generated/A.js"; export { value } from "${root}/values.js";\n`);
+  });
+});
+
+// What the code that the plugin wrote evaluates to, with each file's module standing in for it
+async function evaluated({ code, root }: {
+  code: string;
+  root: string;
+}) {
+  const modules = code.replaceAll("import(", "load(");
+  const loaded: string[] = [];
+  function load(file: string) {
+    loaded.push(path.posix.relative(root, file));
+    return import(pathToFileURL(file).href);
+  }
+
+  const { runInThisContext } = await import("node:vm");
+  // The code is this test's own
+  const run: unknown = runInThisContext(`load => (async () => { ${modules} })()`);
+  assert.ok(typeof run === "function");
+  const value: unknown = await run(load);
+  return {
+    value,
+    loaded
+  };
+}
+
+const TAKEN_AS_THE_CODE_RUNS = {
+  "taken apart where it is awaited": `const { A, aid: help, value } = await import("${MAIN_SPECIFIER}");\nreturn [A, help.name, value];\n`,
+  "taken apart by a callback": `return import("${MAIN_SPECIFIER}").then(({ A, aid: help, value }) => [A, help.name, value]);\n`
+};
+for (const [form, code] of Object.entries(TAKEN_AS_THE_CODE_RUNS)) {
+  test(`an import made as the code runs, ${form}, loads only the modules that declare the names`, async () => {
+    await withBarrel(async barrel => {
+      const root = path.dirname(barrel).replaceAll("\\", "/");
+      const wrapped = `async function open() {\n${code}}\n`;
+      const result = await transformOf({
+        barrel,
+        importer: "/app/window.ts",
+        code: wrapped,
+        command: "serve"
+      });
+      assert.ok(typeof result?.code === "string");
+      const { value, loaded } = await evaluated({
+        code: `${result.code}\nreturn open();`,
+        root
+      });
+      assert.deepEqual(value, [1, "helper", 3]);
+      assert.deepEqual(loaded, ["generated/A.js", "values.js", "values.js"]);
+    });
+  });
+}
+
+test("an import made as the code runs whose names cannot be told is left alone", async () => {
+  await withBarrel(async barrel => {
+    for (const code of [
+      `const all = await import("${MAIN_SPECIFIER}");\n`,
+      `const { value, ...rest } = await import("${MAIN_SPECIFIER}");\n`,
+      `const { [name]: value } = await import("${MAIN_SPECIFIER}");\n`,
+      `const { missing } = await import("${MAIN_SPECIFIER}");\n`,
+      `await import("${MAIN_SPECIFIER}/window");\n`
+    ]) {
+      assert.equal(
+        await transformOf({
+          barrel,
+          importer: "/app/window.ts",
+          code,
+          command: "serve"
+        }), null, code
+      );
+    }
   });
 });
 
