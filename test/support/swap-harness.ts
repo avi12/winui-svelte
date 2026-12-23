@@ -84,15 +84,27 @@ export async function startSwapHarnessWith({ name, config, isNative }: {
       file: string;
       code: string;
     }) {
-      const swapped = new Promise((resolve, reject) => {
-        const timer = setTimeout(() => reject(new Error("no swap arrived")), SWAP_DEADLINE_MILLISECONDS);
-        modules.runner.hmrClient?.customListenersMap.set(SWAPPED_EVENT, [() => {
-          clearTimeout(timer);
-          resolve(null);
-        }]);
-      });
+      const swapped = Promise.withResolvers<null>();
+      const timer = setTimeout(() => swapped.reject(new Error("no swap arrived")), SWAP_DEADLINE_MILLISECONDS);
+      let heard: object | undefined;
+      // A rebuilt module graph has a new runner, which may be the one that takes this edit
+      function hear() {
+        const { runner } = modules;
+        if (runner !== heard) {
+          heard = runner;
+          runner.hmrClient?.customListenersMap.set(SWAPPED_EVENT, [() => swapped.resolve(null)]);
+        }
+      }
+
+      hear();
+      const follow = setInterval(hear, 1);
       writeFileSync(file, code);
-      await swapped;
+      try {
+        await swapped.promise;
+      } finally {
+        clearInterval(follow);
+        clearTimeout(timer);
+      }
     },
     async close() {
       await modules.runner.close();

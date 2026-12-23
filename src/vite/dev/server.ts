@@ -4,6 +4,7 @@ import { packageCompiler } from "./compiler/package-compiler.ts";
 import { runnerChannel, runnerClients } from "./hot-channel.ts";
 import { LiveEvent } from "./live/events.ts";
 import { moduleTypeOf } from "./live/module-type.ts";
+import { missedWritesPlugin } from "./live/missed-writes.ts";
 import { fileNow, forgetInstalledPackages, movedDependenciesPlugin, servedFile, withFile } from "./live/moved-dependencies.ts";
 import { isPackageBuildFile, packageBuildPlugin, packageBuilt } from "./live/package-build.ts";
 import type { RevalidationOptions } from "./live/revalidate.ts";
@@ -422,6 +423,7 @@ export async function startModuleServer(options: ModuleServerOptions) {
     },
     plugins: [
       settledReadPlugin(),
+      missedWritesPlugin(),
       movedDependenciesPlugin(),
       missingImportsPlugin(),
       cause.plugin,
