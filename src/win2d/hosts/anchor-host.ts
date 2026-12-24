@@ -1,10 +1,11 @@
-import { isFrameworkElement, parentElementOf } from "#src/win2d/element/element-guard.js";
+import { parentCanvasOf } from "./parent-canvas.ts";
+import { isFrameworkElement } from "#src/win2d/element/element-guard.js";
 import { anchorPin, AnchorProperty } from "#src/css/translate/anchor/anchor-lifecycle.js";
 import type { AnchorSurface } from "#src/css/translate/anchor/anchor-lifecycle.js";
 import type { AnchorHost } from "#src/css/translate/anchor/anchor-properties.js";
 import type { Anchor } from "#src/css/translate/anchor/anchor-write.js";
 import { keepElementPinned } from "#src/win2d/element/pinned-element.js";
-import { projectAs, releaseProjected } from "#winui/lifetime";
+import { releaseProjected } from "#winui/lifetime";
 import { Canvas } from "#winui/microsoft/ui/xaml/controls/Canvas";
 import { FrameworkElement } from "#winui/microsoft/ui/xaml/FrameworkElement";
 
@@ -63,34 +64,15 @@ function surfaceOf({ element, canvas }: {
   } satisfies AnchorSurface;
 }
 
-// A parent is told to be a canvas by whether it can be projected as one.
-function isCanvas(parent: object) {
-  try {
-    releaseProjected(projectAs(parent, Canvas));
-    return true;
-  } catch {
-    return false;
-  }
-}
-
 function attach({ element, anchor }: {
   element: FrameworkElement;
   anchor: Anchor;
 }) {
-  const parent = parentElementOf(element);
-  if (parent === null) {
-    return null;
-  }
-
-  if (!isCanvas(parent)) {
-    releaseProjected(parent);
-    console.warn(NOT_A_CANVAS);
-    return null;
-  }
-
-  const canvas = projectAs(parent, FrameworkElement);
-  releaseProjected(parent);
-  return anchorPin({
+  const canvas = parentCanvasOf({
+    element,
+    warning: NOT_A_CANVAS
+  });
+  return canvas === null ? null : anchorPin({
     anchor,
     surface: surfaceOf({
       element,

@@ -1,9 +1,15 @@
 import { CONTAINER_MEMBERS, foldContainer, KIND_MEMBERS } from "./container-alignment.ts";
+import { MARGIN_MEMBERS } from "./auto-margins.ts";
 import { CHILD_MEMBERS, childFacts, reorder } from "./container-children.ts";
+import { PLACEMENT_MEMBERS } from "./grid/grid-placement.ts";
+import { TEMPLATE_MEMBERS } from "./grid/grid-template-facts.ts";
+import { lowerGridTracks } from "./grid/lower-tracks.ts";
+import { loweredMembers } from "./lowered-members.ts";
+import { carryPlacements } from "./grid/carry-placements.ts";
 import type { Run } from "./container-run.ts";
 import type { TemplateElement } from "#src/css/relational/selectors/template-elements.js";
 import type { Declaration } from "#src/css/translate/types.js";
-import { FLEX_DISPLAYS, LOWERINGS, Mode, modeOf, NO_WRAP, WRAP } from "./lowerings.ts";
+import { FLEX_DISPLAYS, LOWERINGS, Mode, modeOf, NO_WRAP, reversedDirection, WRAP } from "./lowerings.ts";
 import { failElement, take } from "./container-run.ts";
 import type { RuleSubject } from "./container-rules.ts";
 import { declarationsOf, ruleSubjects } from "./container-rules.ts";
@@ -16,13 +22,16 @@ import { removeDeclaration } from "#src/css/relational/declaration-ranges.js";
 
 const PREFIX = "container|";
 
-const MEMBERS: ReadonlySet<string> = new Set([...CONTAINER_MEMBERS, ...CHILD_MEMBERS, ...KIND_MEMBERS]);
+const FLOW = "flex-flow";
+
+const DIRECTION = "flex-direction";
 
 // What the lowering of an element took out of the rules that reach it.
-function takeLowered({ run, element, mode, declarations }: {
+function takeLowered({ run, element, mode, isReversed, declarations }: {
   run: Run;
   element: TemplateElement;
   mode: Mode;
+  isReversed: boolean;
   declarations: readonly Declaration[];
 }) {
   for (const declaration of declarations) {
@@ -30,7 +39,8 @@ function takeLowered({ run, element, mode, declarations }: {
     const isContainerMember = CONTAINER_MEMBERS.includes(property);
     const isNoWrap = property === WRAP && declaration.value.trim().toLowerCase() === NO_WRAP;
     const isKind = mode === Mode.GRID_FLEX && KIND_MEMBERS.includes(property) && property !== WRAP;
-    const isLowered = isContainerMember || isNoWrap || isKind;
+    const isTurned = isReversed && (property === DIRECTION || property === FLOW);
+    const isLowered = isContainerMember || isNoWrap || isKind || isTurned;
     if (isLowered) {
       take({
         run,
@@ -66,18 +76,22 @@ function lowerContainer({ run, element, declarations, subjects }: {
       element: child
     })
   });
+  const reversed = reversedDirection(folded);
   const children = reorder({
     run,
     container: element,
-    children: facts
+    children: facts,
+    turn: {
+      reversed: mode === Mode.GRID ? undefined : reversed,
+      isPlaced: mode === Mode.GRID_FLEX
+    }
   });
   const lowering = LOWERINGS.get(mode);
   lowering?.({
     run,
     container: element,
     children,
-    folded,
-    declarations
+    folded
   });
   const hasClassedChild = children.some(child => run.lines.has(child.element));
   const hasOpaqueChild = element.childLevel.hasOpaque;
@@ -90,10 +104,25 @@ function lowerContainer({ run, element, declarations, subjects }: {
     });
   }
 
+  const isGrid = mode === Mode.GRID;
+  if (isGrid) {
+    lowerGridTracks({
+      run,
+      container: element,
+      folded,
+      declarations,
+      declarationsOf: child => declarationsOf({
+        subjects,
+        element: child
+      })
+    });
+  }
+
   takeLowered({
     run,
     element,
     mode,
+    isReversed: reversed !== undefined,
     declarations
   });
 }
@@ -104,13 +133,17 @@ function isContainerOf({ element, declarations, subjects }: {
   subjects: readonly RuleSubject[];
 }) {
   const isAligned = declarations.some(({ property }) => CONTAINER_MEMBERS.includes(property));
-  const isFlexGrid = element.name === ElementType.GRID
-    && declarations.some(({ property, value }) => property === "display" && FLEX_DISPLAYS.has(value.trim().toLowerCase()));
+  const isGrid = element.name === ElementType.GRID;
+  const folded = foldContainer(declarations);
+  const isFlexGrid = isGrid && FLEX_DISPLAYS.has(folded.display?.value ?? "");
+  const isTemplate = isGrid && declarations.some(({ property }) => TEMPLATE_MEMBERS.includes(property));
+  const isReversed = reversedDirection(folded) !== undefined;
+  const childMembers = [...CHILD_MEMBERS, ...MARGIN_MEMBERS, ...isGrid ? PLACEMENT_MEMBERS : []];
   const hasChildRule = subjects.some(subject => (
-    subject.declarations.some(({ property }) => CHILD_MEMBERS.includes(property))
+    subject.declarations.some(({ property }) => childMembers.includes(property))
     && subject.matched.some(child => child.parent === element)
   ));
-  return isAligned || isFlexGrid || hasChildRule;
+  return isAligned || isFlexGrid || isTemplate || isReversed || hasChildRule;
 }
 
 // Each element with something to carry gets the class of its declarations, written once as a rule of no specificity.
@@ -142,7 +175,8 @@ function writeClasses({ context, lines }: {
  * `order`. A Style applies to one element and cannot see its children; the markup
  * is known at build time, so each child gets a generated class carrying what it
  * needs, the declarations are taken out of the rules, and children with an
- * `order` are written in that order.
+ * `order` are written in that order. The areas, names and automatic placement
+ * of a grid are lowered with it (`lowerGridTracks`).
  */
 export function lowerContainers({ context, blocks }: {
   context: Context;
@@ -151,7 +185,7 @@ export function lowerContainers({ context, blocks }: {
   const subjects = ruleSubjects({
     context,
     blocks,
-    members: MEMBERS
+    members: loweredMembers(blocks)
   });
   const run: Run = {
     context,
@@ -190,12 +224,18 @@ export function lowerContainers({ context, blocks }: {
     }
   }
 
+  carryPlacements({
+    run,
+    declarationsOf: element => declarationsOf({
+      subjects,
+      element
+    })
+  });
   const edits: Edit[] = [];
   for (const [declaration, reached] of run.reach) {
     const lowered = run.taken.get(declaration);
     const isLoweredEverywhere = lowered !== undefined && lowered.size === reached.size;
     if (isLoweredEverywhere) {
-      context.removed.add(declaration);
       edits.push(
         removeDeclaration({
           context,

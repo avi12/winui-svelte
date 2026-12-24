@@ -194,3 +194,39 @@ test("an anchored element writes only changes and clears all it wrote", () => {
   assert.deepEqual(log, ["clear left", "clear width", "release"]);
   assert.equal(handlers.size, 0);
 });
+
+test("auto margins share the room between two edges when the element has a size", () => {
+  const sized = {
+    ...AXIS,
+    near: 20,
+    hasSize: true
+  };
+  assert.equal(
+    anchorAxis({
+    ...sized,
+    isNearAuto: true,
+    isFarAuto: true
+  }).position, 128
+  );
+  assert.equal(
+    anchorAxis({
+    ...sized,
+    isNearAuto: true
+  }).position, 236, "one auto margin pushes to the other edge"
+  );
+  assert.equal(
+    anchorAxis({
+    ...sized,
+    parentSize: 60,
+    isNearAuto: true,
+    isFarAuto: true
+  }).position, 20, "with no room left they are 0"
+  );
+});
+
+test("the auto margins and the sizes of an absolute element are in its write", () => {
+  const anchor = readAnchor(lowered("position: absolute; inset: 0; width: fit-content; margin: auto").writes.find(({ target }) => target === ANCHOR_TARGET)?.value ?? "");
+  assert.deepEqual(anchor?.autoMargins, ["top", "right", "bottom", "left"]);
+  assert.equal(anchor?.hasWidth, true);
+  assert.equal(anchor?.hasHeight, false);
+});

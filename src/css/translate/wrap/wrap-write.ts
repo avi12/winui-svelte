@@ -1,3 +1,5 @@
+import { DerivedMap } from "#src/runtime/derived-map.js";
+
 // What `flex-wrap` on a <canvas> lowers to: the writes the wrap group
 // produces and the host applies, apart from both so a window carries neither
 // until a sheet wraps.
@@ -61,7 +63,7 @@ export interface Wrap {
 }
 
 // The write is a string, and the runtime that applies it is the one that lowered it.
-const wrapsByText = new Map<string, Wrap>();
+const wrapsByText = new DerivedMap<string, Wrap>();
 
 /** The write value of a wrapping canvas. */
 export function writeWrap(wrap: Wrap) {

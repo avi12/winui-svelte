@@ -1,3 +1,4 @@
+import { specificityOf, weightOf } from "#src/css/parse/selectors/parts/specificity.js";
 import { declarationOffset } from "#src/css/relational/declaration-ranges.js";
 import { flattenRule } from "#src/css/relational/selectors/flatten.js";
 import type { FlatRule } from "#src/css/relational/selectors/flatten.js";
@@ -11,10 +12,6 @@ import type { Block } from "#src/css/parse/syntax/parser.js";
 import { BlockKind } from "#src/css/parse/syntax/parser.js";
 import type { Declaration } from "#src/css/translate/types.js";
 
-const CLASS_WEIGHT = 100;
-const TYPE_WEIGHT = 1;
-const WHERE = "where";
-
 /** One selector of a top-level rule, with the declarations it carries and the elements the markup says it matches. */
 export interface RuleSubject {
   declarations: readonly Declaration[];
@@ -22,17 +19,6 @@ export interface RuleSubject {
   /** Source order among the subjects. */
   order: number;
   matched: readonly TemplateElement[];
-}
-
-function specificityOf(compounds: readonly Compound[]) {
-  let specificity = 0;
-  for (const compound of compounds) {
-    const pseudoClasses = compound.pseudoClasses.filter(({ name }) => name !== WHERE);
-    specificity += (compound.classes.length + pseudoClasses.length) * CLASS_WEIGHT;
-    specificity += compound.elementType === null ? 0 : TYPE_WEIGHT;
-  }
-
-  return specificity;
 }
 
 // A state on the subject (`:hover`) is the control's to report, which a generated class cannot stand for.
@@ -56,7 +42,7 @@ function subjectOf({ context, selector, declarations, order }: {
   try {
     return {
       declarations,
-      specificity: specificityOf(parsed.compounds),
+      specificity: weightOf(specificityOf(parsed.compounds)),
       order,
       matched: matchingElements({
         compounds: parsed.compounds,

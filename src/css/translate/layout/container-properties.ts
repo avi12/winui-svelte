@@ -65,24 +65,19 @@ function kindsOf(typeValue: string) {
   return kinds;
 }
 
-// A container is an element with a type: it is registered, with its names and kinds,
-// for the `@container` rules of the elements under it.
+// A container is an element with a type, or with a name alone for the queries that ask for
+// that name or a custom property: it is registered for the `@container` rules of what it holds.
 function container(input: GroupInput) {
   const type = input.readers.get(TYPE);
   const names = input.readers.get(NAME);
   const kinds = type === undefined ? new Set<ContainerKind>() : kindsOf(type.declaration.value);
   if (kinds === null) {
-    type?.expected("size, inline-size, scroll-state or normal (a style container query has no WinUI meaning)");
+    type?.expected("size, inline-size, scroll-state or normal (every element answers a style query without one)");
     return [];
   }
 
-  const isContainer = kinds.size > 0;
+  const isContainer = kinds.size > 0 || names !== undefined;
   if (!isContainer) {
-    const isNameAlone = names !== undefined && type === undefined;
-    if (isNameAlone) {
-      names.warn("container-name does nothing without a container-type");
-    }
-
     return [];
   }
 

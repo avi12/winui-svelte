@@ -43,7 +43,7 @@ function expandBackground({ declaration, reader }: ExpansionInput) {
 }
 
 /** `font`: [style] [weight] size[/line-height] family, as its longhands. */
-export function expandFont({ declaration, reader }: ExpansionInput) {
+function expandFont({ declaration, reader }: ExpansionInput) {
   const words = reader.words;
   const sizeIndex = words.findIndex(word => parseLength(splitSlash(word)[0] ?? "") !== null);
   const isSizeMissing = sizeIndex === -1;

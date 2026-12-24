@@ -11,6 +11,8 @@ export interface GridTrackVerdict {
   reason: string;
   /** What to write instead. */
   advice: string;
+  /** Whether the build resolves the track where it can see the grid's children: a problem only where it could not. */
+  isResolvable?: true;
 }
 
 /**
@@ -24,8 +26,9 @@ export const GRID_TRACK_VERDICTS: readonly GridTrackVerdict[] = [
     pattern: /repeat\(\s*auto-(?:fill|fit)\b/giu,
     severity: SEVERITY_ERROR,
     what: match => `${match[0].replace(/\s+/gu, "")}, ...)`,
-    reason: "has no WinUI equivalent",
-    advice: "write explicit tracks, for example repeat(3, 1fr) or 1fr 1fr 1fr"
+    reason: "has no WinUI equivalent here",
+    advice: "it counts the tracks that fit across a flow, so it goes in grid-template-columns (or -rows with grid-auto-flow: column) with a size in px, as repeat(auto-fill, minmax(120px, 1fr))",
+    isResolvable: true
   },
   {
     pattern: /(?<![\w-])subgrid(?![\w-])/giu,
@@ -45,8 +48,9 @@ export const GRID_TRACK_VERDICTS: readonly GridTrackVerdict[] = [
     pattern: /\[[^\]]*\]/gu,
     severity: SEVERITY_ERROR,
     what: match => `the named line ${match[0]}`,
-    reason: "has no WinUI equivalent",
-    advice: "drop the name and place children with grid-column and grid-row numbers"
+    reason: "has no WinUI equivalent here",
+    advice: "the component build turns names into numbers in a top-level rule of a <grid> written in the same component; elsewhere place children with grid-column and grid-row numbers",
+    isResolvable: true
   },
   {
     pattern: /(?<![\w.-])-?\d*\.?\d+%/gu,

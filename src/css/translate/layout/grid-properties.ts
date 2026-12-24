@@ -8,6 +8,20 @@ const GRID_LINES = new Map<string, [string, string]>([
   ["grid-row", ["Grid.Row", "Grid.RowSpan"]]
 ]);
 
+/** A list of CSS tracks as WinUI's lengths; null when one of them is none, which the reader reports. */
+export function trackLengths({ text, reader, explain }: {
+  text: string;
+  reader: Reader;
+  explain: LowerOptions["explainGridTrack"];
+}) {
+  const lengths = splitWords(text).flatMap(repeated).flatMap(track => gridLength({
+    track,
+    reader,
+    explain
+  }) ?? []);
+  return reader.hasFailed ? null : lengths;
+}
+
 /** `grid-template-columns` or `-rows`: the tracks as the renderer's `columns="Auto,*,2*,120"` spells them. */
 export function gridTemplate({ target, member }: {
   target: "columns" | "rows";
@@ -17,23 +31,13 @@ export function gridTemplate({ target, member }: {
     members: [member],
     lower(input) {
       const reader = input.reading(member);
-      const tracks = splitWords(reader.declaration.value).flatMap(repeated);
-      const lengths = tracks.map(track => gridLength({
-        track,
+      const isNone = reader.declaration.value.toLowerCase() === "none";
+      const lengths = trackLengths({
+        text: isNone ? "" : reader.declaration.value,
         reader,
         explain: input.options.explainGridTrack
-      }));
-      const isNone = reader.declaration.value.toLowerCase() === "none";
-      const isUnusable = isNone || lengths.includes(null);
-      if (isUnusable) {
-        return isNone ? [{
-          kind: OUTPUT_WRITE,
-          target,
-          value: ""
-        }] : [];
-      }
-
-      return [{
+      });
+      return lengths === null ? [] : [{
         kind: OUTPUT_WRITE,
         target,
         value: lengths.join(",")

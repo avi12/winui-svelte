@@ -2,6 +2,8 @@ import type { Entry, Run } from "./container-run.ts";
 import { addLine, fail } from "./container-run.ts";
 import type { TemplateElement } from "#src/css/relational/selectors/template-elements.js";
 import { splitWords } from "#src/css/parse/math/values.js";
+import { displayWord } from "#src/css/translate/layout/display-words.js";
+import { ALIGNMENT_WORDS, CONTENT_WORDS } from "#src/css/translate/shorthand/keyword-shorthands.js";
 import type { Declaration } from "#src/css/translate/types.js";
 
 const ALIGN_ITEMS = "align-items";
@@ -13,14 +15,12 @@ const PLACE_CONTENT = "place-content";
 const DISPLAY = "display";
 const DIRECTION = "flex-direction";
 const WRAP = "flex-wrap";
+const FLOW = "flex-flow";
+const ANCHOR_CENTER = "anchor-center";
 const FILL = "1fr";
 const HALF_FILL = "0.5fr";
 
-const SELF_WORDS = new Map([
-  ["self-start", "start"],
-  ["self-end", "end"]
-]);
-const ALIGNMENT_WORDS: ReadonlySet<string> = new Set([
+const ALIGNMENTS: ReadonlySet<string> = new Set([
   "start",
   "end",
   "center",
@@ -28,8 +28,10 @@ const ALIGNMENT_WORDS: ReadonlySet<string> = new Set([
   "flex-start",
   "flex-end",
   "normal",
-  ...SELF_WORDS.keys()
+  ANCHOR_CENTER
 ]);
+const WRAPS: ReadonlySet<string> = new Set(["wrap", "nowrap", "wrap-reverse"]);
+const CONTENTS: ReadonlySet<string> = new Set([ALIGN_CONTENT, JUSTIFY_CONTENT, PLACE_CONTENT]);
 const HORIZONTAL_ONLY: ReadonlySet<string> = new Set(["left", "right"]);
 
 /** The properties of a container that are lowered into its children. */
@@ -43,7 +45,7 @@ export const CONTAINER_MEMBERS = [
 ];
 
 /** The properties that say what kind of container an element is. */
-export const KIND_MEMBERS = [DISPLAY, DIRECTION, WRAP];
+export const KIND_MEMBERS = [DISPLAY, DIRECTION, WRAP, FLOW];
 
 /** The values of `justify-content` and `align-content` that keep the children at the start, as WinUI's panels do. */
 export const NO_DISTRIBUTION: ReadonlySet<string> = new Set(["normal", "stretch", "start", "flex-start", "left"]);
@@ -71,12 +73,29 @@ const FOLDS = new Map<string, readonly (keyof Folded)[]>([
   [WRAP, ["wrap"]]
 ]);
 
+// The words of a value as the lowering reads them: what the panels do anyway is left out, and `block flex` is `flex`.
+function wordsOf({ property, value }: Declaration) {
+  const isDisplay = property === DISPLAY;
+  const known = CONTENTS.has(property) ? CONTENT_WORDS : ALIGNMENT_WORDS;
+  return isDisplay ? [displayWord(value)] : splitWords(value.toLowerCase())
+    .map(word => known.get(word) ?? word)
+    .filter(word => word !== "");
+}
+
 /** The container properties among `declarations`, the last one of each winning. */
 export function foldContainer(declarations: readonly Declaration[]) {
   const folded: Folded = {};
   for (const declaration of declarations) {
     const keys = FOLDS.get(declaration.property) ?? [];
-    const words = splitWords(declaration.value.toLowerCase());
+    const words = wordsOf(declaration);
+    const isFlow = declaration.property === FLOW;
+    for (const word of isFlow ? words : []) {
+      folded[WRAPS.has(word) ? "wrap" : "direction"] = {
+        value: word,
+        declaration
+      };
+    }
+
     for (const [i, key] of keys.entries()) {
       folded[key] = {
         value: words[i] ?? words[0] ?? "",
@@ -88,7 +107,7 @@ export function foldContainer(declarations: readonly Declaration[]) {
   return folded;
 }
 
-/** One axis of alignment for every child: the value is checked, and `self-start` and `self-end` are start and end. */
+/** One axis of alignment for every child, its value checked. */
 export function alignChildren({ run, entry, property, children }: {
   run: Run;
   entry: Entry;
@@ -97,7 +116,7 @@ export function alignChildren({ run, entry, property, children }: {
 }) {
   const word = entry.value;
   const isHorizontalWord = HORIZONTAL_ONLY.has(word) && property === "justify-self";
-  const isKnown = ALIGNMENT_WORDS.has(word) || isHorizontalWord;
+  const isKnown = ALIGNMENTS.has(word) || isHorizontalWord;
   if (!isKnown) {
     fail({
       run,
@@ -107,7 +126,8 @@ export function alignChildren({ run, entry, property, children }: {
     return;
   }
 
-  const value = SELF_WORDS.get(word) ?? word;
+  // An anchor centers only what a canvas places
+  const value = word === ANCHOR_CENTER ? "center" : word;
   for (const child of children) {
     addLine({
       run,
@@ -179,3 +199,20 @@ export const DISTRIBUTIONS = new Map<string, Distribution>([
     trailing: FILL
   }]
 ]);
+
+const MAIN_START: ReadonlySet<string> = new Set(["", "normal", "stretch", "flex-start"]);
+const MAIN_END = "flex-end";
+
+/** The spacer tracks of a flex container: a reversed one starts from its far edge, and `flex-end` is the near one. */
+export function flexDistribution({ value, isReversed }: {
+  value: string;
+  isReversed: boolean;
+}) {
+  const isFarEdge = isReversed && MAIN_START.has(value);
+  if (isFarEdge) {
+    return END_SPACE;
+  }
+
+  const isNearEdge = isReversed && value === MAIN_END;
+  return isNearEdge ? NO_SPACE : DISTRIBUTIONS.get(value) ?? NO_SPACE;
+}

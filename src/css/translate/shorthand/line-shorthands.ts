@@ -6,8 +6,8 @@ export const MAX_BOX_VALUES = 4;
 
 export const MAX_PAIR_VALUES = 2;
 
-// CSS's thin, medium and thick, in pixels.
-const BORDER_WIDTH_KEYWORDS = new Map([
+/** CSS's thin, medium and thick, in pixels. */
+export const BORDER_WIDTH_WORDS: ReadonlyMap<string, string> = new Map([
   ["thin", "1px"],
   ["medium", "3px"],
   ["thick", "5px"]
@@ -15,7 +15,9 @@ const BORDER_WIDTH_KEYWORDS = new Map([
 
 const DEFAULT_BORDER_WIDTH = "medium";
 
-const BORDER_STYLES = new Set(["none", "solid", "hidden"]);
+const SOLID = "solid";
+
+const BORDER_STYLES = new Set(["none", SOLID, "hidden"]);
 
 const UNSUPPORTED_BORDER_STYLES = new Set(["dashed", "dotted", "double", "groove", "ridge", "inset", "outset"]);
 
@@ -81,7 +83,7 @@ export function readLineWords({ reader, styles }: {
   let color: string | null = null;
   for (const word of reader.words) {
     const lower = word.toLowerCase();
-    const isWidth = parseLength(word) !== null || BORDER_WIDTH_KEYWORDS.has(lower);
+    const isWidth = parseLength(word) !== null || BORDER_WIDTH_WORDS.has(lower);
     if (UNSUPPORTED_BORDER_STYLES.has(lower)) {
       return reader.error(`${reader.declaration.property}: ${lower} has no WinUI meaning (WinUI draws solid lines only; use solid or none)`);
     }
@@ -103,7 +105,7 @@ export function readLineWords({ reader, styles }: {
   }
 
   return {
-    width: BORDER_WIDTH_KEYWORDS.get(width) ?? width,
+    width: BORDER_WIDTH_WORDS.get(width) ?? width,
     style,
     color
   };
@@ -124,12 +126,15 @@ export function expandBorder({ declaration, reader, sideNames }: {
     return [];
   }
 
+  // As CSS computes it, a side with no line has no width, so the style of one side is never the others'.
+  const isHidden = words.style !== SOLID;
+  const isWholeBorder = sideNames.length === MAX_BOX_VALUES;
   const widths = sideNames.map(side => longhand({
     declaration,
     property: `border-${side}-width`,
-    value: words.width
+    value: isHidden ? "0" : words.width
   }));
-  const rest = [longhand({
+  const rest = isHidden && !isWholeBorder ? [] : [longhand({
     declaration,
     property: "border-style",
     value: words.style

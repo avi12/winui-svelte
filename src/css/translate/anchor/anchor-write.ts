@@ -1,3 +1,5 @@
+import { DerivedMap } from "#src/runtime/derived-map.js";
+
 // What `right` and `bottom` on a canvas lower to: the one write the position
 // group produces and the anchor group applies, apart from both so the position
 // module carries nothing of how an element is placed.
@@ -13,10 +15,12 @@ export interface Anchor {
   readonly left: number | null;
   readonly hasWidth: boolean;
   readonly hasHeight: boolean;
+  /** The sides whose margin is `auto`; absent for none. */
+  readonly autoMargins?: readonly string[];
 }
 
 // The write is a string, and the runtime that applies it is the one that lowered it.
-const anchorsByText = new Map<string, Anchor>();
+const anchorsByText = new DerivedMap<string, Anchor>();
 
 /** The write value for an anchored element. */
 export function writeAnchor(anchor: Anchor) {

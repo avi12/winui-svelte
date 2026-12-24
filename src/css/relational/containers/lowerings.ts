@@ -2,11 +2,10 @@ import type { Run } from "./container-run.ts";
 import type { TemplateElement } from "#src/css/relational/selectors/template-elements.js";
 import type { ChildFacts } from "./container-children.ts";
 import type { Folded } from "./container-alignment.ts";
-import type { Declaration } from "#src/css/translate/types.js";
 import { ElementType } from "#src/css/translate/engine/property-kit.js";
 import { FlexBasisKind, type FlexItem } from "./flex-values.ts";
-import { orientationOf } from "#src/css/translate/layout/layout-properties.js";
-import { alignChildren, DISTRIBUTIONS, keepAtStart, NO_DISTRIBUTION, NO_SPACE } from "./container-alignment.ts";
+import { alignChildren, DISTRIBUTIONS, flexDistribution, keepAtStart, NO_DISTRIBUTION } from "./container-alignment.ts";
+import type { Distribution } from "./container-alignment.ts";
 import { rejectGrowth } from "./container-children.ts";
 import { addLine, fail, failElement } from "./container-run.ts";
 
@@ -14,11 +13,18 @@ const COLUMN = "column";
 
 const ROW = "row";
 
+const REVERSE = "-reverse";
+
+const DIRECTIONS: ReadonlySet<string> = new Set([ROW, COLUMN, `${ROW}${REVERSE}`, `${COLUMN}${REVERSE}`]);
+
+// Where a reversed stack starts: these keep its children where a stack-panel lays them.
+const STACK_NEAR_EDGES: ReadonlySet<string> = new Set(["flex-end", "start", "left"]);
+
+const FREE_SPACE = "1fr";
+
 export const NO_WRAP = "nowrap";
 
 export const WRAP = "flex-wrap";
-
-const HORIZONTAL = "Horizontal";
 
 export const FLEX_DISPLAYS: ReadonlySet<string> = new Set(["flex", "inline-flex"]);
 
@@ -37,7 +43,6 @@ interface Lowering {
   container: TemplateElement;
   children: readonly ChildFacts[];
   folded: Folded;
-  declarations: readonly Declaration[];
 }
 
 /** The layout mode the declarations of a container ask for. */
@@ -66,14 +71,15 @@ function trackOf(item: FlexItem) {
   return pixels > 0 ? `${pixels}px` : "auto";
 }
 
-// Whether a stack lays out along a row: `flex-direction`, else `display: flex`, else WinUI's own vertical.
-function isRowOf(declarations: readonly Declaration[]) {
-  const computed = new Map<string, Declaration>();
-  for (const declaration of declarations) {
-    computed.set(declaration.property, declaration);
-  }
+/** The direction of a flex container when it runs backwards (`row-reverse`, `column-reverse`). */
+export function reversedDirection(folded: Folded) {
+  const { direction } = folded;
+  return direction?.value.endsWith(REVERSE) === true ? direction : undefined;
+}
 
-  return (orientationOf(computed) ?? HORIZONTAL) === HORIZONTAL;
+// Whether a flex container lays out along a row, which is CSS's own direction.
+function isRowOf({ direction }: Folded) {
+  return direction?.value.startsWith(COLUMN) !== true;
 }
 
 // The cross axis of a flex container: each child aligns itself on it.
@@ -95,12 +101,60 @@ function alignCross({ run, folded, children, isRow }: {
   }
 }
 
-function lowerStack({ run, container, children, folded, declarations }: Lowering) {
-  const isRow = isRowOf(declarations);
-  keepAtStart({
+// A stack starts from its near edge, so a reversed one is written in the direction WinUI has, with its children turned around.
+function lowerStackDirection({ run, container, folded }: Lowering) {
+  const reversed = reversedDirection(folded);
+  const isForward = reversed === undefined;
+  if (isForward) {
+    keepAtStart({
+      run,
+      entry: folded.justifyContent,
+      reason: "a stack-panel lays its children from the start; write the container as a <grid> with display: flex, which spaces them"
+    });
+    return;
+  }
+
+  const isAtNearEdge = STACK_NEAR_EDGES.has(folded.justifyContent?.value ?? "");
+  if (!isAtNearEdge) {
+    fail({
+      run,
+      declaration: reversed.declaration,
+      message: `${reversed.declaration.property}: ${reversed.value} has no WinUI meaning here (it packs the children at the far edge, and a stack-panel packs them at the near one; write justify-content: flex-end for the near edge, or the container as a <grid> with display: flex)`
+    });
+  }
+
+  addLine({
     run,
-    entry: folded.justifyContent,
-    reason: "a stack-panel lays its children from the start; write the container as a <grid> with display: flex, which spaces them"
+    element: container,
+    line: `flex-direction: ${reversed.value.slice(0, -REVERSE.length)}`
+  });
+}
+
+// The free space `margin-left: auto` takes in a flex row is a grid's; in a stack it would do nothing.
+function rejectAutoMargins({ run, folded, children, isRow }: Lowering & {
+  isRow: boolean;
+}) {
+  const isFlex = folded.direction !== undefined || FLEX_DISPLAYS.has(folded.display?.value ?? "");
+  const [near, far] = isRow ? ["left", "right"] as const : ["top", "bottom"] as const;
+  for (const { element, margins } of isFlex ? children : []) {
+    const isPushed = margins[near] || margins[far];
+    if (isPushed) {
+      failElement({
+        run,
+        element,
+        message: `margin-${margins[near] ? near : far}: auto on <element> has no free space to take in a <stack-panel>, which is as long as its children; write the container as a <grid> with display: flex`
+      });
+    }
+  }
+}
+
+function lowerStack(input: Lowering) {
+  const { run, container, children, folded } = input;
+  const isRow = isRowOf(folded);
+  lowerStackDirection(input);
+  rejectAutoMargins({
+    ...input,
+    isRow
   });
   alignCross({
     run,
@@ -132,16 +186,6 @@ function lowerStack({ run, container, children, folded, declarations }: Lowering
 }
 
 function lowerGrid({ run, children, folded }: Lowering) {
-  keepAtStart({
-    run,
-    entry: folded.justifyContent,
-    reason: "a grid's tracks are the ones grid-template-columns lists; give it a track of 1fr around the content instead"
-  });
-  keepAtStart({
-    run,
-    entry: folded.alignContent,
-    reason: "a grid's tracks are the ones grid-template-rows lists; give it a track of 1fr around the content instead"
-  });
   const elements = children.map(({ element }) => element);
   const { alignItems, justifyItems } = folded;
   const hasAlignItems = alignItems !== undefined;
@@ -165,30 +209,65 @@ function lowerGrid({ run, children, folded }: Lowering) {
   }
 }
 
-// The tracks of a flex container written as a grid: one for each child, and the spacers `justify-content` asks for.
-function flexTracks({ children, folded }: {
+// The space a flex container leaves around a child: before it, and after it when nothing comes next.
+interface FreeSpace {
+  before: string | null;
+  after: string | null;
+}
+
+// An auto margin takes the free space before justify-content sees any, and growth takes it before both.
+function freeSpaces({ children, distribution, isRow }: {
   children: readonly ChildFacts[];
-  folded: Folded;
+  distribution: Distribution;
+  isRow: boolean;
 }) {
+  const [near, far] = isRow ? ["left", "right"] as const : ["top", "bottom"] as const;
   const isShared = children.some(({ flex }) => flex.grow > 0);
-  const space = isShared ? NO_SPACE : DISTRIBUTIONS.get(folded.justifyContent?.value ?? "") ?? NO_SPACE;
-  const tracks: string[] = space.leading === null ? [] : [space.leading];
-  const lines: number[] = [];
-  for (const [i, child] of children.entries()) {
-    const spacer = space.between;
-    const isBetween = i > 0 && spacer !== null;
-    if (isBetween) {
-      tracks.push(spacer);
+  const hasAutoMargin = children.some(({ margins }) => margins[near] || margins[far]);
+  return children.map(({ margins }, i) => {
+    if (isShared) {
+      return {
+        before: null,
+        after: null
+      } satisfies FreeSpace;
     }
 
-    tracks.push(trackOf(child.flex));
-    lines.push(tracks.length);
-  }
+    const isLast = i === children.length - 1;
+    if (hasAutoMargin) {
+      return {
+        before: margins[near] ? FREE_SPACE : null,
+        after: margins[far] ? FREE_SPACE : null
+      } satisfies FreeSpace;
+    }
 
-  const { trailing } = space;
-  const hasTrailing = trailing !== null;
-  if (hasTrailing) {
-    tracks.push(trailing);
+    return {
+      before: i === 0 ? distribution.leading : distribution.between,
+      after: isLast ? distribution.trailing : null
+    } satisfies FreeSpace;
+  });
+}
+
+// The tracks of a flex container written as a grid: one for each child, and the ones that take the free space.
+function flexTracks({ children, folded, isRow }: {
+  children: readonly ChildFacts[];
+  folded: Folded;
+  isRow: boolean;
+}) {
+  const tracks: string[] = [];
+  const lines: number[] = [];
+  const spaces = freeSpaces({
+    children,
+    isRow,
+    distribution: flexDistribution({
+      value: folded.justifyContent?.value ?? "",
+      isReversed: reversedDirection(folded) !== undefined
+    })
+  });
+  for (const [i, child] of children.entries()) {
+    const { before = null, after = null } = spaces[i] ?? {};
+    tracks.push(...before === null ? [] : [before], trackOf(child.flex));
+    lines.push(tracks.length);
+    tracks.push(...after === null ? [] : [after]);
   }
 
   return {
@@ -201,17 +280,17 @@ function flexTracks({ children, folded }: {
 // `justify-content` leaves), each child in its own.
 function lowerGridFlex({ run, container, children, folded }: Lowering) {
   const { direction, justifyContent } = folded;
-  const isDirectionKnown = direction === undefined || direction.value === ROW || direction.value === COLUMN;
+  const isDirectionKnown = direction === undefined || DIRECTIONS.has(direction.value);
   if (!isDirectionKnown) {
     fail({
       run,
       declaration: direction.declaration,
-      message: `flex-direction: ${direction.value} has no WinUI meaning (write row or column, and order the children as they should appear)`
+      message: `flex-direction: ${direction.value} has no WinUI meaning (row, column, row-reverse or column-reverse)`
     });
     return;
   }
 
-  const isRow = direction?.value !== COLUMN;
+  const isRow = isRowOf(folded);
   const axis = isRow ? "column" : "row";
   if (!container.childLevel.isStatic) {
     failElement({
@@ -235,7 +314,8 @@ function lowerGridFlex({ run, container, children, folded }: Lowering) {
 
   const { tracks, lines } = flexTracks({
     children,
-    folded
+    folded,
+    isRow
   });
   addLine({
     run,

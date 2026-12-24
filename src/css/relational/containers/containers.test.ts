@@ -158,12 +158,78 @@ test("a flex grid with an {#each} cannot know its tracks and says so", () => {
   assert.match(diagnostics[0]?.message ?? "", /<grid> \(line 1\) is a flex container whose tracks are made from its children/u);
 });
 
-test("a reversed direction has no WinUI meaning", () => {
-  const { diagnostics } = resolve({
+test("a reversed flex grid places its children backwards from the far edge, and leaves the markup as it is", () => {
+  const { source, diagnostics } = resolve({
     markup: `<grid class="row">${BUTTONS}</grid>`,
     css: ".row { display: flex; flex-direction: row-reverse }"
   });
-  assert.match(diagnostics[0]?.message ?? "", /flex-direction: row-reverse has no WinUI meaning/u);
+  assert.deepEqual(diagnostics, []);
+  assert.match(source, /grid-template-columns: 1fr auto auto;/u);
+  assert.match(source, /<button class="a wsc-3">A<\/button><button class="b wsc-2">B<\/button>/u);
+  assert.match(source, /:where\(\.wsc-2\) \{ grid-column: 2; \}/u);
+  assert.match(source, /:where\(\.wsc-3\) \{ grid-column: 3; \}/u);
+});
+
+test("flex-end is the near edge of a reversed flex grid, and flex-flow says the direction too", () => {
+  const { source, diagnostics } = resolve({
+    markup: `<grid class="col">${BUTTONS}</grid>`,
+    css: ".col { display: flex; flex-flow: column-reverse nowrap; justify-content: flex-end }"
+  });
+  assert.deepEqual(diagnostics, []);
+  assert.match(source, /grid-template-rows: auto auto;/u);
+  assert.doesNotMatch(source, /flex-flow|justify-content/u);
+});
+
+test("a reversed stack-panel is written backwards when it packs at the near edge", () => {
+  const { source, diagnostics } = resolve({
+    markup: `<stack-panel class="bar">${BUTTONS}</stack-panel>`,
+    css: ".bar { display: flex; flex-direction: row-reverse; justify-content: flex-end }"
+  });
+  assert.deepEqual(diagnostics, []);
+  assert.match(source, /<button class="b">B<\/button><button class="a">A<\/button>/u);
+  assert.match(source, /:where\(\.wsc-1\) \{ flex-direction: row; \}/u);
+  assert.doesNotMatch(source, /row-reverse/u);
+});
+
+test("a reversed stack-panel that packs at the far edge, or whose children are not fixed, is an error", () => {
+  const far = resolve({
+    markup: `<stack-panel class="bar">${BUTTONS}</stack-panel>`,
+    css: ".bar { display: flex; flex-direction: row-reverse }"
+  });
+  assert.match(far.diagnostics[0]?.message ?? "", /flex-direction: row-reverse has no WinUI meaning here \(it packs the children at the far edge/u);
+  const each = resolve({
+    markup: "<stack-panel class=\"bar\">{#each items as item}<button>{item}</button>{/each}</stack-panel>",
+    css: ".bar { flex-direction: column-reverse; justify-content: flex-end }"
+  });
+  assert.match(each.diagnostics[0]?.message ?? "", /flex-direction: <stack-panel> holds an \{#each\}/u);
+});
+
+test("an auto margin takes the free space of a flex grid before justify-content does", () => {
+  const { source, diagnostics } = resolve({
+    markup: `<grid class="row">${BUTTONS}</grid>`,
+    css: ".row { display: flex; justify-content: center }\n.b { margin: 0 0 0 auto }"
+  });
+  assert.deepEqual(diagnostics, []);
+  assert.match(source, /grid-template-columns: auto 1fr auto;/u);
+  assert.match(source, /margin: 0 0 0 auto/u);
+});
+
+test("an auto margin along a flex stack-panel is an error that points to a grid", () => {
+  const { diagnostics } = resolve({
+    markup: `<stack-panel class="bar">${BUTTONS}</stack-panel>`,
+    css: ".bar { display: flex }\n.b { margin-left: auto }"
+  });
+  assert.match(diagnostics[0]?.message ?? "", /margin-left: auto on <button> \(line 1\) has no free space to take/u);
+});
+
+test("safe is what a panel does, and the flow keywords are start and end", () => {
+  const { source, diagnostics } = resolve({
+    markup: `<grid class="row">${BUTTONS}</grid>`,
+    css: ".row { display: block flex; justify-content: safe center; align-items: flow-end }"
+  });
+  assert.deepEqual(diagnostics, []);
+  assert.match(source, /grid-template-columns: 1fr auto auto 1fr;/u);
+  assert.match(source, /align-self: end;/u);
 });
 
 test("order writes the children in that order, keeping the text between them and their classes", () => {

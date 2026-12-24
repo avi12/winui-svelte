@@ -1,4 +1,6 @@
 import { ANCHOR_TARGET, writeAnchor } from "#src/css/translate/anchor/anchor-write.js";
+import { ANCHOR_WORD } from "#src/css/translate/anchor/anchor-word.js";
+import { isPlacedByAnchor } from "#src/css/translate/anchor/anchored/placed-by-anchor.js";
 import { SIDES } from "./box-properties.ts";
 import { OUTPUT_WRITE, setter } from "#src/css/translate/engine/property-kit.js";
 import type { GroupInput, Output, PropertyGroup } from "#src/css/translate/engine/property-kit.js";
@@ -10,6 +12,8 @@ const OFFSETS = SIDES;
 const POSITION = "position";
 const INSET = "inset";
 const AUTO = "auto";
+// The sizes that fill what is between two edges
+const FILLING_SIZES: ReadonlySet<string> = new Set([AUTO, "100%", "stretch"]);
 const ABSOLUTE_POSITIONS = new Set(["absolute", "fixed"]);
 const STATIC_POSITIONS = new Set(["static", "relative", "sticky", ...ABSOLUTE_POSITIONS]);
 // What also moves the element, so a sticky one cannot have them.
@@ -32,6 +36,12 @@ function offsetOf({ input, side }: {
     return null;
   }
 
+  const isMeasured = word.startsWith(ANCHOR_WORD);
+  if (isMeasured) {
+    reader.error(`${side}: anchor() places an absolute element only (add position: absolute)`);
+    return null;
+  }
+
   const isAuto = word.toLowerCase() === AUTO;
   return isAuto ? null : {
     reader,
@@ -44,16 +54,22 @@ function hasSize({ input, property }: {
   property: "width" | "height";
 }) {
   const value = input.computed.get(property)?.value.toLowerCase();
-  return value !== undefined && value !== AUTO;
+  return value !== undefined && !FILLING_SIZES.has(value);
 }
 
 // A canvas places by its near edges only, so an axis with a far edge is written
 // to the element (the anchor group) and its near edge gets no setter.
 function absolute(input: GroupInput) {
+  // The anchored group places an element whose place is another one's
+  if (isPlacedByAnchor(input.computed)) {
+    return [];
+  }
+
   const [top, right, bottom, left] = OFFSETS.map(side => offsetOf({
     input,
     side
   })?.pixels ?? null);
+  const autoMargins = OFFSETS.filter(side => input.computed.get(`margin-${side}`)?.value.toLowerCase() === AUTO);
   const anchor = {
     top: top ?? null,
     right: right ?? null,
@@ -66,7 +82,10 @@ function absolute(input: GroupInput) {
     hasHeight: hasSize({
       input,
       property: "height"
-    })
+    }),
+    ...autoMargins.length > 0 && {
+      autoMargins
+    }
   };
   const outputs: Output[] = [];
   const isLeftSet = anchor.right === null && anchor.left !== null;

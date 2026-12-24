@@ -9,6 +9,8 @@ const ALIGNMENTS = enumMap([
   ["end", "End"],
   ["flex-end", "End"],
   ["center", "Center"],
+  // Off a canvas there is no anchor to center on, and CSS centers in the cell
+  ["anchor-center", "Center"],
   ["stretch", "Stretch"],
   ["normal", "Stretch"],
   ["auto", "Stretch"]
@@ -70,7 +72,7 @@ export function alignmentProperty({ member, property, startName, endName }: {
 }
 
 /** The orientation a flex container lays out in, from its `flex-direction` and `display`; null when neither says. */
-export function orientationOf(computed: ReadonlyMap<string, Declaration>) {
+function orientationOf(computed: ReadonlyMap<string, Declaration>) {
   const direction = computed.get("flex-direction")?.value.toLowerCase();
   const isColumn = direction === "column";
   if (isColumn) {
@@ -209,7 +211,9 @@ export function gap(input: GroupInput) {
   return [];
 }
 
-/** `overflow-x` and `overflow-y`: a scroll viewer's scroll bar visibility. */
+const CLIPPED = "Disabled";
+
+/** `overflow-x` and `overflow-y`: a scroll viewer's scroll bar visibility; what only clips is another element's too. */
 export function overflow(input: GroupInput) {
   const outputs: Output[] = [];
   const axes: [string, string][] = [
@@ -229,9 +233,13 @@ export function overflow(input: GroupInput) {
       choices: SCROLL_BAR_VISIBILITIES
     });
     const { elementType } = input.options;
-    const isOnWrongType = visibility !== null && elementType !== null && elementType !== ElementType.SCROLL_VIEWER;
-    if (isOnWrongType) {
-      reader.error(`${member}: ${word} has no WinUI meaning on ${describeType(elementType)} (scrolling belongs to a <scroll-viewer>; WinUI has no Style value for clipping)`);
+    const isElsewhere = visibility !== null && elementType !== null && elementType !== ElementType.SCROLL_VIEWER;
+    if (isElsewhere) {
+      // The opt-in overflow clip group reads the rest
+      const isClip = visibility === CLIPPED;
+      if (!isClip) {
+        reader.error(`${member}: ${word} has no WinUI meaning on ${describeType(elementType)} (scrolling belongs to a <scroll-viewer>)`);
+      }
     } else if (visibility !== null) {
       outputs.push(
         setter({

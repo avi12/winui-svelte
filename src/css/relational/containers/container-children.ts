@@ -2,6 +2,9 @@ import { fail, failElement, take } from "./container-run.ts";
 import type { Run } from "./container-run.ts";
 import { applyFlex, DEFAULT_FLEX, FLEX_MEMBERS } from "./flex-values.ts";
 import type { FlexItem } from "./flex-values.ts";
+import { autoMargins } from "./auto-margins.ts";
+import type { AutoMargins } from "./auto-margins.ts";
+import type { Entry } from "./container-run.ts";
 import type { TemplateElement } from "#src/css/relational/selectors/template-elements.js";
 import type { Declaration } from "#src/css/translate/types.js";
 
@@ -17,6 +20,8 @@ export interface ChildFacts {
   order: number;
   /** The `order` declaration, or null when the child has none. */
   declared: Declaration | null;
+  /** The sides whose margin takes the free space. */
+  margins: AutoMargins;
 }
 
 function flexOf({ run, declarations, element }: {
@@ -106,40 +111,52 @@ export function childFacts({ run, children, declarationsOf }: {
         element
       }),
       order,
-      declared
+      declared,
+      margins: autoMargins(declarations)
     } satisfies ChildFacts;
   });
 }
 
+/** How the direction of a flex container turns its children around. */
+export interface Turn {
+  /** The direction, when it is a `-reverse` one. */
+  reversed: Entry | undefined;
+  /** Whether each child is placed by a track, so the markup stays as it is written. */
+  isPlaced: boolean;
+}
+
 /**
- * The children in the order `order` gives them. When that is not the order
- * they are written in, a move is recorded that writes them so (the markup is
- * what WinUI lays out, so the order is the markup's); children that are not
- * fixed in the markup (a block or a component among them) are an error.
+ * The children in the order they appear: `order` sorts them and a reversed
+ * direction turns them around. When that is not the order they are written in,
+ * a move is recorded that writes them so (the markup is what WinUI lays out, so
+ * the order is the markup's); children that are not fixed in the markup (a
+ * block or a component among them) are an error.
  */
-export function reorder({ run, container, children }: {
+export function reorder({ run, container, children, turn }: {
   run: Run;
   container: TemplateElement;
   children: readonly ChildFacts[];
+  turn: Turn;
 }) {
-  const declaredBy = children.map(child => child.declared).find(declaration => declaration !== null);
-  const hasOrder = declaredBy !== undefined;
-  if (!hasOrder) {
-    return children;
-  }
-
-  if (!container.childLevel.isStatic) {
+  const ordered = children.map(child => child.declared).find(declaration => declaration !== null);
+  const isReversed = turn.reversed !== undefined;
+  const isMoved = isReversed && !turn.isPlaced;
+  const declaredBy = ordered ?? (isMoved ? turn.reversed?.declaration : undefined);
+  const isHidden = declaredBy !== undefined && !container.childLevel.isStatic;
+  if (isHidden) {
     fail({
       run,
       declaration: declaredBy,
-      message: `order: <${container.name}> holds an {#each}, an {#if} or a component, so its children have no fixed place in the markup to reorder; sort the list in the script`
+      message: `${declaredBy.property}: <${container.name}> holds an {#each}, an {#if} or a component, so its children have no fixed place in the markup to reorder; sort the list in the script`
     });
     return children;
   }
 
-  const sequence = children.map((_child, i) => i).toSorted((first, second) => (
+  const sorted = children.map((_child, i) => i).toSorted((first, second) => (
     (children[first]?.order ?? 0) - (children[second]?.order ?? 0) || first - second
   ));
+  const visual = isReversed ? sorted.toReversed() : sorted;
+  const sequence = isMoved ? visual : sorted;
   const isSorted = sequence.every((written, i) => written === i);
   if (!isSorted) {
     run.moves.push({
@@ -151,7 +168,7 @@ export function reorder({ run, container, children }: {
     });
   }
 
-  return sequence.map(i => children[i]).filter(child => child !== undefined);
+  return visual.map(i => children[i]).filter(child => child !== undefined);
 }
 
 /** Reports a child that a stack-panel cannot give the free space to. */

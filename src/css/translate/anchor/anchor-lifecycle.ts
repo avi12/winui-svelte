@@ -46,6 +46,10 @@ export function anchorPin({ anchor, surface }: {
   surface: AnchorSurface;
 }) {
   const written = new Map<AnchorProperty, number>();
+  function isAuto(side: string) {
+    return anchor.autoMargins?.includes(side) === true;
+  }
+
   function refresh() {
     const { parent, desired, margin } = surface.measure();
     const horizontal = anchorAxis({
@@ -54,7 +58,9 @@ export function anchorPin({ anchor, surface }: {
       hasSize: anchor.hasWidth,
       parentSize: parent.width,
       desiredSize: desired.width,
-      margin: margin.width
+      margin: margin.width,
+      isNearAuto: isAuto("left"),
+      isFarAuto: isAuto("right")
     });
     const vertical = anchorAxis({
       near: anchor.top,
@@ -62,7 +68,9 @@ export function anchorPin({ anchor, surface }: {
       hasSize: anchor.hasHeight,
       parentSize: parent.height,
       desiredSize: desired.height,
-      margin: margin.height
+      margin: margin.height,
+      isNearAuto: isAuto("top"),
+      isFarAuto: isAuto("bottom")
     });
     const values = [
       [AnchorProperty.LEFT, horizontal.position],

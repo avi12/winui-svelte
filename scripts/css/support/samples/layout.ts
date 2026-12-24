@@ -2,10 +2,62 @@ import type { Samples } from "#scripts/css/support/sample.ts";
 import { sample } from "#scripts/css/support/sample.ts";
 
 const GRID = "<grid class=\"x\"><button class=\"a\">a</button><button class=\"b\">b</button></grid>";
+const CANVAS = "<canvas class=\"x\"><button class=\"b\">b</button><border class=\"a\"></border></canvas>";
+const LOGICAL_BORDERS = ["border", "border-top", "border-right", "border-bottom", "border-left", "border-block", "border-block-start", "border-block-end", "border-inline", "border-inline-start", "border-inline-end"];
+const CORNERS = ["border-radius", "border-top-left-radius", "border-top-right-radius", "border-bottom-right-radius", "border-bottom-left-radius", "border-start-start-radius", "border-start-end-radius", "border-end-end-radius", "border-end-start-radius"];
+const SIDEWAYS_INSETS = ["left", "right", "inset-inline", "inset-inline-start", "inset-inline-end"];
+const ALIGNMENTS = ["align-items", "align-self", "justify-items", "justify-self", "place-items", "place-self"];
 const STACK = "<stack-panel class=\"x\"><button class=\"a\">a</button><button class=\"b\">b</button></stack-panel>";
 
 /** Boxes, grids, flex containers and positions. */
 export const LAYOUT_SAMPLES: Samples = new Map([
+  // A border with no style is none, whatever its width and color
+  ...LOGICAL_BORDERS.flatMap(property => [
+    ...["thin", "medium", "thick"].map(width => [`css.properties.${property}.${width}`, sample({ css: `${property}: ${width} solid red` })] as const),
+    [`css.properties.${property}.transparent`, sample({ css: `${property}: 1px solid transparent` })] as const,
+    [`css.properties.${property}.currentColor`, sample({ css: `color: red; ${property}: 1px solid currentColor` })] as const
+  ]),
+  ...LOGICAL_BORDERS.map(property => [`css.properties.${property}-color.currentColor`, sample({
+    css: `color: red; ${property}-color: currentColor`
+  })] as const),
+  ...CORNERS.map(property => [`css.properties.${property}.percentages`, sample({
+    css: `width: 40px; height: 40px; ${property}: 50%`
+  })] as const),
+  ...SIDEWAYS_INSETS.map(property => [`css.properties.${property}.anchor`, sample({
+    css: `.b { anchor-name: --a; } .a { position: absolute; position-anchor: --a; ${property}: anchor(center); }`,
+    markup: CANVAS
+  })] as const),
+  ["css.properties.inset.anchor", sample({
+    css: ".b { anchor-name: --a; } .a { position: absolute; position-anchor: --a; inset: anchor(bottom) auto auto anchor(left); }",
+    markup: CANVAS
+  })],
+  ...ALIGNMENTS.map(property => [`css.properties.${property}.safe`, sample({
+    css: `.x { ${property}: safe center; }`,
+    markup: GRID
+  })] as const),
+  ...ALIGNMENTS.map(property => [`css.properties.${property}.unsafe`, sample({
+    css: `.x { ${property}: unsafe center; }`,
+    markup: GRID
+  })] as const),
+  ["css.properties.position", sample({
+    css: ".a { position: absolute; top: 1px; left: 2px; }",
+    markup: CANVAS
+  })],
+  ["css.properties.position-try-fallbacks.position-area", sample({
+    css: ".b { anchor-name: --a; } .a { position: absolute; position-anchor: --a; position-area: bottom; position-try-fallbacks: top, right; }",
+    markup: CANVAS
+  })],
+  ["css.properties.position-visibility", sample({ css: "position-visibility: no-overflow" })],
+  ["css.properties.visibility", sample({ css: "visibility: hidden" })],
+  ["css.properties.overflow-anchor", sample({ css: "overflow-anchor: none" })],
+  ["css.properties.field-sizing", sample({ css: "field-sizing: content" })],
+  ["css.properties.custom-property", sample({ css: "--tint: red; color: var(--tint)" })],
+  ["css.properties.grid-template-columns.animation", sample({
+    css: "@keyframes a { from { grid-template-columns: 1fr 1fr; } to { grid-template-columns: 2fr 1fr; } } .x { animation: a 1s; }"
+  })],
+  ["css.properties.grid-template-rows.animation", sample({
+    css: "@keyframes a { from { grid-template-rows: 1fr 1fr; } to { grid-template-rows: 2fr 1fr; } } .x { animation: a 1s; }"
+  })],
   ["css.properties.align-items", sample({
     css: ".x { align-items: center; }",
     markup: GRID
@@ -31,16 +83,24 @@ export const LAYOUT_SAMPLES: Samples = new Map([
     markup: GRID
   })],
   ["css.properties.flex", sample({
-    css: ".a { flex: 1; }",
-    markup: STACK
+    css: ".x { display: flex; } .a { flex: 1; }",
+    markup: GRID
   })],
   ["css.properties.flex-basis", sample({
     css: ".a { flex-basis: 100px; }",
     markup: STACK
   })],
+  ["css.properties.flex.auto", sample({
+    css: ".x { display: flex; } .a { flex: auto; }",
+    markup: GRID
+  })],
+  ["css.properties.flex.content", sample({
+    css: ".x { display: flex; } .a { flex: content; }",
+    markup: GRID
+  })],
   ["css.properties.flex-grow", sample({
-    css: ".a { flex-grow: 1; }",
-    markup: STACK
+    css: ".x { display: flex; } .a { flex-grow: 1; }",
+    markup: GRID
   })],
   ["css.properties.flex-shrink", sample({
     css: ".a { flex-shrink: 1; }",
@@ -56,14 +116,6 @@ export const LAYOUT_SAMPLES: Samples = new Map([
   })],
   ["css.properties.align-items.baseline", sample({
     css: ".x { align-items: baseline; }",
-    markup: GRID
-  })],
-  ["css.properties.align-items.safe", sample({
-    css: ".x { align-items: safe center; }",
-    markup: GRID
-  })],
-  ["css.properties.align-items.unsafe", sample({
-    css: ".x { align-items: unsafe center; }",
     markup: GRID
   })],
   ["css.properties.align-items.flow-start", sample({
@@ -191,10 +243,10 @@ export const LAYOUT_SAMPLES: Samples = new Map([
   ["css.properties.z-index.negative_values", sample({ css: "z-index: -1" })],
   ["css.properties.position-area", sample({
     css: ".b { anchor-name: --a; } .a { position: absolute; position-anchor: --a; position-area: bottom; }",
-    markup: GRID
+    markup: CANVAS
   })],
   ["css.properties.position-anchor", sample({
     css: ".b { anchor-name: --a; } .a { position: absolute; position-anchor: --a; top: anchor(bottom); }",
-    markup: GRID
+    markup: CANVAS
   })]
 ]);
