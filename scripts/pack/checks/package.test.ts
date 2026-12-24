@@ -61,8 +61,8 @@ test("no export points at a TypeScript source", () => {
   }
 });
 
-// An ambient declaration an app references; there is no module behind it.
-const TYPES_ONLY_EXPORT = "./css/stylesheet";
+// Ambient declarations an app references; there is no module behind them.
+const TYPES_ONLY_EXPORTS = new Set(["./css/stylesheet", "./ecmascript/text-imports"]);
 
 test("every export has types, and a default that is JavaScript", () => {
   for (const [name, entry] of Object.entries(manifest.exports)) {
@@ -78,7 +78,7 @@ test("every export has types, and a default that is JavaScript", () => {
 
     const conditions = exportsSchema.parse(entry);
     assert.ok(typeof conditions["types"] === "string", `${name} has no types`);
-    const isTypesOnly = name === TYPES_ONLY_EXPORT;
+    const isTypesOnly = TYPES_ONLY_EXPORTS.has(name);
     if (isTypesOnly) {
       continue;
     }
