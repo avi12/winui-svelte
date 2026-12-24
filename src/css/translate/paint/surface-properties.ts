@@ -1,13 +1,14 @@
 import { translation } from "#src/css/translate/animation/motion-properties.js";
 import { OUTPUT_CONTENT, OUTPUT_SETTER, setter } from "#src/css/translate/engine/property-kit.js";
 import type { GroupInput, PropertyGroup } from "#src/css/translate/engine/property-kit.js";
-import { SHADOW_CAST_ON, SHADOW_MODE, ShadowMode } from "#src/css/translate/shape/shadow-mode.js";
+import { SHADOW_CAST_ON, SHADOW_MODE, ShadowMode } from "#src/css/translate/shape/shadow/shadow-mode.js";
 import { parseShadowLayer } from "#src/css/parse/paint/box-shadow.js";
 import { Reader } from "#src/css/parse/syntax/reader.js";
 import { splitCommas } from "#src/css/parse/math/values.js";
 
 const ELEVATION = "-winui-elevation";
 const BOX_SHADOW = "box-shadow";
+const NONE = "none";
 
 /**
  * The elements that draw a shadow of their own unless IsDefaultShadowEnabled
@@ -90,16 +91,18 @@ function elevation(input: GroupInput) {
  * is its blur radius (or its larger offset when it has no blur); `none` on a
  * flyout's or a menu's presenter turns off the shadow it draws by default
  * (IsDefaultShadowEnabled). WinUI's shadow
- * takes no offset, spread or color, which a warning says; `inset` has no
- * counterpart. `-winui-elevation` wins where both are written. With
+ * takes no offset, spread or color, which a warning says; an `inset` one is
+ * drawn by the shadow group. `-winui-elevation` wins where both are written. With
  * `-winui-shadow: composition` the shadow group draws it instead, and this
  * group lowers nothing.
  */
 function boxShadow(input: GroupInput) {
   const reader = input.reading(BOX_SHADOW);
   const isComposition = input.computed.get(SHADOW_MODE)?.value.trim().toLowerCase() === ShadowMode.COMPOSITION;
-  const [first = ""] = splitCommas(reader.declaration.value);
-  const isNone = first.trim().toLowerCase() === "none";
+  // An inset shadow is the shadow group's, which draws it with Composition
+  const outer = splitCommas(reader.declaration.value).filter(layer => parseShadowLayer(layer)?.isInset !== true);
+  const [first = NONE] = outer;
+  const isNone = first.trim().toLowerCase() === NONE;
   const isOwnShadowOff = isNone && DEFAULT_SHADOW_OWNERS.has(input.options.elementType ?? "");
   if (isOwnShadowOff) {
     return [
@@ -122,13 +125,8 @@ function boxShadow(input: GroupInput) {
     return [];
   }
 
-  if (shadow.isInset) {
-    reader.error(`${BOX_SHADOW}: inset has no WinUI meaning (a ThemeShadow is cast outside the element)`);
-    return [];
-  }
-
   const depth = shadow.blur > 0 ? shadow.blur : Math.max(Math.abs(shadow.x), Math.abs(shadow.y));
-  const hasMore = splitCommas(reader.declaration.value).length > 1;
+  const hasMore = outer.length > 1;
   if (hasMore) {
     reader.warn(`${BOX_SHADOW}: only the first shadow is used (an element has one Shadow)`);
   }

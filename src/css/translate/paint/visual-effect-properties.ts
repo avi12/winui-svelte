@@ -3,16 +3,16 @@ import type { ClipShape } from "#src/css/parse/paint/clip-shapes.js";
 import { FilterStepKind, parseFilterList } from "#src/css/parse/paint/filters.js";
 import {
   isNoEffect,
-  maskShorthandImage,
   NO_EFFECTS,
   parseBlendMode,
-  parseMaskImage,
   readVisualEffects,
   writeVisualEffects
 } from "#src/css/parse/paint/visual-effects.js";
 import type { VisualEffects } from "#src/css/parse/paint/visual-effects.js";
+import { maskLayersOf, MaskLonghand } from "#src/css/parse/paint/mask/mask-longhands.js";
+import { maskShorthand } from "#src/css/parse/paint/mask/mask-shorthand.js";
 
-// `filter`, `backdrop-filter`, `mix-blend-mode`, `mask` and `mask-image`: the
+// `filter`, `backdrop-filter`, `mix-blend-mode`, `mask` and its longhands: the
 // effect graph of one element's visual. They are one group because they make
 // one graph: the build says it as one write, the window draws the element
 // through it (src/win2d/element/element-visual.ts).
@@ -21,8 +21,11 @@ const FILTER = "filter";
 const BACKDROP_FILTER = "backdrop-filter";
 const BLEND_MODE = "mix-blend-mode";
 const MASK = "mask";
-const MASK_IMAGE = "mask-image";
+const MASK_LONGHANDS = Object.values(MaskLonghand);
 const EFFECTS_TARGET = "visual-effects";
+
+/** The members the visual effect group is lowered from. */
+export const VISUAL_EFFECT_MEMBERS = [FILTER, BACKDROP_FILTER, BLEND_MODE, MASK, ...MASK_LONGHANDS];
 
 /** What a window does to an element's visual: the seam of the write handlers, so they run under `node --test`. */
 export interface VisualHost {
@@ -70,22 +73,40 @@ function readBlend(input: GroupInput) {
   return result.mode;
 }
 
-function readMask(input: GroupInput) {
-  const isLonghand = input.computed.has(MASK_IMAGE);
-  const member = isLonghand ? MASK_IMAGE : MASK;
-  const reader = input.reading(member);
-  const text = isLonghand ? reader.declaration.value : maskShorthandImage(reader.declaration.value);
-  const result = parseMaskImage(text);
+// The longhands of a `mask` a style attribute or a directive writes, which no build expanded.
+function inlineLonghands(input: GroupInput) {
+  const reader = input.readers.get(MASK);
+  const isUnset = reader === undefined;
+  if (isUnset) {
+    return [];
+  }
+
+  const result = maskShorthand(reader.declaration.value);
   if (!result.isValid) {
-    reader.error(`${member}: ${result.reason}`);
-    return null;
+    reader.error(`${MASK}: ${result.reason}`);
+    return [];
+  }
+
+  return [...result.values];
+}
+
+function readMask(input: GroupInput) {
+  const written = MASK_LONGHANDS.flatMap(longhand => {
+    const reader = input.readers.get(longhand);
+    return reader === undefined ? [] : [[longhand, reader.declaration.value] as const];
+  });
+  const result = maskLayersOf(new Map([...inlineLonghands(input), ...written]));
+  const reader = input.readers.get(result.isValid ? MaskLonghand.IMAGE : result.member) ?? input.readers.get(MASK);
+  if (!result.isValid) {
+    reader?.error(`${reader.declaration.property}: ${result.reason}`);
+    return [];
   }
 
   for (const warning of result.warnings) {
-    reader.warn(`${member}: ${warning}`);
+    reader?.warn(`${reader.declaration.property}: ${warning}`);
   }
 
-  return result.mask;
+  return result.layers;
 }
 
 function lowerEffects(input: GroupInput) {
@@ -93,7 +114,6 @@ function lowerEffects(input: GroupInput) {
     return input.computed.has(member);
   }
 
-  const hasMask = has(MASK) || has(MASK_IMAGE);
   const effects = {
     filter: has(FILTER) ? readFilter({
       input,
@@ -104,7 +124,7 @@ function lowerEffects(input: GroupInput) {
       member: BACKDROP_FILTER
     }) : [],
     blend: has(BLEND_MODE) ? readBlend(input) : null,
-    mask: hasMask ? readMask(input) : null
+    mask: readMask(input)
   } satisfies VisualEffects;
   return isNoEffect(effects) ? [] : [{
     kind: OUTPUT_WRITE,
@@ -128,14 +148,14 @@ function draw({ host, context }: {
 }
 
 /**
- * The property group of `filter`, `backdrop-filter`, `mix-blend-mode`, `mask`
- * and `mask-image`. Apart from the built-in groups, so a window whose sheets
+ * The property group of `filter`, `backdrop-filter`, `mix-blend-mode` and the
+ * masks. Apart from the built-in groups, so a window whose sheets
  * use none carries none of it (and none of Win2D). `host` is what draws the
  * effects: the window's is `winui-svelte/css/filter`'s; the build needs none.
  */
 export function visualEffectGroups(host?: VisualHost) {
   return [{
-    members: [FILTER, BACKDROP_FILTER, BLEND_MODE, MASK, MASK_IMAGE],
+    members: VISUAL_EFFECT_MEMBERS,
     lower: lowerEffects,
     writes: {
       [EFFECTS_TARGET]: context => host === undefined ? null : draw({
@@ -145,6 +165,3 @@ export function visualEffectGroups(host?: VisualHost) {
     }
   }] satisfies PropertyGroup[];
 }
-
-/** The members the visual effect group is lowered from. */
-export const VISUAL_EFFECT_MEMBERS = [FILTER, BACKDROP_FILTER, BLEND_MODE, MASK, MASK_IMAGE];

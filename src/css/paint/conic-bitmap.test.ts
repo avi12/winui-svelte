@@ -1,4 +1,4 @@
-import { conicBitmapPixels, conicBitmapSize, LARGEST_SIDE } from "./conic-bitmap.ts";
+import { conicBitmapPixels, conicBitmapSize, conicCenter, LARGEST_SIDE } from "./conic-bitmap.ts";
 import { parseGradient } from "#src/css/parse/paint/gradients.js";
 import type { Gradient } from "#src/css/parse/paint/gradients.js";
 import assert from "node:assert/strict";
@@ -16,7 +16,12 @@ function pixelsOf(text: string) {
     spec: gradient.spec,
     width: SIDE,
     height: SIDE,
-    aspect: 1
+    aspect: 1,
+    center: conicCenter({
+      spec: gradient.spec,
+      width: SIDE,
+      height: SIDE
+    })
   });
   return ({ x, y }: {
     x: number;
@@ -32,17 +37,17 @@ const RED = "255,0,0,255";
 const BLUE = "0,0,255,255";
 // Just inside each quarter, clockwise from the top.
 const QUARTERS = [{
-   x: 48,
-   y: 16 
+  x: 48,
+  y: 16
 }, {
-   x: 48,
-   y: 48 
+  x: 48,
+  y: 48
 }, {
-   x: 16,
-   y: 48 
+  x: 16,
+  y: 48
 }, {
-   x: 16,
-   y: 16 
+  x: 16,
+  y: 16
 }];
 
 test("a conic gradient turns clockwise from the top", () => {
@@ -53,6 +58,13 @@ test("a conic gradient turns clockwise from the top", () => {
 test("from turns the start", () => {
   const pixel = pixelsOf("conic-gradient(from 90deg, red 0 25%, blue 25%)");
   assert.deepEqual(QUARTERS.map(pixel), [BLUE, RED, BLUE, BLUE]);
+});
+
+test("a center in px turns around that point of the element", () => {
+  const pixel = pixelsOf("conic-gradient(at 0px 0px, red 0 90deg, blue 90deg)");
+  assert.deepEqual(QUARTERS.map(pixel), [BLUE, BLUE, BLUE, BLUE]);
+  const turned = pixelsOf("conic-gradient(at 0px 0px, red 0 135deg, blue 135deg)");
+  assert.deepEqual(QUARTERS.map(turned)[0], RED);
 });
 
 test("a repeating conic gradient repeats its span", () => {

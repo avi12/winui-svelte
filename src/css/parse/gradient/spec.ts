@@ -1,20 +1,15 @@
 import { GradientSpecKind } from "./shared.ts";
+import { LENGTH, PLACE } from "#src/css/parse/paint/clip/clip-length.js";
 import { z } from "zod";
 
-// A gradient whose stops are in px, kept until the element's size is known: the
+// A gradient with a px stop, center or radius, kept until the element's size is known: the
 // parser makes it, the write of the CSS runtime carries it as JSON, and
 // resolve.ts turns it into a brush's terms.
 
 const STOP = z.object({
   color: z.string(),
-  /** px when `isPixels`, else a fraction of the gradient; null where CSS spreads it */
-  position: z.number().nullable(),
-  isPixels: z.boolean()
-});
-
-const POINT = z.object({
-  x: z.number(),
-  y: z.number()
+  /** Along the gradient, whose length a percentage is of; null where CSS spreads it */
+  position: LENGTH.nullable()
 });
 
 const SIZED_SPEC = z.discriminatedUnion("kind", [
@@ -38,19 +33,21 @@ const SIZED_SPEC = z.discriminatedUnion("kind", [
   }),
   z.object({
     kind: z.literal(GradientSpecKind.RADIAL),
-    center: POINT,
+    center: PLACE,
     isCircle: z.boolean(),
     size: z.string(),
-    radii: POINT.nullable(),
+    /** Across and down; null where the size keyword gives them */
+    radii: PLACE.nullable(),
     stops: z.array(STOP),
     isRepeating: z.boolean()
   })
 ]);
 
-const CONIC_SPEC = z.object({
+/** A conic gradient, which is drawn on the element. */
+export const CONIC_SPEC = z.object({
   /** Turns past the top */
   from: z.number(),
-  center: POINT,
+  center: PLACE,
   stops: z.array(
            z.object({
     color: z.string(),

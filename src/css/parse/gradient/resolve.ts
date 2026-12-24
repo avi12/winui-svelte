@@ -1,12 +1,17 @@
 import { radiiOf } from "./shapes/radial.ts";
-import { along, repeating } from "./repeat.ts";
+import { repeating, withinSpan } from "./repeat.ts";
 import { clean, GradientSpecKind, point } from "./shared.ts";
 import type { BrushGradient } from "./shared.ts";
 import type { SizedSpec } from "./spec.ts";
 import { stopsAlong } from "./stops.ts";
+import { lengthPixels } from "#src/css/parse/paint/clip/clip-length.js";
+import type { Place } from "#src/css/parse/paint/clip/clip-length.js";
 
 // A sized gradient on a box of a known size: a brush in the element's own
 // pixels (MappingMode="Absolute"), so every angle and circle is CSS's exactly.
+
+// A radius of nothing (a circle that touches its closest side) still has stops along it.
+const SMALLEST_RADIUS = 0.01;
 
 interface Box {
   readonly width: number;
@@ -62,67 +67,54 @@ function linearOn({ spec, width, height }: Box & {
   return brush;
 }
 
+function pointOn({ place, width, height }: Box & {
+  place: Place;
+}) {
+  return point({
+    x: lengthPixels({
+      length: place.x,
+      reference: width
+    }),
+    y: lengthPixels({
+      length: place.y,
+      reference: height
+    })
+  });
+}
+
 function radialOn({ spec, width, height }: Box & {
   spec: RadialSpec;
 }) {
+  const center = pointOn({
+    place: spec.center,
+    width,
+    height
+  });
   const radii = spec.radii === null ? radiiOf({
     config: spec,
-    center: spec.center,
+    center,
     box: {
       width,
       height
     }
-  }) : {
-    x: spec.radii.x * width,
-    y: spec.radii.y * height
-  };
+  }) : pointOn({
+    place: spec.radii,
+    width,
+    height
+  });
   const brush: BrushGradient = {
     kind: GradientSpecKind.RADIAL,
-    center: point({
-      x: spec.center.x * width,
-      y: spec.center.y * height
-    }),
-    radiusX: clean(radii.x),
-    radiusY: clean(radii.y),
+    center,
+    radiusX: clean(Math.max(SMALLEST_RADIUS, radii.x)),
+    radiusY: clean(Math.max(SMALLEST_RADIUS, radii.y)),
     stops: stopsAlong({
       stops: spec.stops,
-      length: radii.x
+      length: Math.max(SMALLEST_RADIUS, radii.x)
     }),
     warnings: [],
     mapping: "Absolute"
   };
   return brush;
-}
-
-// A stop past the end of the line (a px position longer than the element): the
-// line is stretched to it, so that every offset stays between 0 and 1.
-function withinOffsets(gradient: BrushGradient) {
-  const reach = gradient.stops.at(-1)?.offset ?? 1;
-  const isWithin = reach <= 1;
-  if (isWithin) {
-    return gradient;
-  }
-
-  const stops = gradient.stops.map(({ color, offset }) => ({
-    color,
-    offset: clean(offset / reach)
-  }));
-  const isLinear = gradient.kind === GradientSpecKind.LINEAR;
-  const stretched: BrushGradient = isLinear ? {
-    ...gradient,
-    end: along({
-      from: gradient.start,
-      to: gradient.end,
-      share: reach
-    }),
-    stops
-  } : {
-    ...gradient,
-    radiusX: clean(gradient.radiusX * reach),
-    radiusY: clean(gradient.radiusY * reach),
-    stops
-  };
-  return stretched;
 }
 
 // A repeating gradient with no span on this box is its last color, as in CSS.
@@ -137,12 +129,11 @@ function solid(gradient: BrushGradient) {
   };
 }
 
-/** The brush's terms of a sized gradient on an element of this size, in px. */
-export function resolveSized({ spec, width, height }: Box & {
+function brushOn({ spec, width, height }: Box & {
   spec: SizedSpec;
 }) {
   const isLinear = spec.kind === GradientSpecKind.LINEAR;
-  const gradient = isLinear ? linearOn({
+  return isLinear ? linearOn({
     spec,
     width,
     height
@@ -151,8 +142,16 @@ export function resolveSized({ spec, width, height }: Box & {
     width,
     height
   });
+}
+
+/** The brush's terms of a sized gradient on an element of this size, in px. */
+export function resolveSized(input: Box & {
+  spec: SizedSpec;
+}) {
+  const { spec } = input;
+  const gradient = brushOn(input);
   if (!spec.isRepeating) {
-    return withinOffsets(gradient);
+    return withinSpan(gradient);
   }
 
   const repeated = repeating(gradient);
@@ -175,14 +174,16 @@ function fixedLine(spec: SizedSpec) {
 
   const { across, down } = direction;
   const isFromOrigin = Math.max(across, down) === 1 && Math.min(across, down) === 0;
-  const isEveryStopFixed = spec.stops.every(({ position, isPixels }) => position === null || position === 0 || isPixels);
+  const isEveryStopFixed = spec.stops.every(({ position }) => position === null || position.percent === 0);
   const hasLastPlace = spec.stops.at(-1)?.position !== null;
-  const length = Math.max(...spec.stops.map(({ position }) => position ?? 0));
+  const length = Math.max(...spec.stops.map(({ position }) => position?.pixels ?? 0));
   const isFixed = isFromOrigin && isEveryStopFixed && hasLastPlace && length > 0;
-  return isFixed ? {
-    spec,
-    length
-  } : null;
+  return isFixed ? { length } : null;
+}
+
+// A center and radii in px need no size either.
+function isFixedPlace(place: Place | null) {
+  return place !== null && place.x.percent === 0 && place.y.percent === 0;
 }
 
 /**
@@ -191,18 +192,19 @@ function fixedLine(spec: SizedSpec) {
  */
 export function sizeFree(spec: SizedSpec) {
   const line = fixedLine(spec);
-  const isSized = line === null;
+  const isFixedEllipse = spec.kind === GradientSpecKind.RADIAL && isFixedPlace(spec.center) && isFixedPlace(spec.radii);
+  const isSized = line === null && !isFixedEllipse;
   if (isSized) {
     return null;
   }
 
-  const gradient = linearOn({
-    spec: line.spec,
-    width: line.length,
-    height: line.length
+  const gradient = brushOn({
+    spec,
+    width: line?.length ?? 1,
+    height: line?.length ?? 1
   });
-  return line.spec.isRepeating ? repeating(gradient) : {
+  return spec.isRepeating ? repeating(gradient) : {
     isValid: true,
-    gradient
+    gradient: withinSpan(gradient)
   } as const;
 }

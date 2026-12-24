@@ -70,3 +70,27 @@ test("a repeating gradient with no span on this size is its last color", () => {
   });
   assert.match(xaml, /<GradientStop Color="#0000FF" Offset="0"\/><GradientStop Color="#0000FF" Offset="1"\/>/u);
 });
+
+test("a px center, four-value positions and calc() stops wait for the size", () => {
+  assert.match(
+    brushOn({
+    text: "radial-gradient(circle at 10px 50%, #ff0000, #0000ff)",
+    width: 110,
+    height: 40
+  }), /Center="10,20" GradientOrigin="10,20" RadiusX="101.9804" RadiusY="101.9804" MappingMode="Absolute"/u
+  );
+  assert.match(
+    brushOn({
+    text: "radial-gradient(50px 25% at right 10px bottom 20px, #ff0000, #0000ff)",
+    width: 100,
+    height: 80
+  }), /Center="90,60" GradientOrigin="90,60" RadiusX="50" RadiusY="20"/u
+  );
+  assert.match(
+    brushOn({
+    text: "linear-gradient(#ff0000 calc(100% - 20px), #0000ff)",
+    width: 10,
+    height: 100
+  }), /<GradientStop Color="#FF0000" Offset="0.8"\/>/u
+  );
+});

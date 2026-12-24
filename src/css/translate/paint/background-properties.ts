@@ -1,11 +1,8 @@
-import { GradientSpecKind } from "#src/css/parse/gradient/shared.js";
-import { OUTPUT_CONTENT, OUTPUT_WRITE, type PropertyGroup } from "#src/css/translate/engine/property-kit.js";
+import type { PropertyGroup } from "#src/css/translate/engine/property-kit.js";
+import { BackgroundLonghand, writtenImages } from "#src/css/parse/background/background-layers.js";
 import { PaintTarget } from "#src/css/parse/gradient/targets.js";
-import { gradientXaml } from "#src/css/parse/gradient/xaml.js";
 import { parseGradient } from "#src/css/parse/paint/gradients.js";
-import { splitCommas } from "#src/css/parse/math/values.js";
-
-const MEMBER = "background-image";
+import { gradientOutputs, isPlainGradient } from "./background/background-image.ts";
 
 /** What paints a Background from the element's size: the window's is `winui-svelte/css/gradients`'s; the build needs none. */
 export interface GradientHost {
@@ -17,53 +14,33 @@ export interface GradientHost {
 }
 
 /**
- * `background-image`: one linear, radial or conic gradient, repeating or not, set as
- * the Background brush, or painted on the element when px stops or a conic gradient need its size. `none` sets nothing. A WinUI Background is one brush,
- * so a gradient replaces `background-color` where both are written.
+ * `background-image` with one gradient over the whole element: linear, radial
+ * or conic, repeating or not, set as the Background brush (the Foreground of a
+ * text with `background-clip: text`), or painted on the element when a px in it
+ * or a conic gradient needs its size. Every other image is the background
+ * group's (`background/background-group.ts`).
  */
 function backgroundImage(host: GradientHost | undefined) {
   return {
-    members: [MEMBER],
+    members: [BackgroundLonghand.IMAGE],
     lower(input) {
-      const reader = input.reading(MEMBER);
-      const isLayered = splitCommas(reader.declaration.value).length > 1;
-      if (isLayered) {
-        reader.error(`${MEMBER}: several images have no WinUI meaning (a Background is one brush)`);
+      if (!isPlainGradient(input.computed)) {
         return [];
       }
 
-      const word = reader.single();
-      const isNone = word === null || word.toLowerCase() === "none";
-      if (isNone) {
-        return [];
-      }
-
-      const result = parseGradient(word);
+      const reader = input.reading(BackgroundLonghand.IMAGE);
+      const [image = ""] = writtenImages(reader.declaration.value);
+      const result = parseGradient(image);
       if (!result.isValid) {
-        reader.error(`${MEMBER}: ${result.reason}`);
+        reader.error(`${BackgroundLonghand.IMAGE}: ${result.reason}`);
         return [];
       }
 
-      for (const warning of result.gradient.warnings) {
-        reader.warn(`${MEMBER}: ${warning}`);
-      }
-
-      const hasColor = input.computed.has("background-color");
-      if (hasColor) {
-        reader.warn("background-color ignored (a WinUI Background is one brush, and the gradient replaces it)");
-      }
-
-      const { gradient } = result;
-      const isPainted = gradient.kind === GradientSpecKind.SIZED || gradient.kind === GradientSpecKind.CONIC;
-      return [isPainted ? {
-        kind: OUTPUT_WRITE,
-        target: gradient.kind === GradientSpecKind.CONIC ? PaintTarget.CONIC_GRADIENT : PaintTarget.SIZED_GRADIENT,
-        value: JSON.stringify(gradient.spec)
-      } as const : {
-        kind: OUTPUT_CONTENT,
-        property: "Background",
-        xaml: gradientXaml(gradient)
-      } as const];
+      return gradientOutputs({
+        gradient: result.gradient,
+        input,
+        reader
+      });
     },
     writes: {
       [PaintTarget.SIZED_GRADIENT]({ control, value }) {

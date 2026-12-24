@@ -13,10 +13,10 @@ export interface ConicHost {
   }): () => void;
 }
 
-/** The group that applies a conic gradient's write. It has no member: the gradient group reads the declaration. */
+/** The group that applies a conic gradient's write. Its member is no property, only its name: the gradient group reads the declaration. */
 export function conicGradientGroups(host: ConicHost) {
   return [{
-    members: [],
+    members: [PaintTarget.CONIC_GRADIENT],
     lower: () => [],
     writes: {
       [PaintTarget.CONIC_GRADIENT]({ control, value }) {

@@ -1,5 +1,5 @@
 import { paintBackground } from "./background.ts";
-import { conicBitmapPixels, conicBitmapSize, LARGEST_SIDE } from "./conic-bitmap.ts";
+import { conicBitmapPixels, conicBitmapSize, conicCenter, LARGEST_SIDE } from "./conic-bitmap.ts";
 import { readConicSpec } from "#src/css/parse/gradient/spec.js";
 import type { ConicSpec } from "#src/css/parse/gradient/spec.js";
 import type { ConicHost } from "#src/css/translate/paint/conic-properties.js";
@@ -21,15 +21,17 @@ interface Kept {
 
 let cache: BoundedCache<Kept> | null = null;
 
-function brushOf({ spec, size }: {
+function brushOf({ spec, size, center }: {
   spec: ConicSpec;
   size: ReturnType<typeof conicBitmapSize>;
+  center: ReturnType<typeof conicCenter>;
 }) {
   const bitmap = new WriteableBitmap(size.width, size.height);
   writeBuffer({
     buffer: bitmap.pixelBuffer,
     bytes: conicBitmapPixels({
       spec,
+      center,
       ...size
     })
   });
@@ -51,7 +53,11 @@ export const nativeConicHost = {
       control,
       paintingOf(box) {
         const size = conicBitmapSize(box);
-        const key = `${size.width}x${size.height} ${size.aspect} ${json}`;
+        const center = conicCenter({
+          spec,
+          ...box
+        });
+        const key = `${size.width}x${size.height} ${size.aspect} ${center.x} ${center.y} ${json}`;
         return {
           key,
           create() {
@@ -61,7 +67,8 @@ export const nativeConicHost = {
               bytes: size.width * size.height * BYTES_PER_PIXEL,
               create: () => brushOf({
                 spec,
-                size
+                size,
+                center
               })
             }).brush;
           }

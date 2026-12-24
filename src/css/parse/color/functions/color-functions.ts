@@ -1,14 +1,11 @@
-import { convertColor, Space } from "./color-spaces.ts";
-import type { Color, Triple } from "./color-spaces.ts";
-import { parseColor } from "./colors.ts";
+import { parseColor } from "#src/css/parse/color/colors.js";
+import { convertColor, Space } from "#src/css/parse/color/spaces/color-spaces.js";
+import type { Color, Missing, Triple } from "#src/css/parse/color/spaces/color-spaces.js";
+import { shownInSrgb } from "#src/css/parse/color/spaces/gamut.js";
 import { parseNumber, parsePercent } from "#src/css/parse/math/values.js";
 import { evaluateNumberCalc } from "#src/css/parse/math/calc.js";
-import type { Resolver } from "./modern-colors.ts";
-
-import { splitSlash, splitWords } from "#src/css/parse/syntax/split.js";
-
-/** The custom properties the sheet defines, by name, for a relative color whose origin is a `var()`. */
-export type VariableLookup = ReadonlyMap<string, string>;
+import type { Resolver } from "#src/css/parse/color/read-color.js";
+import { splitCommas, splitSlash, splitWords } from "#src/css/parse/syntax/split.js";
 
 /** A color function: its space, the channel keywords of relative syntax, and the size of a percentage. */
 interface FunctionSpec {
@@ -20,6 +17,8 @@ interface FunctionSpec {
   units: Triple;
   /** Whether the first channel is a lightness, which is written as a number. */
   isLightnessFirst: boolean;
+  /** Whether a saturation, a chroma or a color below 0 is 0, and a lightness stays in its range. */
+  limits: (channels: Triple) => Triple;
 }
 
 const MAX_CHANNEL = 255;
@@ -30,11 +29,7 @@ const HEX_PAIR = 2;
 
 const PERCENT = 100;
 
-export const FULL_TURN = 360;
-
-export const HALF = 1 / 2;
-
-export const HALF_TURN = FULL_TURN * HALF;
+const FULL_TURN = 360;
 
 const LAB_AB_RANGE = 125;
 
@@ -44,7 +39,25 @@ const OKLAB_AB_RANGE = 0.4;
 
 const RGB_DIGITS = 6;
 
+const NONE = "none";
+
 const CHANNEL_COUNT = 3;
+
+function unlimited(channels: Triple) {
+  return channels;
+}
+
+function limitedPercentages([hue, second, third]: Triple) {
+  return [hue, Math.max(0, second), third] as const;
+}
+
+function limitedLightness(most: number) {
+  return ([lightness, second, third]: Triple) => [Math.min(most, Math.max(0, lightness)), second, third] as const;
+}
+
+function limitedPolar(most: number) {
+  return ([lightness, chroma, hue]: Triple) => [Math.min(most, Math.max(0, lightness)), Math.max(0, chroma), hue] as const;
+}
 
 const SPECS = new Map<string, FunctionSpec>([
   ["rgb", {
@@ -52,49 +65,56 @@ const SPECS = new Map<string, FunctionSpec>([
     keywords: ["r", "g", "b"],
     scales: [MAX_CHANNEL, MAX_CHANNEL, MAX_CHANNEL],
     units: [MAX_CHANNEL, MAX_CHANNEL, MAX_CHANNEL],
-    isLightnessFirst: false
+    isLightnessFirst: false,
+    limits: unlimited
   }],
   ["hsl", {
     space: Space.HSL,
     keywords: ["h", "s", "l"],
     scales: [FULL_TURN, PERCENT, PERCENT],
     units: [1, PERCENT, PERCENT],
-    isLightnessFirst: false
+    isLightnessFirst: false,
+    limits: limitedPercentages
   }],
   ["hwb", {
     space: Space.HWB,
     keywords: ["h", "w", "b"],
     scales: [FULL_TURN, PERCENT, PERCENT],
     units: [1, PERCENT, PERCENT],
-    isLightnessFirst: false
+    isLightnessFirst: false,
+    limits: unlimited
   }],
   ["lab", {
     space: Space.LAB,
     keywords: ["l", "a", "b"],
     scales: [PERCENT, LAB_AB_RANGE, LAB_AB_RANGE],
     units: [1, 1, 1],
-    isLightnessFirst: true
+    isLightnessFirst: true,
+    limits: limitedLightness(PERCENT)
   }],
   ["lch", {
     space: Space.LCH,
     keywords: ["l", "c", "h"],
     scales: [PERCENT, LCH_CHROMA_RANGE, FULL_TURN],
     units: [1, 1, 1],
-    isLightnessFirst: true
+    isLightnessFirst: true,
+    limits: limitedPolar(PERCENT)
   }],
   ["oklab", {
     space: Space.OKLAB,
     keywords: ["l", "a", "b"],
     scales: [1, OKLAB_AB_RANGE, OKLAB_AB_RANGE],
     units: [1, 1, 1],
-    isLightnessFirst: true
+    isLightnessFirst: true,
+    limits: limitedLightness(1)
   }],
   ["oklch", {
     space: Space.OKLCH,
     keywords: ["l", "c", "h"],
     scales: [1, OKLAB_AB_RANGE, FULL_TURN],
     units: [1, 1, 1],
-    isLightnessFirst: true
+    isLightnessFirst: true,
+    limits: limitedPolar(1)
   }]
 ]);
 
@@ -102,24 +122,75 @@ export const FUNCTION = /^([a-z][a-z0-9-]*)\((.*)\)$/isu;
 
 const RELATIVE = /^from\s+/iu;
 
+// `rgba()` and `hsla()` are other names of `rgb()` and `hsl()`.
+const LEGACY_ALPHA_SUFFIX = /^(rgb|hsl)a$/u;
+
+const RGB_KEYWORDS = ["r", "g", "b"] as const;
+const XYZ_KEYWORDS = ["x", "y", "z"] as const;
+const PREDEFINED_SPACES = new Map<string, readonly [Space, FunctionSpec["keywords"]]>([
+  ["srgb", [Space.SRGB, RGB_KEYWORDS]],
+  ["srgb-linear", [Space.SRGB_LINEAR, RGB_KEYWORDS]],
+  ["display-p3", [Space.DISPLAY_P3, RGB_KEYWORDS]],
+  ["display-p3-linear", [Space.DISPLAY_P3_LINEAR, RGB_KEYWORDS]],
+  ["a98-rgb", [Space.A98_RGB, RGB_KEYWORDS]],
+  ["prophoto-rgb", [Space.PROPHOTO_RGB, RGB_KEYWORDS]],
+  ["rec2020", [Space.REC2020, RGB_KEYWORDS]],
+  ["xyz", [Space.XYZ, XYZ_KEYWORDS]],
+  ["xyz-d65", [Space.XYZ, XYZ_KEYWORDS]],
+  ["xyz-d50", [Space.XYZ_D50, XYZ_KEYWORDS]]
+]);
+
+// `color()` names its space, after the origin color when there is one.
+function predefinedSpec(space: string) {
+  const known = PREDEFINED_SPACES.get(space.toLowerCase());
+  return known === undefined ? null : {
+    space: known[0],
+    keywords: known[1],
+    scales: [1, 1, 1],
+    units: [1, 1, 1],
+    isLightnessFirst: false,
+    limits: unlimited
+  } satisfies FunctionSpec;
+}
+
 function hex(value: number) {
   return Math.round(Math.min(MAX_CHANNEL, Math.max(0, value))).toString(HEX_RADIX).padStart(HEX_PAIR, "0").toUpperCase();
 }
 
-/** A color written the way the translator reads it. */
-export function spell(color: Color) {
-  const [red, green, blue] = convertColor({
-    color,
-    space: Space.SRGB
-  }).channels;
-  const alphaPart = color.alpha >= 1 ? "" : hex(color.alpha * MAX_CHANNEL);
-  return `#${alphaPart}${hex(red * MAX_CHANNEL)}${hex(green * MAX_CHANNEL)}${hex(blue * MAX_CHANNEL)}`;
+function digitsOf(color: Color) {
+  return {
+    channels: shownInSrgb(color).map(channel => hex(channel * MAX_CHANNEL)).join(""),
+    alpha: color.alpha >= 1 ? "" : hex(color.alpha * MAX_CHANNEL)
+  };
 }
 
-// The sRGB color of a token parseColor reads.
+/** A color as XAML writes it, the alpha first. */
+export function spellXaml(color: Color) {
+  const { channels, alpha } = digitsOf(color);
+  return `#${alpha}${channels}`;
+}
+
+/** A color as CSS writes it, the alpha last. */
+export function spellCss(color: Color) {
+  const { channels, alpha } = digitsOf(color);
+  return `#${channels}${alpha}`;
+}
+
+const TRANSPARENT: Color = {
+  space: Space.SRGB,
+  channels: [0, 0, 0],
+  alpha: 0
+};
+
 /** A color that needs no function to be resolved. */
 export function plainColor(token: string) {
-  const xaml = parseColor(token.trim());
+  const word = token.trim();
+  const isTransparent = word.toLowerCase() === "transparent";
+  if (isTransparent) {
+    return TRANSPARENT;
+  }
+
+  const xaml = parseColor(word);
   const isUnreadable = xaml === null;
   if (isUnreadable) {
     return null;
@@ -150,7 +221,7 @@ function channelValue({ text, scale, known }: {
   known: ReadonlyMap<string, number>;
 }) {
   const word = text.trim().toLowerCase();
-  const isNone = word === "none";
+  const isNone = word === NONE;
   if (isNone) {
     return 0;
   }
@@ -173,9 +244,9 @@ function channelValue({ text, scale, known }: {
     return number;
   }
 
-  const isCalc = word.startsWith("calc(");
+  const isMath = word.includes("(");
   const substituted = word.replaceAll(/[a-z]+/gu, name => String(known.get(name) ?? name));
-  return isCalc ? evaluateNumberCalc(substituted) : null;
+  return isMath ? evaluateNumberCalc(substituted) : null;
 }
 
 // A value read as a number or a keyword, never as a share of a scale.
@@ -189,6 +260,10 @@ function unscaledValue({ text, known }: {
     scale: 1,
     known
   });
+}
+
+function isMissing(text: string) {
+  return text.trim().toLowerCase() === NONE;
 }
 
 function colorFromChannels({ spec, texts, alphaText, known }: {
@@ -218,39 +293,41 @@ function colorFromChannels({ spec, texts, alphaText, known }: {
   }
 
   const [unitFirst, unitSecond, unitThird] = spec.units;
+  const [isFirstMissing = false, isSecondMissing = false, isThirdMissing = false] = texts.map(isMissing);
+  const missing: Missing = [isFirstMissing, isSecondMissing, isThirdMissing];
   return {
     space: spec.space,
-    channels: [first / unitFirst, second / unitSecond, third / unitThird],
-    alpha
+    channels: spec.limits([first / unitFirst, second / unitSecond, third / unitThird]),
+    alpha: Math.min(1, Math.max(0, alpha)),
+    ...missing.includes(true) && {
+       missing 
+    },
+    ...isMissing(alphaText ?? "") && {
+       isAlphaMissing: true 
+    }
   } satisfies Color;
 }
 
-function originColor({ text, resolver }: {
-  text: string;
-  resolver: Resolver;
-}) {
-  const substituted = text.replaceAll(VARIABLE, (whole, name: string) => resolver.lookup.get(name) ?? whole);
-  return resolver.color(substituted);
+// The channels of a call, less its origin and, for `color()`, its space.
+interface Call {
+  spec: FunctionSpec;
+  texts: string[];
+  alphaText: string | undefined;
 }
 
 // `fn(from <origin> channels / alpha)`: the origin's channels, by keyword, in the function's units.
-function relativeColor({ spec, body, resolver }: {
-  spec: FunctionSpec;
-  body: string;
+function relativeColor({ call, origin, resolver }: {
+  call: Call;
+  origin: string;
   resolver: Resolver;
 }) {
-  const [channels = "", alphaText] = splitSlash(body.replace(RELATIVE, ""));
-  const words = splitWords(channels);
-  const [origin = "", ...texts] = words;
-  const base = originColor({
-    text: origin,
-    resolver
-  });
-  const isMissing = base === null;
-  if (isMissing) {
+  const base = resolver.color(origin);
+  const isMissingOrigin = base === null;
+  if (isMissingOrigin) {
     return null;
   }
 
+  const { spec } = call;
   const { channels: natural, alpha } = convertColor({
     color: base,
     space: spec.space
@@ -260,9 +337,9 @@ function relativeColor({ spec, body, resolver }: {
     ["alpha", alpha]
   ]);
   return colorFromChannels({
-    spec,
-    texts,
-    alphaText,
+    ...call,
+    // An alpha left out is the origin's.
+    alphaText: call.alphaText ?? "alpha",
     known
   });
 }
@@ -273,28 +350,29 @@ export function functionColor({ name, body, resolver }: {
   body: string;
   resolver: Resolver;
 }) {
-  const spec = SPECS.get(name);
-  const isUnknown = spec === undefined;
+  const [channels = "", alphaText] = splitSlash(body.replace(RELATIVE, ""));
+  const isCommaSeparated = splitCommas(channels).length > 1;
+  const words = isCommaSeparated ? splitCommas(channels) : splitWords(channels);
+  const isRelative = RELATIVE.test(body);
+  const origin = isRelative ? words.shift() ?? "" : "";
+  const isPredefined = name === "color";
+  const spec = isPredefined ? predefinedSpec(words.shift() ?? "") : SPECS.get(name.replace(LEGACY_ALPHA_SUFFIX, "$1"));
+  const isUnknown = spec === undefined || spec === null;
   if (isUnknown) {
     return null;
   }
 
-  if (RELATIVE.test(body)) {
-    return relativeColor({
-      spec,
-      body,
-      resolver
-    });
-  }
-
-  const [channels = "", alphaText] = splitSlash(body);
-  return colorFromChannels({
+  const call: Call = {
     spec,
-    texts: splitWords(channels),
-    alphaText,
+    texts: words,
+    alphaText
+  };
+  return isRelative ? relativeColor({
+    call,
+    origin,
+    resolver
+  }) : colorFromChannels({
+    ...call,
     known: new Map()
   });
 }
-
-
-const VARIABLE = /var\(\s*(--[\w-]+)\s*\)/gu;

@@ -282,31 +282,29 @@ test("radial: a circle is a circle on a square element only, and says so", () =>
 
 test("malformed gradients say what is wrong", () => {
   const cases: [string, RegExp][] = [
-    ["linear-gradient(red)", /^a gradient needs at least two color stops$/u],
-    ["linear-gradient()", /^a gradient needs at least two color stops$/u],
+    ["linear-gradient()", /^expected a color stop/u],
     ["linear-gradient(to nowhere, red, blue)", /^expected a direction such as "to right" or "to bottom left", found "to nowhere"$/u],
     ["linear-gradient(to left right, red, blue)", /^expected a direction/u],
-    ["linear-gradient(red, sparkly)", /^expected a color stop \(a color and up to two percentages\), found "sparkly"$/u],
-    ["linear-gradient(red 2em, blue)", /^"2em" is not a stop position \(a percentage or a length in px\)$/u],
-    ["linear-gradient(red -4px, blue)", /^"-4px" is outside the gradient/u],
+    ["linear-gradient(red, sparkly)", /^expected a color stop \(a color and up to two places\), found "sparkly"$/u],
+    ["linear-gradient(red 2em, blue)", /^"2em" is not a stop position \(a percentage, a length in px or a calc\(\) of the two\)$/u],
     ["repeating-linear-gradient(to right, red 5px, blue 5px)", /^a repeating gradient needs its first and last stops at different places$/u],
-    ["linear-gradient(red -10%, blue)", /^"-10%" is outside the gradient/u],
-    ["linear-gradient(red 120%, blue)", /^"120%" is outside the gradient/u],
     ["linear-gradient(red 1% 2% 3%, blue)", /^expected a color stop/u],
-    ["linear-gradient(red, 50%, blue)", /^a color hint \("50%"\) has no WinUI meaning/u],
-    ["linear-gradient(var(--a), blue)", /^var\(--a\) cannot be a gradient stop/u],
+    ["linear-gradient(red, 50%, blue)", /^the color hint "50%" is worked out by the build/u],
+    ["linear-gradient(in oklab, red, blue)", /^a color space \("in oklab"\) is worked out by the build/u],
+    ["linear-gradient(var(--a), blue)", /^var\(--a\) cannot be a stop here/u],
     ["repeating-linear-gradient(red 50%, blue 50%)", /^a repeating gradient needs its first and last stops at different places$/u],
     ["conic-gradient(red 10px, blue)", /^"10px" is not a stop position \(an angle in deg or a percentage\)$/u],
-    ["conic-gradient(red 400deg, blue)", /^"400deg" is outside the gradient/u],
     ["conic-gradient(from top, red, blue)", /^expected an angle in deg after "from"/u],
-    ["conic-gradient(at 5px 5px, red, blue)", /^expected a position of keywords/u],
+    ["conic-gradient(at left left, red, blue)", /^expected a position after "at"/u],
     ["repeating-conic-gradient(red 90deg, blue 90deg)", /^a repeating gradient needs its first and last stops at different places$/u],
     ["url(a.png)", /^expected linear-gradient\(\), radial-gradient\(\) or conic-gradient\(\), found "url\(a\.png\)"/u],
-    ["radial-gradient(50px, red, blue)", /^"50px" is not a radius WinUI can use/u],
-    ["radial-gradient(circle 50% 50%, red, blue)", /^expected two percentages for the radii of an ellipse/u],
-    ["radial-gradient(closest-side 50% 50%, red, blue)", /^expected a size keyword or percentages for the radii, not both$/u],
+    ["radial-gradient(50%, red, blue)", /^expected a length in px for the radius of a circle/u],
+    ["radial-gradient(ellipse 50px, red, blue)", /^expected a length in px for the radius of a circle/u],
+    ["radial-gradient(circle 50% 50%, red, blue)", /^expected one length for the radius of a circle/u],
+    ["radial-gradient(closest-side 50% 50%, red, blue)", /^expected a size keyword or lengths for the radii, not both$/u],
+    ["radial-gradient(circle ellipse, red, blue)", /^expected a shape, a size or "at <position>"/u],
     ["radial-gradient(sideways, red, blue)", /^expected a color stop/u],
-    ["radial-gradient(at nowhere, red, blue)", /^expected a position of keywords/u],
+    ["radial-gradient(at nowhere, red, blue)", /^expected a position after "at"/u],
     ["radial-gradient(at, red, blue)", /^expected a position after "at"$/u],
     ["radial-gradient(closest-side at left, red, blue)", /^the gradient's size is zero here/u]
   ];
@@ -342,4 +340,35 @@ test("a repeating radial gradient shrinks its radii to the period", () => {
 test("a repeating radial gradient that starts away from the center rolls its stops over", () => {
   const gradient = brushOf("repeating-radial-gradient(closest-side, #000000 10%, #ffffff 30%)");
   assert.deepEqual(placed(gradient.stops), ["#7F7F7F 0", "#FFFFFF 0.5", "#000000 0.5", "#7F7F7F 1"]);
+});
+
+test("one color stop is its color all over", () => {
+  assert.deepEqual(placed(gradientOf("linear-gradient(red)").stops), ["#FF0000 0", "#FF0000 1"]);
+  assert.deepEqual(placed(gradientOf("repeating-radial-gradient(red)").stops), ["#FF0000 0", "#FF0000 1"]);
+});
+
+test("a stop outside the gradient stretches its line, and a radial one is cut at the center", () => {
+  const line = gradientOf("linear-gradient(to right, #000000 -50%, #ffffff 150%)");
+  assert.deepEqual(line.kind === "linear" ? [line.start.x, line.end.x] : [], [-0.5, 1.5]);
+  assert.deepEqual(placed(line.stops), ["#000000 0", "#FFFFFF 1"]);
+  const ellipse = gradientOf("radial-gradient(closest-side, #000000 -100%, #ffffff 100%)");
+  assert.deepEqual(placed(ellipse.stops), ["#808080 0", "#FFFFFF 1"]);
+});
+
+test("a stop can be a WinUI resource, by the key the build writes", () => {
+  assert.deepEqual(placed(gradientOf("linear-gradient(resource(SystemAccentColor), red 50%, transparent)").stops), [
+    "{ThemeResource SystemAccentColor} 0",
+    "#FF0000 0.5",
+    "#00FF0000 1"
+  ]);
+});
+
+test("a radial gradient whose center and radius are in px is the same at every size", () => {
+  const gradient = gradientOf("radial-gradient(circle 40px at 50px 20px, red, blue)");
+  assert.equal(gradient.mapping, "Absolute");
+  assert.deepEqual(gradient.kind === "radial" ? [gradient.center, gradient.radiusX, gradient.radiusY] : [], [{
+    x: 50,
+    y: 20
+  }, 40, 40]);
+  assert.deepEqual(gradient.warnings, []);
 });

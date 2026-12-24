@@ -1,144 +1,112 @@
-import { clean, fail, GradientSpecKind, isFailure, MAX_STOP_POSITIONS, MIDDLE, point } from "#src/css/parse/gradient/shared.js";
+import { clean, fail, GradientSpecKind, isFailure, MAX_STOP_POSITIONS } from "#src/css/parse/gradient/shared.js";
 import type { Gradient, GradientPoint } from "#src/css/parse/gradient/shared.js";
+import type { SizedSpec } from "#src/css/parse/gradient/spec.js";
 import { parseStops } from "#src/css/parse/gradient/stops.js";
-import { parseLength, parsePercent, splitWords } from "#src/css/parse/math/values.js";
+import { lengthOf, lengthPixels, lengthsOf } from "#src/css/parse/paint/clip/clip-length.js";
+import type { Length, Place } from "#src/css/parse/paint/clip/clip-length.js";
+import { CENTER, positionOf } from "#src/css/parse/paint/clip/position.js";
+import { splitWords } from "#src/css/parse/syntax/split.js";
 
-const HORIZONTAL_SIDES = new Map([
-  ["left", 0],
-  ["center", MIDDLE],
-  ["right", 1]
-]);
-const VERTICAL_SIDES = new Map([
-  ["top", 0],
-  ["center", MIDDLE],
-  ["bottom", 1]
-]);
-const HORIZONTAL_ONLY = new Set(["left", "right"]);
-const VERTICAL_ONLY = new Set(["top", "bottom"]);
-const SIZE_KEYWORDS = new Set(["closest-side", "closest-corner", "farthest-side", "farthest-corner"]);
-const SHAPE_KEYWORDS = new Set(["circle", "ellipse"]);
+/** The size keywords of a radial gradient: how far it reaches from its center. */
+const RadialSize = {
+  CLOSEST_SIDE: "closest-side",
+  FARTHEST_SIDE: "farthest-side",
+  CLOSEST_CORNER: "closest-corner",
+  FARTHEST_CORNER: "farthest-corner"
+} as const;
+const SIZE_KEYWORDS: ReadonlySet<string> = new Set(Object.values(RadialSize));
+const CIRCLE = "circle";
+const SHAPE_KEYWORDS: ReadonlySet<string> = new Set([CIRCLE, "ellipse"]);
+const AT_POSITION = "at";
 
-function axisWords(words: string[]) {
-  const [first = "center", second = "center"] = words;
-  const isSingleVertical = words.length === 1 && VERTICAL_ONLY.has(first);
-  if (isSingleVertical) {
-    return ["center", first];
+type RadialSpec = Extract<SizedSpec, { kind: typeof GradientSpecKind.RADIAL }>;
+type RadialConfig = Pick<RadialSpec, "center" | "isCircle" | "radii" | "size">;
+
+const DEFAULT_CONFIG: RadialConfig = {
+  isCircle: false,
+  size: RadialSize.FARTHEST_CORNER,
+  radii: null,
+  center: CENTER
+};
+
+/** The place the words after `at` name, or why they name none. */
+export function readCenter(words: readonly string[]) {
+  const isMissing = words.length === 0;
+  if (isMissing) {
+    return fail("expected a position after \"at\"");
   }
 
-  const isSwapped = VERTICAL_ONLY.has(first) || HORIZONTAL_ONLY.has(second);
-  return isSwapped ? [second, first] : [first, second];
+  return positionOf(words) ?? fail(`expected a position after "at" (sides, percentages, px, or two sides each with its distance), found "${words.join(" ")}"`);
 }
 
-// `at left`, `at 30% 70%`, `at top right`: a keyword or percentage per axis.
-/** The place the words after `at` name, as fractions of the box. */
-export function parsePosition(words: string[]) {
-  const [across = "", down = ""] = axisWords(words.map(word => word.toLowerCase()));
-  const x = HORIZONTAL_SIDES.get(across) ?? parsePercent(across);
-  const y = VERTICAL_SIDES.get(down) ?? parsePercent(down);
-  const hasEveryAxis = x !== null && y !== null && words.length <= MAX_STOP_POSITIONS;
-  if (!hasEveryAxis) {
-    return fail(`expected a position of keywords (left, right, top, bottom, center) or percentages after "at", found "${words.join(" ")}"`);
+function radiiFrom({ lengths, shape }: {
+  lengths: readonly Length[];
+  shape: string | undefined;
+}) {
+  const [across, down] = lengths;
+  const isEllipse = across !== undefined && down !== undefined;
+  if (isEllipse) {
+    const isMisfit = shape === CIRCLE || lengths.length > MAX_STOP_POSITIONS;
+    return isMisfit ? fail("expected one length for the radius of a circle, or two lengths or percentages for the radii of an ellipse") : {
+      x: across,
+      y: down
+    } satisfies Place;
+  }
+
+  const isRadius = across !== undefined && across.percent === 0 && shape !== "ellipse";
+  return isRadius ? {
+    x: across,
+    y: across
+  } satisfies Place : fail("expected a length in px for the radius of a circle, or two lengths or percentages for the radii of an ellipse");
+}
+
+// `circle 50px at 10px 50%`: a shape, a size and a position, each one optional.
+function readConfig(words: readonly string[]) {
+  const iAt = words.findIndex(word => word.toLowerCase() === AT_POSITION);
+  const hasPosition = iAt >= 0;
+  const shapeWords = (hasPosition ? words.slice(0, iAt) : words).map(word => word.toLowerCase());
+  const center = hasPosition ? readCenter(words.slice(iAt + 1)) : CENTER;
+  if (isFailure(center)) {
+    return center;
+  }
+
+  const shapes = shapeWords.filter(word => SHAPE_KEYWORDS.has(word));
+  const sizes = shapeWords.filter(word => SIZE_KEYWORDS.has(word));
+  const others = shapeWords.filter(word => !SHAPE_KEYWORDS.has(word) && !SIZE_KEYWORDS.has(word));
+  const lengths = lengthsOf(others);
+  const isUnreadable = lengths === null || shapes.length > 1 || sizes.length > 1;
+  if (isUnreadable) {
+    return fail(`expected a shape, a size or "at <position>", found "${words.join(" ")}"`);
+  }
+
+  const [shape] = shapes;
+  const [size] = sizes;
+  const hasLengths = lengths.length > 0;
+  const isSizedTwice = hasLengths && size !== undefined;
+  if (isSizedTwice) {
+    return fail("expected a size keyword or lengths for the radii, not both");
+  }
+
+  const radii = hasLengths ? radiiFrom({
+    lengths,
+    shape
+  }) : null;
+  const isRadiusUnreadable = radii !== null && isFailure(radii);
+  if (isRadiusUnreadable) {
+    return radii;
   }
 
   return {
-    isValid: true,
-    point: {
-      x,
-      y
-    }
-  } as const;
-}
-
-interface RadialConfig {
-  isCircle: boolean;
-  size: string;
-  radii: number[];
-  words: string[];
-}
-
-// Which parts of the configuration a word has already given.
-interface Seen {
-  hasShape: boolean;
-  hasSize: boolean;
-}
-
-// Takes one word of the configuration into `config`; the problem with it, or null.
-function takeWord({ config, seen, word }: {
-  config: RadialConfig;
-  seen: Seen;
-  word: string;
-}) {
-  const lower = word.toLowerCase();
-  const percent = parsePercent(word);
-  const isShape = SHAPE_KEYWORDS.has(lower) && !seen.hasShape;
-  const isSize = SIZE_KEYWORDS.has(lower) && !seen.hasSize;
-  const isLength = parseLength(word) !== null;
-  const isRadius = percent !== null;
-  if (isShape) {
-    config.isCircle = lower === "circle";
-    seen.hasShape = true;
-    return null;
-  }
-
-  if (isSize) {
-    config.size = lower;
-    seen.hasSize = true;
-    return null;
-  }
-
-  if (isRadius) {
-    config.radii.push(percent);
-    return null;
-  }
-
-  if (isLength) {
-    return `"${word}" is not a radius WinUI can use (it maps a gradient to the element's size: use a percentage or a keyword such as closest-side)`;
-  }
-
-  return `expected a shape, a size or "at <position>", found "${word}"`;
-}
-
-function readRadialConfig(words: string[]) {
-  const config: RadialConfig = {
-    isCircle: false,
-    size: "farthest-corner",
-    radii: [],
-    words: []
-  };
-  const seen: Seen = {
-    hasShape: false,
-    hasSize: false
-  };
-  for (const [index, word] of words.entries()) {
-    const isPosition = word.toLowerCase() === "at";
-    if (isPosition) {
-      config.words = words.slice(index + 1);
-      return config.words.length === 0 ? fail("expected a position after \"at\"") : config;
-    }
-
-    const problem = takeWord({
-      config,
-      seen,
-      word
-    });
-    const hasProblem = problem !== null;
-    if (hasProblem) {
-      return fail(problem);
-    }
-  }
-
-  const isSizedTwice = seen.hasSize && config.radii.length > 0;
-  return isSizedTwice ? fail("expected a size keyword or percentages for the radii, not both") : config;
-}
-
-interface Radii {
-  x: number;
-  y: number;
+    isCircle: shape === CIRCLE,
+    size: size ?? RadialSize.FARTHEST_CORNER,
+    radii,
+    center
+  } satisfies RadialConfig;
 }
 
 /**
- * The radii a size keyword means, around a center given in fractions of `box`:
- * in the box's units, so a unit box gives the fractions a brush maps.
+ * The radii a size keyword means around a center, in the units of `box`: a unit
+ * box gives the fractions a brush maps.
  */
 export function radiiOf({ config, center, box }: {
   config: Pick<RadialConfig, "isCircle" | "size">;
@@ -148,118 +116,114 @@ export function radiiOf({ config, center, box }: {
     height: number;
   };
 }) {
-  const closest = {
-    x: Math.min(center.x, 1 - center.x) * box.width,
-    y: Math.min(center.y, 1 - center.y) * box.height
+  const across = [center.x, box.width - center.x].map(Math.abs);
+  const down = [center.y, box.height - center.y].map(Math.abs);
+  const isClosest = config.size === RadialSize.CLOSEST_SIDE || config.size === RadialSize.CLOSEST_CORNER;
+  const isCorner = config.size === RadialSize.CLOSEST_CORNER || config.size === RadialSize.FARTHEST_CORNER;
+  const pick = isClosest ? Math.min : Math.max;
+  const side = {
+    x: pick(...across),
+    y: pick(...down)
   };
-  const farthest = {
-    x: Math.max(center.x, 1 - center.x) * box.width,
-    y: Math.max(center.y, 1 - center.y) * box.height
+  if (!config.isCircle) {
+    // The ellipse through a corner has the proportions of the one that touches the sides
+    const scale = isCorner ? Math.SQRT2 : 1;
+    return {
+      x: side.x * scale,
+      y: side.y * scale
+    };
+  }
+
+  const radius = isCorner ? Math.hypot(side.x, side.y) : pick(side.x, side.y);
+  return {
+    x: radius,
+    y: radius
   };
-  const ellipseRadii = new Map<string, Radii>([
-    ["closest-side", closest],
-    ["farthest-side", farthest],
-    ["closest-corner", {
-      x: closest.x * Math.SQRT2,
-      y: closest.y * Math.SQRT2
-    }],
-    ["farthest-corner", {
-      x: farthest.x * Math.SQRT2,
-      y: farthest.y * Math.SQRT2
-    }]
-  ]);
-  const circleRadii = new Map<string, number>([
-    ["closest-side", Math.min(closest.x, closest.y)],
-    ["farthest-side", Math.max(farthest.x, farthest.y)],
-    ["closest-corner", Math.hypot(closest.x, closest.y)],
-    ["farthest-corner", Math.hypot(farthest.x, farthest.y)]
-  ]);
-  const circle = circleRadii.get(config.size) ?? 0;
-  return config.isCircle ? {
-    x: circle,
-    y: circle
-  } : ellipseRadii.get(config.size) ?? closest;
 }
 
-function explicitRadii(config: RadialConfig) {
-  const [across, down] = config.radii;
-  const hasTwoRadii = config.radii.length === MAX_STOP_POSITIONS && across !== undefined && down !== undefined;
-  const hasBothRadii = hasTwoRadii && !config.isCircle;
-  return hasBothRadii ? {
-    x: across,
-    y: down
-  } : null;
+function isShare(place: Place) {
+  return place.x.pixels === 0 && place.y.pixels === 0;
+}
+
+// A place in percentages, as fractions of the box.
+function shareOf(place: Place) {
+  return {
+    x: lengthPixels({
+      length: place.x,
+      reference: 1
+    }),
+    y: lengthPixels({
+      length: place.y,
+      reference: 1
+    })
+  };
+}
+
+function isConfig(text: string) {
+  const [first = ""] = splitWords(text);
+  const lower = first.toLowerCase();
+  return lower === AT_POSITION || SHAPE_KEYWORDS.has(lower) || SIZE_KEYWORDS.has(lower) || lengthOf(first) !== null;
 }
 
 /** The arguments of a radial gradient. */
 export function parseRadial(args: string[]) {
   const [first = "", ...rest] = args;
-  const [firstWord = ""] = splitWords(first);
-  const lowerWord = firstWord.toLowerCase();
-  const isConfig = SHAPE_KEYWORDS.has(lowerWord) || SIZE_KEYWORDS.has(lowerWord) || lowerWord === "at" || parsePercent(firstWord) !== null || parseLength(firstWord) !== null;
-  const config = isConfig ? readRadialConfig(splitWords(first)) : readRadialConfig([]);
+  const isConfigured = isConfig(first);
+  const config = isConfigured ? readConfig(splitWords(first)) : DEFAULT_CONFIG;
   if (isFailure(config)) {
     return config;
   }
 
-  const placement = config.words.length === 0 ? {
-    isValid: true,
-    point: {
-      x: MIDDLE,
-      y: MIDDLE
-    }
-  } as const : parsePosition(config.words);
-  if (isFailure(placement)) {
-    return placement;
-  }
-
-  const hasRadiiOfWrongCount = config.radii.length !== 0 && explicitRadii(config) === null;
-  if (hasRadiiOfWrongCount) {
-    return fail("expected two percentages for the radii of an ellipse (a circle's radius is a length, which WinUI cannot use)");
-  }
-
-  const stops = parseStops({ args: isConfig ? rest : args });
+  const stops = parseStops({ args: isConfigured ? rest : args });
   if (isFailure(stops)) {
     return stops;
   }
 
-  const center = point(placement.point);
-  const written = explicitRadii(config);
-  const radii = written ?? radiiOf({
+  const { center, radii } = config;
+  const hasOnlyShares = isShare(center) && (radii === null || isShare(radii)) && !stops.hasPixels;
+  if (!hasOnlyShares) {
+    const spec: RadialSpec = {
+      kind: GradientSpecKind.RADIAL,
+      ...config,
+      stops: stops.raw,
+      isRepeating: false
+    };
+    return {
+      isValid: true,
+      gradient: {
+        kind: GradientSpecKind.SIZED,
+        spec,
+        warnings: []
+      } satisfies Gradient
+    } as const;
+  }
+
+  const middle = shareOf(center);
+  const reach = radii === null ? radiiOf({
     config,
-    center,
+    center: middle,
     box: {
       width: 1,
       height: 1
     }
-  });
-  const hasNoArea = radii.x <= 0 || radii.y <= 0;
+  }) : shareOf(radii);
+  const hasNoArea = reach.x <= 0 || reach.y <= 0;
   if (hasNoArea) {
     return fail("the gradient's size is zero here (a radial gradient on the edge of the element with closest-side or closest-corner)");
   }
 
-  const gradient: Gradient = stops.hasPixels ? {
-    kind: GradientSpecKind.SIZED,
-    spec: {
-      kind: GradientSpecKind.RADIAL,
-      center,
-      isCircle: config.isCircle,
-      size: config.size,
-      radii: written,
-      stops: stops.raw,
-      isRepeating: false
-    },
-    warnings: []
-  } : {
-    kind: GradientSpecKind.RADIAL,
-    center,
-    radiusX: clean(radii.x),
-    radiusY: clean(radii.y),
-    stops: stops.stops,
-    warnings: config.isCircle ? ["circle is a circle on a square element only (WinUI maps a gradient to the element's size, so it is an ellipse on any other)"] : []
-  };
   return {
     isValid: true,
-    gradient
+    gradient: {
+      kind: GradientSpecKind.RADIAL,
+      center: {
+        x: clean(middle.x),
+        y: clean(middle.y)
+      },
+      radiusX: clean(reach.x),
+      radiusY: clean(reach.y),
+      stops: stops.stops,
+      warnings: config.isCircle ? ["circle is a circle on a square element only (WinUI maps a gradient to the element's size, so it is an ellipse on any other; a radius in px, circle 80px, is exact)"] : []
+    } satisfies Gradient
   } as const;
 }

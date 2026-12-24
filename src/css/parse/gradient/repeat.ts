@@ -102,7 +102,7 @@ function rolled({ stops, first, period }: {
 }
 
 /** The place a share of the way from one point to another. */
-export function along({ from, to, share }: {
+function along({ from, to, share }: {
   from: GradientPoint;
   to: GradientPoint;
   share: number;
@@ -111,6 +111,59 @@ export function along({ from, to, share }: {
     x: clean(from.x + (to.x - from.x) * share),
     y: clean(from.y + (to.y - from.y) * share)
   };
+}
+
+// A radial gradient starts at its center: what lies before it is not drawn.
+function fromCenter(stops: readonly GradientStop[]) {
+  const isBefore = (stops[0]?.offset ?? 0) < 0;
+  return isBefore ? [{
+    color: colorAt({
+      stops,
+      offset: 0,
+      isEnd: false
+    }),
+    offset: 0
+  }, ...stops.filter(({ offset }) => offset > 0)] : stops;
+}
+
+/**
+ * A gradient with a stop before 0% or past 100%: its line (or its radii) is
+ * stretched to the stop, so that every offset stays between 0 and 1.
+ */
+export function withinSpan(gradient: BrushGradient) {
+  const isLinear = gradient.kind === GradientSpecKind.LINEAR;
+  const stops = isLinear ? gradient.stops : fromCenter(gradient.stops);
+  const first = Math.min(0, stops[0]?.offset ?? 0);
+  const last = Math.max(1, stops.at(-1)?.offset ?? 1);
+  const isWithin = first === 0 && last === 1 && stops === gradient.stops;
+  if (isWithin) {
+    return gradient;
+  }
+
+  const placed = stops.map(({ color, offset }) => ({
+    color,
+    offset: clean((offset - first) / (last - first))
+  }));
+  const stretched: BrushGradient = isLinear ? {
+    ...gradient,
+    start: along({
+      from: gradient.start,
+      to: gradient.end,
+      share: first
+    }),
+    end: along({
+      from: gradient.start,
+      to: gradient.end,
+      share: last
+    }),
+    stops: placed
+  } : {
+    ...gradient,
+    radiusX: clean(gradient.radiusX * last),
+    radiusY: clean(gradient.radiusY * last),
+    stops: placed
+  };
+  return stretched;
 }
 
 /**

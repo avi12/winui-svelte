@@ -77,6 +77,9 @@ export const MIDDLE = 0.5;
 export const MAX_STOP_POSITIONS = 2;
 const FRACTION_DIGITS = 4;
 
+/** What a stop starts with whose color is a WinUI resource, as XAML refers to one. */
+export const SHOWN_RESOURCE = "{ThemeResource ";
+
 /** Why a value is not a gradient WinUI can draw. */
 export function fail(reason: string) {
   return {
