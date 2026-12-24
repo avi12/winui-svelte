@@ -38,7 +38,7 @@ test("ids, attributes in every form, and a part of the element", () => {
 });
 
 test("escapes and letters beyond ASCII are part of a name", () => {
-  assert.deepEqual(compoundsOf(String.raw`.md\:flex.\31 0.grün`)[0]?.classes, ["md:flex", "10", "grün"]);
+  assert.deepEqual(compoundsOf(".md\\:flex.\\31 0.grün")[0]?.classes, ["md:flex", "10", "grün"]);
 });
 
 test("any namespace is no namespace, and one of its own has none", () => {

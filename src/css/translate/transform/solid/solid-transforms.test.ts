@@ -6,13 +6,15 @@ import { listMatrix, parseSolidList } from "./solid-list.ts";
 import type { WriteSeam } from "#src/css/translate/engine/property-kit.js";
 import { lower } from "#src/css/translate/properties/test-support/fixtures.js";
 import assert from "node:assert/strict";
-import { setImmediate } from "node:timers/promises";
+import { setTimeout } from "node:timers/promises";
 import { test } from "node:test";
 
 const SIZE = {
   width: 200,
   height: 100
 };
+// A change of the size is placed, and its transition put back, by timers that follow it
+const PLACED_MILLISECONDS = 20;
 const COLUMNS = 4;
 const DIGITS = 6;
 
@@ -262,8 +264,7 @@ test("a translation in percent follows the size, and only a change of the rules 
   element.assigned.length = 0;
   element.values["actualWidth"] = 300;
   element.handlers.get("SizeChanged")?.();
-  await setImmediate();
-  await setImmediate();
+  await setTimeout(PLACED_MILLISECONDS);
   assert.deepEqual(element.assigned, [
     { translationTransition: null },
     {
@@ -304,7 +305,6 @@ test("a matrix goes back to none, and an axis stays for a turn that runs back", 
     value: "0,1,0",
     element: turned
   })?.();
-  await setImmediate();
-  await setImmediate();
+  await setTimeout(PLACED_MILLISECONDS);
   assert.equal(turned.assigned.length, 1);
 });

@@ -8,7 +8,7 @@ import { TrackKind } from "#src/css/translate/animation/tracks/track-kind.js";
 import type { WriteSeam } from "#src/css/translate/engine/property-kit.js";
 import { lower } from "#src/css/translate/properties/test-support/fixtures.js";
 import assert from "node:assert/strict";
-import { setImmediate } from "node:timers/promises";
+import { setTimeout } from "node:timers/promises";
 import { test } from "node:test";
 
 const BOX: RouteBox = {
@@ -20,6 +20,8 @@ const BOX: RouteBox = {
   },
   halfElement: 10
 };
+// A change of the layout is placed by a timer that follows it
+const PLACED_MILLISECONDS = 20;
 const NEAR = 0.6;
 const HALF_TURN = 180;
 
@@ -309,8 +311,7 @@ test("an element is put on its path again when the layout moves it", async () =>
   }]);
   offset.x = 15;
   handlers.get("LayoutUpdated")?.();
-  await setImmediate();
-  await setImmediate();
+  await setTimeout(PLACED_MILLISECONDS);
   assert.partialDeepStrictEqual(assigned.at(-1), { m41: 25 });
   undo?.();
   assert.equal(handlers.size, 0);
