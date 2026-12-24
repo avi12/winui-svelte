@@ -33,8 +33,9 @@ const LAYOUT_MILLISECONDS = 1500;
 
 const ticksPerMillisecond = 10_000n;
 
-// Held until the process ends: a timer whose wrapper is collected stops.
-const heldTimers = new Set<object>();
+// Held until the process ends: a timer whose wrapper is collected stops, and a
+// window whose wrapper is collected closes, which ends the run with no report.
+const held = new Set<object>();
 
 function launch({ connectors, report, throughRenderer }: {
   connectors: Map<string, Connect>;
@@ -43,6 +44,7 @@ function launch({ connectors, report, throughRenderer }: {
 }) {
   const panel = new bindings.StackPanel();
   const window = new Window();
+  held.add(window);
   window.content = panel;
   const exercise = new Exercise(panel);
   checkAttachedBeforeLayout({
@@ -87,7 +89,7 @@ function launch({ connectors, report, throughRenderer }: {
     report(result);
     Application.current.exit();
   });
-  heldTimers.add(timer);
+  held.add(timer);
   timer.start();
 }
 
