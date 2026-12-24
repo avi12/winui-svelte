@@ -7,8 +7,18 @@ import { defineConfig } from "vite";
 // name the built files, which a consumer gets; inside the repository the same
 // modules are also imported by path from src, and one module must not load
 // twice (the renderer's registry would split in two).
+//
+// The folders of tools and builds hold more files than the sources by far, and
+// a window waits while the watcher reads them.
+const UNWATCHED = ["**/.verify/**", "**/.claude/**", "**/.worktrees/**", "**/target/**", "**/ide/**", "**/dist/**"];
+
 export default defineConfig({
   plugins: [winuiSvelte()],
+  server: {
+    watch: {
+      ignored: UNWATCHED
+    }
+  },
   resolve: {
     alias: exportAliases(ExportTarget.SOURCE)
   }
