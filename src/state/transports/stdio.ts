@@ -1,12 +1,13 @@
 import type { Transport, TransportListener } from "./transport.ts";
 import type { Frame as MessagingFrame } from "#src/messaging/frame.js";
 import { jsonSchema } from "#src/messaging/json.js";
-import { createInterface } from "node:readline";
 import type { Readable, Writable } from "node:stream";
 
 // JSON lines on a process's stdin and stdout: one message per line each way.
 // The host starts the window as a child process and uses these two pipes as
 // its protocol, so nothing else may be written to stdout (reserveStdout).
+
+const LINE_END = "\n";
 
 /** The two pipes of a stdio transport: what it reads and what it writes. */
 export interface StdioStreams {
@@ -27,8 +28,11 @@ export function createStdioTransport<Frame = MessagingFrame>(streams: StdioStrea
       streams.output.write(`${JSON.stringify(frame)}\n`);
     },
     listen(listener: TransportListener) {
-      const lines = createInterface({ input: streams.input });
-      lines.on("line", line => {
+      const { input } = streams;
+      // The start of a line whose end has not arrived
+      let rest = "";
+      let isClosed = false;
+      function read(line: string) {
         const isBlank = line.trim().length === 0;
         if (isBlank) {
           return;
@@ -39,9 +43,38 @@ export function createStdioTransport<Frame = MessagingFrame>(streams: StdioStrea
         } catch (error) {
           listener.malformed(error instanceof Error ? error.message : String(error));
         }
-      });
-      lines.on("close", () => listener.closed());
-      return () => lines.close();
+      }
+
+      // node:readline ends a line at U+2028 and U+2029 too, which JSON leaves as they are in a string
+      function onData(chunk: string) {
+        const [first = "", ...others] = chunk.split(LINE_END);
+        const lines = [rest + first, ...others];
+        rest = lines.pop() ?? "";
+        for (const line of lines) {
+          read(line);
+        }
+      }
+
+      function close() {
+        if (isClosed) {
+          return;
+        }
+
+        isClosed = true;
+        input.off("data", onData);
+        read(rest);
+        listener.closed();
+      }
+
+      input.setEncoding("utf8");
+      input.on("data", onData);
+      input.once("end", close);
+      input.once("close", close);
+      return () => {
+        rest = "";
+        input.pause();
+        close();
+      };
     }
   };
   return transport;

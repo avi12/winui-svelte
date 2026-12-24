@@ -73,3 +73,26 @@ test("a line that is not JSON is reported as malformed, and later lines still ar
   stop();
   assert.deepEqual(seen, ["malformed", "message:{\"a\":1}", "closed"]);
 });
+
+test("a message in pieces, or with a line separator inside a string, arrives whole", async () => {
+  const input = new PassThrough();
+  const seen: string[] = [];
+  const stop = createStdioTransport({
+    input,
+    output: new PassThrough()
+  }).listen({
+    message: value => seen.push(JSON.stringify(value)),
+    malformed: () => seen.push("malformed"),
+    closed: () => seen.push("closed")
+  });
+  const text = "a\u2028b\u2029é";
+  const bytes = Buffer.from(`${JSON.stringify({ text })}\n{"last":1}`);
+  for (let i = 0; i < bytes.length; i++) {
+    input.write(bytes.subarray(i, i + 1));
+  }
+
+  input.end();
+  await new Promise(resolve => setTimeout(resolve, 20));
+  stop();
+  assert.deepEqual(seen, [JSON.stringify({ text }), "{\"last\":1}", "closed"]);
+});
