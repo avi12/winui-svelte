@@ -1,0 +1,48 @@
+@charset "utf-8";
+@layer base, app;
+
+@font-face {
+  font-family: "Winui Test Face";
+  src: url("../../test/fixtures/winui-test-face.woff2") format("woff2");
+}
+
+.packed {
+  font-family: "Winui Test Face";
+}
+
+@layer base {
+  .layered {
+    opacity: 0.11;
+  }
+
+  .imported {
+    opacity: 0.12;
+  }
+}
+
+@font-feature-values Gabriola {
+  @styleset {
+    fancy: 1;
+  }
+}
+
+@custom-media --roomy (width >= 300px);
+@custom-media --maximized (display-state: maximized);
+
+@container list scroll-state(scrollable: bottom) {
+  .more {
+    opacity: 0.72;
+  }
+}
+
+@container list scroll-state(scrollable: top) {
+  .back {
+    opacity: 0.73;
+  }
+}
+
+@container list scroll-state(scrolled: bottom) {
+  .down {
+    opacity: 0.74;
+  }
+}

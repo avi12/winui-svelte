@@ -33,19 +33,13 @@ function candidatesOf({ source, base }: {
 }
 
 /**
- * Registers a font file under a family name, so a `font-family` of that name
- * (in a style sheet, on a prop, in a `FontFamily`) uses the file. The name
- * must be the family name written inside the file; matching is case-insensitive
- * and registering a name again replaces the file. Register before the control
- * that uses the font is created. A file added once stays usable by its name
- * for the life of the process, even after `unregisterFont`.
+ * Finds the file of a font an app ships.
  *
- * @param options - The family, and the file: an absolute path, a `file:` URL, or a path relative to `base`
- *   (a `file:` URL such as `import.meta.url`; else the working folder).
- * @returns The absolute path of the file found.
+ * @param options - The family, and the file: an absolute path, a `file:` URL, or a path relative to `base`.
+ * @returns The absolute path of the file.
  * @throws {Error} Naming the places looked when there is no such file.
  */
-export function registerFont({ family, source, base }: {
+export function findFontFile({ family, source, base }: {
   family: string;
   source: string;
   base?: string;
@@ -60,8 +54,26 @@ export function registerFont({ family, source, base }: {
     throw new Error(`font file for "${family}" not found at ${candidates.join(" or ")}`);
   }
 
+  return file;
+}
+
+/**
+ * Registers a font file under a family name, so a `font-family` of that name
+ * (in a style sheet, on a prop, in a `FontFamily`) uses the file. The name
+ * must be the family name written inside the file; matching is case-insensitive
+ * and registering a name again replaces the file. Register before the control
+ * that uses the font is created. A file added once stays usable by its name
+ * for the life of the process, even after `unregisterFont`.
+ *
+ * @param options - The family, and the file: an absolute path, a `file:` URL, or a path relative to `base`
+ *   (a `file:` URL such as `import.meta.url`; else the working folder).
+ * @returns The absolute path of the file found.
+ * @throws {Error} Naming the places looked when there is no such file.
+ */
+export function registerFont(font: Parameters<typeof findFontFile>[0]) {
+  const file = findFontFile(font);
   rememberFont({
-    family,
+    family: font.family,
     file
   });
   return file;

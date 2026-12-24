@@ -1,3 +1,4 @@
+import { createImportReader } from "./import-reader.ts";
 import type { ResourceCatalogue } from "./resources.ts";
 import { translateStyleSheet } from "#src/css/translate/translate.js";
 import { readFileSync } from "node:fs";
@@ -34,17 +35,33 @@ export function sharedStylesheetsOf({ source, filename }: {
 }
 
 /**
- * The catalogue a component's `var()` reads: WinUI's resources plus the
- * custom properties its imported stylesheets declare.
+ * What a component's imported stylesheets declare for it: the catalogue its
+ * `var()` reads (WinUI's resources plus their custom properties), the names
+ * they give its queries and layers, and the files they were read from.
  */
 export function withSharedResources({ resources, shared }: {
   resources: ResourceCatalogue;
   shared: readonly SharedStylesheet[];
 }) {
-  const kinds = new Map(shared.flatMap(({ file, css }) => [...translateStyleSheet({
-    file,
-    css,
-    resources
-  }).declaredKinds]));
-  return kinds.size === 0 ? resources : resources.extend(kinds);
+  const translated = shared.map(({ file, css }) => {
+    const imports = createImportReader({
+      filename: file,
+      sheetId: file
+    });
+    return {
+      imports,
+      translation: translateStyleSheet({
+        file,
+        css,
+        resources,
+        imports
+      })
+    };
+  });
+  const kinds = new Map(translated.flatMap(({ translation }) => [...translation.declaredKinds]));
+  return {
+    resources: kinds.size === 0 ? resources : resources.extend(kinds),
+    scopes: translated.map(({ translation }) => translation.scope),
+    reads: translated.map(({ imports }) => imports.reads)
+  };
 }

@@ -1,13 +1,21 @@
 import type { CssNative } from "#src/css/runtime/runtime.js";
-import type { MediaChange, MediaInputs, MediaStore } from "#src/css/media/features.js";
+import type { MediaChange, MediaInputs, MediaStore, WindowAnswers } from "#src/css/media/features.js";
 import type { ParsedMedia } from "#src/css/media/query.js";
+import type { Viewport } from "#src/css/parse/conditions/media.js";
 import { changesOf, mediaListMatches, parseMediaList } from "#src/css/media/query.js";
 import type { NativeValue } from "#src/winrt/native-value.js";
 
 // The window-bound changes reach the element through its XamlRoot (the
 // viewport watcher of queries.ts), so the store is not asked for them.
 const ROOT_CHANGES: ReadonlySet<MediaChange> = new Set(["viewport", "scale"]);
+const PRESENTATION: MediaChange = "presentation";
 const ELEMENT_THEME_DARK = 2;
+
+/** What the presenter of one window answers, and the way to hear that it changed. */
+export interface PresentedWindow extends WindowAnswers {
+  /** Calls back when an answer may be another; returns what stops it. */
+  watch(callback: () => void): () => void;
+}
 
 function isRecord(value: NativeValue): value is Record<string, NativeValue> {
   return (typeof value === "object" || typeof value === "function") && value !== null;
@@ -30,14 +38,19 @@ export class ElementEnvironment {
     width: number;
     height: number;
   } | null;
+  private readonly windowOf: (control: object) => PresentedWindow | null;
+  private window: PresentedWindow | null = null;
+  private stopWindow: (() => void) | null = null;
   private stopStore: (() => void) | null = null;
   private stopTheme: (() => void) | null = null;
   private watched = "";
 
-  constructor({ control, native, store, refresh, viewport }: {
+  constructor({ control, native, store, windowOf = () => null, refresh, viewport }: {
     control: object;
     native: CssNative;
     store: MediaStore;
+    /** The window a control is in, or null while it is in none. */
+    windowOf?: (control: object) => PresentedWindow | null;
     refresh: () => void;
     viewport: () => {
       width: number;
@@ -47,20 +60,29 @@ export class ElementEnvironment {
     this.control = control;
     this.native = native;
     this.store = store;
+    this.windowOf = windowOf;
     this.refresh = refresh;
     this.viewport = viewport;
   }
 
-  /** Whether the query holds for this element now. */
-  matches(query: string) {
+  /** Whether the query holds for this element now; `viewport` is the size it is about, the window's by default. */
+  matches({ query, viewport }: {
+    query: string;
+    viewport?: Viewport;
+  }) {
+    const inputs = this.inputs();
     return mediaListMatches({
       parsed: this.parse(query),
-      inputs: this.inputs()
+      inputs: viewport === undefined ? inputs : {
+        ...inputs,
+        viewport: () => viewport
+      }
     });
   }
 
   /** Listens to exactly what the queries of the matching rules ask about. */
   sync(queries: ReadonlySet<string>) {
+    this.followWindow([...queries].some(query => changesOf(this.parse(query)).has(PRESENTATION)));
     const key = [...queries].sort().join("\n");
     const isUnchanged = key === this.watched;
     if (isUnchanged) {
@@ -94,8 +116,27 @@ export class ElementEnvironment {
     }
   }
 
+  // The window is known once the element is in it, which the size of the window tells: every refresh asks again until then.
+  private followWindow(isAsked: boolean) {
+    if (!isAsked) {
+      this.stopWindow?.();
+      this.stopWindow = null;
+      this.window = null;
+      return;
+    }
+
+    const isFollowing = this.window !== null;
+    if (isFollowing) {
+      return;
+    }
+
+    this.window = this.windowOf(this.control);
+    this.stopWindow = this.window?.watch(this.refresh) ?? null;
+  }
+
   /** Stops listening. */
   dispose() {
+    this.followWindow(false);
     this.stopListening();
     this.watched = "";
   }
@@ -122,8 +163,12 @@ export class ElementEnvironment {
   // The store's answers, with this element's own where it has them.
   private inputs() {
     const { inputs } = this.store;
+    const presented = this.window ?? inputs;
     return {
       ...inputs,
+      presentation: () => presented.presentation(),
+      displayState: () => presented.displayState(),
+      isResizable: () => presented.isResizable(),
       viewport: () => this.viewport() ?? inputs.viewport(),
       isDark: () => {
         const theme = this.native.read({

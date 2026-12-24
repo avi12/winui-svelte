@@ -1,6 +1,6 @@
 import { fakeInputs } from "./fake-inputs.ts";
 import type { MediaInputs } from "./features.ts";
-import { ColorGamut, MEDIA_FEATURES, MediaPresentation } from "./features.ts";
+import { ColorGamut, MEDIA_FEATURES, MediaPresentation, WindowDisplayState } from "./features.ts";
 import { changesOf, mediaListMatches, normalizedMedia, parseMediaList } from "./query.ts";
 import assert from "node:assert/strict";
 import { test } from "node:test";
@@ -135,6 +135,27 @@ const FEATURE_CASES: readonly {
     },
     holds: "(display-mode: fullscreen)",
     fails: "(display-mode: standalone)"
+  },
+  {
+    feature: "display-state",
+    inputs: {
+      displayState: () => WindowDisplayState.maximized
+    },
+    holds: "(display-state: maximized)",
+    fails: "(display-state: normal)"
+  },
+  {
+    feature: "resizable",
+    inputs: {
+      isResizable: () => false
+    },
+    holds: "(resizable: false)",
+    fails: "(resizable)"
+  },
+  {
+    feature: "-webkit-transform-3d",
+    holds: "(-webkit-transform-3d)",
+    fails: "(-webkit-transform-3d: 0)"
   },
   {
     feature: "color",

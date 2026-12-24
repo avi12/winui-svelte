@@ -1,6 +1,7 @@
 import type { Samples } from "#scripts/css/support/sample.ts";
 import { sample } from "#scripts/css/support/sample.ts";
 
+// The file the @import samples name is beside this one: a sample is tried as a component at the root of the repository
 const BOX = "<stack-panel class=\"list\"><border class=\"x\"></border><text-block class=\"t\" text=\"a\"></text-block></stack-panel>";
 
 /** At-rules, and the features a media or container query may ask about. */
@@ -89,6 +90,34 @@ export const AT_RULE_SAMPLES: Samples = new Map([
     css: "@font-feature-values Gabriola { @styleset { fancy: 6; } } .t { font-family: Gabriola; font-variant-alternates: styleset(fancy); }",
     markup: BOX
   })],
+  ["css.at-rules.font-feature-values.annotation", sample({
+    css: "@font-feature-values Gabriola { @annotation { fancy: 1; } } .t { font-family: Gabriola; font-variant-alternates: annotation(fancy); }",
+    markup: BOX
+  })],
+  ["css.at-rules.font-feature-values.character-variant", sample({
+    css: "@font-feature-values Gabriola { @character-variant { fancy: 6; } } .t { font-family: Gabriola; font-variant-alternates: character-variant(fancy); }",
+    markup: BOX
+  })],
+  ["css.at-rules.font-feature-values.ornaments", sample({
+    css: "@font-feature-values Gabriola { @ornaments { fancy: 1; } } .t { font-family: Gabriola; font-variant-alternates: ornaments(fancy); }",
+    markup: BOX
+  })],
+  ["css.at-rules.font-feature-values.styleset", sample({
+    css: "@font-feature-values Gabriola { @styleset { fancy: 6; } } .t { font-family: Gabriola; font-variant-alternates: styleset(fancy); }",
+    markup: BOX
+  })],
+  ["css.at-rules.font-feature-values.stylistic", sample({
+    css: "@font-feature-values Gabriola { @stylistic { fancy: 2; } } .t { font-family: Gabriola; font-variant-alternates: stylistic(fancy); }",
+    markup: BOX
+  })],
+  ["css.at-rules.font-feature-values.swash", sample({
+    css: "@font-feature-values Gabriola { @swash { fancy: 1; } } .t { font-family: Gabriola; font-variant-alternates: swash(fancy); }",
+    markup: BOX
+  })],
+  ["css.at-rules.font-feature-values.historical-forms", sample({
+    css: "@font-feature-values Gabriola { @historical-forms { old: 1; } } .t { font-family: Gabriola; font-variant-alternates: historical-forms; }",
+    markup: BOX
+  })],
   ["css.at-rules.font-palette-values", sample({
     css: "@font-palette-values --a { font-family: A; base-palette: 1; }",
     markup: BOX
@@ -102,15 +131,15 @@ export const AT_RULE_SAMPLES: Samples = new Map([
     markup: BOX
   })],
   ["css.at-rules.import", sample({
-    css: "@import \"./a.css\"; .x { opacity: 0.5; }",
+    css: "@import \"./scripts/css/support/samples/imported.css\"; .x { opacity: 0.5; }",
     markup: BOX
   })],
   ["css.at-rules.import.layer", sample({
-    css: "@import \"./a.css\" layer(base);",
+    css: "@import \"./scripts/css/support/samples/imported.css\" layer(base);",
     markup: BOX
   })],
   ["css.at-rules.import.supports", sample({
-    css: "@import \"./a.css\" supports(display: grid);",
+    css: "@import \"./scripts/css/support/samples/imported.css\" supports(display: grid);",
     markup: BOX
   })],
   ["css.at-rules.keyframes", sample({
@@ -242,7 +271,7 @@ export const AT_RULE_SAMPLES: Samples = new Map([
     markup: BOX
   })],
   ["css.at-rules.font-face.size-adjust", sample({
-    css: "@font-face { font-family: \"A\"; src: url(\"./a.ttf\"); size-adjust: 100%; }",
+    css: "@font-face { font-family: \"A\"; src: url(\"./a.ttf\"); size-adjust: 90%; }",
     markup: BOX
   })],
   ["css.at-rules.font-face.unicode-range", sample({
@@ -411,6 +440,11 @@ export const AT_RULE_SAMPLES: Samples = new Map([
   })],
   ["css.at-rules.media.prefers-color-scheme", sample({
     css: "@media (prefers-color-scheme: dark) { .x { opacity: 0.5; } }",
+    markup: BOX
+  })],
+  // The scheme of an element is the one the elements around it give it
+  ["css.at-rules.media.prefers-color-scheme.respects-inherited-scheme", sample({
+    css: ".list { color-scheme: dark; } @media (prefers-color-scheme: dark) { .x { opacity: 0.5; } }",
     markup: BOX
   })],
   ["css.at-rules.media.prefers-contrast", sample({

@@ -11,8 +11,21 @@ const CSS_DPI = 96;
 
 const CM_PER_INCH = 2.54;
 
-// A value in the unit of its feature; null where it is not one.
-function amountOf({ text, unit }: {
+/** What a resolution is written in, and the device pixels per px each is worth. */
+export const RESOLUTION_UNITS: ReadonlyMap<string, number> = new Map([
+  ["dppx", 1],
+  ["x", 1],
+  ["dpi", 1 / CSS_DPI],
+  ["dpcm", CM_PER_INCH / CSS_DPI]
+]);
+
+const LENGTH_UNITS: ReadonlyMap<string, number> = new Map([
+  ["px", 1],
+  ["", 1]
+]);
+
+/** A value in the unit of its feature; null where it is not one. */
+export function amountOf({ text, unit }: {
   text: string;
   unit: MediaUnit | undefined;
 }) {
@@ -27,15 +40,7 @@ function amountOf({ text, unit }: {
   const match = /^(?<number>-?\d*\.?\d+)(?<suffix>[a-z]*)$/u.exec(trimmed)?.groups;
   const amount = Number(match?.["number"]);
   const suffix = match?.["suffix"] ?? "";
-  const multipliers = new Map<string, number>(unit === MediaUnit.resolution ? [
-    ["dppx", 1],
-    ["x", 1],
-    ["dpi", 1 / CSS_DPI],
-    ["dpcm", CM_PER_INCH / CSS_DPI]
-  ] : [
-    ["px", 1],
-    ["", 1]
-  ]);
+  const multipliers = unit === MediaUnit.resolution ? RESOLUTION_UNITS : LENGTH_UNITS;
   const multiplier = unit === MediaUnit.number ? 1 : multipliers.get(suffix);
   const isReadable = match !== undefined && multiplier !== undefined && Number.isFinite(amount);
   return isReadable ? amount * multiplier : null;

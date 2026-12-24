@@ -1,7 +1,7 @@
 import type { SettingsStore } from "./settings-store.ts";
 import { isDarkTheme, systemSettingsStore } from "./settings-store.ts";
 import type { MediaChange, MediaInputs, MediaStore } from "#src/css/media/features.js";
-import { ColorGamut, MediaPresentation } from "#src/css/media/features.js";
+import { ColorGamut, MediaPresentation, WindowDisplayState } from "#src/css/media/features.js";
 import { defaultDelivery } from "#src/devices/live/delivery.js";
 import { displayColor, windowsDisplayColor } from "#src/devices/display/display-color.js";
 import { inputDeviceChanges, readInputCapabilities } from "#src/devices/input/input-capabilities.js";
@@ -95,6 +95,8 @@ function createMediaStore({ settings, inputs = {}, watch = {} }: MediaStoreOptio
     isAnimationEnabled: () => source.animationsEnabled,
     isTransparencyEnabled: () => source.advancedEffectsEnabled,
     presentation: () => MediaPresentation.windowed,
+    displayState: () => WindowDisplayState.normal,
+    isResizable: () => true,
     devices: () => readInputCapabilities(),
     isHdr: () => false,
     gamut: () => ColorGamut.srgb,

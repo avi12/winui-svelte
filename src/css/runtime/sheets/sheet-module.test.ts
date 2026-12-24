@@ -57,14 +57,14 @@ test("a descendant selector is resolved against the markup into a generated clas
   assert.ok(rules.some(rule => rule.classes.includes("wsc-1")));
 });
 
-test("a descendant selector the markup cannot decide is reported at its rule", () => {
-  const dynamic = `<border class={x}><text-block class="b" /></border>
+test("a position the markup cannot decide is reported at its rule", () => {
+  const dynamic = `<border class="a">{#if x}<text-block />{/if}<text-block class="b" /></border>
 <style>
-  .a .b { color: red }
+  .a .b:nth-child(2) { color: red }
 </style>
 `;
   assert.throws(() => moduleFor(dynamic), (error: Error) =>
-    error instanceof SheetError && error.message.startsWith("ui/card.svelte:3:3:") && error.message.includes("set by an expression"));
+    error instanceof SheetError && error.message.startsWith("ui/card.svelte:3:3:") && error.message.includes("position is not fixed"));
 });
 
 test("a sheet opts into the transform parser only when it has a transform", () => {
@@ -203,8 +203,8 @@ test("a flex row written as a grid is lowered into tracks and placed children th
     [0, ["grid-template-columns:auto 1fr"]],
     [0, ["grid-column-start:1", "align-self:center"]],
     [0, ["grid-column-start:2", "align-self:center"]],
-    [2, ["row-gap:8px", "column-gap:8px"]],
-    [2, ["align-self:end"]]
+    [200, ["row-gap:8px", "column-gap:8px"]],
+    [200, ["align-self:end"]]
   ]);
 });
 

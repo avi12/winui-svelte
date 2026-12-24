@@ -1,6 +1,8 @@
-// The `@media` queries a Style can follow: the size of the window's content.
-// A rule under one applies while the size matches, and the runtime restyles the
-// element when the window is resized across a bound.
+// The conditions a rule can be under: the size of the window or of a
+// container, a container's scroll state or custom properties, and the queries
+// the media evaluator reads. A rule under one applies while it holds, and the
+// runtime restyles the element when that changes. What reads them from CSS runs
+// in the build (`media-bounds.ts`, `media-container.ts`).
 
 /** An edge of its scroll viewer a sticky element can be held at; `none` asks that it is held at none. */
 export const StuckEdge = {
@@ -14,8 +16,39 @@ export const StuckEdge = {
 /** An edge of its scroll viewer a sticky element can be held at. */
 export type StuckEdge = typeof StuckEdge[keyof typeof StuckEdge];
 
-/** The four bounds of a query. */
-type BoundName = "minWidth" | "maxWidth" | "minHeight" | "maxHeight";
+/** What an `@container scroll-state(...)` asks of a scroll viewer, or of an item it snaps to. */
+export const ScrollFeature = {
+  /** Whether there is more to scroll to towards a side. */
+  SCROLLABLE: "scrollable",
+  /** The side it was last scrolled towards. */
+  SCROLLED: "scrolled",
+  /** The axis its scroll viewer holds it snapped on. */
+  SNAPPED: "snapped"
+} as const;
+
+/** One of the features in `ScrollFeature`. */
+export type ScrollFeature = typeof ScrollFeature[keyof typeof ScrollFeature];
+
+/** The answer a scroll feature is compared with: a side, an axis for `snapped`, or none. */
+export const ScrollSide = {
+  ...StuckEdge,
+  X: "x",
+  Y: "y"
+} as const;
+
+/** One of the sides in `ScrollSide`. */
+export type ScrollSide = typeof ScrollSide[keyof typeof ScrollSide];
+
+/** A test of a custom property the container has (`style(--kind: card)`). */
+export interface StyleTest {
+  /** The custom property, with its dashes. */
+  readonly name: string;
+  readonly operator: "=" | "<" | "<=" | ">" | ">=" | "set";
+  /** What it is compared with, as the values are kept; empty for `set`. */
+  readonly value: string;
+  /** Its value where no element around the asking one sets it (`:root`, `@property`). */
+  readonly fallback?: string;
+}
 
 /** The bounds, in px, of a width and height query; null where the query sets none. */
 export interface MediaCondition {
@@ -34,12 +67,25 @@ export interface MediaCondition {
    * no bounds.
    */
   stuck?: StuckEdge;
+  /** Set for the other `scroll-state()` queries, about the container's scrolling. */
+  scroll?: {
+    readonly feature: ScrollFeature;
+    readonly side: ScrollSide;
+  };
+  /** Set for a `style()` query, about a custom property of the container. */
+  style?: StyleTest;
   /**
-   * The rest of an `@media` query, text the one evaluator (media/query.ts)
-   * reads: `(prefers-reduced-motion: reduce)`. The bounds above are the size
-   * terms of a query that has only those.
+   * The rest of a query, text the one evaluator (media/query.ts) reads:
+   * `(prefers-reduced-motion: reduce)`, or `(orientation: portrait)` of a
+   * container. The bounds above are the size terms of a query that has only those.
    */
   query?: string;
+  /** Conditions that must hold too. */
+  every?: readonly MediaCondition[];
+  /** Conditions of which one must hold too. */
+  some?: readonly MediaCondition[];
+  /** A condition that must not hold. */
+  not?: MediaCondition;
 }
 
 /** The size of the window's content, in px. */
@@ -48,128 +94,21 @@ export interface Viewport {
   height: number;
 }
 
-const AMOUNT = String.raw`(?<amount>\d*\.?\d+)px`;
-const FEATURE = new RegExp(String.raw`^\(\s*(?<limit>min|max)-(?<axis>width|height)\s*:\s*${AMOUNT}\s*\)$`, "iu");
-const RANGE = new RegExp(String.raw`^\(\s*(?<axis>width|height)\s*(?<operator>>=|<=)\s*${AMOUNT}\s*\)$`, "iu");
-const MEDIA_TYPE = /^(?:only\s+)?(?:screen|all)\s+and\s+/iu;
-const AND = /\s+and\s+/iu;
-
-function limitKey({ isMin, isWidth }: {
-  isMin: boolean;
-  isWidth: boolean;
-}) {
-  const keys: ReadonlyMap<string, BoundName> = new Map([
-    ["true true", "minWidth"],
-    ["true false", "minHeight"],
-    ["false true", "maxWidth"],
-    ["false false", "maxHeight"]
-  ]);
-  return keys.get(`${isMin} ${isWidth}`) ?? "minWidth";
-}
-
-function termOf(text: string) {
-  const groups = FEATURE.exec(text)?.groups ?? RANGE.exec(text)?.groups;
-  const { limit, operator, axis = "", amount = "0" } = groups ?? {};
-  const isTermMissing = groups === undefined;
-  if (isTermMissing) {
-    return null;
+/** A condition and every condition inside it. */
+export function conditionsIn(media: MediaCondition) {
+  const found = [media];
+  for (const { every = [], some = [], not } of found) {
+    found.push(...every, ...some, ...not === undefined ? [] : [not]);
   }
 
-  const isMin = limit?.toLowerCase() === "min" || operator === ">=";
-  const isWidth = axis.toLowerCase() === "width";
-  const key = limitKey({
-    isMin,
-    isWidth
-  });
-  return {
-    key,
-    isMin,
-    pixels: Number(amount)
-  };
+  return found;
 }
 
-/**
- * Reads `(min-width: 600px) and (max-width: 900px)` (and `(width >= 600px)`,
- * and a leading `screen and`) into bounds; null when the query asks about
- * anything else. A bound given twice keeps the tighter one.
- */
-export function parseMediaQuery(prelude: string) {
-  const condition: MediaCondition = {
-    minWidth: null,
-    maxWidth: null,
-    minHeight: null,
-    maxHeight: null
-  };
-  for (const text of prelude.trim().replace(MEDIA_TYPE, "").split(AND)) {
-    const term = termOf(text);
-    const isTermMissing = term === null;
-    if (isTermMissing) {
-      return null;
-    }
-
-    const current = condition[term.key];
-    const isTighter = current === null || (term.isMin ? term.pixels > current : term.pixels < current);
-    if (isTighter) {
-      condition[term.key] = term.pixels;
-    }
-  }
-
-  return condition;
-}
-
-const SCROLL_STATE = /^scroll-state\(\s*stuck\s*:\s*(?<edge>[a-z-]+)\s*\)$/iu;
-
-// The edge a `stuck` value names; the logical ones as a left-to-right, top-to-bottom window lays them out.
-const STUCK_EDGES: ReadonlyMap<string, StuckEdge> = new Map([
-  ["top", StuckEdge.TOP],
-  ["bottom", StuckEdge.BOTTOM],
-  ["left", StuckEdge.LEFT],
-  ["right", StuckEdge.RIGHT],
-  ["none", StuckEdge.NONE],
-  ["block-start", StuckEdge.TOP],
-  ["block-end", StuckEdge.BOTTOM],
-  ["inline-start", StuckEdge.LEFT],
-  ["inline-end", StuckEdge.RIGHT]
-]);
-
-// `scroll-state(stuck: top)`: the edge, or null for any other scroll state.
-function stuckQuery(text: string) {
-  const edge = SCROLL_STATE.exec(text)?.groups?.["edge"]?.toLowerCase() ?? "";
-  return STUCK_EDGES.get(edge) ?? null;
-}
-
-/**
- * Reads the prelude of an `@container` rule, `[name] (min-width: 400px)` or
- * `[name] scroll-state(stuck: top)`, into bounds on the nearest container (of
- * that name), or the edge it must be stuck at; null when it asks about
- * anything else (a style query, `inline-size` is read as width).
- */
-export function parseContainerQuery(prelude: string) {
-  const text = prelude.trim();
-  const open = text.indexOf("(");
-  const isParenthesized = open >= 0;
-  if (!isParenthesized) {
-    return null;
-  }
-
-  const scrollState = /scroll-state\s*\(/iu.exec(text);
-  if (scrollState !== null) {
-    const stuck = stuckQuery(text.slice(scrollState.index));
-    return stuck === null ? null : {
-      minWidth: null,
-      maxWidth: null,
-      minHeight: null,
-      maxHeight: null,
-      container: text.slice(0, scrollState.index).trim(),
-      stuck
-    } satisfies MediaCondition;
-  }
-
-  const condition = parseMediaQuery(text.slice(open).replaceAll("inline-size", "width").replaceAll("block-size", "height"));
-  return condition === null ? null : {
-    ...condition,
-    container: text.slice(0, open).trim()
-  } satisfies MediaCondition;
+/** Whether a condition asks anything itself, beside what the conditions inside it do. */
+export function isAsking({ minWidth, maxWidth, minHeight, maxHeight, every, some, not, ...own }: MediaCondition) {
+  const isBounded = [minWidth, maxWidth, minHeight, maxHeight].some(bound => bound !== null);
+  const isEmpty = every === undefined && some === undefined && not === undefined;
+  return isBounded || isEmpty || own.query !== undefined || own.style !== undefined || own.stuck !== undefined || own.scroll !== undefined;
 }
 
 /** Whether the viewport is inside the bounds; a rule with a query never applies where the size is unknown. */

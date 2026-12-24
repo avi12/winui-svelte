@@ -1,14 +1,18 @@
+import { DerivedMap } from "#src/runtime/derived-map.js";
 import type { ResourceCatalogue } from "./resources.ts";
-import type { CompileOptions, Warning } from "svelte/compiler";
-import { type Diagnostic, type Rule, SEVERITY_WARNING, type StyleSheetData } from "#src/css/translate/types.js";
+import type { CompileOptions } from "svelte/compiler";
+import { type Diagnostic, type Rule, type StyleSheetData } from "#src/css/translate/types.js";
 import { compile } from "svelte/compiler";
-import { withInstancesAsElements, withScopedInstances } from "#src/css/relational/selectors/scope.js";
+import { withScopedInstances } from "#src/css/relational/selectors/scope.js";
 import { resolveRelationalSelectors } from "#src/css/relational/relational.js";
 import { markupStyleProperties } from "#src/css/validate/checks/markup-declarations.js";
 import { groupRegistration, hotRegistration, registrationCode, SheetError } from "./sheet-registration.ts";
-import { sharedStylesheetsOf, withSharedResources } from "./shared-sheets.ts";
+import { answeredComponent, translateComponent } from "./component-translation.ts";
+import { createImportReader } from "./import-reader.ts";
 import { errorsOf, translateStyleSheet } from "#src/css/translate/translate.js";
+import { loadWinuiCatalogue } from "#src/css/translate/engine/catalogue.js";
 
+export { translateComponent, unusedSelectorMessages } from "./component-translation.ts";
 export { SheetError } from "./sheet-registration.ts";
 
 /**
@@ -17,9 +21,9 @@ export { SheetError } from "./sheet-registration.ts";
  */
 export const SHEET_SUFFIX = "-winui-css.js";
 
-const UNUSED_SELECTOR = "css_unused_selector";
+const AT_SUPPORTS = /@supports/iu;
 
-const PROBE = "<i></i><style>i{color:red}</style>";
+const SCOPE_PROBE = "<i></i><style>i{color:red}</style>";
 
 /**
  * A `.svelte` file's `<style>` as the JavaScript module that registers its
@@ -56,17 +60,7 @@ export interface SheetModule {
   diagnostics: Diagnostic[];
 }
 
-const probed = new Map<string, string>();
-
-const TRANSLATION_CACHE_SIZE = 64;
-
-interface CachedTranslation {
-  resources: ResourceCatalogue;
-  compilerOptions: CompileOptions | undefined;
-  translation: ReturnType<typeof translateUncached>;
-}
-
-const translations = new Map<string, CachedTranslation>();
+const probed = new DerivedMap<string, string>();
 
 /**
  * The scoping class Svelte gives the elements of the component at `filename`
@@ -87,7 +81,7 @@ export function scopeClassOf({ filename, rootDir }: {
     return known;
   }
 
-  const { css } = compile(PROBE, {
+  const { css } = compile(SCOPE_PROBE, {
     filename,
     css: "external",
     ...rootDir !== undefined && {
@@ -112,7 +106,11 @@ export function scopedMarkup({ source, file, filename, rootDir }: {
 }) {
   return withScopedInstances({
     source: resolveRelationalSelectors({
-      source,
+      source: AT_SUPPORTS.test(source) ? answeredComponent({
+        source,
+        file,
+        resources: loadWinuiCatalogue()
+      }).source : source,
       file
     }).source,
     scopeOf: () => scopeClassOf({
@@ -179,135 +177,6 @@ function markupOnlyModule(input: SheetModuleInput) {
   };
 }
 
-// Svelte's own report of a rule that matches no element or component instance.
-function unusedSelectors({ warnings, file }: {
-  warnings: readonly Warning[];
-  file: string;
-}) {
-  return warnings.map(({ message, start }) => ({
-    severity: SEVERITY_WARNING,
-    message,
-    file,
-    at: {
-      line: start?.line ?? 1,
-      column: (start?.column ?? 0) + 1
-    }
-  }));
-}
-
-/**
- * The messages of Svelte's `css_unused_selector` warnings for a component read
- * with its instances as elements: what remains unused once a rule may match
- * `<TextBlock class="title">`. The plain compiler, which `svelte-check` and the
- * editor run, cannot see those instances and warns for every such rule.
- */
-export function unusedSelectorMessages(input: {
-  source: string;
-  filename: string;
-}) {
-  return unusedWarnings(input).map(({ message }) => message);
-}
-
-// Svelte's verdict on the component as the author wrote it, instances read as elements: the
-// selectors are the author's own, never the generated classes the relational pass puts in their place.
-function unusedWarnings({ source, filename }: {
-  source: string;
-  filename: string;
-}) {
-  return compile(withInstancesAsElements(source), {
-    runes: true,
-    filename,
-    generate: "client",
-    css: "external",
-    warningFilter: ({ code }) => code === UNUSED_SELECTOR
-  }).warnings;
-}
-
-/**
- * Translates a component's `<style>` the way the build does (relational
- * selectors resolved, Svelte compiling and scoping the CSS, then the
- * translation); null when the component has none. The one place the
- * validator and the build share, so they cannot disagree. `markup` is the
- * component as the translation read it, relational selectors resolved.
- */
-export function translateComponent(input: Omit<SheetModuleInput, "hotRoot" | "runtimeModule">) {
-  const shared = sharedStylesheetsOf(input);
-  const key = [input.filename, input.sheetId, input.source, ...shared.map(sheet => sheet.css)].join("|");
-  const cached = translations.get(key);
-  const isCached = cached?.resources === input.resources && cached.compilerOptions === input.compilerOptions;
-  if (isCached) {
-    return cached.translation;
-  }
-
-  const translation = translateUncached({
-    ...input,
-    resources: withSharedResources({
-      resources: input.resources,
-      shared
-    })
-  });
-  translations.delete(key);
-  translations.set(key, {
-    resources: input.resources,
-    compilerOptions: input.compilerOptions,
-    translation
-  });
-  const isFull = translations.size > TRANSLATION_CACHE_SIZE;
-  if (isFull) {
-    translations.delete(translations.keys().next().value ?? key);
-  }
-
-  return translation;
-}
-
-function translateUncached(input: Omit<SheetModuleInput, "hotRoot" | "runtimeModule">) {
-  const relational = resolveRelationalSelectors({
-    source: input.source,
-    file: input.sheetId
-  });
-  const hasRelationalErrors = relational.diagnostics.length > 0;
-  if (hasRelationalErrors) {
-    return {
-      sheet: null,
-      fontFaces: [],
-      markup: input.source,
-      diagnostics: relational.diagnostics
-    };
-  }
-
-  const result = compile(withInstancesAsElements(relational.source), {
-    runes: true,
-    ...input.compilerOptions,
-    filename: input.filename,
-    generate: "client",
-    css: "external",
-    warningFilter: ({ code }) => code === UNUSED_SELECTOR
-  });
-  const css = result.css;
-  const hasStyles = css !== null && css.code.trim() !== "";
-  if (!hasStyles) {
-    return null;
-  }
-
-  const translation = translateStyleSheet({
-    file: input.sheetId,
-    css: css.code,
-    map: css.map,
-    resources: input.resources
-  });
-  return {
-    ...translation,
-    markup: relational.source,
-    diagnostics: [...unusedSelectors({
-      warnings: unusedWarnings({
-        source: input.source,
-        filename: input.filename
-      }),
-      file: input.sheetId
-    }), ...translation.diagnostics]
-  };
-}
-
 /**
  * Compiles a component's `<style>` into its registration module; null when
  * the component has no `<style>`. Throws SheetError when the CSS has
@@ -349,11 +218,19 @@ export function compileSheetModule(input: SheetModuleInput) {
  * properties it declares are app-wide resources. Throws SheetError when the
  * CSS has something WinUI cannot say.
  */
-export function compileCssFileModule({ source, sheetId, resources, runtimeModule, hotRoot }: Omit<SheetModuleInput, "filename" | "compilerOptions">) {
+export function compileCssFileModule({ filename = "", source, sheetId, resources, runtimeModule, hotRoot }: Omit<SheetModuleInput, "filename" | "compilerOptions"> & {
+  /** The file's own path, which its `@import`s are relative to. */
+  filename?: string;
+}) {
+  const imports = createImportReader({
+    filename,
+    sheetId
+  });
   const { sheet, diagnostics, fontFaces } = translateStyleSheet({
     file: sheetId,
     css: source,
-    resources
+    resources,
+    imports
   });
   const hasErrors = errorsOf({ diagnostics }).length > 0;
   if (hasErrors) {
@@ -373,6 +250,8 @@ export function compileCssFileModule({ source, sheetId, resources, runtimeModule
     })}${hot}
 `,
     sheet,
-    diagnostics
+    diagnostics,
+    /** The stylesheets it imports, with their text. */
+    reads: imports.reads
   };
 }

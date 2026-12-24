@@ -1,4 +1,5 @@
-import { mediaMatches, parseMediaQuery } from "./media.ts";
+import { mediaMatches } from "./media.ts";
+import { parseMediaQuery } from "./media-bounds.ts";
 import assert from "node:assert/strict";
 import { test } from "node:test";
 

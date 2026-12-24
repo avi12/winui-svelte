@@ -21,6 +21,24 @@ export const MediaPresentation = {
 /** One of `MediaPresentation`'s values. */
 export type MediaPresentation = (typeof MediaPresentation)[keyof typeof MediaPresentation];
 
+/** Where a window stands among the others, as CSS's `display-state` names it. */
+export const WindowDisplayState = {
+  normal: "normal",
+  minimized: "minimized",
+  maximized: "maximized",
+  fullscreen: "fullscreen"
+} as const;
+
+/** One of `WindowDisplayState`'s values. */
+export type WindowDisplayState = (typeof WindowDisplayState)[keyof typeof WindowDisplayState];
+
+/** The answers that a window's presenter gives: how it is shown, and whether its edges can be dragged. */
+export interface WindowAnswers {
+  presentation(): MediaPresentation;
+  displayState(): WindowDisplayState;
+  isResizable(): boolean;
+}
+
 /** The widest range of colors a display shows. */
 export const ColorGamut = {
   srgb: "srgb",
@@ -41,7 +59,7 @@ export type MediaDevices = Pick<InputCapabilities, "canHover" | "hasFinePointer"
  * Where the answers come from. Each member reads live; the real one is built
  * over Windows' settings (`media-store.ts`), a test stands in for it.
  */
-export interface MediaInputs {
+export interface MediaInputs extends WindowAnswers {
   /** The window's client area, in px; null where it is not known. */
   viewport(): MediaSize | null;
   /** The monitor, in px; null where it is not known. */
@@ -52,7 +70,6 @@ export interface MediaInputs {
   isHighContrast(): boolean;
   isAnimationEnabled(): boolean;
   isTransparencyEnabled(): boolean;
-  presentation(): MediaPresentation;
   devices(): MediaDevices;
   isHdr(): boolean;
   gamut(): ColorGamut;

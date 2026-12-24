@@ -1,11 +1,12 @@
 import { SEVERITY_ERROR, SEVERITY_WARNING } from "#src/css/translate/types.js";
-import { compileCssFileModule, compileSheetModule, SHEET_SUFFIX, SheetError } from "./runtime/sheets/sheet-module.ts";
+import { compileCssFileModule, compileSheetModule, SHEET_SUFFIX, SheetError, translateComponent } from "./runtime/sheets/sheet-module.ts";
 import { componentPrune } from "./runtime/sheets/sheet-registration.ts";
 import { loadWinuiCatalogue } from "./translate/engine/catalogue.ts";
 import { formatDiagnostic } from "./translate/translate.ts";
 import { formatValidation } from "./validate/diagnostic.ts";
 import { markupStyleProperties } from "./validate/checks/markup-declarations.ts";
 import { validateComponent } from "./validate/validate.ts";
+import { imagesOfSheet } from "#src/css/paint/built-images.js";
 import { fileNow } from "#src/vite/dev/live/moved-dependencies.js";
 import { readFileSync } from "node:fs";
 import path from "node:path";
@@ -36,6 +37,7 @@ const CSS_EXTENSION = ".css";
 const sharedImport = /(import\s+)(["'])(\.{1,2}\/[^"'\n]+\.css)\2/gu;
 const STYLE_OPENING = "<style";
 const styleBlocks = /<style[\s\S]*?<\/style>/gu;
+const SHARED_SHEET_ENDING = `${CSS_EXTENSION}${SHEET_SUFFIX}`;
 const EMPTY_SHEET = "export default null;";
 
 /** A `<style>` that says what WinUI cannot, with a line per problem. */
@@ -135,6 +137,38 @@ export function winuiCss(options: WinuiCssOptions) {
     }
   }
 
+  // The stylesheets each sheet module was made from beside its own file, by the module's id.
+  const imported = new Map<string, ReadonlySet<string>>();
+
+  // Keeps the stylesheets a sheet imports for `hotUpdate`, and has Vite watch them; a missing one too, for when it is there.
+  function followImports({ id, reads, watch }: {
+    id: string;
+    reads: Iterable<string>;
+    watch: (file: string) => void;
+  }) {
+    const files = new Set(reads);
+    imported.set(id, files);
+    for (const file of files) {
+      watch(file);
+    }
+  }
+
+  // The files a component's `<style>` imports, told by its translation, which the compile that follows reads again.
+  function importsOf(filename: string) {
+    try {
+      return translateComponent({
+        filename,
+        source: sourceOf(filename),
+        sheetId: sheetIdOf(filename),
+        resources,
+        compilerOptions: options.compilerOptions
+      })?.reads.keys() ?? [];
+    } catch {
+      // Svelte reports a component it cannot compile
+      return [];
+    }
+  }
+
   // Whether an open window would lose a saved style to one WinUI cannot say:
   // it keeps the sheet it has, and the line on stderr says why.
   function isRefused(filename: string) {
@@ -168,6 +202,20 @@ export function winuiCss(options: WinuiCssOptions) {
       isServing = config.command === "serve";
     },
     transform(code, id) {
+      const isBuiltSheet = isSheetId(id) && !isServing;
+      if (isBuiltSheet) {
+        for (const { fileName, file } of imagesOfSheet({
+          code,
+          root
+        })) {
+          this.emitFile({
+            type: "asset",
+            fileName,
+            source: readFileSync(file)
+          });
+        }
+      }
+
       if (!isComponentId(id)) {
         return null;
       }
@@ -207,9 +255,13 @@ export function winuiCss(options: WinuiCssOptions) {
 
       const isSharedFile = file.endsWith(CSS_EXTENSION);
       const sharedSheet = isSharedFile ? this.environment.moduleGraph.getModuleById(`${file}${SHEET_SUFFIX}`) : undefined;
-      const isSharedSheetLoaded = sharedSheet !== undefined;
-      if (isSharedSheetLoaded) {
-        return [sharedSheet];
+      const importers = isSharedFile ? [...imported].filter(([, files]) => files.has(file)).map(([id]) => id) : [];
+      const isSheetOrImported = sharedSheet !== undefined || importers.length > 0;
+      if (isSheetOrImported) {
+        // A component whose style the change breaks keeps the one it has
+        const restyled = importers.filter(id => id.endsWith(SHARED_SHEET_ENDING) || !isRefused(id.slice(0, -SHEET_SUFFIX.length)));
+        const importing = restyled.flatMap(id => this.environment.moduleGraph.getModuleById(id) ?? []);
+        return [...sharedSheet === undefined ? [] : [sharedSheet], ...importing];
       }
 
       const sheet = this.environment.moduleGraph.getModuleById(`${file}${SHEET_SUFFIX}`);
@@ -244,17 +296,31 @@ export function winuiCss(options: WinuiCssOptions) {
       }
 
       const filename = id.slice(0, -SHEET_SUFFIX.length);
-      this.addWatchFile(filename);
+      const watch = (file: string) => this.addWatchFile(file);
+      watch(filename);
       const isSharedFile = filename.endsWith(CSS_EXTENSION);
       if (isSharedFile) {
-        return compileCssFileModule({
+        const { code, reads } = compileCssFileModule({
+          filename,
           source: sourceOf(filename),
           sheetId: sheetIdOf(filename),
           resources,
           runtimeModule,
           hotRoot: root
-        }).code;
+        });
+        followImports({
+          id,
+          reads: reads.keys(),
+          watch
+        });
+        return code;
       }
+
+      followImports({
+        id,
+        reads: importsOf(filename),
+        watch
+      });
 
       try {
         return compiledSheet({

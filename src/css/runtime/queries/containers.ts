@@ -1,8 +1,20 @@
 import type { Viewport } from "#src/css/parse/conditions/media.js";
 import { identityOf } from "#src/winrt/native-identity.js";
 import type { NativeValue } from "#src/winrt/native-value.js";
-import type { StuckEdge } from "#src/css/parse/conditions/media.js";
-import { isStuck, watchStuck } from "./scroll-state.ts";
+import { containerStates } from "./container-states.ts";
+import { watchStuck } from "./scroll-state.ts";
+
+/** What a query asks a container about, which says the kind of container it looks for. */
+export const Asks = {
+  SIZE: "size",
+  STUCK: "stuck",
+  SCROLL: "scroll",
+  /** Only whether there is a container of this name. */
+  NAME: "name"
+} as const;
+
+/** What a query asks a container about. */
+export type Asks = typeof Asks[keyof typeof Asks];
 
 /** What finding and watching a container needs of WinUI: the seam's `read` and `subscribe`. */
 export interface ContainerNative {
@@ -32,19 +44,24 @@ const containers = new Map<unknown, {
   readonly kinds: ReadonlySet<ContainerKind>;
 }>();
 
+const KIND_ASKED: ReadonlyMap<string, ContainerKind> = new Map<string, ContainerKind>([
+  [Asks.SIZE, ContainerKind.SIZE],
+  [Asks.STUCK, ContainerKind.SCROLL_STATE],
+  [Asks.SCROLL, ContainerKind.SCROLL_STATE]
+]);
+
 /** The key a query watches its container by: what it asks about, and the container's name. */
-export function containerKey({ kind, name }: {
-  kind: ContainerKind;
+export function containerKey({ asks, name }: {
+  asks: Asks;
   name: string;
 }) {
-  return `${kind}${KEY_SEPARATOR}${name}`;
+  return `${asks}${KEY_SEPARATOR}${name}`;
 }
 
 function parseKey(key: string) {
   const separator = key.indexOf(KEY_SEPARATOR);
-  const kind = key.slice(0, separator) === ContainerKind.SCROLL_STATE ? ContainerKind.SCROLL_STATE : ContainerKind.SIZE;
   return {
-    kind,
+    asks: key.slice(0, separator),
     name: key.slice(separator + 1)
   };
 }
@@ -73,6 +90,18 @@ export function registerContainer({ control, names, kinds }: {
   };
 }
 
+/** Whether an element is a container of this name, whatever its kind. */
+export function isContainerNamed({ control, name }: {
+  control: object;
+  name: string;
+}) {
+  const registered = containers.get(identityOf(control));
+  return registered !== undefined && isNamed({
+    names: registered.names,
+    name
+  });
+}
+
 function isNamed({ names, name }: {
   names: string;
   name: string;
@@ -90,14 +119,15 @@ function containerOf({ control, key, native }: {
   key: string;
   native: ContainerNative;
 }) {
-  const { kind, name } = parseKey(key);
+  const { asks, name } = parseKey(key);
+  const kind = KIND_ASKED.get(asks);
   let ancestor = native.read({
     control,
     property: "parent"
   });
   while (isObject(ancestor)) {
     const registered = containers.get(identityOf(ancestor));
-    const isMatch = registered !== undefined && registered.kinds.has(kind) && isNamed({
+    const isMatch = registered !== undefined && (kind === undefined || registered.kinds.has(kind)) && isNamed({
       names: registered.names,
       name
     });
@@ -176,32 +206,23 @@ export class ContainerWatch {
     }
   }
 
-  /** The size of the size container this name finds, or null. */
-  sizeOf(name: string) {
-    const key = containerKey({
-      kind: ContainerKind.SIZE,
-      name
-    });
-    const entry = this.watched.get(key);
-    return entry === undefined ? null : sizeOfContainer({
-      container: entry.container,
-      native: this.native
-    });
+  /** The container this name finds for what is asked, or null. */
+  find(input: {
+    asks: Asks;
+    name: string;
+  }) {
+    return this.watched.get(containerKey(input))?.container ?? null;
   }
 
-  /** Whether the scroll-state container this name finds is stuck at the edge; false when there is none. */
-  isStuckAt({ name, edge }: {
-    name: string;
-    edge: StuckEdge;
-  }) {
-    const key = containerKey({
-      kind: ContainerKind.SCROLL_STATE,
+  /** The size of the size container this name finds, or null. */
+  sizeOf(name: string) {
+    const container = this.find({
+      asks: Asks.SIZE,
       name
     });
-    const entry = this.watched.get(key);
-    return entry !== undefined && isStuck({
-      control: entry.container,
-      edge
+    return container === null ? null : sizeOfContainer({
+      container,
+      native: this.native
     });
   }
 
@@ -219,9 +240,8 @@ export class ContainerWatch {
       native: this.native
     });
     const known = this.watched.get(key);
-    const isSameContainer = known !== undefined && container !== null
+    const isUnchanged = known !== undefined && container !== null
       && identityOf(known.container) === identityOf(container);
-    const isUnchanged = isSameContainer;
     if (isUnchanged) {
       return;
     }
@@ -235,14 +255,38 @@ export class ContainerWatch {
       return;
     }
 
-    const isScrollState = parseKey(key).kind === ContainerKind.SCROLL_STATE;
     this.watched.set(key, {
       container,
-      unwatch: isScrollState ? watchStuck({
-        control: container,
-        handler: this.refresh
-      }) : this.native.subscribe(container, "SizeChanged", this.refresh)
+      unwatch: this.listen({
+        asks: parseKey(key).asks,
+        container
+      })
     });
+  }
+
+  private listen({ asks, container }: {
+    asks: string;
+    container: object;
+  }) {
+    const handler = this.refresh;
+    const isStuckAsked = asks === Asks.STUCK;
+    if (isStuckAsked) {
+      return watchStuck({
+        control: container,
+        handler
+      });
+    }
+
+    const isScrollAsked = asks === Asks.SCROLL;
+    if (isScrollAsked) {
+      return containerStates?.watchScroll({
+        container,
+        native: this.native,
+        handler
+      }) ?? null;
+    }
+
+    return asks === Asks.SIZE ? this.native.subscribe(container, "SizeChanged", handler) : null;
   }
 
   private waitForTree() {

@@ -1,7 +1,7 @@
 import type { FeatureAnswer, MediaDevices, MediaFeature, MediaInputs, MediaSize , MediaUnit} from "./feature-types.ts";
 import { ColorGamut, FeatureKind, MediaPresentation } from "./feature-types.ts";
 
-export { ColorGamut, type FeatureAnswer, type MediaChange, type MediaFeature, type MediaInputs, MediaPresentation, type MediaStore, MediaUnit } from "./feature-types.ts";
+export { ColorGamut, type FeatureAnswer, type MediaChange, type MediaFeature, type MediaInputs, MediaPresentation, type MediaStore, MediaUnit, type WindowAnswers, WindowDisplayState } from "./feature-types.ts";
 
 const NONE = "none";
 
@@ -155,6 +155,24 @@ function scale(unit: MediaUnit) {
   } satisfies MediaFeature;
 }
 
+const PRESENTER_SOURCE = "the presenter of the element's window in a stylesheet (AppWindow.Presenter)";
+
+// What a window's presenter answers, read again as it changes.
+function presented({ read, falseKeyword = "", supplied }: {
+  read(inputs: MediaInputs): string;
+  falseKeyword?: string;
+  /** The answer in matchMedia unless the app supplies another. */
+  supplied: string;
+}) {
+  return {
+    kind: FeatureKind.DISCRETE,
+    falseKeyword,
+    read,
+    changes: ["presentation"],
+    source: `${PRESENTER_SOURCE}; in matchMedia what the app supplies (${supplied} otherwise)`
+  } satisfies MediaFeature;
+}
+
 const DISPLAY_MODES: Readonly<Record<MediaPresentation, string>> = {
   [MediaPresentation.windowed]: "standalone",
   [MediaPresentation.fullScreen]: "fullscreen",
@@ -198,12 +216,24 @@ export const MEDIA_FEATURES: ReadonlyMap<string, MediaFeature> = new Map<string,
   })],
   ["resolution", scale("resolution")],
   ["-webkit-device-pixel-ratio", scale("number")],
-  ["display-mode", {
-    kind: FeatureKind.DISCRETE,
+  // Another name for whether an element can be turned in space
+  ["-webkit-transform-3d", count({
+    answer: 1,
+    source: "always 1: an element is turned in space by its PlaneProjection or its Visual"
+  })],
+  ["display-mode", presented({
     read: inputs => DISPLAY_MODES[inputs.presentation()],
-    changes: ["presentation"],
-    source: "the presenter the app supplies (standalone otherwise)"
-  }],
+    supplied: "standalone"
+  })],
+  ["display-state", presented({
+    read: inputs => inputs.displayState(),
+    supplied: "normal"
+  })],
+  ["resizable", presented({
+    read: inputs => String(inputs.isResizable()),
+    falseKeyword: "false",
+    supplied: "true"
+  })],
   ["color", count({
     answer: COLOR_BITS,
     source: "always 8 bits per channel: Windows composes in 8-bit sRGB or wider"

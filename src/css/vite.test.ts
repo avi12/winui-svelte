@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
-import { test } from "node:test";
+import { mock, test } from "node:test";
 
 // The plugin's hooks called by hand, as Vite calls them.
 
@@ -203,6 +203,58 @@ test("a change to a component reloads its sheet module too", () => {
       }]
     }), undefined
   );
+});
+
+test("a change to a stylesheet a <style> imports is the sheet's, and Vite watches the file", () => {
+  const importing = `${FOLDER}/importing.svelte`;
+  const imported = `${FOLDER}/imported.css`;
+  writeFileSync(imported, ".a { padding: 4px }");
+  writeFileSync(importing, "<border class=\"a\" />\n<style>\n  @import \"./imported.css\";\n</style>\n");
+  const watched: string[] = [];
+  const { load, hotUpdate } = winuiCss({
+    root: FOLDER,
+    onError: "report"
+  });
+  const isEachHook = typeof load === "function" && typeof hotUpdate === "function";
+  if (!isEachHook) {
+    throw new TypeError("a hook is not a function");
+  }
+
+  const sheetId = `${importing}-winui-css.js`;
+  const sheet = { id: sheetId };
+  const code = callHook({
+    hook: load,
+    thisArg: {
+      ...context,
+      addWatchFile: (file: string) => watched.push(file)
+    },
+    args: [sheetId]
+  });
+  assert.match(String(code), /"padding-top"/u);
+  assert.deepEqual(watched, [importing, imported]);
+  const change = () => callHook({
+    hook: hotUpdate,
+    thisArg: {
+       environment: {
+       moduleGraph: {
+       getModuleById: (id: string) => (id === sheetId ? sheet : undefined) 
+    } 
+    } 
+    },
+    args: [{
+      file: imported,
+      modules: []
+    }]
+  });
+  writeFileSync(imported, ".a { padding: 8px }");
+  assert.deepEqual(change(), [sheet]);
+  writeFileSync(imported, ".a { float: left }");
+  const written = mock.method(process.stderr, "write", () => true);
+  const kept = change();
+  const [line] = written.mock.calls.map(({ arguments: [text] }) => String(text));
+  written.mock.restore();
+  assert.deepEqual(kept, [], "the window keeps the styles it had");
+  assert.match(line ?? "", /^imported\.css:1:6: float has no WinUI meaning/u);
 });
 
 test("a sheet with an error fails the load with its line", () => {

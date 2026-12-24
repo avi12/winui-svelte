@@ -1,5 +1,5 @@
 import type { MediaInputs } from "./features.ts";
-import { ColorGamut, MediaPresentation } from "./features.ts";
+import { ColorGamut, MediaPresentation, WindowDisplayState } from "./features.ts";
 
 const WIDTH = 800;
 const HEIGHT = 600;
@@ -27,6 +27,8 @@ export function fakeInputs(overrides: Partial<MediaInputs> = {}) {
     isAnimationEnabled: () => true,
     isTransparencyEnabled: () => true,
     presentation: () => MediaPresentation.windowed,
+    displayState: () => WindowDisplayState.normal,
+    isResizable: () => true,
     devices: () => ({
       canHover: true,
       hasFinePointer: true,

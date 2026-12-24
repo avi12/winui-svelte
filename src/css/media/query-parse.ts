@@ -49,10 +49,11 @@ export type MediaNode =
     readonly nodes: readonly MediaNode[];
   };
 
-/** A parsed media query list, and the names it uses that the table does not know. */
+/** A parsed media query list, the names it uses that the table does not know, and the queries that are none. */
 export interface ParsedMedia {
   readonly queries: readonly MediaNode[];
   readonly unknown: readonly string[];
+  readonly unreadable: readonly string[];
 }
 
 const CHAIN_PARTS = 5;
@@ -427,16 +428,27 @@ const NEVER: MediaNode = {
 /**
  * Parses a media query list (`screen and (min-width: 600px), print`). A query
  * that does not parse never matches, as in CSS; `unknown` names the features
- * the table cannot answer, which a build reports.
+ * the table cannot answer, and `unreadable` holds what does not parse, which a
+ * build reports.
  */
 export function parseMediaList(text: string) {
   const unknown: string[] = [];
-  const queries = splitCommas(text).map(query => queryNode({
-    text: query,
-    unknown
-  }) ?? NEVER);
+  const unreadable: string[] = [];
+  const queries = splitCommas(text).map(query => {
+    const node = queryNode({
+      text: query,
+      unknown
+    });
+    const isUnreadable = node === null;
+    if (isUnreadable) {
+      unreadable.push(query);
+    }
+
+    return node ?? NEVER;
+  });
   return {
     queries,
-    unknown
+    unknown,
+    unreadable
   } satisfies ParsedMedia;
 }

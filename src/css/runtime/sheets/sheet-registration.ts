@@ -65,6 +65,8 @@ const LAZY_ALIAS = "winuiLazyGroups";
 
 const FONT_ALIAS = "registerWinuiFont";
 
+const WEB_FONT_ALIAS = "registerWinuiWebFont";
+
 /** A stylesheet with something WinUI cannot say; the message lists every error, one per line. */
 export class SheetError extends Error {
   readonly diagnostics: Diagnostic[];
@@ -82,7 +84,7 @@ export function groupRegistration({ sheet, markupRules, runtimeModule }: {
   markupRules: readonly Rule[];
   runtimeModule: string;
 }) {
-  const used = LAZY_GROUPS.filter(lazy => sheet.rules.some(lazy.isNeededBy) || markupRules.some(lazy.isNeededBy));
+  const used = LAZY_GROUPS.filter(lazy => [sheet.rules, markupRules].some(rules => rules.some(rule => lazy.isNeededBy(rule, rules))));
   const hasUsed = used.length > 0;
   if (!hasUsed) {
     return [];
@@ -95,7 +97,11 @@ export function groupRegistration({ sheet, markupRules, runtimeModule }: {
   return [
     `import { registerPropertyGroups as ${GROUPS_ALIAS} } from ${JSON.stringify(runtimeModule)};`,
     ...imports,
-    ...used.map((_, index) => `${GROUPS_ALIAS}(${LAZY_ALIAS}${index}());`)
+    ...used.map(({ namesFiles }, index) => {
+      // Where the sheet is, for the files its rules name
+      const place = namesFiles === true ? `{ base: import.meta.url, sheet: ${JSON.stringify(sheet.id)} }` : "";
+      return `${GROUPS_ALIAS}(${LAZY_ALIAS}${index}(${place}));`;
+    })
   ];
 }
 
@@ -110,9 +116,12 @@ function fontRegistration({ fontFaces, runtimeModule }: {
     return [];
   }
 
+  const hasPacked = fontFaces.some(({ isPacked }) => isPacked);
+  const hasPlain = fontFaces.some(({ isPacked }) => !isPacked);
   return [
-    `import { registerFont as ${FONT_ALIAS} } from ${JSON.stringify(runtimeModule)};`,
-    ...fontFaces.map(({ family, source }) => `${FONT_ALIAS}({ family: ${JSON.stringify(family)}, source: ${JSON.stringify(source)}, base: import.meta.url });`)
+    ...hasPlain ? [`import { registerFont as ${FONT_ALIAS} } from ${JSON.stringify(runtimeModule)};`] : [],
+    ...hasPacked ? [`import { registerWebFont as ${WEB_FONT_ALIAS} } from ${JSON.stringify(`${runtimeModule}/web-fonts`)};`] : [],
+    ...fontFaces.map(({ family, source, isPacked }) => `${isPacked ? WEB_FONT_ALIAS : FONT_ALIAS}({ family: ${JSON.stringify(family)}, source: ${JSON.stringify(source)}, base: import.meta.url });`)
   ];
 }
 
