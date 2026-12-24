@@ -147,6 +147,10 @@ const ALL_STEPS: Step[] = [
     needs: [BUILD]
   },
   {
+    name: "gen:css-support:check",
+    needs: [BUILD]
+  },
+  {
     name: "gen:accessibility-rules:check",
     needs: [BUILD]
   },
