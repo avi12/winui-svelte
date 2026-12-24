@@ -1,3 +1,4 @@
+import { DerivedMap } from "#src/runtime/derived-map.js";
 import { ArcSegment, BezierSegment, FillRule, LineSegment, PathFigure, PathGeometry, QuadraticBezierSegment, SweepDirection } from "#src/components/generated/bindings.js";
 import { PathCommandKind } from "#src/css/parse/math/path-scanner.js";
 import type { PathCommand } from "#src/css/parse/math/svg-path.js";
@@ -17,7 +18,7 @@ const CACHE_LIMIT = 512;
 // XAML's path data may start with the fill rule, `F0` (even-odd) or `F1` (nonzero).
 const FILL_RULE_PREFIX = /^\s*F\s*(?<rule>[01])/u;
 
-const parsedByText = new Map<string, ParsedPath | null>();
+const parsedByText = new DerivedMap<string, ParsedPath | null>();
 
 function parse(text: string) {
   const prefix = FILL_RULE_PREFIX.exec(text);

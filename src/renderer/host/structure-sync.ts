@@ -43,7 +43,24 @@ export function duringFlush(action: () => void) {
   }
 }
 
-/** Which flush is running, a different value for each; `undefined` outside one. */
+// The run of code that is under way outside a flush: Svelte flushes a change made after an `await` by itself
+let currentRun: object | undefined;
+
+/**
+ * Which flush is running, a different value for each; outside one, the run of
+ * code that is under way, until it returns to the event loop's microtasks.
+ */
 export function runningFlush() {
-  return currentFlush;
+  if (currentFlush !== undefined) {
+    return currentFlush;
+  }
+
+  if (currentRun === undefined) {
+    currentRun = {};
+    queueMicrotask(() => {
+      currentRun = undefined;
+    });
+  }
+
+  return currentRun;
 }

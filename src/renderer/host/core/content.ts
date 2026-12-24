@@ -1,7 +1,7 @@
 import { htmlWhitespaceRun } from "./registry.ts";
 import type { ChildSlotHandler, ElementAttributeTarget, WinuiElement, WinuiNative } from "./host-types.ts";
 import { textTransforms } from "#src/css/runtime/sheets/text-transforms.js";
-import { NodeType } from "#src/renderer/tree/tree.js";
+import { NodeType, parentElement } from "#src/renderer/tree/tree.js";
 import type { NativeValue } from "#src/winrt/native-value.js";
 import { duringStructureSync, runningFlush } from "#src/renderer/host/structure-sync.js";
 import { call, read, write } from "#src/renderer/host/values/reflect.js";
@@ -14,12 +14,15 @@ import { Run } from "#src/winui.js";
 import { childrenChanged } from "./panel-watch.ts";
 import type { UIElement } from "#src/winui.js";
 
-// The text with the element's `text-transform`; the source text stays in the tree.
+// The text with the element's `text-transform`; the source text stays in the
+// tree. A component writes its text in a <property> element, which has no
+// control of its own: the transform is its parent's.
 function shown({ element, text }: {
   element: WinuiElement;
   text: string;
 }) {
-  return textTransforms.get(element.native.control ?? element)?.(text) ?? text;
+  const control = element.native.control ?? parentElement(element)?.native.control ?? element;
+  return textTransforms.get(control)?.(text) ?? text;
 }
 
 // An element's text as a browser would show it: whitespace runs collapsed to
@@ -66,14 +69,12 @@ function resyncPlaced({ placed, collection }: {
   collection: NativeValue;
 }) {
   const flush = runningFlush();
-  if (flush) {
-    const isCurrent = resyncedIn.get(placed) === flush;
-    if (isCurrent) {
-      return;
-    }
-
-    resyncedIn.set(placed, flush);
+  const isCurrent = resyncedIn.get(placed) === flush;
+  if (isCurrent) {
+    return;
   }
+
+  resyncedIn.set(placed, flush);
 
   const ordered: object[] = [];
   for (const control of placed) {
