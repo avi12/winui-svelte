@@ -3,6 +3,7 @@ import { holdOrphans } from "#src/window/host/orphan-hold.js";
 import { SwappableEvaluator, SwappingModuleRunner } from "#src/vite/hot-swap/swapping-runner.js";
 import type { SwapListener } from "#src/vite/hot-swap/swapping-runner.js";
 import { duplicateModules, isInconsistentFailure, rebuildGraph } from "#src/vite/dev/swap/recovery.js";
+import { inOneGo } from "#src/vite/dev/swap/one-go.js";
 import { guardFailedSwaps } from "#src/vite/dev/failed-swap-guard.js";
 import { takeCurrentCode } from "#src/vite/dev/swap/current-code.js";
 import { forgetPrunedModules } from "#src/vite/dev/swap/pruned-modules.js";
@@ -352,6 +353,12 @@ export function createSwapRunner({ line, deliver, log, collector, onResult, onAp
     },
     /** Evaluates a loaded module again, or keeps the evaluation it had (`SwappingModuleRunner.evaluateAgain`). */
     evaluateAgain: (url: string) => runner.evaluateAgain(url),
+    /** Evaluates loaded modules again as one change, with nothing running in between (`SwappingModuleRunner.evaluateTogether`). */
+    evaluateTogether: (urls: readonly string[]) => inOneGo({
+      runner,
+      targets: urls,
+      run: () => runner.evaluateTogether(urls)
+    }),
     /** Rebuilds the module graph in place (`recovery.ts`), after any rebuild already under way; resolves whether it applied. */
     recover(reason: string) {
       const rebuilt = recoveries.then(() => rebuild(reason));

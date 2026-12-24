@@ -20,17 +20,20 @@ interface Connected {
   };
 }
 
-function hasInvoke(value: unknown): value is Connected {
+/** Whether a runner lets its line to the server be called and replaced. */
+export function hasInvoke(value: unknown): value is Connected {
   return typeof value === "object" && value !== null && "transport" in value && typeof value.transport === "object" && value.transport !== null && "invoke" in value.transport && typeof value.transport.invoke === "function";
 }
 
 interface CompiledModule {
   readonly id: string;
   readonly code: string;
+  readonly file?: string | null;
   readonly invalidate?: boolean;
 }
 
-function isCompiled(value: unknown): value is CompiledModule {
+/** Whether the server's answer is a module it compiled, rather than an external one or "keep what you have". */
+export function isCompiled(value: unknown): value is CompiledModule {
   return typeof value === "object" && value !== null && "id" in value && typeof value.id === "string" && "code" in value && typeof value.code === "string";
 }
 

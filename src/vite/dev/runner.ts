@@ -9,7 +9,7 @@ import { LiveEvent } from "./live/events.ts";
 import { installLiveNode } from "./live/node.ts";
 import { createSwapCollector } from "./swap/collector.ts";
 import { createSwapRunner, swapLog } from "./swap/hmr-hooks.ts";
-import { duplicateModules, isRuntimeFile } from "./swap/recovery.ts";
+import { duplicateModules, isPackageCode, isRuntimeFile } from "./swap/recovery.ts";
 import type { RunnerLine } from "./swap/hmr-hooks.ts";
 import type { SwapResult } from "./swap/state/swap-result.ts";
 import { SWAP_RESULT_EVENT, SwapResultKind } from "./swap/state/swap-result.ts";
@@ -216,6 +216,17 @@ export function createLineModuleRunner({ line, mapExternal }: LineModuleRunnerOp
       return true;
     }
 
+    reportKept({
+      url,
+      failure
+    });
+    return false;
+  }
+
+  function reportKept({ url, failure }: {
+    url: string;
+    failure: unknown;
+  }) {
     const error = errorOf(failure);
     const file = swap.runner.evaluatedModules.getModuleByUrl(url)?.file ?? url;
     if (!reported.has(error)) {
@@ -226,14 +237,17 @@ export function createLineModuleRunner({ line, mapExternal }: LineModuleRunnerOp
       file,
       detail: error.message
     });
-    return false;
   }
 
-  // The modules the server now answers differently, swapped as one: those that
-  // evaluate again in place first, then those that accept themselves (a
-  // component keeps its HMR), whose update commits the whole swap once; a
-  // module that fails keeps its code and the rest still swap. Nothing changed,
-  // nothing evaluates again.
+  function nodeOf(url: string) {
+    return swap.runner.evaluatedModules.getModuleByUrl(url);
+  }
+
+  // The modules the server now answers differently, swapped as one: the
+  // package's own code first, all at once, then those that evaluate again in
+  // place, then those that accept themselves (a component keeps its HMR),
+  // whose update commits the whole swap once; a module that fails keeps its
+  // code and the rest still swap. Nothing changed, nothing evaluates again.
   async function revalidate() {
     const { staleModules } = await loadRevalidation();
     const stale = await staleModules(swap.runner);
@@ -241,19 +255,38 @@ export function createLineModuleRunner({ line, mapExternal }: LineModuleRunnerOp
       return;
     }
 
-    const accepting = stale.filter(url => swap.runner.hmrClient?.hotModulesMap.has(url) === true);
-    const outcomes: boolean[] = [];
-    for (const url of stale.filter(item => !accepting.includes(item))) {
+    // A changed hot swap runtime runs every module: the graph is made again on it, with everything else that changed
+    const isRuntimeChanged = stale.some(url => isRuntimeFile(nodeOf(url)?.file ?? url));
+    const isRebuilt = isRuntimeChanged && await swap.recover("the package's hot swap runtime changed");
+    if (isRebuilt) {
+      reportResult({ kind: SwapResultKind.RESET });
+      notifySwapped();
+      return;
+    }
+
+    const packageCode = stale.filter(url => {
+      const node = nodeOf(url);
+      return node !== undefined && isPackageCode(node);
+    });
+    const failures = await swap.evaluateTogether(packageCode);
+    for (const [url, failure] of failures) {
+      reportKept({
+        url,
+        failure
+      });
+    }
+
+    const remaining = stale.filter(url => !packageCode.includes(url));
+    const accepting = remaining.filter(url => swap.runner.hmrClient?.hotModulesMap.has(url) === true);
+    const outcomes = packageCode.map(url => !failures.has(url));
+    for (const url of remaining.filter(item => !accepting.includes(item))) {
       outcomes.push(await evaluateAgainKeeping(url));
     }
 
-    // A batch that changed the hot swap runtime, or left a file loaded as two
-    // modules, rebuilds the graph so that every module runs on one consistent build.
-    const isRuntimeChanged = stale.some(url => isRuntimeFile(swap.runner.evaluatedModules.getModuleByUrl(url)?.file ?? url));
+    // A file loaded as two modules rebuilds the graph so that every module runs on one consistent build.
     const copies = duplicateModules(swap.runner);
-    const isInconsistent = isRuntimeChanged || copies.length > 0;
-    if (isInconsistent) {
-      await swap.recover(isRuntimeChanged ? "the package's hot swap runtime changed" : `a file is loaded as two modules (${copies.join(", ")})`);
+    if (copies.length > 0) {
+      await swap.recover(`a file is loaded as two modules (${copies.join(", ")})`);
     }
 
     if (accepting.length === 0) {
@@ -270,7 +303,7 @@ export function createLineModuleRunner({ line, mapExternal }: LineModuleRunnerOp
 
     // No file changed in the server's eyes, so it asks for no new evaluation by itself.
     for (const url of accepting) {
-      const node = swap.runner.evaluatedModules.getModuleByUrl(url);
+      const node = nodeOf(url);
       if (node !== undefined) {
         swap.runner.evaluatedModules.invalidateModule(node);
       }

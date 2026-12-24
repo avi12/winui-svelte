@@ -1,4 +1,5 @@
 import { isInsideFolder, PACKAGE_CODE_FOLDER, packageFolders } from "#src/vite/hot-swap/package-folders.js";
+import { inOneGo } from "#src/vite/dev/swap/one-go.js";
 import type { SwappingModuleRunner } from "#src/vite/hot-swap/swapping-runner.js";
 import path from "node:path";
 
@@ -17,6 +18,7 @@ import path from "node:path";
 const SOURCE_FOLDER_NAME = "src";
 const SOURCE_EXTENSION = ".ts";
 const BUILT_EXTENSION = ".js";
+const COMPONENT_EXTENSION = ".svelte";
 const QUERY_MARK = "?";
 const NODE_MODULES_SEGMENT = "/node_modules/";
 const UNINITIALISED = /before initiali[sz]ation/u;
@@ -101,13 +103,26 @@ export function isRuntimeFile(file: string) {
   }));
 }
 
-function isDependency(node: ModuleNode) {
-  const isInNodeModules = node.file.replaceAll("\\", "/").includes(NODE_MODULES_SEGMENT);
-  const isPackage = packageFolders().some(folder => isInsideFolder({
+function isInPackage(node: ModuleNode) {
+  return packageFolders().some(folder => isInsideFolder({
     file: path.normalize(node.file),
     folder
   }));
-  return isLoadedCode(node) && isInNodeModules && !isPackage;
+}
+
+/**
+ * Whether a module is the package's own code. Its modules do nothing as they
+ * evaluate, so all of them can be new before the first module that uses them
+ * runs; its components are left out, since each takes its new code by its own
+ * hot update.
+ */
+export function isPackageCode(node: ModuleNode) {
+  return isLoadedCode(node) && isInPackage(node) && !node.file.endsWith(COMPONENT_EXTENSION);
+}
+
+function isDependency(node: ModuleNode) {
+  const isInNodeModules = node.file.replaceAll("\\", "/").includes(NODE_MODULES_SEGMENT);
+  return isLoadedCode(node) && isInNodeModules && !isInPackage(node);
 }
 
 /**
@@ -148,23 +163,34 @@ function keepDependencies({ previous, fresh }: {
 
 type HotClient = NonNullable<SwappingModuleRunner["hmrClient"]>;
 
-/** Evaluates each module nothing imports again in `fresh`; the rest follow through their imports. */
-async function importRoots({ previous, fresh }: {
+// By its resolved file where it has one: a bare specifier's url resolves
+// from an importer the first import had and this one does not.
+function targetOf(node: ModuleNode) {
+  return path.isAbsolute(node.id) ? node.id : node.url;
+}
+
+/**
+ * Evaluates the package's code again in `fresh`, then each module nothing
+ * imports; the rest follow through their imports.
+ */
+async function importAgain({ previous, fresh }: {
   previous: SwappingModuleRunner;
   fresh: SwappingModuleRunner;
 }) {
   const copies = new Set(duplicateModules(previous));
-  const roots = [...previous.evaluatedModules.idToModuleMap.values()].filter(
-    node => isLoadedCode(node) && node.importers.size === 0 && !copies.has(node.id)
-  );
-  for (const root of roots) {
-    // By its resolved file where it has one: a bare specifier's url resolves
-    // from an importer the first import had and this one does not.
-    const target = path.isAbsolute(root.id) ? root.id : root.url;
-    await fresh.import(target).catch((error: unknown) => {
-      throw new Error(`${root.url} (${root.id}) did not evaluate again`, { cause: error });
-    });
-  }
+  const nodes = [...previous.evaluatedModules.idToModuleMap.values()].filter(node => isLoadedCode(node) && !copies.has(node.id));
+  const ordered = [...nodes.filter(isPackageCode), ...nodes.filter(node => node.importers.size === 0)];
+  await inOneGo({
+    runner: fresh,
+    targets: ordered.map(targetOf),
+    async run() {
+      for (const node of ordered) {
+        await fresh.import(targetOf(node)).catch((error: unknown) => {
+          throw new Error(`${node.url} (${node.id}) did not evaluate again`, { cause: error });
+        });
+      }
+    }
+  });
 }
 
 /**
@@ -216,7 +242,7 @@ export async function rebuildGraph({ previous, fresh }: {
   }
 
   fresh.inherit(previous);
-  await importRoots({
+  await importAgain({
     previous,
     fresh
   });

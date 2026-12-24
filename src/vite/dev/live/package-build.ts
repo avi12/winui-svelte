@@ -153,8 +153,10 @@ export function packageBuildPlugin({ environment, ...options }: PackageBuildOpti
     name: PACKAGE_BUILD_PLUGIN_NAME,
     enforce: "pre",
     applyToEnvironment: candidate => candidate.name === environment,
-    hotUpdate({ file }) {
-      return batch.hold(file) ? [] : undefined;
+    // Last, since a plugin before it may name more modules for the file (a component's sheet)
+    hotUpdate: {
+      order: "post",
+      handler: ({ file }) => batch.hold(file) ? [] : undefined
     },
     buildEnd() {
       batch.close();
