@@ -43,7 +43,6 @@ const KEYWORD_PROBES = [
   "visible",
   "hidden",
   "collapse",
-  "auto",
   "none",
   "normal",
   "bold",
@@ -104,6 +103,7 @@ const KEYWORD_PROBES = [
   "pre",
   "pre-wrap",
   "pre-line",
+  "auto",
   ...PLAIN_WEIGHTS
 ];
 
@@ -231,11 +231,11 @@ function literalKindOf({ cssName, winName }: Candidate) {
   return checks.find(([, isMatch]) => isMatch)?.[0];
 }
 
-// A CSS value that sets this property and others: converting the prop would
-// leave the others unset.
+// A plain CSS value that sets this property and others: converting the prop
+// would set the others too. A word that does (`margin: auto`, which aligns) is
+// left out by itself, in keywordsOf.
 function hasSideEffects({ cssName, winName }: Candidate) {
   const probes = [
-    ...KEYWORD_PROBES,
     ...EXAMPLE_NUMBERS.keys(),
     ...COLOR_EXAMPLES.keys(),
     ...SOLO_PROBES,

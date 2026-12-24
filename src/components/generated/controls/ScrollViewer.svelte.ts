@@ -74,11 +74,15 @@ export interface ScrollViewerProps extends ContentControlProps {
   /**
    * Gets or sets a value that indicates how the existing snap points are horizontally aligned versus the initial viewport. A value of the enumeration.
    *
+   * Also settable in CSS as `scroll-snap-align`
+   *
    * @see https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.scrollviewer.horizontalsnappointsalignment
    */
   horizontalSnapPointsAlignment?: EnumInput<typeof SnapPointsAlignment>;
   /**
    * Gets or sets a value that declares how manipulation behavior reacts to the snap points along the horizontal axis. A value of the enumeration. The default is None but might be set through a control template.
+   *
+   * Also settable in CSS as `scroll-snap-type`
    *
    * @see https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.scrollviewer.horizontalsnappointstype
    */
@@ -92,11 +96,15 @@ export interface ScrollViewerProps extends ContentControlProps {
   /**
    * Gets or sets a value that indicates whether the scroll rail is enabled for the horizontal axis.
    *
+   * Also settable in CSS as `scroll-axis-lock`
+   *
    * @see https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.scrollviewer.ishorizontalrailenabled
    */
   isHorizontalRailEnabled?: boolean;
   /**
    * Gets or sets a value that indicates whether scroll chaining is enabled from this child to its parent, for the horizontal axis.
+   *
+   * Also settable in CSS as `overscroll-behavior-x`
    *
    * @see https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.scrollviewer.ishorizontalscrollchainingenabled
    */
@@ -110,11 +118,15 @@ export interface ScrollViewerProps extends ContentControlProps {
   /**
    * Gets or sets a value that indicates whether the scroll rail is enabled for the vertical axis.
    *
+   * Also settable in CSS as `scroll-axis-lock`
+   *
    * @see https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.scrollviewer.isverticalrailenabled
    */
   isVerticalRailEnabled?: boolean;
   /**
    * Gets or sets a value that indicates whether scroll chaining is enabled from this child to its parent, for the vertical axis.
+   *
+   * Also settable in CSS as `overscroll-behavior-y`
    *
    * @see https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.scrollviewer.isverticalscrollchainingenabled
    */
@@ -190,11 +202,15 @@ export interface ScrollViewerProps extends ContentControlProps {
   /**
    * Gets or sets a value that indicates how the existing snap points are vertically aligned versus the initial viewport. A value of the enumeration.
    *
+   * Also settable in CSS as `scroll-snap-align`
+   *
    * @see https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.scrollviewer.verticalsnappointsalignment
    */
   verticalSnapPointsAlignment?: EnumInput<typeof SnapPointsAlignment>;
   /**
    * Gets or sets a value that declares how manipulation behavior reacts to the snap points along the vertical axis. A value of the enumeration. The default is None but might be set through a control template.
+   *
+   * Also settable in CSS as `scroll-snap-type`
    *
    * @see https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.scrollviewer.verticalsnappointstype
    */

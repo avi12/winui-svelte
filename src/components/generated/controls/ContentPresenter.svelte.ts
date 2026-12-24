@@ -196,6 +196,8 @@ export interface ContentPresenterProps extends FrameworkElementProps {
   /**
    * Gets or sets whether automatic text enlargement, to reflect the system text size setting, is enabled.
    *
+   * Also settable in CSS as `text-size-adjust`
+   *
    * @see https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.contentpresenter.istextscalefactorenabled
    */
   isTextScaleFactorEnabled?: boolean;
@@ -239,6 +241,8 @@ export interface ContentPresenterProps extends FrameworkElementProps {
   padding?: ThicknessInput;
   /**
    * Gets or sets a value that indicates how the line box height is determined for each line of text displayed in the ContentPresenter.
+   *
+   * Also settable in CSS as `text-box-trim`
    *
    * @see https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.contentpresenter.textlinebounds
    */

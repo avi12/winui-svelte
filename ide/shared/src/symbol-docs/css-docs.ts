@@ -1,4 +1,4 @@
-import { offeredCursorShapes } from "winui-svelte-ide/completions/css-ide-data.ts";
+import { cursorShapes } from "winui-svelte-ide/completions/css-ide-data.ts";
 import { cursorBigSvg, cursorMarkdown } from "winui-svelte-ide/previews/css-preview-cursor-svg.ts";
 import cssData from "../../../../src/css/validate/vscode-css-data.json" with { type: "json" };
 import styleKeys from "../../../../src/css/winui-resources.g.json" with { type: "json" };
@@ -145,7 +145,7 @@ const MDN_CURSOR = "https://developer.mozilla.org/docs/Web/CSS/cursor";
  */
 export function cursorValueResolver({ kind, name, parent }: DocContext) {
   const isCursorValue = kind === SymbolKind.CSS_VALUE && parent === CURSOR;
-  const shape = isCursorValue ? offeredCursorShapes().get(name) : undefined;
+  const shape = isCursorValue ? cursorShapes().get(name) : undefined;
   if (shape === undefined) {
     return undefined;
   }

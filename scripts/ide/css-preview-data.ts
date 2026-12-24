@@ -1,7 +1,7 @@
 import type { IdeData } from "./ide-data.ts";
 import { resourceData } from "./resource-data.ts";
 import { EasingCurveKind, easingKeywords, parseEasing } from "#src/css/translate/animation/easing.js";
-import { CURSOR_SHAPES, cursorsWinuiLacks } from "#src/css/translate/state/cursor-properties.js";
+import { CURSOR_SHAPES } from "#src/css/translate/state/cursor-properties.js";
 import { unsupportedReasonEntries } from "#src/css/translate/unsupported/reasons.js";
 
 // The tables the CSS previews of both editors draw: the named easings, the
@@ -32,7 +32,7 @@ const SHADOW_DEPTHS = [
 export function easingData() {
   return easingKeywords().flatMap<IdeData["easings"][number]>(name => {
     const easing = parseEasing(name);
-    const isUnknown = easing === null;
+    const isUnknown = easing === null || easing.kind === EasingCurveKind.POINTS;
     if (isUnknown) {
       return [];
     }
@@ -65,14 +65,6 @@ export function cursorData() {
   return [...CURSOR_SHAPES].map(([name, shape]) => ({
     name,
     shape
-  })).toSorted((left, right) => left.name.localeCompare(right.name));
-}
-
-/** The `cursor` keywords WinUI cannot show, each with the standard keyword it spells, in keyword order. */
-export function lackingCursorData() {
-  return [...cursorsWinuiLacks()].map(([name, spells]) => ({
-    name,
-    spells
   })).toSorted((left, right) => left.name.localeCompare(right.name));
 }
 

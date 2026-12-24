@@ -54,6 +54,8 @@ export interface GlyphsProps extends FrameworkElementProps {
   /**
    * Gets or sets a value that determines whether font glyphs that contain color layers, such as Segoe UI Emoji, are rendered in color.
    *
+   * Also settable in CSS as `font-variant-emoji`
+   *
    * @see https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.documents.glyphs.iscolorfontenabled
    */
   isColorFontEnabled?: boolean;

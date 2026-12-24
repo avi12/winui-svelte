@@ -22,6 +22,8 @@ export interface ParagraphProps extends BlockProps {
   /**
    * Gets or sets the indentation of the first line of text in a paragraph, in pixels.
    *
+   * Also settable in CSS as `text-indent`
+   *
    * @see https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.documents.paragraph.textindent
    */
   textIndent?: number;

@@ -1,6 +1,5 @@
 import { PICTURE_FONT } from "winui-svelte-ide/previews/picture-font.ts";
 import { imageOf } from "./preview.ts";
-import { webOnlySpelling } from "winui-svelte-ide/completions/css-ide-data.ts";
 import { winuiValueSentence } from "winui-svelte-ide/symbol-docs/winui-values.ts";
 
 const NAMESPACE = "http://www.w3.org/2000/svg";
@@ -16,7 +15,8 @@ const NEUTRAL = "#888888";
 const ARROW = "M5 3 L5 19 L9.5 15 L12.5 21 L15 20 L12 14 L18 14 Z";
 const VERTICAL = "M12 2 V22 M12 2 L8 6 M12 2 L16 6 M12 22 L8 18 M12 22 L16 18";
 
-/** The WinUI cursor shapes (`InputSystemCursorShape` names and the two drag cursors) the previews can draw. */
+const MAGNIFIER = "<circle cx=\"10\" cy=\"10\" r=\"6.5\" fill=\"none\"/><path d=\"M15 15 L21 21\"/>";
+/** The WinUI cursor shapes (`InputSystemCursorShape` names the two drag cursors and the drawn ones) the previews can draw. */
 const SHAPE_DRAWINGS = new Map<string, string>([
   ["Arrow", `<path d="${ARROW}" fill="currentColor"/>`],
   ["Hand", "<path d=\"M9 4 Q9 2 10.5 2 Q12 2 12 4 V10 Q12 9 13.5 9 Q15 9 15 10 Q15 9.5 16.5 9.5 Q18 9.5 18 11 V17 Q18 21 14 21 H11.5 Q9.5 21 8 19 L4.5 13.5 Q4 12 5.5 11.5 Q6.5 11.3 7 12 L9 14.5 Z\" fill=\"none\"/>"],
@@ -35,15 +35,11 @@ const SHAPE_DRAWINGS = new Map<string, string>([
   ["SizeNorthSouth", `<path d="${VERTICAL}"/>`],
   ["SizeWestEast", `<path d="${VERTICAL}" transform="rotate(90 ${HALF} ${HALF})"/>`],
   ["SizeNortheastSouthwest", `<path d="${VERTICAL}" transform="rotate(${DIAGONAL} ${HALF} ${HALF})"/>`],
-  ["SizeNorthwestSoutheast", `<path d="${VERTICAL}" transform="rotate(-${DIAGONAL} ${HALF} ${HALF})"/>`]
-]);
-
-// The cursors the web shows and WinUI cannot, drawn so a row still previews what the keyword means on a web page
-const MAGNIFIER = "<circle cx=\"10\" cy=\"10\" r=\"6.5\" fill=\"none\"/><path d=\"M15 15 L21 21\"/>";
-const WEB_ONLY_DRAWINGS = new Map<string, string>([
-  ["zoom-in", `${MAGNIFIER}<path d="M7 10 H13 M10 7 V13"/>`],
-  ["zoom-out", `${MAGNIFIER}<path d="M7 10 H13"/>`],
-  ["none", `<path d="${ARROW}" fill="none" stroke-dasharray="2 2"/><path d="M3 21 L21 3"/>`]
+  ["SizeNorthwestSoutheast", `<path d="${VERTICAL}" transform="rotate(-${DIAGONAL} ${HALF} ${HALF})"/>`],
+  // The ones the package draws, for which Windows has no shape
+  ["ZoomIn", `${MAGNIFIER}<path d="M7 10 H13 M10 7 V13"/>`],
+  ["ZoomOut", `${MAGNIFIER}<path d="M7 10 H13"/>`],
+  ["None", `<path d="${ARROW}" fill="none" stroke-dasharray="2 2"/><path d="M3 21 L21 3"/>`]
 ]);
 
 // The keywords whose own cursor is not the WinUI shape they map to: `grabbing` is a closed fist though WinUI shows a hand
@@ -63,12 +59,7 @@ function drawingOf({ keyword, shape }: {
   shape: string;
 }) {
   const own = keyword === undefined ? undefined : KEYWORD_DRAWINGS.get(keyword.replace(VENDOR_PREFIX, ""));
-  if (own !== undefined) {
-    return own;
-  }
-
-  const spells = webOnlySpelling(shape);
-  return spells === undefined ? SHAPE_DRAWINGS.get(shape) : WEB_ONLY_DRAWINGS.get(spells);
+  return own ?? SHAPE_DRAWINGS.get(shape);
 }
 
 
@@ -126,11 +117,6 @@ function cursorSentence({ keyword, shape }: {
   keyword: string;
   shape: string;
 }) {
-  const isWebOnly = webOnlySpelling(shape) !== undefined;
-  if (isWebOnly) {
-    return "Not available in WinUI: a web page shows this cursor, but no WinUI cursor shape matches it, so the stylesheet check reports it as an error.";
-  }
-
   return winuiValueSentence({
     property: "cursor",
     value: keyword

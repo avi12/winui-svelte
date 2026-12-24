@@ -72,7 +72,7 @@ describe("the cursor shape table", () => {
     const { cursorShapes } = await import("winui-svelte-ide/completions/css-ide-data.ts");
     const links = await import("winui-svelte-ide/symbol-docs/learn-links.ts");
     const unlisted = [...cursorShapes().values()].filter(shape => !links.INPUT_SYSTEM_CURSOR_SHAPES.has(shape));
-    assert.deepEqual([...new Set(unlisted)].sort(), ["DragCopy", "DragLink"]);
+    assert.deepEqual([...new Set(unlisted)].sort(), ["DragCopy", "DragLink", "None", "ZoomIn", "ZoomOut"]);
   });
 });
 

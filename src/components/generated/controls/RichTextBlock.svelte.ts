@@ -127,11 +127,15 @@ export interface RichTextBlockProps extends FrameworkElementProps {
   /**
    * Gets or sets a value that determines whether font glyphs that contain color layers, such as Segoe UI Emoji, are rendered in color.
    *
+   * Also settable in CSS as `font-variant-emoji`
+   *
    * @see https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.richtextblock.iscolorfontenabled
    */
   isColorFontEnabled?: boolean;
   /**
    * Gets or sets whether automatic text enlargement, to reflect the system text size setting, is enabled.
+   *
+   * Also settable in CSS as `text-size-adjust`
    *
    * @see https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.richtextblock.istextscalefactorenabled
    */
@@ -219,17 +223,23 @@ export interface RichTextBlockProps extends FrameworkElementProps {
   /**
    * Gets or sets the indentation of the first line of text in each paragraph in the RichTextBlock. The offset amount of the first line of text in a paragraph.
    *
+   * Also settable in CSS as `text-indent`
+   *
    * @see https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.richtextblock.textindent
    */
   textIndent?: number;
   /**
    * Gets or sets a value that indicates how the line box height is determined for each line of text in the RichTextBlock.
    *
+   * Also settable in CSS as `text-box-trim`
+   *
    * @see https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.richtextblock.textlinebounds
    */
   textLineBounds?: EnumInput<typeof TextLineBounds>;
   /**
    * Gets or sets a value that indicates how the reading order is determined for the RichTextBlock.
+   *
+   * Also settable in CSS as `unicode-bidi`
    *
    * @see https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.richtextblock.textreadingorder
    */

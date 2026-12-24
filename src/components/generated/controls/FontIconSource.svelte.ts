@@ -67,6 +67,8 @@ export interface FontIconSourceProps extends IconSourceProps {
   /**
    * Gets or sets a value that indicates whether automatic text enlargement, to reflect the system text size setting, is enabled.
    *
+   * Also settable in CSS as `text-size-adjust`
+   *
    * @see https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.fonticonsource.istextscalefactorenabled
    */
   isTextScaleFactorEnabled?: boolean;

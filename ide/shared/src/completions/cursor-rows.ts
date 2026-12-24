@@ -1,4 +1,4 @@
-import { offeredCursorShapes } from "winui-svelte-ide/completions/css-ide-data.ts";
+import { cursorShapes } from "winui-svelte-ide/completions/css-ide-data.ts";
 import { isWinuiFile } from "winui-svelte-ide/editing/winui-project.ts";
 import { cursorInlineSvg, cursorMarkdown } from "winui-svelte-ide/previews/css-preview-cursor-svg.ts";
 
@@ -56,7 +56,7 @@ export async function cursorRows({
   }
 
   const replaceEnd = offset + (WORD_AFTER.exec(text.slice(offset))?.[0].length ?? 0);
-  return [...offeredCursorShapes()].flatMap(([keyword, shape]) => {
+  return [...cursorShapes()].flatMap(([keyword, shape]) => {
     const markdown = cursorMarkdown({
       keyword,
       shape,

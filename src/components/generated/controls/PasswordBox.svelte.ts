@@ -110,6 +110,8 @@ export interface PasswordBoxProps extends ControlProps {
   /**
    * Gets or sets a value that indicates how the reading order is determined for the PasswordBox.
    *
+   * Also settable in CSS as `unicode-bidi`
+   *
    * @see https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.passwordbox.textreadingorder
    */
   textReadingOrder?: EnumInput<typeof TextReadingOrder>;

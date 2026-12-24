@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 
 import { fluentCodePoints } from "winui-svelte-ide/completions/glyph-table.ts";
-import { offeredCursorShapes } from "winui-svelte-ide/completions/css-ide-data.ts";
+import { cursorShapes } from "winui-svelte-ide/completions/css-ide-data.ts";
 import { cursorInlineSvg } from "winui-svelte-ide/previews/css-preview-cursor-svg.ts";
 import { SymbolKind } from "winui-svelte-ide/symbol-docs/doc-shapes.ts";
 import { winuiSymbolTable } from "winui-svelte-ide/symbol-docs/symbol-table.ts";
@@ -63,7 +63,7 @@ test("every offered value of a -winui property has a sentence and a link", () =>
 });
 
 test("every cursor keyword the editors offer is drawn", () => {
-  const shapes = [...offeredCursorShapes()];
+  const shapes = [...cursorShapes()];
   const lacking = shapes.filter(([keyword, shape]) => cursorInlineSvg({
      keyword,
      shape 

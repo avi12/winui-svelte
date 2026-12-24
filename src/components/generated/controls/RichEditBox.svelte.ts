@@ -101,6 +101,8 @@ export interface RichEditBoxProps extends ControlProps {
   /**
    * Gets or sets a value that determines whether font glyphs that contain color layers, such as Segoe UI Emoji, are rendered in color.
    *
+   * Also settable in CSS as `font-variant-emoji`
+   *
    * @see https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.richeditbox.iscolorfontenabled
    */
   isColorFontEnabled?: boolean;
@@ -168,6 +170,8 @@ export interface RichEditBoxProps extends ControlProps {
   textAlignment?: EnumInput<typeof TextAlignment>;
   /**
    * Gets or sets a value that indicates how the reading order is determined for the RichEditBox.
+   *
+   * Also settable in CSS as `unicode-bidi`
    *
    * @see https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.richeditbox.textreadingorder
    */

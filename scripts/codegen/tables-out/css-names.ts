@@ -35,6 +35,8 @@ const PROBE_VALUES = [
   "linear-gradient(red, blue)"
 ];
 
+// Any element, then the one a property of shapes needs
+const ELEMENT_TYPES = [null, "rectangle"];
 const resources = loadWinuiCatalogue();
 const extraGroups = LAZY_GROUPS.flatMap(lazy => lazy.groups());
 const groupProperties = new Set(extraGroups.map(group => group.property));
@@ -60,19 +62,23 @@ export function settersOf({ cssName, value }: {
     return [];
   }
 
-  const { setters, writes } = lowerDeclarations({
-    computed: computeDeclarations({
-      matched: [rule],
-      inline: []
-    }),
+  const computed = computeDeclarations({
+    matched: [rule],
+    inline: []
+  });
+  const [{ setters, writes } = {
+    setters: [],
+    writes: []
+  }] = ELEMENT_TYPES.values().map(elementType => lowerDeclarations({
+    computed,
     options: {
-      elementType: null,
+      elementType,
       resolveVariable: resolveBuiltVariable,
       hasStyle: () => true,
       report() {}
     },
     extraGroups
-  });
+  })).filter(lowered => lowered.setters.length > 0 || lowered.writes.length > 0);
   const written = writes.filter(({ target }) => groupProperties.has(target)).map(({ target, value: text }) => setter({
     property: target,
     value: text
@@ -95,8 +101,14 @@ function winuiPropertiesOf(cssName: string) {
 }
 
 // Where the narrowest CSS setter has the wrong meaning: CSS `visibility` keeps the space of
-// a hidden element, which Collapsed does not, so Visibility is documented as `display`
-const PREFERRED_CSS_NAMES = new Map([["visibility", "display"]]);
+// a hidden element, which Collapsed does not, so Visibility is documented as `display`; an
+// `auto` margin aligns the element too, and one radius of a rectangle stands for both
+const PREFERRED_CSS_NAMES = new Map([
+  ["visibility", "display"],
+  ["margin", "margin"],
+  ["radiusx", "rx"],
+  ["radiusy", "ry"]
+]);
 
 // For each WinUI property, the CSS property that sets it and the fewest others
 function buildCssNames() {

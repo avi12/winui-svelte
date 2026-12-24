@@ -102,7 +102,7 @@ describe("the winui-svelte symbol table", () => {
     assert.deepEqual(lacking, []);
   });
 
-  it("draws every cursor keyword in its popup, those WinUI cannot show included", () => {
+  it("draws every cursor keyword in its popup, those the package draws itself included", () => {
     for (const name of ["move", "-webkit-grab", "zoom-in"]) {
       const doc = resolved({
         kind: SymbolKind.CSS_VALUE,

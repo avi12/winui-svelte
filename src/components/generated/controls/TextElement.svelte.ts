@@ -115,6 +115,8 @@ export interface TextElementProps {
   /**
    * Gets or sets whether automatic text enlargement, to reflect the system text size setting, is enabled.
    *
+   * Also settable in CSS as `text-size-adjust`
+   *
    * @see https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.documents.textelement.istextscalefactorenabled
    */
   isTextScaleFactorEnabled?: boolean;

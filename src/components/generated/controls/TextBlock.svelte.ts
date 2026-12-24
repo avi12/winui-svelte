@@ -127,11 +127,15 @@ export interface TextBlockProps extends FrameworkElementProps {
   /**
    * Gets or sets a value that determines whether font glyphs that contain color layers, such as Segoe UI Emoji, are rendered in color.
    *
+   * Also settable in CSS as `font-variant-emoji`
+   *
    * @see https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.textblock.iscolorfontenabled
    */
   isColorFontEnabled?: boolean;
   /**
    * Gets or sets whether automatic text enlargement, to reflect the system text size setting, is enabled.
+   *
+   * Also settable in CSS as `text-size-adjust`
    *
    * @see https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.textblock.istextscalefactorenabled
    */
@@ -219,11 +223,15 @@ export interface TextBlockProps extends FrameworkElementProps {
   /**
    * Gets or sets a value that indicates how the line box height is determined for each line of text in the TextBlock.
    *
+   * Also settable in CSS as `text-box-trim`
+   *
    * @see https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.textblock.textlinebounds
    */
   textLineBounds?: EnumInput<typeof TextLineBounds>;
   /**
    * Gets or sets a value that indicates how the reading order is determined for the TextBlock.
+   *
+   * Also settable in CSS as `unicode-bidi`
    *
    * @see https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.textblock.textreadingorder
    */

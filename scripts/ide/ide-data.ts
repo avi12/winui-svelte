@@ -123,12 +123,6 @@ const ideDataSchema = z.strictObject({
   materials: z.array(materialSchema),
   cursors: z.array(cursorSchema),
   styles: z.array(styleSchema),
-  lackingCursors: z.array(
-                    z.object({
-    name: z.string(),
-    spells: z.string()
-  })
-                  ),
   pictureProps: z.array(picturePropSchema),
   pictureVariants: z.array(pictureVariantSchema)
 });

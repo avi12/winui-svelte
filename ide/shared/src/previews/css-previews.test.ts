@@ -396,9 +396,10 @@ test("a cursor keyword is drawn in the foreground, in the hover and inline, and 
   const text = "<style>.a { cursor: ew-resize !important } .b { cursor: zoom-in } .c { color: pointer }</style>"
     + "<div style=\"cursor: Pointer\" style:cursor=\"text\"></div>";
   const previews = cursorsIn(text);
-  assert.equal(previews.length, 3);
+  assert.equal(previews.length, 4);
   assert.equal(text.slice(previews[0]?.start, previews[0]?.end).trim(), "ew-resize");
   assert.match(previews[0]?.markdown ?? "", /SizeWestEast/u);
+  assert.match(previews[1]?.markdown ?? "", /ZoomIn/u);
   assert.equal(previews.every(preview => preview.inline?.svg.includes("#d4d4d4")), true);
   assert.equal(previews.every(preview => preview.feature === PreviewFeature.CURSOR), true);
 });

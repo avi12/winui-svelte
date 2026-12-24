@@ -2309,6 +2309,20 @@
               "url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.textwrapping"
             }
           ]
+        },
+        {
+          "name": "stable",
+          "description": "TextWrapping: Wrap",
+          "references": [
+            {
+              "name": "MDN: text-wrap",
+              "url": "https://developer.mozilla.org/docs/Web/CSS/text-wrap"
+            },
+            {
+              "name": "WinUI: TextWrapping.Wrap",
+              "url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.textwrapping"
+            }
+          ]
         }
       ],
       "references": [
@@ -2346,6 +2360,34 @@
             },
             {
               "name": "WinUI: TextWrapping.NoWrap",
+              "url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.textwrapping"
+            }
+          ]
+        },
+        {
+          "name": "pre",
+          "description": "TextWrapping: NoWrap",
+          "references": [
+            {
+              "name": "MDN: white-space",
+              "url": "https://developer.mozilla.org/docs/Web/CSS/white-space"
+            },
+            {
+              "name": "WinUI: TextWrapping.NoWrap",
+              "url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.textwrapping"
+            }
+          ]
+        },
+        {
+          "name": "pre-wrap",
+          "description": "TextWrapping: Wrap",
+          "references": [
+            {
+              "name": "MDN: white-space",
+              "url": "https://developer.mozilla.org/docs/Web/CSS/white-space"
+            },
+            {
+              "name": "WinUI: TextWrapping.Wrap",
               "url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.textwrapping"
             }
           ]
@@ -2941,6 +2983,154 @@
         {
           "name": "MDN: direction",
           "url": "https://developer.mozilla.org/docs/Web/CSS/direction"
+        }
+      ]
+    },
+    {
+      "name": "font-variant-emoji",
+      "description": "WinUI: sets IsColorFontEnabled; only these keywords are accepted.",
+      "values": [
+        {
+          "name": "normal",
+          "description": "IsColorFontEnabled: True",
+          "references": [
+            {
+              "name": "MDN: font-variant-emoji",
+              "url": "https://developer.mozilla.org/docs/Web/CSS/font-variant-emoji"
+            }
+          ]
+        },
+        {
+          "name": "emoji",
+          "description": "IsColorFontEnabled: True",
+          "references": [
+            {
+              "name": "MDN: font-variant-emoji",
+              "url": "https://developer.mozilla.org/docs/Web/CSS/font-variant-emoji"
+            }
+          ]
+        },
+        {
+          "name": "text",
+          "description": "IsColorFontEnabled: False",
+          "references": [
+            {
+              "name": "MDN: font-variant-emoji",
+              "url": "https://developer.mozilla.org/docs/Web/CSS/font-variant-emoji"
+            }
+          ]
+        }
+      ],
+      "references": [
+        {
+          "name": "MDN: font-variant-emoji",
+          "url": "https://developer.mozilla.org/docs/Web/CSS/font-variant-emoji"
+        }
+      ]
+    },
+    {
+      "name": "unicode-bidi",
+      "description": "WinUI: sets TextReadingOrder; only these keywords are accepted.",
+      "values": [
+        {
+          "name": "normal",
+          "description": "TextReadingOrder: UseFlowDirection",
+          "references": [
+            {
+              "name": "MDN: unicode-bidi",
+              "url": "https://developer.mozilla.org/docs/Web/CSS/unicode-bidi"
+            }
+          ]
+        },
+        {
+          "name": "plaintext",
+          "description": "TextReadingOrder: DetectFromContent",
+          "references": [
+            {
+              "name": "MDN: unicode-bidi",
+              "url": "https://developer.mozilla.org/docs/Web/CSS/unicode-bidi"
+            }
+          ]
+        }
+      ],
+      "references": [
+        {
+          "name": "MDN: unicode-bidi",
+          "url": "https://developer.mozilla.org/docs/Web/CSS/unicode-bidi"
+        }
+      ]
+    },
+    {
+      "name": "text-size-adjust",
+      "description": "WinUI: sets IsTextScaleFactorEnabled; only these keywords are accepted.",
+      "values": [
+        {
+          "name": "auto",
+          "description": "IsTextScaleFactorEnabled: True",
+          "references": [
+            {
+              "name": "MDN: text-size-adjust",
+              "url": "https://developer.mozilla.org/docs/Web/CSS/text-size-adjust"
+            }
+          ]
+        },
+        {
+          "name": "none",
+          "description": "IsTextScaleFactorEnabled: False",
+          "references": [
+            {
+              "name": "MDN: text-size-adjust",
+              "url": "https://developer.mozilla.org/docs/Web/CSS/text-size-adjust"
+            }
+          ]
+        },
+        {
+          "name": "100%",
+          "description": "IsTextScaleFactorEnabled: False",
+          "references": [
+            {
+              "name": "MDN: text-size-adjust",
+              "url": "https://developer.mozilla.org/docs/Web/CSS/text-size-adjust"
+            }
+          ]
+        }
+      ],
+      "references": [
+        {
+          "name": "MDN: text-size-adjust",
+          "url": "https://developer.mozilla.org/docs/Web/CSS/text-size-adjust"
+        }
+      ]
+    },
+    {
+      "name": "forced-color-adjust",
+      "description": "WinUI: sets HighContrastAdjustment; only these keywords are accepted.",
+      "values": [
+        {
+          "name": "auto",
+          "description": "HighContrastAdjustment: Auto",
+          "references": [
+            {
+              "name": "MDN: forced-color-adjust",
+              "url": "https://developer.mozilla.org/docs/Web/CSS/forced-color-adjust"
+            }
+          ]
+        },
+        {
+          "name": "none",
+          "description": "HighContrastAdjustment: None",
+          "references": [
+            {
+              "name": "MDN: forced-color-adjust",
+              "url": "https://developer.mozilla.org/docs/Web/CSS/forced-color-adjust"
+            }
+          ]
+        }
+      ],
+      "references": [
+        {
+          "name": "MDN: forced-color-adjust",
+          "url": "https://developer.mozilla.org/docs/Web/CSS/forced-color-adjust"
         }
       ]
     },
@@ -3560,7 +3750,7 @@
     },
     {
       "name": "grid-template-columns",
-      "description": "WinUI: a track is auto, a length or an fr size, and they mix freely; repeat(N, ...) is expanded when building. No WinUI equivalent: repeat(auto-fill|auto-fit, ...), subgrid, masonry, named lines and % tracks (the editor's diagnostics say what to write instead).",
+      "description": "WinUI: a track is auto, a length or an fr size, and they mix freely; repeat(N, ...) and named lines are written out when building, and repeat(auto-fill|auto-fit, ...) follows the width. No WinUI equivalent: subgrid, masonry and % tracks (the editor's diagnostics say what to write instead).",
       "references": [
         {
           "name": "MDN: grid-template-columns",
@@ -3570,13 +3760,213 @@
     },
     {
       "name": "grid-template-rows",
-      "description": "WinUI: a track is auto, a length or an fr size, and they mix freely; repeat(N, ...) is expanded when building. No WinUI equivalent: repeat(auto-fill|auto-fit, ...), subgrid, masonry, named lines and % tracks (the editor's diagnostics say what to write instead).",
+      "description": "WinUI: a track is auto, a length or an fr size, and they mix freely; repeat(N, ...) and named lines are written out when building, and repeat(auto-fill|auto-fit, ...) follows the width. No WinUI equivalent: subgrid, masonry and % tracks (the editor's diagnostics say what to write instead).",
       "references": [
         {
           "name": "MDN: grid-template-rows",
           "url": "https://developer.mozilla.org/docs/Web/CSS/grid-template-rows"
         }
       ]
+    },
+    {
+      "name": "corner",
+      "description": "The radius and the shape of a corner, or of a side's two: `corner-top-left: 12px squircle`.",
+      "references": [
+        {
+          "name": "MDN: corner",
+          "url": "https://developer.mozilla.org/docs/Web/CSS/corner"
+        }
+      ]
+    },
+    {
+      "name": "corner-top-left",
+      "description": "The radius and the shape of a corner, or of a side's two: `corner-top-left: 12px squircle`.",
+      "references": [
+        {
+          "name": "MDN: corner-top-left",
+          "url": "https://developer.mozilla.org/docs/Web/CSS/corner-top-left"
+        }
+      ]
+    },
+    {
+      "name": "corner-top-right",
+      "description": "The radius and the shape of a corner, or of a side's two: `corner-top-left: 12px squircle`.",
+      "references": [
+        {
+          "name": "MDN: corner-top-right",
+          "url": "https://developer.mozilla.org/docs/Web/CSS/corner-top-right"
+        }
+      ]
+    },
+    {
+      "name": "corner-bottom-right",
+      "description": "The radius and the shape of a corner, or of a side's two: `corner-top-left: 12px squircle`.",
+      "references": [
+        {
+          "name": "MDN: corner-bottom-right",
+          "url": "https://developer.mozilla.org/docs/Web/CSS/corner-bottom-right"
+        }
+      ]
+    },
+    {
+      "name": "corner-bottom-left",
+      "description": "The radius and the shape of a corner, or of a side's two: `corner-top-left: 12px squircle`.",
+      "references": [
+        {
+          "name": "MDN: corner-bottom-left",
+          "url": "https://developer.mozilla.org/docs/Web/CSS/corner-bottom-left"
+        }
+      ]
+    },
+    {
+      "name": "corner-start-start",
+      "description": "The radius and the shape of a corner, or of a side's two: `corner-top-left: 12px squircle`.",
+      "references": [
+        {
+          "name": "MDN: corner-start-start",
+          "url": "https://developer.mozilla.org/docs/Web/CSS/corner-start-start"
+        }
+      ]
+    },
+    {
+      "name": "corner-start-end",
+      "description": "The radius and the shape of a corner, or of a side's two: `corner-top-left: 12px squircle`.",
+      "references": [
+        {
+          "name": "MDN: corner-start-end",
+          "url": "https://developer.mozilla.org/docs/Web/CSS/corner-start-end"
+        }
+      ]
+    },
+    {
+      "name": "corner-end-end",
+      "description": "The radius and the shape of a corner, or of a side's two: `corner-top-left: 12px squircle`.",
+      "references": [
+        {
+          "name": "MDN: corner-end-end",
+          "url": "https://developer.mozilla.org/docs/Web/CSS/corner-end-end"
+        }
+      ]
+    },
+    {
+      "name": "corner-end-start",
+      "description": "The radius and the shape of a corner, or of a side's two: `corner-top-left: 12px squircle`.",
+      "references": [
+        {
+          "name": "MDN: corner-end-start",
+          "url": "https://developer.mozilla.org/docs/Web/CSS/corner-end-start"
+        }
+      ]
+    },
+    {
+      "name": "corner-top",
+      "description": "The radius and the shape of a corner, or of a side's two: `corner-top-left: 12px squircle`.",
+      "references": [
+        {
+          "name": "MDN: corner-top",
+          "url": "https://developer.mozilla.org/docs/Web/CSS/corner-top"
+        }
+      ]
+    },
+    {
+      "name": "corner-right",
+      "description": "The radius and the shape of a corner, or of a side's two: `corner-top-left: 12px squircle`.",
+      "references": [
+        {
+          "name": "MDN: corner-right",
+          "url": "https://developer.mozilla.org/docs/Web/CSS/corner-right"
+        }
+      ]
+    },
+    {
+      "name": "corner-bottom",
+      "description": "The radius and the shape of a corner, or of a side's two: `corner-top-left: 12px squircle`.",
+      "references": [
+        {
+          "name": "MDN: corner-bottom",
+          "url": "https://developer.mozilla.org/docs/Web/CSS/corner-bottom"
+        }
+      ]
+    },
+    {
+      "name": "corner-left",
+      "description": "The radius and the shape of a corner, or of a side's two: `corner-top-left: 12px squircle`.",
+      "references": [
+        {
+          "name": "MDN: corner-left",
+          "url": "https://developer.mozilla.org/docs/Web/CSS/corner-left"
+        }
+      ]
+    },
+    {
+      "name": "corner-block-start",
+      "description": "The radius and the shape of a corner, or of a side's two: `corner-top-left: 12px squircle`.",
+      "references": [
+        {
+          "name": "MDN: corner-block-start",
+          "url": "https://developer.mozilla.org/docs/Web/CSS/corner-block-start"
+        }
+      ]
+    },
+    {
+      "name": "corner-block-end",
+      "description": "The radius and the shape of a corner, or of a side's two: `corner-top-left: 12px squircle`.",
+      "references": [
+        {
+          "name": "MDN: corner-block-end",
+          "url": "https://developer.mozilla.org/docs/Web/CSS/corner-block-end"
+        }
+      ]
+    },
+    {
+      "name": "corner-inline-start",
+      "description": "The radius and the shape of a corner, or of a side's two: `corner-top-left: 12px squircle`.",
+      "references": [
+        {
+          "name": "MDN: corner-inline-start",
+          "url": "https://developer.mozilla.org/docs/Web/CSS/corner-inline-start"
+        }
+      ]
+    },
+    {
+      "name": "corner-inline-end",
+      "description": "The radius and the shape of a corner, or of a side's two: `corner-top-left: 12px squircle`.",
+      "references": [
+        {
+          "name": "MDN: corner-inline-end",
+          "url": "https://developer.mozilla.org/docs/Web/CSS/corner-inline-end"
+        }
+      ]
+    },
+    {
+      "name": "scroll-axis-lock",
+      "description": "WinUI: whether a touch that scrolls one way stays on that axis. Values: auto, none.",
+      "references": [
+        {
+          "name": "MDN: scroll-axis-lock",
+          "url": "https://developer.mozilla.org/docs/Web/CSS/scroll-axis-lock"
+        }
+      ]
+    },
+    {
+      "name": "window-drag",
+      "description": "WinUI: whether dragging the element moves the window. Values: none, move.",
+      "references": [
+        {
+          "name": "MDN: window-drag",
+          "url": "https://developer.mozilla.org/docs/Web/CSS/window-drag"
+        }
+      ]
+    }
+  ],
+  "atDirectives": [
+    {
+      "name": "@custom-media",
+      "description": "A media query with a name: `@custom-media --wide (width >= 800px)`, then `@media (--wide)`. The build writes the query in."
+    },
+    {
+      "name": "@function",
+      "description": "A function of your own: `@function --twice(--size) { result: calc(var(--size) * 2); }`, then `width: --twice(4px)`. The build works it out."
     }
   ]
 }

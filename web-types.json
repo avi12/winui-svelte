@@ -4405,7 +4405,7 @@
             },
             {
               "name": "isTextScaleFactorEnabled",
-              "description": "Gets or sets whether automatic text enlargement, to reflect the system text size setting, is enabled.\n\nType: `boolean`",
+              "description": "Gets or sets whether automatic text enlargement, to reflect the system text size setting, is enabled.\n\nAlso settable in CSS as `text-size-adjust`\n\nType: `boolean`",
               "value": {
                 "kind": "expression",
                 "type": "boolean"
@@ -4497,7 +4497,7 @@
             },
             {
               "name": "textLineBounds",
-              "description": "Gets or sets a value that indicates how the line box height is determined for each line of text displayed in the ContentPresenter.\n\nType: `TextLineBounds`",
+              "description": "Gets or sets a value that indicates how the line box height is determined for each line of text displayed in the ContentPresenter.\n\nAlso settable in CSS as `text-box-trim`\n\nType: `TextLineBounds`",
               "value": {
                 "type": [
                   "enum",
@@ -4959,7 +4959,7 @@
             },
             {
               "name": "isTextScaleFactorEnabled",
-              "description": "Gets or sets whether automatic text enlargement, to reflect the system text size setting, is enabled.\n\nType: `boolean`",
+              "description": "Gets or sets whether automatic text enlargement, to reflect the system text size setting, is enabled.\n\nAlso settable in CSS as `text-size-adjust`\n\nType: `boolean`",
               "value": {
                 "kind": "expression",
                 "type": "boolean"
@@ -6484,7 +6484,7 @@
             },
             {
               "name": "isTextScaleFactorEnabled",
-              "description": "Gets or sets whether automatic text enlargement, to reflect the system text size setting, is enabled.\n\nType: `boolean`",
+              "description": "Gets or sets whether automatic text enlargement, to reflect the system text size setting, is enabled.\n\nAlso settable in CSS as `text-size-adjust`\n\nType: `boolean`",
               "value": {
                 "kind": "expression",
                 "type": "boolean"
@@ -6589,7 +6589,7 @@
             },
             {
               "name": "isTextScaleFactorEnabled",
-              "description": "Gets or sets a value that indicates whether automatic text enlargement, to reflect the system text size setting, is enabled.\n\nType: `boolean`",
+              "description": "Gets or sets a value that indicates whether automatic text enlargement, to reflect the system text size setting, is enabled.\n\nAlso settable in CSS as `text-size-adjust`\n\nType: `boolean`",
               "value": {
                 "kind": "expression",
                 "type": "boolean"
@@ -7124,7 +7124,7 @@
             },
             {
               "name": "isColorFontEnabled",
-              "description": "Gets or sets a value that determines whether font glyphs that contain color layers, such as Segoe UI Emoji, are rendered in color.\n\nType: `boolean`",
+              "description": "Gets or sets a value that determines whether font glyphs that contain color layers, such as Segoe UI Emoji, are rendered in color.\n\nAlso settable in CSS as `font-variant-emoji`\n\nType: `boolean`",
               "value": {
                 "kind": "expression",
                 "type": "boolean"
@@ -12921,7 +12921,7 @@
             },
             {
               "name": "textReadingOrder",
-              "description": "Gets or sets a value that indicates how the reading order is determined for the NumberBox.\n\nType: `TextReadingOrder`",
+              "description": "Gets or sets a value that indicates how the reading order is determined for the NumberBox.\n\nAlso settable in CSS as `unicode-bidi`\n\nType: `TextReadingOrder`",
               "value": {
                 "type": [
                   "enum",
@@ -13208,7 +13208,7 @@
           "attributes": [
             {
               "name": "textIndent",
-              "description": "Gets or sets the indentation of the first line of text in a paragraph, in pixels.\n\nType: `number`",
+              "description": "Gets or sets the indentation of the first line of text in a paragraph, in pixels.\n\nAlso settable in CSS as `text-indent`\n\nType: `number`",
               "value": {
                 "type": "number"
               },
@@ -13504,7 +13504,7 @@
             },
             {
               "name": "textReadingOrder",
-              "description": "Gets or sets a value that indicates how the reading order is determined for the PasswordBox.\n\nType: `TextReadingOrder`",
+              "description": "Gets or sets a value that indicates how the reading order is determined for the PasswordBox.\n\nAlso settable in CSS as `unicode-bidi`\n\nType: `TextReadingOrder`",
               "value": {
                 "type": [
                   "enum",
@@ -16096,7 +16096,7 @@
             },
             {
               "name": "isColorFontEnabled",
-              "description": "Gets or sets a value that determines whether font glyphs that contain color layers, such as Segoe UI Emoji, are rendered in color.\n\nType: `boolean`",
+              "description": "Gets or sets a value that determines whether font glyphs that contain color layers, such as Segoe UI Emoji, are rendered in color.\n\nAlso settable in CSS as `font-variant-emoji`\n\nType: `boolean`",
               "value": {
                 "kind": "expression",
                 "type": "boolean"
@@ -16224,7 +16224,7 @@
             },
             {
               "name": "textReadingOrder",
-              "description": "Gets or sets a value that indicates how the reading order is determined for the RichEditBox.\n\nType: `TextReadingOrder`",
+              "description": "Gets or sets a value that indicates how the reading order is determined for the RichEditBox.\n\nAlso settable in CSS as `unicode-bidi`\n\nType: `TextReadingOrder`",
               "value": {
                 "type": [
                   "enum",
@@ -16554,7 +16554,7 @@
             },
             {
               "name": "isColorFontEnabled",
-              "description": "Gets or sets a value that determines whether font glyphs that contain color layers, such as Segoe UI Emoji, are rendered in color.\n\nType: `boolean`",
+              "description": "Gets or sets a value that determines whether font glyphs that contain color layers, such as Segoe UI Emoji, are rendered in color.\n\nAlso settable in CSS as `font-variant-emoji`\n\nType: `boolean`",
               "value": {
                 "kind": "expression",
                 "type": "boolean"
@@ -16563,7 +16563,7 @@
             },
             {
               "name": "isTextScaleFactorEnabled",
-              "description": "Gets or sets whether automatic text enlargement, to reflect the system text size setting, is enabled.\n\nType: `boolean`",
+              "description": "Gets or sets whether automatic text enlargement, to reflect the system text size setting, is enabled.\n\nAlso settable in CSS as `text-size-adjust`\n\nType: `boolean`",
               "value": {
                 "kind": "expression",
                 "type": "boolean"
@@ -16763,7 +16763,7 @@
             },
             {
               "name": "textIndent",
-              "description": "Gets or sets the indentation of the first line of text in each paragraph in the RichTextBlock. The offset amount of the first line of text in a paragraph.\n\nType: `number`",
+              "description": "Gets or sets the indentation of the first line of text in each paragraph in the RichTextBlock. The offset amount of the first line of text in a paragraph.\n\nAlso settable in CSS as `text-indent`\n\nType: `number`",
               "value": {
                 "type": "number"
               },
@@ -16771,7 +16771,7 @@
             },
             {
               "name": "textLineBounds",
-              "description": "Gets or sets a value that indicates how the line box height is determined for each line of text in the RichTextBlock.\n\nType: `TextLineBounds`",
+              "description": "Gets or sets a value that indicates how the line box height is determined for each line of text in the RichTextBlock.\n\nAlso settable in CSS as `text-box-trim`\n\nType: `TextLineBounds`",
               "value": {
                 "type": [
                   "enum",
@@ -16808,7 +16808,7 @@
             },
             {
               "name": "textReadingOrder",
-              "description": "Gets or sets a value that indicates how the reading order is determined for the RichTextBlock.\n\nType: `TextReadingOrder`",
+              "description": "Gets or sets a value that indicates how the reading order is determined for the RichTextBlock.\n\nAlso settable in CSS as `unicode-bidi`\n\nType: `TextReadingOrder`",
               "value": {
                 "type": [
                   "enum",
@@ -18239,7 +18239,7 @@
             },
             {
               "name": "horizontalSnapPointsAlignment",
-              "description": "Gets or sets a value that indicates how the existing snap points are horizontally aligned versus the initial viewport. A value of the enumeration.\n\nType: `SnapPointsAlignment`",
+              "description": "Gets or sets a value that indicates how the existing snap points are horizontally aligned versus the initial viewport. A value of the enumeration.\n\nAlso settable in CSS as `scroll-snap-align`\n\nType: `SnapPointsAlignment`",
               "value": {
                 "type": [
                   "enum",
@@ -18271,7 +18271,7 @@
             },
             {
               "name": "horizontalSnapPointsType",
-              "description": "Gets or sets a value that declares how manipulation behavior reacts to the snap points along the horizontal axis. A value of the enumeration. The default is None but might be set through a control template.\n\nType: `SnapPointsType`",
+              "description": "Gets or sets a value that declares how manipulation behavior reacts to the snap points along the horizontal axis. A value of the enumeration. The default is None but might be set through a control template.\n\nAlso settable in CSS as `scroll-snap-type`\n\nType: `SnapPointsType`",
               "value": {
                 "type": [
                   "enum",
@@ -18322,7 +18322,7 @@
             },
             {
               "name": "isHorizontalRailEnabled",
-              "description": "Gets or sets a value that indicates whether the scroll rail is enabled for the horizontal axis.\n\nType: `boolean`",
+              "description": "Gets or sets a value that indicates whether the scroll rail is enabled for the horizontal axis.\n\nAlso settable in CSS as `scroll-axis-lock`\n\nType: `boolean`",
               "value": {
                 "kind": "expression",
                 "type": "boolean"
@@ -18331,7 +18331,7 @@
             },
             {
               "name": "isHorizontalScrollChainingEnabled",
-              "description": "Gets or sets a value that indicates whether scroll chaining is enabled from this child to its parent, for the horizontal axis.\n\nType: `boolean`",
+              "description": "Gets or sets a value that indicates whether scroll chaining is enabled from this child to its parent, for the horizontal axis.\n\nAlso settable in CSS as `overscroll-behavior-x`\n\nType: `boolean`",
               "value": {
                 "kind": "expression",
                 "type": "boolean"
@@ -18349,7 +18349,7 @@
             },
             {
               "name": "isVerticalRailEnabled",
-              "description": "Gets or sets a value that indicates whether the scroll rail is enabled for the vertical axis.\n\nType: `boolean`",
+              "description": "Gets or sets a value that indicates whether the scroll rail is enabled for the vertical axis.\n\nAlso settable in CSS as `scroll-axis-lock`\n\nType: `boolean`",
               "value": {
                 "kind": "expression",
                 "type": "boolean"
@@ -18358,7 +18358,7 @@
             },
             {
               "name": "isVerticalScrollChainingEnabled",
-              "description": "Gets or sets a value that indicates whether scroll chaining is enabled from this child to its parent, for the vertical axis.\n\nType: `boolean`",
+              "description": "Gets or sets a value that indicates whether scroll chaining is enabled from this child to its parent, for the vertical axis.\n\nAlso settable in CSS as `overscroll-behavior-y`\n\nType: `boolean`",
               "value": {
                 "kind": "expression",
                 "type": "boolean"
@@ -18502,7 +18502,7 @@
             },
             {
               "name": "verticalSnapPointsAlignment",
-              "description": "Gets or sets a value that indicates how the existing snap points are vertically aligned versus the initial viewport. A value of the enumeration.\n\nType: `SnapPointsAlignment`",
+              "description": "Gets or sets a value that indicates how the existing snap points are vertically aligned versus the initial viewport. A value of the enumeration.\n\nAlso settable in CSS as `scroll-snap-align`\n\nType: `SnapPointsAlignment`",
               "value": {
                 "type": [
                   "enum",
@@ -18534,7 +18534,7 @@
             },
             {
               "name": "verticalSnapPointsType",
-              "description": "Gets or sets a value that declares how manipulation behavior reacts to the snap points along the vertical axis. A value of the enumeration. The default is None but might be set through a control template.\n\nType: `SnapPointsType`",
+              "description": "Gets or sets a value that declares how manipulation behavior reacts to the snap points along the vertical axis. A value of the enumeration. The default is None but might be set through a control template.\n\nAlso settable in CSS as `scroll-snap-type`\n\nType: `SnapPointsType`",
               "value": {
                 "type": [
                   "enum",
@@ -23375,7 +23375,7 @@
             },
             {
               "name": "isColorFontEnabled",
-              "description": "Gets or sets a value that determines whether font glyphs that contain color layers, such as Segoe UI Emoji, are rendered in color.\n\nType: `boolean`",
+              "description": "Gets or sets a value that determines whether font glyphs that contain color layers, such as Segoe UI Emoji, are rendered in color.\n\nAlso settable in CSS as `font-variant-emoji`\n\nType: `boolean`",
               "value": {
                 "kind": "expression",
                 "type": "boolean"
@@ -23384,7 +23384,7 @@
             },
             {
               "name": "isTextScaleFactorEnabled",
-              "description": "Gets or sets whether automatic text enlargement, to reflect the system text size setting, is enabled.\n\nType: `boolean`",
+              "description": "Gets or sets whether automatic text enlargement, to reflect the system text size setting, is enabled.\n\nAlso settable in CSS as `text-size-adjust`\n\nType: `boolean`",
               "value": {
                 "kind": "expression",
                 "type": "boolean"
@@ -23587,7 +23587,7 @@
             },
             {
               "name": "textLineBounds",
-              "description": "Gets or sets a value that indicates how the line box height is determined for each line of text in the TextBlock.\n\nType: `TextLineBounds`",
+              "description": "Gets or sets a value that indicates how the line box height is determined for each line of text in the TextBlock.\n\nAlso settable in CSS as `text-box-trim`\n\nType: `TextLineBounds`",
               "value": {
                 "type": [
                   "enum",
@@ -23624,7 +23624,7 @@
             },
             {
               "name": "textReadingOrder",
-              "description": "Gets or sets a value that indicates how the reading order is determined for the TextBlock.\n\nType: `TextReadingOrder`",
+              "description": "Gets or sets a value that indicates how the reading order is determined for the TextBlock.\n\nAlso settable in CSS as `unicode-bidi`\n\nType: `TextReadingOrder`",
               "value": {
                 "type": [
                   "enum",
@@ -23901,7 +23901,7 @@
             },
             {
               "name": "isColorFontEnabled",
-              "description": "Gets or sets a value that determines whether font glyphs that contain color layers, such as Segoe UI Emoji, are rendered in color.\n\nType: `boolean`",
+              "description": "Gets or sets a value that determines whether font glyphs that contain color layers, such as Segoe UI Emoji, are rendered in color.\n\nAlso settable in CSS as `font-variant-emoji`\n\nType: `boolean`",
               "value": {
                 "kind": "expression",
                 "type": "boolean"
@@ -24069,7 +24069,7 @@
             },
             {
               "name": "textReadingOrder",
-              "description": "Gets or sets a value that indicates how the reading order is determined for the TextBox.\n\nType: `TextReadingOrder`",
+              "description": "Gets or sets a value that indicates how the reading order is determined for the TextBox.\n\nAlso settable in CSS as `unicode-bidi`\n\nType: `TextReadingOrder`",
               "value": {
                 "type": [
                   "enum",
@@ -24400,7 +24400,7 @@
             },
             {
               "name": "isTextScaleFactorEnabled",
-              "description": "Gets or sets whether automatic text enlargement, to reflect the system text size setting, is enabled.\n\nType: `boolean`",
+              "description": "Gets or sets whether automatic text enlargement, to reflect the system text size setting, is enabled.\n\nAlso settable in CSS as `text-size-adjust`\n\nType: `boolean`",
               "value": {
                 "kind": "expression",
                 "type": "boolean"
@@ -25776,7 +25776,7 @@
             },
             {
               "name": "canBeScrollAnchor",
-              "description": "Gets or sets a value that indicates whether the UIElement can be a candidate for scroll anchoring.\n\nType: `boolean`",
+              "description": "Gets or sets a value that indicates whether the UIElement can be a candidate for scroll anchoring.\n\nAlso settable in CSS as `overflow-anchor`\n\nType: `boolean`",
               "value": {
                 "kind": "expression",
                 "type": "boolean"
@@ -25853,7 +25853,7 @@
             },
             {
               "name": "highContrastAdjustment",
-              "description": "Gets or sets a value that indicates whether the framework automatically adjusts the element's visual properties when high contrast themes are enabled.\n\nType: `ElementHighContrastAdjustment`",
+              "description": "Gets or sets a value that indicates whether the framework automatically adjusts the element's visual properties when high contrast themes are enabled.\n\nAlso settable in CSS as `forced-color-adjust`\n\nType: `ElementHighContrastAdjustment`",
               "value": {
                 "type": [
                   "enum",
@@ -26053,7 +26053,7 @@
             },
             {
               "name": "manipulationMode",
-              "description": "Gets or sets the ManipulationModes value used for UIElement behavior and interaction with gestures. Setting this value enables handling the manipulation events from this element in app code. A value or values of the enumeration. The default is typically System, but this can vary on specific controls and elements. See Remarks.\n\nType: `ManipulationModes`",
+              "description": "Gets or sets the ManipulationModes value used for UIElement behavior and interaction with gestures. Setting this value enables handling the manipulation events from this element in app code. A value or values of the enumeration. The default is typically System, but this can vary on specific controls and elements. See Remarks.\n\nAlso settable in CSS as `touch-action`\n\nType: `ManipulationModes`",
               "value": {
                 "type": [
                   "enum",
@@ -26770,7 +26770,7 @@
             {
               "name": "scrollViewerIsHorizontalRailEnabled",
               "doc-url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.scrollviewer.ishorizontalrailenabledproperty",
-              "description": "Gets or sets the value of the IsHorizontalRailEnabled dependency property / ScrollViewer.IsHorizontalRailEnabled XAML attached property from a specified element. The value of the property, as obtained from the property store.\n\nType: `boolean`",
+              "description": "Gets or sets the value of the IsHorizontalRailEnabled dependency property / ScrollViewer.IsHorizontalRailEnabled XAML attached property from a specified element. The value of the property, as obtained from the property store.\n\nAlso settable in CSS as `scroll-axis-lock`\n\nType: `boolean`",
               "value": {
                 "kind": "expression",
                 "type": "boolean"
@@ -26779,7 +26779,7 @@
             {
               "name": "scrollViewerIsVerticalRailEnabled",
               "doc-url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.scrollviewer.isverticalrailenabledproperty",
-              "description": "Gets or sets the value of the IsVerticalRailEnabled dependency property / ScrollViewer.IsVerticalRailEnabled XAML attached property from a specified element. The value of the property, as obtained from the property store.\n\nType: `boolean`",
+              "description": "Gets or sets the value of the IsVerticalRailEnabled dependency property / ScrollViewer.IsVerticalRailEnabled XAML attached property from a specified element. The value of the property, as obtained from the property store.\n\nAlso settable in CSS as `scroll-axis-lock`\n\nType: `boolean`",
               "value": {
                 "kind": "expression",
                 "type": "boolean"
@@ -26788,7 +26788,7 @@
             {
               "name": "scrollViewerIsHorizontalScrollChainingEnabled",
               "doc-url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.scrollviewer.ishorizontalscrollchainingenabledproperty",
-              "description": "Gets or sets the value of the IsHorizontalScrollChainingEnabled dependency property / ScrollViewer.IsHorizontalScrollChainingEnabled XAML attached property from a specified element. The value of the property, as obtained from the property store.\n\nType: `boolean`",
+              "description": "Gets or sets the value of the IsHorizontalScrollChainingEnabled dependency property / ScrollViewer.IsHorizontalScrollChainingEnabled XAML attached property from a specified element. The value of the property, as obtained from the property store.\n\nAlso settable in CSS as `overscroll-behavior-x`\n\nType: `boolean`",
               "value": {
                 "kind": "expression",
                 "type": "boolean"
@@ -26797,7 +26797,7 @@
             {
               "name": "scrollViewerIsVerticalScrollChainingEnabled",
               "doc-url": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.scrollviewer.isverticalscrollchainingenabledproperty",
-              "description": "Gets or sets the value of the IsVerticalScrollChainingEnabled dependency property / ScrollViewer.IsVerticalScrollChainingEnabled XAML attached property from a specified element. The value of the property, as obtained from the property store.\n\nType: `boolean`",
+              "description": "Gets or sets the value of the IsVerticalScrollChainingEnabled dependency property / ScrollViewer.IsVerticalScrollChainingEnabled XAML attached property from a specified element. The value of the property, as obtained from the property store.\n\nAlso settable in CSS as `overscroll-behavior-y`\n\nType: `boolean`",
               "value": {
                 "kind": "expression",
                 "type": "boolean"
@@ -30295,7 +30295,8 @@
           "doc-url": "https://developer.mozilla.org/docs/Web/CSS/text-wrap",
           "values": [
             "wrap",
-            "nowrap"
+            "nowrap",
+            "stable"
           ]
         },
         {
@@ -30304,7 +30305,9 @@
           "doc-url": "https://developer.mozilla.org/docs/Web/CSS/white-space",
           "values": [
             "normal",
-            "nowrap"
+            "nowrap",
+            "pre",
+            "pre-wrap"
           ]
         },
         {
@@ -30414,6 +30417,44 @@
           "values": [
             "ltr",
             "rtl"
+          ]
+        },
+        {
+          "name": "font-variant-emoji",
+          "description": "WinUI: sets IsColorFontEnabled; only these keywords are accepted.",
+          "doc-url": "https://developer.mozilla.org/docs/Web/CSS/font-variant-emoji",
+          "values": [
+            "normal",
+            "emoji",
+            "text"
+          ]
+        },
+        {
+          "name": "unicode-bidi",
+          "description": "WinUI: sets TextReadingOrder; only these keywords are accepted.",
+          "doc-url": "https://developer.mozilla.org/docs/Web/CSS/unicode-bidi",
+          "values": [
+            "normal",
+            "plaintext"
+          ]
+        },
+        {
+          "name": "text-size-adjust",
+          "description": "WinUI: sets IsTextScaleFactorEnabled; only these keywords are accepted.",
+          "doc-url": "https://developer.mozilla.org/docs/Web/CSS/text-size-adjust",
+          "values": [
+            "auto",
+            "none",
+            "100%"
+          ]
+        },
+        {
+          "name": "forced-color-adjust",
+          "description": "WinUI: sets HighContrastAdjustment; only these keywords are accepted.",
+          "doc-url": "https://developer.mozilla.org/docs/Web/CSS/forced-color-adjust",
+          "values": [
+            "auto",
+            "none"
           ]
         },
         {
@@ -30556,13 +30597,108 @@
         },
         {
           "name": "grid-template-columns",
-          "description": "WinUI: a track is auto, a length or an fr size, and they mix freely; repeat(N, ...) is expanded when building. No WinUI equivalent: repeat(auto-fill|auto-fit, ...), subgrid, masonry, named lines and % tracks (the editor's diagnostics say what to write instead).",
+          "description": "WinUI: a track is auto, a length or an fr size, and they mix freely; repeat(N, ...) and named lines are written out when building, and repeat(auto-fill|auto-fit, ...) follows the width. No WinUI equivalent: subgrid, masonry and % tracks (the editor's diagnostics say what to write instead).",
           "doc-url": "https://developer.mozilla.org/docs/Web/CSS/grid-template-columns"
         },
         {
           "name": "grid-template-rows",
-          "description": "WinUI: a track is auto, a length or an fr size, and they mix freely; repeat(N, ...) is expanded when building. No WinUI equivalent: repeat(auto-fill|auto-fit, ...), subgrid, masonry, named lines and % tracks (the editor's diagnostics say what to write instead).",
+          "description": "WinUI: a track is auto, a length or an fr size, and they mix freely; repeat(N, ...) and named lines are written out when building, and repeat(auto-fill|auto-fit, ...) follows the width. No WinUI equivalent: subgrid, masonry and % tracks (the editor's diagnostics say what to write instead).",
           "doc-url": "https://developer.mozilla.org/docs/Web/CSS/grid-template-rows"
+        },
+        {
+          "name": "corner",
+          "description": "The radius and the shape of a corner, or of a side's two: `corner-top-left: 12px squircle`.",
+          "doc-url": "https://developer.mozilla.org/docs/Web/CSS/corner"
+        },
+        {
+          "name": "corner-top-left",
+          "description": "The radius and the shape of a corner, or of a side's two: `corner-top-left: 12px squircle`.",
+          "doc-url": "https://developer.mozilla.org/docs/Web/CSS/corner-top-left"
+        },
+        {
+          "name": "corner-top-right",
+          "description": "The radius and the shape of a corner, or of a side's two: `corner-top-left: 12px squircle`.",
+          "doc-url": "https://developer.mozilla.org/docs/Web/CSS/corner-top-right"
+        },
+        {
+          "name": "corner-bottom-right",
+          "description": "The radius and the shape of a corner, or of a side's two: `corner-top-left: 12px squircle`.",
+          "doc-url": "https://developer.mozilla.org/docs/Web/CSS/corner-bottom-right"
+        },
+        {
+          "name": "corner-bottom-left",
+          "description": "The radius and the shape of a corner, or of a side's two: `corner-top-left: 12px squircle`.",
+          "doc-url": "https://developer.mozilla.org/docs/Web/CSS/corner-bottom-left"
+        },
+        {
+          "name": "corner-start-start",
+          "description": "The radius and the shape of a corner, or of a side's two: `corner-top-left: 12px squircle`.",
+          "doc-url": "https://developer.mozilla.org/docs/Web/CSS/corner-start-start"
+        },
+        {
+          "name": "corner-start-end",
+          "description": "The radius and the shape of a corner, or of a side's two: `corner-top-left: 12px squircle`.",
+          "doc-url": "https://developer.mozilla.org/docs/Web/CSS/corner-start-end"
+        },
+        {
+          "name": "corner-end-end",
+          "description": "The radius and the shape of a corner, or of a side's two: `corner-top-left: 12px squircle`.",
+          "doc-url": "https://developer.mozilla.org/docs/Web/CSS/corner-end-end"
+        },
+        {
+          "name": "corner-end-start",
+          "description": "The radius and the shape of a corner, or of a side's two: `corner-top-left: 12px squircle`.",
+          "doc-url": "https://developer.mozilla.org/docs/Web/CSS/corner-end-start"
+        },
+        {
+          "name": "corner-top",
+          "description": "The radius and the shape of a corner, or of a side's two: `corner-top-left: 12px squircle`.",
+          "doc-url": "https://developer.mozilla.org/docs/Web/CSS/corner-top"
+        },
+        {
+          "name": "corner-right",
+          "description": "The radius and the shape of a corner, or of a side's two: `corner-top-left: 12px squircle`.",
+          "doc-url": "https://developer.mozilla.org/docs/Web/CSS/corner-right"
+        },
+        {
+          "name": "corner-bottom",
+          "description": "The radius and the shape of a corner, or of a side's two: `corner-top-left: 12px squircle`.",
+          "doc-url": "https://developer.mozilla.org/docs/Web/CSS/corner-bottom"
+        },
+        {
+          "name": "corner-left",
+          "description": "The radius and the shape of a corner, or of a side's two: `corner-top-left: 12px squircle`.",
+          "doc-url": "https://developer.mozilla.org/docs/Web/CSS/corner-left"
+        },
+        {
+          "name": "corner-block-start",
+          "description": "The radius and the shape of a corner, or of a side's two: `corner-top-left: 12px squircle`.",
+          "doc-url": "https://developer.mozilla.org/docs/Web/CSS/corner-block-start"
+        },
+        {
+          "name": "corner-block-end",
+          "description": "The radius and the shape of a corner, or of a side's two: `corner-top-left: 12px squircle`.",
+          "doc-url": "https://developer.mozilla.org/docs/Web/CSS/corner-block-end"
+        },
+        {
+          "name": "corner-inline-start",
+          "description": "The radius and the shape of a corner, or of a side's two: `corner-top-left: 12px squircle`.",
+          "doc-url": "https://developer.mozilla.org/docs/Web/CSS/corner-inline-start"
+        },
+        {
+          "name": "corner-inline-end",
+          "description": "The radius and the shape of a corner, or of a side's two: `corner-top-left: 12px squircle`.",
+          "doc-url": "https://developer.mozilla.org/docs/Web/CSS/corner-inline-end"
+        },
+        {
+          "name": "scroll-axis-lock",
+          "description": "WinUI: whether a touch that scrolls one way stays on that axis. Values: auto, none.",
+          "doc-url": "https://developer.mozilla.org/docs/Web/CSS/scroll-axis-lock"
+        },
+        {
+          "name": "window-drag",
+          "description": "WinUI: whether dragging the element moves the window. Values: none, move.",
+          "doc-url": "https://developer.mozilla.org/docs/Web/CSS/window-drag"
         }
       ]
     },

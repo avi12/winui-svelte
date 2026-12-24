@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { offeredCursorShapes } from "winui-svelte-ide/completions/css-ide-data.ts";
+import { cursorShapes } from "winui-svelte-ide/completions/css-ide-data.ts";
 import { cursorInlineSvg, cursorMarkdown } from "winui-svelte-ide/previews/css-preview-cursor-svg.ts";
 
 // Every keyword an editor offers after `cursor:`: the CSS keywords, and the prefixed spellings browsers once needed
@@ -14,7 +14,7 @@ const OFFERED = [
 ];
 
 test("every cursor keyword an editor offers has a drawing, those WinUI cannot show included", () => {
-  const shapes = new Map(offeredCursorShapes());
+  const shapes = new Map(cursorShapes());
   const lacking = OFFERED.filter(keyword => {
     const shape = shapes.get(keyword);
     const isDrawn = shape !== undefined && cursorInlineSvg({
@@ -26,14 +26,14 @@ test("every cursor keyword an editor offers has a drawing, those WinUI cannot sh
 });
 
 test("a prefixed cursor keyword draws the same shape as its twin", () => {
-  const shapes = new Map(offeredCursorShapes());
+  const shapes = new Map(cursorShapes());
   assert.equal(shapes.get("-webkit-grab"), shapes.get("grab"));
   assert.equal(shapes.get("-moz-grabbing"), shapes.get("grabbing"));
 });
 
 test("the row icon and the page picture of a keyword come from one drawing", () => {
   const sizes = /(?<=<svg [^>]*?) (?:width|height)="\d+"/gu;
-  const lacking = [...offeredCursorShapes()].filter(([keyword, shape]) => {
+  const lacking = [...cursorShapes()].filter(([keyword, shape]) => {
     const icon = cursorInlineSvg({
        keyword,
        shape 

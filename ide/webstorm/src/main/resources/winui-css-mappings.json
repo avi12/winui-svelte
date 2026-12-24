@@ -171,6 +171,28 @@
       "kind": "thickness",
       "enumTypes": []
     },
+    "canBeScrollAnchor": {
+      "winuiProperty": "CanBeScrollAnchor",
+      "cssProperty": "overflow-anchor",
+      "kind": "keyword",
+      "enumTypes": [],
+      "keywords": {
+        "False": "none",
+        "True": "auto"
+      }
+    },
+    "canvasLeft": {
+      "winuiProperty": "Canvas.Left",
+      "cssProperty": "x",
+      "kind": "length",
+      "enumTypes": []
+    },
+    "canvasTop": {
+      "winuiProperty": "Canvas.Top",
+      "cssProperty": "y",
+      "kind": "length",
+      "enumTypes": []
+    },
     "canvasZIndex": {
       "winuiProperty": "Canvas.ZIndex",
       "cssProperty": "z-index",
@@ -323,6 +345,18 @@
       "kind": "length",
       "enumTypes": []
     },
+    "highContrastAdjustment": {
+      "winuiProperty": "HighContrastAdjustment",
+      "cssProperty": "forced-color-adjust",
+      "kind": "keyword",
+      "enumTypes": [
+        "ElementHighContrastAdjustment"
+      ],
+      "keywords": {
+        "Auto": "auto",
+        "None": "none"
+      }
+    },
     "horizontalAlignment": {
       "winuiProperty": "HorizontalAlignment",
       "cssProperty": "justify-self",
@@ -330,12 +364,12 @@
       "enumTypes": [
         "HorizontalAlignment"
       ],
-      "defaultValue": "auto",
+      "defaultValue": "normal",
       "keywords": {
         "Center": "center",
         "Left": "start",
         "Right": "end",
-        "Stretch": "auto"
+        "Stretch": "normal"
       }
     },
     "horizontalContentAlignment": {
@@ -349,7 +383,7 @@
         "Center": "center",
         "Left": "start",
         "Right": "end",
-        "Stretch": "auto"
+        "Stretch": "normal"
       }
     },
     "horizontalScrollBarVisibility": {
@@ -366,9 +400,64 @@
         "Visible": "scroll"
       }
     },
+    "horizontalSnapPointsAlignment": {
+      "winuiProperty": "HorizontalSnapPointsAlignment",
+      "cssProperty": "scroll-snap-align",
+      "kind": "unsupported",
+      "enumTypes": [
+        "SnapPointsAlignment"
+      ],
+      "reason": "no plain value converts to the same WinUI value"
+    },
+    "horizontalSnapPointsType": {
+      "winuiProperty": "HorizontalSnapPointsType",
+      "cssProperty": "scroll-snap-type",
+      "kind": "unsupported",
+      "enumTypes": [
+        "SnapPointsType"
+      ],
+      "reason": "no plain value converts to the same WinUI value"
+    },
+    "isColorFontEnabled": {
+      "winuiProperty": "IsColorFontEnabled",
+      "cssProperty": "font-variant-emoji",
+      "kind": "keyword",
+      "enumTypes": [],
+      "keywords": {
+        "False": "text",
+        "True": "normal"
+      }
+    },
     "isHitTestVisible": {
       "winuiProperty": "IsHitTestVisible",
       "cssProperty": "pointer-events",
+      "kind": "keyword",
+      "enumTypes": [],
+      "keywords": {
+        "False": "none",
+        "True": "all"
+      }
+    },
+    "isHorizontalRailEnabled": {
+      "winuiProperty": "IsHorizontalRailEnabled",
+      "cssProperty": "scroll-axis-lock",
+      "kind": "unsupported",
+      "enumTypes": [],
+      "reason": "no plain value converts to the same WinUI value"
+    },
+    "isHorizontalScrollChainingEnabled": {
+      "winuiProperty": "IsHorizontalScrollChainingEnabled",
+      "cssProperty": "overscroll-behavior-x",
+      "kind": "keyword",
+      "enumTypes": [],
+      "keywords": {
+        "False": "none",
+        "True": "auto"
+      }
+    },
+    "isTextScaleFactorEnabled": {
+      "winuiProperty": "IsTextScaleFactorEnabled",
+      "cssProperty": "text-size-adjust",
       "kind": "keyword",
       "enumTypes": [],
       "keywords": {
@@ -379,6 +468,23 @@
     "isTextSelectionEnabled": {
       "winuiProperty": "IsTextSelectionEnabled",
       "cssProperty": "user-select",
+      "kind": "keyword",
+      "enumTypes": [],
+      "keywords": {
+        "False": "none",
+        "True": "text"
+      }
+    },
+    "isVerticalRailEnabled": {
+      "winuiProperty": "IsVerticalRailEnabled",
+      "cssProperty": "scroll-axis-lock",
+      "kind": "unsupported",
+      "enumTypes": [],
+      "reason": "no plain value converts to the same WinUI value"
+    },
+    "isVerticalScrollChainingEnabled": {
+      "winuiProperty": "IsVerticalScrollChainingEnabled",
+      "cssProperty": "overscroll-behavior-y",
       "kind": "keyword",
       "enumTypes": [],
       "keywords": {
@@ -401,6 +507,18 @@
         "LineStackingStrategy"
       ],
       "reason": "the CSS property sets other WinUI properties too"
+    },
+    "manipulationMode": {
+      "winuiProperty": "ManipulationMode",
+      "cssProperty": "touch-action",
+      "kind": "keyword",
+      "enumTypes": [
+        "ManipulationModes"
+      ],
+      "keywords": {
+        "None": "none",
+        "System": "auto"
+      }
     },
     "margin": {
       "winuiProperty": "Margin",
@@ -471,14 +589,16 @@
     "radiusX": {
       "winuiProperty": "RadiusX",
       "cssProperty": "rx",
-      "kind": "length",
-      "enumTypes": []
+      "kind": "unsupported",
+      "enumTypes": [],
+      "reason": "the CSS property sets other WinUI properties too"
     },
     "radiusY": {
       "winuiProperty": "RadiusY",
       "cssProperty": "ry",
-      "kind": "length",
-      "enumTypes": []
+      "kind": "unsupported",
+      "enumTypes": [],
+      "reason": "the CSS property sets other WinUI properties too"
     },
     "renderTransform": {
       "winuiProperty": "RenderTransform",
@@ -589,6 +709,34 @@
         "Underline": "underline"
       }
     },
+    "textIndent": {
+      "winuiProperty": "TextIndent",
+      "cssProperty": "text-indent",
+      "kind": "length",
+      "enumTypes": []
+    },
+    "textLineBounds": {
+      "winuiProperty": "TextLineBounds",
+      "cssProperty": "text-box-trim",
+      "kind": "keyword",
+      "enumTypes": [
+        "TextLineBounds"
+      ],
+      "keywords": {
+        "Full": "none"
+      }
+    },
+    "textReadingOrder": {
+      "winuiProperty": "TextReadingOrder",
+      "cssProperty": "unicode-bidi",
+      "kind": "keyword",
+      "enumTypes": [
+        "TextReadingOrder"
+      ],
+      "keywords": {
+        "UseFlowDirection": "normal"
+      }
+    },
     "textTrimming": {
       "winuiProperty": "TextTrimming",
       "cssProperty": "text-overflow",
@@ -621,11 +769,11 @@
       "enumTypes": [
         "VerticalAlignment"
       ],
-      "defaultValue": "auto",
+      "defaultValue": "normal",
       "keywords": {
         "Bottom": "end",
         "Center": "center",
-        "Stretch": "auto",
+        "Stretch": "normal",
         "Top": "start"
       }
     },
@@ -639,7 +787,7 @@
       "keywords": {
         "Bottom": "end",
         "Center": "center",
-        "Stretch": "auto",
+        "Stretch": "normal",
         "Top": "start"
       }
     },
@@ -656,6 +804,24 @@
         "Disabled": "hidden",
         "Visible": "scroll"
       }
+    },
+    "verticalSnapPointsAlignment": {
+      "winuiProperty": "VerticalSnapPointsAlignment",
+      "cssProperty": "scroll-snap-align",
+      "kind": "unsupported",
+      "enumTypes": [
+        "SnapPointsAlignment"
+      ],
+      "reason": "no plain value converts to the same WinUI value"
+    },
+    "verticalSnapPointsType": {
+      "winuiProperty": "VerticalSnapPointsType",
+      "cssProperty": "scroll-snap-type",
+      "kind": "unsupported",
+      "enumTypes": [
+        "SnapPointsType"
+      ],
+      "reason": "no plain value converts to the same WinUI value"
     },
     "visibility": {
       "winuiProperty": "Visibility",

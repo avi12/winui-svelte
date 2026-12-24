@@ -508,6 +508,8 @@ export interface UIElementProps {
   /**
    * Gets or sets a value that indicates whether the UIElement can be a candidate for scroll anchoring.
    *
+   * Also settable in CSS as `overflow-anchor`
+   *
    * @see https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.uielement.canbescrollanchor
    */
   canBeScrollAnchor?: boolean;
@@ -551,6 +553,8 @@ export interface UIElementProps {
   exitDisplayModeOnAccessKeyInvoked?: boolean;
   /**
    * Gets or sets a value that indicates whether the framework automatically adjusts the element's visual properties when high contrast themes are enabled.
+   *
+   * Also settable in CSS as `forced-color-adjust`
    *
    * @see https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.uielement.highcontrastadjustment
    */
@@ -637,6 +641,8 @@ export interface UIElementProps {
   keyTipVerticalOffset?: number;
   /**
    * Gets or sets the ManipulationModes value used for UIElement behavior and interaction with gestures. Setting this value enables handling the manipulation events from this element in app code. A value or values of the enumeration. The default is typically System, but this can vary on specific controls and elements. See Remarks.
+   *
+   * Also settable in CSS as `touch-action`
    *
    * @see https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.uielement.manipulationmode
    */
