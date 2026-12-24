@@ -59,3 +59,27 @@ test("a state the template has no group for, :checked, and a control that is not
     }), null
   );
 });
+
+test("a rule that asks for more than the template's state keeps the rest for the window to ask", () => {
+  const plan = planVisualStates({
+    elementType: "button",
+    rules: rankedRules(
+             [
+      ".a:hover:not(:disabled) { color: red }",
+      ".a:hover:enabled:focus { color: red }",
+      ".a:active:not(:hover) { color: red }",
+      ".a:not(:hover) { color: red }"
+    ].join("\n")
+           )
+  });
+  const asked = [...plan?.states ?? []].map(([state, rules]) => [state, rules.map(({ rule }) => [rule.moreStates, rule.notStates])]);
+  assert.deepEqual(asked, [
+    [CommonState.POINTER_OVER, [[[], []], [["focus"], []]]],
+    [CommonState.PRESSED, [[[], ["hover"]]]]
+  ]);
+  assert.deepEqual(plan?.rest.map(({ rule }) => [rule.declarations.length, rule.moreStates ?? [], rule.notStates ?? []]), [
+    [0, ["focus"], []],
+    [0, [], ["hover"]],
+    [1, [], ["hover"]]
+  ]);
+});

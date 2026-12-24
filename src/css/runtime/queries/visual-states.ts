@@ -87,7 +87,7 @@ export function visualStatesWith(fill: StateFiller) {
 
     const states = [...plan.states].map(([state, ranked]) => ({
       state,
-      ranked: ranked.filter(({ rule }) => element.queries?.isMediaActive(rule) ?? true)
+      ranked: ranked.filter(({ rule }) => element.isInStates(rule) && (element.queries?.isMediaActive(rule) ?? true))
     }));
     const signature = states.map(({ state, ranked }) => `${state}=${ranked.map(({ id }) => versionedId(id)).join(",")}`).join(";");
     const previous = applied.get(element.control);

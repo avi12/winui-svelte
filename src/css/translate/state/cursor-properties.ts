@@ -1,9 +1,12 @@
 import { enumMap, OUTPUT_WRITE } from "#src/css/translate/engine/property-kit.js";
 import type { GroupInput, PropertyGroup } from "#src/css/translate/engine/property-kit.js";
+import { parseNumber, splitCommas, splitWords } from "#src/css/parse/math/values.js";
+import type { Reader } from "#src/css/parse/syntax/reader.js";
+import { z } from "zod";
 
 // `cursor`: the pointer shape over an element, as the ProtectedCursor of its
-// UIElement (an InputSystemCursor, or for the drag cursors an
-// InputDesktopResourceCursor). A WinUI element has no public Cursor property;
+// UIElement (an InputSystemCursor, for the drag cursors an
+// InputDesktopResourceCursor, and for a file or a drawn one Windows' own HCURSOR). A WinUI element has no public Cursor property;
 // the protected one is reached through IUIElementProtected.
 
 const CURSOR = "cursor";
@@ -19,11 +22,44 @@ export const DragCursor = {
   LINK: "DragLink"
 } as const;
 
+/** The cursors Windows has none of, which are drawn: an empty one, and the magnifiers. */
+export const DrawnCursor = {
+  NONE: "None",
+  ZOOM_IN: "ZoomIn",
+  ZOOM_OUT: "ZoomOut"
+} as const;
+
+/** One image of a `cursor` list: a .cur or .ani file, and the point of it that points where the author moved it. */
+export interface CursorImage {
+  readonly file: string;
+  readonly hotspot: {
+    readonly x: number;
+    readonly y: number;
+  } | null;
+}
+
+const CURSOR_LIST = z.object({
+  images: z.array(
+            z.object({
+    file: z.string(),
+    hotspot: z.object({
+      x: z.number(),
+      y: z.number()
+    }).nullable()
+  })
+          ),
+  shape: z.string()
+});
+
 /** What a window does to an element's pointer shape: the seam of the write handler, so it runs under `node --test`. */
 export interface CursorHost {
-  /** Shows the shape (an `InputSystemCursorShape` name or a `DragCursor`) over the control, or the default for null. */
+  /**
+   * Shows the first of the images that loads over the control, else the shape (an `InputSystemCursorShape` name, a
+   * `DragCursor` or a `DrawnCursor`), or the default for null.
+   */
   setCursor(input: {
     control: object;
+    images: readonly CursorImage[];
     shape: string | null;
   }): void;
 }
@@ -90,20 +126,11 @@ const WEB_CURSORS: [string, string][] = [
   ["nesw-resize", "SizeNortheastSouthwest"],
   ["nw-resize", "SizeNorthwestSoutheast"],
   ["se-resize", "SizeNorthwestSoutheast"],
-  ["nwse-resize", "SizeNorthwestSoutheast"]
+  ["nwse-resize", "SizeNorthwestSoutheast"],
+  ["none", DrawnCursor.NONE],
+  ["zoom-in", DrawnCursor.ZOOM_IN],
+  ["zoom-out", DrawnCursor.ZOOM_OUT]
 ];
-
-// The CSS keywords no WinUI cursor shows: writing one is an error
-const UNSHOWN_CURSORS = ["none", "zoom-in", "zoom-out"] as const;
-
-/**
- * The `cursor` keywords CSS has and WinUI cannot show, each with the standard keyword it spells (a prefixed
- * `-webkit-zoom-in` spells `zoom-in`), so an editor can still draw what the web shows and say WinUI lacks it.
- */
-export function cursorsWinuiLacks() {
-  const prefixed = [...PREFIXED_CURSOR_ALIASES].filter(([, keyword]) => UNSHOWN_CURSORS.some(unshown => unshown === keyword));
-  return new Map([...UNSHOWN_CURSORS.map(keyword => [keyword, keyword] satisfies [string, string]), ...prefixed]);
-}
 
 // A prefixed spelling takes the shape of its twin, so no shape is written twice
 function prefixedEntries() {
@@ -117,25 +144,83 @@ function prefixedEntries() {
 /** The `cursor` keywords, as the InputSystemCursorShape (or the `DragCursor`) WinUI shows for each. */
 export const CURSOR_SHAPES = enumMap([...WEB_CURSORS, ...vendorCursorEntries(), ...prefixedEntries()]);
 
-// A `url(...)` image has no WinUI counterpart, nor have the keywords left out of
-// CURSOR_SHAPES (`none`, `zoom-in`, `zoom-out` and their `-webkit-`/`-moz-` spellings): they are errors.
+const URL_IMAGE = /^url\(\s*(["']?)(.*?)\1\s*\)$/isu;
+const CURSOR_FILE = /\.(?:cur|ani)$/iu;
+const REMOTE = /^(?:https?|data|blob):/iu;
+const HOTSPOT_WORDS = 3;
+
+// `url("a.cur") 4 4`: the file, and the hot spot when the author moves it.
+function imageOf({ text, reader }: {
+  text: string;
+  reader: Reader;
+}) {
+  const [urlWord = "", ...places] = splitWords(text);
+  const file = URL_IMAGE.exec(urlWord)?.[2];
+  const [x = null, y = null] = places.map(place => parseNumber(place));
+  const hasHotspot = places.length === HOTSPOT_WORDS - 1 && x !== null && y !== null;
+  const isUnreadable = file === undefined || places.length > 0 && !hasHotspot;
+  if (isUnreadable) {
+    return reader.expected("images such as url(\"a.cur\") or url(\"a.cur\") 4 4, then a keyword");
+  }
+
+  const isFile = CURSOR_FILE.test(file) && !REMOTE.test(file);
+  return isFile ? {
+    file,
+    hotspot: hasHotspot ? {
+      x,
+      y
+    } : null
+  } satisfies CursorImage : reader.error(`${CURSOR}: ${urlWord} is not a cursor Windows loads; name a .cur or .ani file on this computer`);
+}
+
+function cursorWrite(value: string) {
+  return [{
+    kind: OUTPUT_WRITE,
+    target: CURSOR_TARGET,
+    value
+  } as const];
+}
+
+// A list of images ends with the keyword that shows while none of them loads.
 function lowerCursor(input: GroupInput) {
   const reader = input.reading(CURSOR);
-  const word = reader.single();
-  const isWordMissing = word === null;
-  if (isWordMissing) {
+  const parts = splitCommas(reader.declaration.value);
+  const keyword = parts.at(-1) ?? "";
+  const isImageLast = URL_IMAGE.test(splitWords(keyword)[0] ?? "");
+  if (isImageLast) {
+    reader.expected("a keyword after the last url(), such as auto, to show where the file does not load");
     return [];
   }
 
   const shape = reader.keyword({
-    token: word,
+    token: keyword,
     choices: CURSOR_SHAPES
   });
-  return shape === null ? [] : [{
-    kind: OUTPUT_WRITE,
-    target: CURSOR_TARGET,
-    value: shape
-  } as const];
+  const images = parts.slice(0, -1).map(text => imageOf({
+    text,
+    reader
+  }));
+  const isRefused = shape === null || images.includes(null);
+  if (isRefused) {
+    return [];
+  }
+
+  const isPlain = images.length === 0;
+  return cursorWrite(
+           isPlain ? shape : JSON.stringify({
+    images,
+    shape
+  })
+         );
+}
+
+// A write is a shape's name, or the JSON of images with the shape after them.
+function readCursor(value: string) {
+  const isList = value.startsWith("{");
+  return isList ? CURSOR_LIST.parse(JSON.parse(value)) : {
+    images: [],
+    shape: value
+  };
 }
 
 /** The members the cursor group is lowered from. */
@@ -158,10 +243,11 @@ export function cursorGroups(host?: CursorHost) {
 
         host.setCursor({
           control,
-          shape: value
+          ...readCursor(value)
         });
         return () => host.setCursor({
           control,
+          images: [],
           shape: null
         });
       }

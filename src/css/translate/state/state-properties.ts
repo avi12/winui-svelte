@@ -1,5 +1,6 @@
-import type { RankedRule } from "#src/css/translate/engine/cascade.js";
-import { PseudoState } from "#src/css/translate/types.js";
+import { ControlState } from "#src/css/parse/selectors/parts/control-state.js";
+import { type RankedRule, statesOfRule } from "#src/css/translate/engine/cascade.js";
+import { type Declaration, PseudoState, type Rule } from "#src/css/translate/types.js";
 
 /** The states of the `CommonStates` group of a WinUI control template. */
 export const CommonState = {
@@ -67,38 +68,75 @@ interface VisualStatePlan {
   states: Map<string, RankedRule[]>;
 }
 
-function targetsOf({ state, available }: {
-  state: PseudoState | null;
+type StatedRule = Pick<Rule, "state" | "moreStates" | "notStates">;
+
+// A template is in one state of a group at a time, so being in one says the
+// control is in none of these, and in the one `:enabled` stands for.
+const EXCLUSIVE: ReadonlySet<PseudoState> = new Set([PseudoState.DISABLED, PseudoState.ACTIVE]);
+// The state that decides when a rule asks for several: a pressed button is hovered too.
+const BY_STRENGTH: readonly PseudoState[] = [
+  PseudoState.DISABLED,
+  PseudoState.ACTIVE,
+  PseudoState.HOVER,
+  PseudoState.FOCUS_VISIBLE,
+  PseudoState.FOCUS
+];
+
+/** The visual state a rule belongs to, when a template has one for any of the states it asks for. */
+function visualStateOf({ rule, available }: {
+  rule: StatedRule;
   available: ReadonlySet<string>;
 }) {
-  const targets = state === null ? undefined : STATE_TARGETS.get(state);
-  const isDriven = targets !== undefined && targets.every(target => available.has(target));
-  return isDriven ? targets : [];
+  const asked = [...rule.state === null ? [] : [rule.state], ...rule.moreStates ?? []];
+  const state = BY_STRENGTH.find(each => {
+    const targets = STATE_TARGETS.get(each);
+    return asked.includes(each) && targets?.every(target => available.has(target)) === true;
+  });
+  return state === undefined ? null : {
+    state,
+    targets: STATE_TARGETS.get(state) ?? []
+  };
 }
 
-function withDeclarations({ ranked, declarations }: {
+// What a rule still asks for once the template is in the visual state.
+function remainingStates({ rule, state }: {
+  rule: StatedRule;
+  state: PseudoState;
+}) {
+  const asked = [...rule.state === null ? [] : [rule.state], ...rule.moreStates ?? []];
+  const isUsable = state !== PseudoState.DISABLED;
+  const implied: ReadonlySet<PseudoState> = new Set([state, ...isUsable ? [ControlState.ENABLED] : [], ...state === PseudoState.ACTIVE ? [PseudoState.HOVER] : []]);
+  return {
+    state: null,
+    moreStates: asked.filter(each => !implied.has(each)),
+    notStates: (rule.notStates ?? []).filter(each => each === state || !EXCLUSIVE.has(each))
+  };
+}
+
+function withDeclarations({ ranked, declarations, states }: {
   ranked: RankedRule;
-  declarations: RankedRule["rule"]["declarations"];
+  declarations: Declaration[];
+  states: StatedRule;
 }) {
   return {
     ...ranked,
     rule: {
       ...ranked.rule,
+      ...states,
       declarations
     }
-  };
+  } satisfies RankedRule;
 }
 
-/** Whether a rule of this state hands its brushes to the element's template, not to its Style. */
-export function isTemplateDriven({ elementType, state }: {
+/** Whether a rule hands its brushes to the element's template, not to its Style. */
+export function isTemplateDriven({ elementType, rule }: {
   elementType: string;
-  state: PseudoState | null;
+  rule: StatedRule;
 }) {
-  const available = TEMPLATE_STATES.get(elementType) ?? new Set();
-  return targetsOf({
-    state,
-    available
-  }).length > 0;
+  return visualStateOf({
+    rule,
+    available: TEMPLATE_STATES.get(elementType) ?? new Set()
+  }) !== null;
 }
 
 /**
@@ -123,25 +161,26 @@ export function planVisualStates({ elementType, rules }: {
     states: new Map()
   };
   for (const ranked of rules) {
-    const { state, declarations } = ranked.rule;
-    const targets = targetsOf({
-      state,
+    const { rule } = ranked;
+    const visual = visualStateOf({
+      rule,
       available
     });
-    const isKept = targets.length === 0;
+    const isKept = visual === null;
     if (isKept) {
       plan.rest.push(ranked);
       continue;
     }
 
-    const diverted = declarations.filter(({ property }) => VISUAL_STATE_MEMBERS.includes(property));
-    const kept = declarations.filter(({ property }) => !VISUAL_STATE_MEMBERS.includes(property));
+    const diverted = rule.declarations.filter(({ property }) => VISUAL_STATE_MEMBERS.includes(property));
+    const kept = rule.declarations.filter(({ property }) => !VISUAL_STATE_MEMBERS.includes(property));
     const hasKept = kept.length > 0;
     if (hasKept) {
       plan.rest.push(
         withDeclarations({
           ranked,
-          declarations: kept
+          declarations: kept,
+          states: rule
         })
       );
     }
@@ -151,10 +190,27 @@ export function planVisualStates({ elementType, rules }: {
       continue;
     }
 
-    for (const target of targets) {
+    const states = remainingStates({
+      rule,
+      state: visual.state
+    });
+    const isAsking = statesOfRule(states).length > 0;
+    if (isAsking) {
+      // Sets nothing: it has the element listen for what the template does not tell
+      plan.rest.push(
+        withDeclarations({
+          ranked,
+          declarations: [],
+          states
+        })
+      );
+    }
+
+    for (const target of visual.targets) {
       plan.states.set(target, [...plan.states.get(target) ?? [], withDeclarations({
         ranked,
-        declarations: diverted
+        declarations: diverted,
+        states
       })]);
     }
   }

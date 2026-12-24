@@ -1,54 +1,18 @@
-import { hasStateArgument, resolveStateHas } from "#src/css/relational/has/has-state.js";
+import { type Compound, parseComplexSelector, splitSelectorList, STATE_PSEUDO_CLASSES } from "#src/css/parse/selectors/complex-selector.js";
+import { isSameSpecificity, specificityOf, specificityOfList, weightIn, weightPseudoClass } from "#src/css/parse/selectors/parts/specificity.js";
+import { selectorsFor } from "#src/css/relational/has/conditions.js";
+import { SEVERITY_WARNING } from "#src/css/translate/types.js";
+import { type Context, report } from "./context.ts";
 import { matchingElements, UnresolvableSelector } from "./match.ts";
+import { matches } from "./matching/matches.ts";
+import { compoundsProblem, forgivenSelectors, selectorProblem } from "./matching/selector-problem.ts";
 import type { TemplateElement } from "./template-elements.ts";
-import { parseComplexSelector, splitSelectorList, STATE_PSEUDO_CLASSES } from "#src/css/parse/selectors/complex-selector.js";
-import type { Compound } from "#src/css/parse/selectors/complex-selector.js";
-import { type Declaration, type Diagnostic, SEVERITY_ERROR } from "#src/css/translate/types.js";
 
-const CLASS_PREFIX = "wsc-";
-const NEEDS_MATCHING: ReadonlySet<string> = new Set([
-  "first-child",
-  "last-child",
-  "only-child",
-  "nth-child",
-  "nth-last-child",
-  "is",
-  "has"
-]);
+export { type Context, generatedName, positionOf, report } from "./context.ts";
 
-/** What resolving the selectors of one component works on and collects. */
-export interface Context {
-  source: string;
-  file: string;
-  /** Where the `<style>` content starts in the source. */
-  cssStart: number;
-  css: string;
-  elements: TemplateElement[];
-  /** The generated class of each selector resolved, by the selector's text. */
-  names: Map<string, string>;
-  /** The generated classes each element is given. */
-  given: Map<TemplateElement, string[]>;
-  /** The classes each element is given a `class:` directive for, which the window turns on. */
-  toggled: Map<TemplateElement, string[]>;
-  /** Rules taken out of a nested position and written at the end of the style. */
-  hoisted: string[];
-  /** Rules for generated classes, written at the start of the style so every rule of the author wins a tie. */
-  prelude: string[];
-  /** The declarations a container's lowering took out of their rules, which a rewritten rule leaves out too. */
-  removed: Set<Declaration>;
-  diagnostics: Diagnostic[];
-}
-
-/** The generated class for a key, the same one each time the key is asked for. */
-export function generatedName({ context, key }: {
-  context: Context;
-  key: string;
-}) {
-  const known = context.names.get(key);
-  const name = known ?? `${CLASS_PREFIX}${context.names.size + 1}`;
-  context.names.set(key, name);
-  return name;
-}
+const ROOTS: ReadonlySet<string> = new Set(["root", "scope"]);
+const EXCLUDING = "not";
+const GLOBAL = "global";
 
 /** An `@scope (root) to (limit)`: the selectors inside are under the root and stop at the limit. */
 export interface ScopeLimit {
@@ -56,39 +20,37 @@ export interface ScopeLimit {
   selector: string;
 }
 
-/** The line and column of an offset in the source. */
-export function positionOf({ source, offset }: {
-  source: string;
-  offset: number;
-}) {
-  const before = source.slice(0, offset);
-  const lines = before.split("\n");
-  return {
-    line: lines.length,
-    column: (lines.at(-1) ?? "").length + 1
-  };
+// `:not(.a, :hover)`: classes and states alone, which the window asks of the element itself.
+function isPlainExclusion(argument: string) {
+  const answers: readonly boolean[] = splitSelectorList(argument).map(selector => {
+    const parsed = parseComplexSelector(selector);
+    const [compound] = parsed.isValid ? parsed.compounds : [];
+    const isSingle = parsed.isValid && parsed.compounds.length === 1 && compound !== undefined;
+    return isSingle && compound.elementType === null && isPlainCompound(compound);
+  });
+  return answers.every(Boolean);
+}
+
+// Whether the element's own type, classes and states are all a compound asks.
+function isPlainCompound({ ids, attributes, pseudoClasses }: Compound) {
+  return ids.length === 0 && attributes.length === 0 && pseudoClasses.every(pseudoClass => {
+    const { name, argument } = pseudoClass;
+    const isOwn = STATE_PSEUDO_CLASSES.has(name) || ROOTS.has(name) || name === GLOBAL || weightIn(pseudoClass) !== null;
+    const isExcluding = name === EXCLUDING && isPlainExclusion(argument ?? "");
+    return isOwn || isExcluding;
+  });
 }
 
 function needsMatching(compounds: readonly Compound[]) {
-  const hasCombinator = compounds.length > 1;
-  const hasPosition = compounds.some(compound => (
-    compound.pseudoClasses.some(({ name }) => NEEDS_MATCHING.has(name))
-  ));
-  return hasCombinator || hasPosition;
+  return compounds.length > 1 || !compounds.every(isPlainCompound);
 }
 
-/** Whether any selector of a list says something about the element's surroundings. */
+/** Whether any selector of a list says something the markup has to answer. */
 export function listNeedsMatching(selectors: string) {
   return splitSelectorList(selectors).some(selector => {
     const parsed = parseComplexSelector(selector);
     return parsed.isValid && needsMatching(parsed.compounds);
   });
-}
-
-// The states of the last compound stay on the replaced selector: the control reports them.
-function stateSuffix(subject: Compound | undefined) {
-  const states = subject?.pseudoClasses.filter(({ name }) => STATE_PSEUDO_CLASSES.has(name)) ?? [];
-  return states.map(({ name }) => `:${name}`).join("");
 }
 
 // The elements inside the limit: the ones it matches and what is under them.
@@ -98,9 +60,9 @@ function insideLimit({ context, limit }: {
 }) {
   const parsed = limit === null ? null : parseComplexSelector(limit.selector);
   const compounds = parsed?.isValid === true ? parsed.compounds : [];
-  const limited = new Set(matchingElements({
+  const limited = new Set(compounds.length === 0 ? [] : matchingElements({
     compounds,
-    elements: compounds.length === 0 ? [] : context.elements
+    elements: context.elements
   }));
   return (element: TemplateElement) => {
     for (let candidate: TemplateElement | null = element; candidate !== null; candidate = candidate.parent) {
@@ -114,61 +76,96 @@ function insideLimit({ context, limit }: {
   };
 }
 
-/** Records a problem with the selector written at `at`. */
-export function report({ context, message, at }: {
-  context: Context;
-  message: string;
-  at: number;
+// `:root .card` is a `.card` anywhere: every element of the window is under its root.
+function withoutRoot(compounds: readonly Compound[]) {
+  const [first, second, ...rest] = compounds;
+  const isRoot = first !== undefined && isRootOnly(first);
+  const isUnderRoot = isRoot && second?.combinator === " ";
+  return isUnderRoot ? [{
+    ...second,
+    combinator: null
+  }, ...rest] : compounds;
+}
+
+function isRootOnly({ elementType, classes, pseudoClasses }: Compound) {
+  const isBare = elementType === null && classes.length === 0;
+  return isBare && pseudoClasses.length === 1 && pseudoClasses.every(({ name }) => ROOTS.has(name));
+}
+
+// Each selector with the specificity of the one it stands for, and the part of the element it styles.
+function finished({ selector, compounds }: {
+  selector: string;
+  compounds: readonly Compound[];
 }) {
-  context.diagnostics.push({
-    severity: SEVERITY_ERROR,
-    message,
-    file: context.file,
-    at: positionOf({
-      source: context.source,
-      offset: at
-    })
+  const specificity = specificityOf(compounds);
+  const part = compounds.at(-1)?.pseudoElement ?? null;
+  const isSame = isSameSpecificity({
+    first: specificity,
+    second: specificityOfList(`${selector}${part === null ? "" : `::${part.name}`}`)
   });
+  return `${selector}${isSame ? "" : weightPseudoClass(specificity)}${part === null ? "" : `::${part.name}`}`;
 }
 
-function give({ classes, element, name }: {
-  classes: Map<TemplateElement, string[]>;
-  element: TemplateElement;
-  name: string;
-}) {
-  classes.set(element, [...classes.get(element) ?? [], name]);
-}
-
-// A stateful :has(): the elements are marked, and the rule selects the class the window turns on.
-function stateHasSelector({ context, compounds, key }: {
+// What the lists that forgive leave out: a warning each, and an error when nothing is left.
+function reportForgiven({ context, compounds, selector, at }: {
   context: Context;
   compounds: readonly Compound[];
-  key: string;
+  selector: string;
+  at: number;
 }) {
-  const number = context.names.size + 1;
-  const { owners, classes, on } = resolveStateHas({
+  for (const message of forgivenSelectors(compounds)) {
+    report({
+      context,
+      message: `selector "${selector}": ${message}`,
+      at,
+      severity: SEVERITY_WARNING
+    });
+  }
+
+  const lists = compounds.flatMap(({ pseudoClasses }) => pseudoClasses.filter(({ name }) => name === "is" || name === "where"));
+  const emptied = lists.map(({ argument }) => splitSelectorList(argument ?? "").map(selectorProblem)).find(problems => problems.length > 0 && problems.every(problem => problem !== null));
+  const [problem] = emptied ?? [];
+  const isEmptied = problem !== undefined && problem !== null;
+  if (isEmptied) {
+    throw new UnresolvableSelector(problem);
+  }
+}
+
+function resolvedSelector({ context, selector, compounds, at, limit }: {
+  context: Context;
+  selector: string;
+  compounds: readonly Compound[];
+  at: number;
+  limit: ScopeLimit | null;
+}) {
+  const problem = compoundsProblem(compounds);
+  const isRefused = problem !== null;
+  if (isRefused) {
+    throw new UnresolvableSelector(problem);
+  }
+
+  reportForgiven({
+    context,
     compounds,
-    elements: context.elements,
-    number
+    selector,
+    at
   });
-  context.names.set(key, on);
-  for (const { element, name } of classes) {
-    give({
-      classes: context.given,
-      element,
-      name
-    });
-  }
-
-  for (const element of owners) {
-    give({
-      classes: context.toggled,
-      element,
-      name: on
-    });
-  }
-
-  return on;
+  const isLimited = insideLimit({
+    context,
+    limit
+  });
+  const matched = new Map([...matches({
+    compounds: withoutRoot(compounds),
+    elements: context.elements
+  })].filter(([element]) => !isLimited(element)));
+  return selectorsFor({
+    context,
+    key: `${selector}|${limit?.selector ?? ""}`,
+    matched
+  }).map(each => finished({
+    selector: each,
+    compounds
+  })).join(", ");
 }
 
 function resolveSelector({ context, selector, at, limit }: {
@@ -184,44 +181,22 @@ function resolveSelector({ context, selector, at, limit }: {
   }
 
   const key = `${selector}|${limit?.selector ?? ""}`;
-  const suffix = stateSuffix(parsed.compounds.at(-1));
-  const known = context.names.get(key);
+  const known = context.resolved.get(key);
   const isKnown = known !== undefined;
   if (isKnown) {
-    return `.${known}${suffix}`;
+    return known;
   }
 
   try {
-    const isStateful = hasStateArgument(parsed.compounds);
-    if (isStateful) {
-      return `.${stateHasSelector({
-        context,
-        compounds: parsed.compounds,
-        key
-      })}${suffix}`;
-    }
-
-    const name = generatedName({
+    const resolved = resolvedSelector({
       context,
-      key
-    });
-    const isLimited = insideLimit({
-      context,
+      selector,
+      compounds: parsed.compounds,
+      at,
       limit
     });
-    const styled = matchingElements({
-      compounds: parsed.compounds,
-      elements: context.elements
-    }).filter(element => !isLimited(element));
-    for (const element of styled) {
-      give({
-        classes: context.given,
-        element,
-        name
-      });
-    }
-
-    return `.${name}${suffix}`;
+    context.resolved.set(key, resolved);
+    return resolved;
   } catch (error) {
     if (!(error instanceof UnresolvableSelector)) {
       throw error;

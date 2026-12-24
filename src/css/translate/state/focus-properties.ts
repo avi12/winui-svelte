@@ -7,7 +7,7 @@ import type {
   WriteContext
 } from "#src/css/translate/engine/property-kit.js";
 import { longhand, readLineWords } from "#src/css/translate/shorthand/shorthands.js";
-import type { Reader } from "#src/css/parse/syntax/reader.js";
+import { Reader } from "#src/css/parse/syntax/reader.js";
 
 /** The members `outline` is lowered from: the longhands, since a sheet keeps its shorthands expanded. */
 export const OUTLINE_MEMBERS = ["outline-width", "outline-style", "outline-color", "outline-offset"];
@@ -16,6 +16,10 @@ const FOCUS_VISUALS_TARGET = "focusVisuals";
 const STYLES = new Set(["none", "solid", "auto"]);
 
 const VISIBLE_STYLES = new Set(["solid", "auto"]);
+// The styles outline-style takes from CSS that a focus visual, two solid rings, cannot draw
+const UNDRAWN_STYLES = new Set(["dotted", "dashed", "double", "groove", "ridge", "inset", "outset"]);
+const NONE = "none";
+const AUTO = "auto";
 
 function thickness(pixels: number) {
   return `${pixels},${pixels},${pixels},${pixels}`;
@@ -55,11 +59,23 @@ function pixelsOf(reader: Reader | undefined) {
 }
 
 function brushOf(reader: Reader | undefined) {
-  const brush = valueOf({
+  // `auto` is the ring's own color, which contrasts with the theme
+  const isDefault = reader?.declaration.value.trim().toLowerCase() === AUTO;
+  const brush = isDefault ? null : valueOf({
     reader,
     parse: (source, word) => source.brush(word)
   });
   return typeof brush === "string" ? brush : null;
+}
+
+function styleOf(reader: Reader | undefined) {
+  const style = reader?.declaration.value.trim().toLowerCase() ?? "";
+  const isDrawable = reader === undefined || STYLES.has(style);
+  if (isDrawable) {
+    return style;
+  }
+
+  return UNDRAWN_STYLES.has(style) ? reader.error(`outline-style: ${style} has no WinUI meaning (a focus visual is a solid ring; use solid or none)`) : reader.expected(`one of ${[...STYLES].join(", ")}`);
 }
 
 /**
@@ -72,11 +88,16 @@ function brushOf(reader: Reader | undefined) {
  * (a write, since a Style can set it on a Control and not on other types).
  */
 function outline(input: GroupInput) {
-  const style = input.readers.get("outline-style")?.declaration.value.toLowerCase() ?? "";
+  const style = styleOf(input.readers.get("outline-style"));
   const width = pixelsOf(input.readers.get("outline-width"));
   const brush = brushOf(input.readers.get("outline-color"));
   const offset = pixelsOf(input.readers.get("outline-offset"));
-  const isHidden = style === "none";
+  const isRefused = style === null;
+  if (isRefused) {
+    return [];
+  }
+
+  const isHidden = style === NONE;
   if (isHidden) {
     return [
       focusVisualThickness({
@@ -140,10 +161,27 @@ function outline(input: GroupInput) {
   ];
 }
 
+// A shorthand with no style has the first one, none: CSS draws no outline for `outline: 2px red`.
+function withStyle({ declaration, reader }: ExpansionInput) {
+  const hasStyle = reader.words.some(word => STYLES.has(word.toLowerCase()) || UNDRAWN_STYLES.has(word.toLowerCase()));
+  if (hasStyle) {
+    return reader;
+  }
+
+  reader.warn("outline: no style is written, so there is no outline, as in CSS; add solid");
+  return new Reader({
+    ...declaration,
+    value: `${declaration.value} ${NONE}`
+  }, reader.options);
+}
+
 // `outline: 2px solid red` as its longhands.
 function expandOutline({ declaration, reader }: ExpansionInput) {
   const words = readLineWords({
-    reader,
+    reader: withStyle({
+      declaration,
+      reader
+    }),
     styles: STYLES
   });
   const isWordsMissing = words === null;

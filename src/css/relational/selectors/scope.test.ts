@@ -71,3 +71,43 @@ test("a rule for a class only a Style prop names is used, text or expression", (
 test("a rule for a class nothing names is still reported", () => {
   assert.equal(unused("<ListView itemContainerStyle=\"other\" />").length, 1);
 });
+
+function unusedWith({ markup, css }: {
+  markup: string;
+  css: string;
+}) {
+  return unusedSelectorMessages({
+    source: `<script>import { CheckBox, ListView } from "winui-svelte/components";</script>\n${markup}\n<style>${css}</style>`,
+    filename: FILE
+  });
+}
+
+test("a type a rule names is the stand-in of the component that writes it", () => {
+  assert.deepEqual(
+    unusedWith({
+    markup: "<CheckBox/>",
+    css: "check-box { opacity: 1 }"
+  }), []
+  );
+  assert.equal(
+    unusedWith({
+    markup: "<ListView/>",
+    css: "check-box { opacity: 1 }"
+  }).length, 1
+  );
+});
+
+test("an attribute, an id and a snippet a component is handed are seen by its rules", () => {
+  assert.deepEqual(
+    unusedWith({
+    markup: "<CheckBox id=\"one\" content=\"Yes\" onchecked={go}/>",
+    css: "#one { opacity: 1 } [content=\"Yes\"] { opacity: 1 }"
+  }), []
+  );
+  assert.deepEqual(
+    unusedWith({
+    markup: "{#snippet row()}<border class=\"cell\"/>{/snippet}<ListView class=\"rows\" item={row}/>",
+    css: ".rows .cell { opacity: 1 }"
+  }), []
+  );
+});

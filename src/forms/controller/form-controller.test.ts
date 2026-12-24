@@ -5,6 +5,7 @@ import type {
   FormSubmission
 } from "./form-controller.svelte.ts";
 import type { Constraints, FieldValue } from "#src/forms/fields/validity.js";
+import type { FieldReport } from "#src/forms/fields/field-report.js";
 import "#src/state/test-support/svelte-runes.js";
 import assert from "node:assert/strict";
 import { test } from "node:test";
@@ -20,6 +21,7 @@ class FakeField {
   isEnabled = true;
   shown = "";
   focused = 0;
+  readonly reports: (FieldReport | null)[] = [];
   private readonly initial: FieldValue;
   private readonly listeners = new Set<() => void>();
   readonly binding: FieldBinding;
@@ -63,7 +65,8 @@ class FakeField {
       },
       present: message => {
         this.shown = message;
-      }
+      },
+      report: report => this.reports.push(report)
     };
   }
 
@@ -440,4 +443,34 @@ test("a field that leaves the form is no longer collected, and its error is clea
   assert.equal(name.shown, "");
   assert.equal(form.fields.length, 0);
   assert.equal(form.isValid, true);
+});
+
+test("what a form says of a field and of itself follows the answer, for the form states of a rule", () => {
+  const { form, join } = startForm();
+  const age = new FakeField({
+    name: "age",
+    value: 5,
+    constraints: {
+      required: true,
+      min: 18
+    }
+  });
+  const said: (boolean | undefined)[] = [];
+  const stop = form.reportTo(report => said.push(report?.isValid));
+  const { unregister } = join(age);
+  assert.deepEqual(age.reports.at(-1), {
+    isRequired: true,
+    isValid: false,
+    isAnswered: false,
+    isOutOfRange: true
+  });
+  form.reportValidity();
+  assert.equal(age.reports.at(-1)?.isAnswered, true);
+  age.type(20);
+  assert.equal(age.reports.at(-1)?.isValid, true);
+  assert.equal(age.reports.at(-1)?.isOutOfRange, false);
+  unregister();
+  assert.equal(age.reports.at(-1), null);
+  stop();
+  assert.deepEqual([said.at(0), said.includes(false), said.at(-1)], [true, true, undefined]);
 });

@@ -4,6 +4,9 @@ import { sample } from "#scripts/css/support/sample.ts";
 const PANEL = "<stack-panel class=\"list\"><border class=\"x\"></border><button class=\"b\">hi</button><check-box class=\"c\"></check-box><text-box class=\"f\" header=\"Name\"></text-box><text-block class=\"t\" text=\"a\"></text-block></stack-panel>";
 const PLAYER = "<media-player-element class=\"x\"></media-player-element>";
 const EXPANDER = "<stack-panel class=\"list\"><expander class=\"x\" header=\"a\"></expander></stack-panel>";
+const NUMBER = "<number-box class=\"n\" minimum=\"0\" maximum=\"10\"></number-box>";
+const POPUP = "<popup class=\"x\"><border></border></popup>";
+const FORM = "<script>import { Form } from \"winui-svelte/forms\";</script><Form class=\"x\"></Form>";
 const ONLY_CHILD = "<stack-panel class=\"list\"><border id=\"one\" class=\"x\"></border></stack-panel>";
 
 /** Selectors, each against markup that has something for it to match. */
@@ -205,8 +208,8 @@ export const SELECTOR_SAMPLES: Samples = new Map([
     markup: ONLY_CHILD
   })],
   ["css.selectors.in-range", sample({
-    css: ".f:in-range { opacity: 0.5; }",
-    markup: PANEL
+    css: ".n:in-range { opacity: 0.5; }",
+    markup: NUMBER
   })],
   ["css.selectors.indeterminate", sample({
     css: ".c:indeterminate { opacity: 0.5; }",
@@ -215,6 +218,14 @@ export const SELECTOR_SAMPLES: Samples = new Map([
   ["css.selectors.indeterminate.checkbox", sample({
     css: ".c:indeterminate { opacity: 0.5; }",
     markup: PANEL
+  })],
+  ["css.selectors.indeterminate.progress", sample({
+    css: ".x:indeterminate { opacity: 0.5; }",
+    markup: "<progress-bar class=\"x\"></progress-bar>"
+  })],
+  ["css.selectors.indeterminate.radio", sample({
+    css: ".x:indeterminate { opacity: 0.5; }",
+    markup: "<radio-button class=\"x\"></radio-button>"
   })],
   ["css.selectors.interest-button", sample({
     css: ".x::interest-button { opacity: 0.5; }",
@@ -232,6 +243,10 @@ export const SELECTOR_SAMPLES: Samples = new Map([
     css: ".f:invalid { opacity: 0.5; }",
     markup: PANEL
   })],
+  ["css.selectors.invalid.form", sample({
+    css: ".x:invalid { opacity: 0.5; }",
+    markup: FORM
+  })],
   ["css.selectors.is", sample({
     css: ".list :is(.x, .b) { opacity: 0.5; }",
     markup: PANEL
@@ -245,7 +260,7 @@ export const SELECTOR_SAMPLES: Samples = new Map([
     markup: PANEL
   })],
   ["css.selectors.lang.wildcards", sample({
-    css: ".x:lang(\"*-US\") { opacity: 0.5; }",
+    css: ".x:lang(\\*-US) { opacity: 0.5; }",
     markup: PANEL
   })],
   ["css.selectors.last-child", sample({
@@ -345,8 +360,8 @@ export const SELECTOR_SAMPLES: Samples = new Map([
     markup: PANEL
   })],
   ["css.selectors.out-of-range", sample({
-    css: ".f:out-of-range { opacity: 0.5; }",
-    markup: PANEL
+    css: ".n:out-of-range { opacity: 0.5; }",
+    markup: NUMBER
   })],
   ["css.selectors.part", sample({
     css: ".x::part(a) { opacity: 0.5; }",
@@ -386,7 +401,7 @@ export const SELECTOR_SAMPLES: Samples = new Map([
   })],
   ["css.selectors.popover-open", sample({
     css: ".x:popover-open { opacity: 0.5; }",
-    markup: PANEL
+    markup: POPUP
   })],
   ["css.selectors.read-only", sample({
     css: ".f:read-only { opacity: 0.5; }",
@@ -430,6 +445,10 @@ export const SELECTOR_SAMPLES: Samples = new Map([
   })],
   ["css.selectors.selection", sample({
     css: ".f::selection { background-color: red; }",
+    markup: PANEL
+  })],
+  ["css.selectors.selection.text-decoration", sample({
+    css: ".f::selection { text-decoration: underline; }",
     markup: PANEL
   })],
   ["css.selectors.slotted", sample({
@@ -491,6 +510,10 @@ export const SELECTOR_SAMPLES: Samples = new Map([
   ["css.selectors.valid", sample({
     css: ".f:valid { opacity: 0.5; }",
     markup: PANEL
+  })],
+  ["css.selectors.valid.form", sample({
+    css: ".x:valid { opacity: 0.5; }",
+    markup: FORM
   })],
   ["css.selectors.view-transition", sample({
     css: ".x::view-transition { opacity: 0.5; }",

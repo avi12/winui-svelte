@@ -1,322 +1,76 @@
-import { UnresolvableSelector } from "./unresolvable.ts";
-import type { TemplateElement } from "./template-elements.ts";
-import { allOf, anyOf, isNthPosition, MatchKind, matchOf, maybe, NO_MATCH, parseNth, YES } from "./match-result.ts";
 import type { Compound } from "#src/css/parse/selectors/complex-selector.js";
-import { Combinator, parseComplexSelector, splitSelectorList, STATE_PSEUDO_CLASSES } from "#src/css/parse/selectors/complex-selector.js";
-import type { Match } from "./match-result.ts";
-import { candidatesOf, hasArguments, hasUnseenContent, isAlwaysInside } from "#src/css/relational/has/has-argument.js";
+import { MatchKind } from "./matching/formula.ts";
+import type { Match } from "./matching/formula.ts";
+import { matches } from "./matching/matches.ts";
+import type { TemplateElement } from "./template-elements.ts";
+import { UnresolvableSelector } from "./unresolvable.ts";
 
 export { UnresolvableSelector };
 
-const POSITIONAL = new Set(["first-child", "last-child", "only-child", "nth-child", "nth-last-child"]);
-
-const LISTS = new Set(["is", "where", "not"]);
-
-function describe(element: TemplateElement) {
-  return `<${element.name}>`;
-}
-
-function classMatch({ element, name }: {
+// Why a match is not settled by the markup alone, or null when it is.
+function openReason({ element, match }: {
   element: TemplateElement;
-  name: string;
+  match: Match;
 }) {
-  if (element.classes.includes(name)) {
-    return YES;
+  if (match.kind === MatchKind.MAYBE) {
+    return match.reason;
   }
 
-  const isUnknown = element.hasDynamicClass || element.conditionalClasses.includes(name);
-  return isUnknown ? maybe(
-    `${describe(element)} has its class set by an expression, a class: directive or a spread, so .${name} cannot be told at build time`
-  ) : NO_MATCH;
-}
-
-// Type and classes: what :is(), :where() and :not() may hold.
-function simpleMatch({ element, compound }: {
-  element: TemplateElement;
-  compound: Compound;
-}) {
-  const hasPseudoClass = compound.pseudoClasses.length > 0;
-  if (hasPseudoClass) {
-    throw new UnresolvableSelector("a pseudo-class inside :is(), :where() or :not() has no WinUI meaning (write a type and classes)");
-  }
-
-  const isTypeMatch = compound.elementType === null || compound.elementType === element.name;
-  if (!isTypeMatch) {
-    return NO_MATCH;
-  }
-
-  return allOf(
-    compound.classes.map(name => classMatch({
-      element,
-      name
-    }))
-  );
-}
-
-function listMatch({ element, argument }: {
-  element: TemplateElement;
-  argument: string;
-}) {
-  const matches = splitSelectorList(argument).map(selector => {
-    const parsed = parseComplexSelector(selector);
-    const [compound] = parsed.isValid ? parsed.compounds : [];
-    const isSingle = parsed.isValid && parsed.compounds.length === 1 && compound !== undefined;
-    if (!isSingle) {
-      throw new UnresolvableSelector(`"${selector}" inside :is(), :where() or :not() must be one compound (a type and classes)`);
-    }
-
-    return simpleMatch({
-      element,
-      compound
-    });
-  });
-  return anyOf(matches);
-}
-
-function negated(match: Match) {
-  const isUncertain = match.kind === MatchKind.MAYBE;
-  if (isUncertain) {
-    return match;
-  }
-
-  return matchOf(match.kind === MatchKind.NEVER);
-}
-
-function positionMatch({ element, name, argument }: {
-  element: TemplateElement;
-  name: string;
-  argument: string | null;
-}) {
-  const { level } = element;
-  if (!level.isStatic) {
-    return maybe(`${describe(element)} has siblings that depend on an {#if}, an {#each}, a component or a snippet, or is the root of the component, so its position is not fixed: give it a class`);
-  }
-
-  const siblings = level.items.filter(item => item !== null);
-  const index = siblings.indexOf(element);
-  const isFirst = index === 0;
-  const isLast = index === siblings.length - 1;
-  const isNth = name === "nth-child" || name === "nth-last-child";
-  const nth = isNth ? parseNth(argument ?? "") : null;
-  const isUnreadable = isNth && nth === null;
-  if (isUnreadable) {
-    throw new UnresolvableSelector(`:${name}(${argument ?? ""}) is not an+b, odd or even`);
-  }
-
-  const results = new Map<string, boolean>([
-    ["first-child", isFirst],
-    ["last-child", isLast],
-    ["only-child", isFirst && isLast]
-  ]);
-  const hasNth = nth !== null;
-  if (hasNth) {
-    const position = name === "nth-child" ? index + 1 : siblings.length - index;
-    return matchOf(
-      isNthPosition({
-        position,
-        ...nth
-      })
-    );
-  }
-
-  return matchOf(results.get(name) ?? false);
-}
-
-// `:has()` without a state: what is inside the element, as far as the markup fixes it.
-function hasMatch({ element, argument, elements }: {
-  element: TemplateElement;
-  argument: string;
-  elements: readonly TemplateElement[];
-}) {
-  const matches: Match[] = hasArguments(argument).flatMap(({ isChildOnly, compound, state }) => {
-    if (state !== null) {
-      throw new UnresolvableSelector(`:has(:${state}) works only on the element the rule styles, with every selector of the list asking for a state`);
-    }
-
-    const found: Match[] = candidatesOf({
-      element,
-      elements,
-      isChildOnly
-    }).map(candidate => {
-      const own: Match = compoundMatch({
-        element: candidate,
-        compound,
-        isSubject: false,
-        elements
-      });
-      const isSometimes = own.kind === MatchKind.YES && !isAlwaysInside({
-        element: candidate,
-        container: element
-      });
-      return isSometimes ? maybe(`${describe(element)} holds ${describe(candidate)} only sometimes ({#if}, {#each} or a component's content), so :has() cannot be told at build time`) : own;
-    });
-    const isUnseen = hasUnseenContent({
-      element,
-      elements,
-      isChildOnly
-    });
-    return isUnseen ? [...found, maybe(`${describe(element)} renders a component, a snippet or other markup this file does not write, so :has() cannot be told at build time`)] : found;
-  });
-  return anyOf(matches);
-}
-
-function pseudoMatch({ element, name, argument, isSubject, elements }: {
-  elements: readonly TemplateElement[];
-  element: TemplateElement;
-  name: string;
-  argument: string | null;
-  isSubject: boolean;
-}) {
-  if (STATE_PSEUDO_CLASSES.has(name)) {
-    return isSubject ? YES : maybe(`:${name} on an element other than the one styled has no WinUI meaning (a Style cannot see another element's state)`);
-  }
-
-  if (POSITIONAL.has(name)) {
-    return positionMatch({
-      element,
-      name,
-      argument
-    });
-  }
-
-  if (LISTS.has(name)) {
-    const listed = listMatch({
-      element,
-      argument: argument ?? ""
-    });
-    return name === "not" ? negated(listed) : listed;
-  }
-
-  const isHas = name === "has";
-  if (isHas) {
-    return hasMatch({
-      element,
-      argument: argument ?? "",
-      elements
-    });
-  }
-
-  throw new UnresolvableSelector(`:${name} has no WinUI meaning in a selector`);
-}
-
-function compoundMatch({ element, compound, isSubject, elements }: {
-  elements: readonly TemplateElement[];
-  element: TemplateElement;
-  compound: Compound;
-  isSubject: boolean;
-}) {
-  const isTypeMatch = compound.elementType === null || compound.elementType === element.name;
-  if (!isTypeMatch) {
-    return NO_MATCH;
-  }
-
-  const classes = compound.classes.map(name => classMatch({
-    element,
-    name
-  }));
-  const pseudoClasses = compound.pseudoClasses.map(({ name, argument }) => pseudoMatch({
-    element,
-    name,
-    argument,
-    isSubject,
-    elements
-  }));
-  return allOf([...classes, ...pseudoClasses]);
-}
-
-function ancestorsOf(element: TemplateElement) {
-  const ancestors: TemplateElement[] = [];
-  for (let ancestor = element.parent; ancestor !== null; ancestor = ancestor.parent) {
-    ancestors.push(ancestor);
-  }
-
-  return ancestors;
-}
-
-// The elements an element is related to by a combinator, or null when its siblings are not fixed.
-function relatives({ element, combinator }: {
-  element: TemplateElement;
-  combinator: Combinator | null;
-}) {
-  const parent = element.parent === null ? [] : [element.parent];
-  const isChild = combinator === Combinator.CHILD;
-  if (isChild) {
-    return parent;
-  }
-
-  const isDescendant = combinator === Combinator.DESCENDANT;
-  if (isDescendant) {
-    return ancestorsOf(element);
-  }
-
-  const { level } = element;
-  if (!level.isOrdered) {
+  if (match.kind !== MatchKind.WHEN) {
     return null;
   }
 
-  const siblings = level.items.filter(item => item !== null);
-  const before = siblings.slice(0, siblings.indexOf(element));
-  return combinator === Combinator.NEXT_SIBLING ? before.slice(-1) : before;
-}
-
-// How well the elements before this one in the selector (already matched, with their certainty) relate to it.
-function relation({ element, combinator, earlier }: {
-  element: TemplateElement;
-  combinator: Combinator | null;
-  earlier: ReadonlyMap<TemplateElement, Match>;
-}) {
-  const related = relatives({
-    element,
-    combinator
-  });
-  const isUnknown = related === null;
-  if (isUnknown) {
-    return earlier.size === 0 ? NO_MATCH : maybe(`${describe(element)} has siblings that depend on an {#if}, an {#each}, a component or a snippet, so what is next to it is not fixed: give it a class`);
+  const [ask] = match.alternatives.flat();
+  const [test] = ask?.tests ?? [];
+  const source = `<${ask?.source.name ?? element.name}>`;
+  if (test === undefined) {
+    return `${source} is there only sometimes ({#if}, {#each}), so it cannot be told at build time`;
   }
 
-  return anyOf(related.map(candidate => earlier.get(candidate) ?? NO_MATCH));
+  if (ask?.source.computedClasses.has(test.name) === true) {
+    return `${source} is one of an {#each}'s items, so its position is not fixed`;
+  }
+
+  return test.isClass ? `${source} has its class set by an expression, a class: directive or a spread, so .${test.name} cannot be told at build time` : `${source} is :${test.name} only in the running window`;
+}
+
+// A component with a class only an expression knows: what these matches decide is about elements the file writes.
+function isUnknownInstance({ element, match }: {
+  element: TemplateElement;
+  match: Match;
+}) {
+  const asks = match.kind === MatchKind.WHEN ? match.alternatives.flat() : [];
+  return element.isInstance && asks.length > 0 && asks.every(({ source, tests }) => source === element && tests.every(({ isClass }) => isClass));
 }
 
 /**
- * The elements a complex selector styles, matched left to right against the
- * markup. Throws UnresolvableSelector where the markup does not decide (a class
- * set by an expression on an element that otherwise matches, siblings in an
- * `{#each}`, a `:has()` of content that is only sometimes there).
+ * The elements a complex selector styles whatever happens in the window; a
+ * component whose class an expression sets is not among them.
+ * Throws UnresolvableSelector where the markup alone does not decide (a state,
+ * a class set by an expression, siblings in an `{#each}`, a `:has()` of content
+ * that is only sometimes there).
  */
 export function matchingElements({ compounds, elements }: {
   compounds: readonly Compound[];
   elements: readonly TemplateElement[];
 }) {
-  let earlier = new Map<TemplateElement, Match>();
-  for (const [index, compound] of compounds.entries()) {
-    const matched = new Map<TemplateElement, Match>();
-    for (const element of elements) {
-      const own = compoundMatch({
-        element,
-        compound,
-        isSubject: index === compounds.length - 1,
-        elements
-      });
-      const related = index === 0 ? YES : relation({
-        element,
-        combinator: compound.combinator,
-        earlier
-      });
-      const result = allOf([own, related]);
-      const isCandidate = result.kind !== MatchKind.NEVER;
-      if (isCandidate) {
-        matched.set(element, result);
-      }
+  const matched = [...matches({
+    compounds,
+    elements
+  })].filter(([element, match]) => !isUnknownInstance({
+    element,
+    match
+  }));
+  for (const [element, match] of matched) {
+    const reason = openReason({
+      element,
+      match
+    });
+    const isOpen = reason !== null;
+    if (isOpen) {
+      throw new UnresolvableSelector(reason);
     }
-
-    earlier = matched;
   }
 
-  const unresolved = [...earlier.values()].find(match => match.kind === MatchKind.MAYBE);
-  const isUnresolved = unresolved !== undefined;
-  if (isUnresolved) {
-    throw new UnresolvableSelector(unresolved.reason);
-  }
-
-  return [...earlier.keys()];
+  return matched.map(([element]) => element);
 }

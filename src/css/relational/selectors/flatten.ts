@@ -1,6 +1,6 @@
 import type { RuleBlock } from "#src/css/parse/syntax/parser.js";
 import { BlockKind } from "#src/css/parse/syntax/parser.js";
-import { flattenNestedSelector } from "#src/css/parse/selectors/selectors.js";
+import { flattenNestedSelector } from "#src/css/parse/selectors/nesting.js";
 import type { Declaration } from "#src/css/translate/types.js";
 
 /** One style rule with its nesting written out: a full selector, its declarations, and the at-rules around it. */
@@ -91,38 +91,4 @@ export function flattenRule({ rule, parent }: {
     parent,
     wrappers: []
   }]);
-}
-
-/** What is nested in a rule, written out; the rule's own declarations are not in it. */
-export function flattenChildren(rule: RuleBlock) {
-  return flatten(
-    nestedIn({
-      rule,
-      selector: rule.selector,
-      wrappers: []
-    })
-  );
-}
-
-function declarationText(declaration: Declaration) {
-  const important = declaration.isImportant ? " !important" : "";
-  return `${declaration.property}: ${declaration.value}${important};`;
-}
-
-/** A flat rule as CSS text, inside its at-rules. */
-export function serializeFlatRule({ rule, selector, omitted }: {
-  rule: FlatRule;
-  /** The selector to write: the rule's own, or what it was resolved to. */
-  selector: string;
-  /** Declarations left out of the text. */
-  omitted: ReadonlySet<Declaration>;
-}) {
-  const kept = rule.declarations.filter(declaration => !omitted.has(declaration));
-  const body = `${selector} { ${kept.map(declarationText).join(" ")} }`;
-  let text = body;
-  for (const wrapper of [...rule.wrappers].reverse()) {
-    text = `${wrapper} { ${text} }`;
-  }
-
-  return text;
 }

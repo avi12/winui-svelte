@@ -1,5 +1,6 @@
 import { FormValues } from "./form-values.ts";
 import type { FormObject } from "./form-values.ts";
+import type { FieldReport } from "#src/forms/fields/field-report.js";
 import { validityOf } from "#src/forms/fields/validity.js";
 import type { FieldValue } from "#src/forms/fields/validity.js";
 import { getContext, setContext } from "svelte";
@@ -31,6 +32,7 @@ export class FormController implements FormHandle {
   private readonly options: FormOptions;
   private abort = new AbortController();
   private schemaMessages = new SvelteMap<string, string>();
+  private reporter: ((report: FieldReport | null) => void) | null = null;
 
   constructor(options: FormOptions) {
     this.options = options;
@@ -42,6 +44,25 @@ export class FormController implements FormHandle {
 
   field(name: string) {
     return this.fields.find(field => field.name === name);
+  }
+
+  /** Says whether the form is valid to `report` now and after each change; returns what stops it. */
+  reportTo(report: (report: FieldReport | null) => void) {
+    this.reporter = report;
+    this.reportForm();
+    return () => {
+      this.reporter = null;
+      report(null);
+    };
+  }
+
+  private reportForm() {
+    this.reporter?.({
+      isRequired: null,
+      isValid: this.isValid,
+      isAnswered: false,
+      isOutOfRange: null
+    });
   }
 
   /** Joins a control to the form; returns the field and what takes it out. */
@@ -63,6 +84,7 @@ export class FormController implements FormHandle {
       unregister: () => {
         stopListening();
         binding.present("");
+        binding.report?.(null);
         this.fields = this.fields.filter(field => field !== state);
         this.refresh();
       }
@@ -84,6 +106,8 @@ export class FormController implements FormHandle {
     for (const field of this.fields) {
       this.revalidate(field);
     }
+
+    this.reportForm();
   }
 
   private checkSchema(object: FormObject) {
@@ -132,6 +156,14 @@ export class FormController implements FormHandle {
     field.value = value;
     field.validity = result.validity;
     field.message = result.message;
+    const { min, max } = binding.constraints;
+    const isLimited = min !== undefined || max !== undefined;
+    binding.report?.({
+      isRequired: field.isRequired,
+      isValid: field.isValid,
+      isAnswered: field.isAnswered,
+      isOutOfRange: isLimited ? field.validity.rangeUnderflow || field.validity.rangeOverflow : null
+    });
     const shown = field.isUserInvalid ? field.message : "";
     const isChanged = shown !== field.shown;
     if (isChanged) {

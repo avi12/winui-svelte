@@ -1,5 +1,6 @@
 import type { Instance } from "./instance-edits.ts";
-import { classEditsOf, instancesIn, isClassAttribute, parsed, partsOf, QUOTES, replaceOrAdd, STAND_IN, styleEditsOf, valueSource } from "./instance-edits.ts";
+import { handedSnippets, isSelectable, type StandInFacts, standInFacts, standInName } from "./markup/stand-in.ts";
+import { classEditsOf, instancesIn, isClassAttribute, parsed, partsOf, QUOTES, replaceOrAdd, styleEditsOf, valueSource } from "./instance-edits.ts";
 import type { AST } from "svelte/compiler";
 import { hasStyleTarget } from "#src/components/elements/style-targets.js";
 import { applyEdits } from "#src/css/relational/relational.js";
@@ -91,10 +92,15 @@ function standInClassEdits({ source, instance }: {
 }
 
 // A component instance written as an element that keeps only what selectors see.
-function standIn({ source, instance }: {
+function standIn({ source, instance, facts }: {
   source: string;
   instance: Instance;
+  facts: StandInFacts;
 }) {
+  const element = standInName({
+    name: instance.name,
+    facts
+  });
   const nameStart = instance.start + 1;
   const nameEnd = nameStart + instance.name.length;
   const closing = closingTagStart({
@@ -102,21 +108,33 @@ function standIn({ source, instance }: {
     instance
   });
   const dropped = instance.attributes.filter(attribute => (
-    !isClassAttribute(attribute) && attribute.type !== "SpreadAttribute" && attribute.type !== "ClassDirective"
+    !isClassAttribute(attribute) && attribute.type !== "SpreadAttribute" && attribute.type !== "ClassDirective" && !isSelectable({
+      attribute,
+      facts
+    })
   )).map(attribute => ({
     start: attribute.start,
     end: attribute.end,
     text: ""
   }));
+  const rendered = handedSnippets({
+    attributes: instance.attributes,
+    facts
+  });
+  const isSelfClosing = closing === null && rendered !== "";
   return [{
     start: nameStart,
     end: nameEnd,
-    text: STAND_IN
+    text: element
   }, ...closing === null ? [] : [{
-    start: closing + 2,
+    start: closing,
     end: closing + 2 + instance.name.length,
-    text: STAND_IN
-  }], ...standInClassEdits({
+    text: `${rendered}</${element}`
+  }], ...isSelfClosing ? [{
+    start: source.lastIndexOf("/", instance.end),
+    end: instance.end,
+    text: `>${rendered}</${element}>`
+  }] : [], ...standInClassEdits({
     source,
     instance
   }), ...dropped];
@@ -158,9 +176,11 @@ export function withScopedInstances({ source, scopeOf = () => "" }: {
 }
 
 /**
- * The component with each instance written as an element (`<winui-instance>`)
- * that keeps its `class` and spreads: Svelte then matches and scopes the
- * rules against instances too, and its output is the sheet the translator reads.
+ * The component with each instance written as an element: the WinUI element a
+ * component of the package writes when the style names it (`check-box`), else
+ * `<winui-instance>`. It keeps its `class`, its spreads and the attributes the
+ * style names: Svelte then matches and scopes the rules against instances too,
+ * and its output is the sheet the translator reads.
  */
 export function withInstancesAsElements(source: string) {
   const root = parsed(source);
@@ -169,11 +189,13 @@ export function withInstancesAsElements(source: string) {
     return source;
   }
 
+  const facts = standInFacts(root);
   return applyEdits({
     source,
     edits: instancesIn(root).flatMap(instance => standIn({
       source,
-      instance
+      instance,
+      facts
     }))
   });
 }

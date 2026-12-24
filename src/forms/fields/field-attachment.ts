@@ -1,4 +1,5 @@
 import type { FieldAdapter } from "./field-adapters.ts";
+import { reportField } from "./field-report.ts";
 import { FormController, formOf } from "#src/forms/controller/form-controller.svelte.js";
 import type { FieldBinding, FormHandle } from "#src/forms/controller/form-controller.svelte.js";
 import type { Constraints, FieldValue, ValidityFlag } from "./validity.ts";
@@ -124,6 +125,10 @@ function bindingOf<Adapted extends object>({ native, adapter, options }: {
     setEnabled(isEnabled) {
       native.isEnabled = isEnabled;
     },
+    report: report => reportField({
+      control: native,
+      report
+    }),
     present(message) {
       if (isErrorShown) {
         present({

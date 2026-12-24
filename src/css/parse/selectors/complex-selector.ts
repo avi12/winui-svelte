@@ -1,75 +1,30 @@
-import { matchingParenthesis, splitCommas } from "#src/css/parse/syntax/split.js";
+import { AttributeOperator, Combinator, emptyCompound } from "./parts/compound.ts";
+import type { AttributeTest, Compound } from "./parts/compound.ts";
+import { closingBracket, isSpace, readName, readString, splitSelectors } from "./parts/selector-text.ts";
+import { STATE_NAMES } from "./parts/state-names.ts";
 
-/** How a compound relates to the one before it. */
-export const Combinator = {
-  DESCENDANT: " ",
-  CHILD: ">",
-  NEXT_SIBLING: "+",
-  LATER_SIBLING: "~"
-} as const;
-
-/** One of the combinators in `Combinator`. */
-export type Combinator = (typeof Combinator)[keyof typeof Combinator];
-
-/** A pseudo-class of a compound, with the text in its parentheses when it has any. */
-export interface PseudoClass {
-  name: string;
-  argument: string | null;
-}
-
-/** A type, classes and pseudo-classes that one element must all satisfy. */
-export interface Compound {
-  /** How this compound relates to the previous one; null for the first. */
-  combinator: Combinator | null;
-  elementType: string | null;
-  classes: string[];
-  pseudoClasses: PseudoClass[];
-}
+export { Combinator } from "./parts/compound.ts";
+export type { AttributeTest, Compound, PseudoClass } from "./parts/compound.ts";
 
 /** The pseudo-classes that report a control's state, which a generated class cannot stand for. */
-export const STATE_PSEUDO_CLASSES: ReadonlySet<string> = new Set([
-  "hover",
-  "active",
-  "focus",
-  "focus-visible",
-  "focus-within",
-  "disabled",
-  "checked"
-]);
+export const STATE_PSEUDO_CLASSES = STATE_NAMES;
 
 const EXPLICIT_COMBINATORS: ReadonlyMap<string, Combinator> = new Map([
   [">", Combinator.CHILD],
   ["+", Combinator.NEXT_SIBLING],
   ["~", Combinator.LATER_SIBLING]
 ]);
-const NAME_CHARACTER = /[\w-]/u;
+// CSS 2 wrote these pseudo-elements with one colon, and browsers still read them.
+const LEGACY_ELEMENTS: ReadonlySet<string> = new Set(["before", "after", "first-line", "first-letter"]);
+const NAMESPACE_MARK = "|";
+const UNIVERSAL = "*";
+const ATTRIBUTE_OPERATOR = /^\s*([~|^$*]?=)\s*/u;
+const ATTRIBUTE_FLAG = /^\s*(?<flag>[is])?\s*$/iu;
 
-function isSpace(character: string) {
-  return character.trim() === "";
-}
-
-function readName({ text, start }: {
+interface Reading {
   text: string;
-  start: number;
-}) {
-  let end = start;
-  while (end < text.length && NAME_CHARACTER.test(text[end] ?? "")) {
-    end++;
-  }
-
-  return end;
-}
-
-function readSpace({ text, start }: {
-  text: string;
-  start: number;
-}) {
-  let end = start;
-  while (end < text.length && isSpace(text[end] ?? "")) {
-    end++;
-  }
-
-  return end;
+  index: number;
+  compound: Compound;
 }
 
 function failure(reason: string) {
@@ -79,107 +34,222 @@ function failure(reason: string) {
   } as const;
 }
 
-function readPseudoClass({ text, index, compound }: {
-  text: string;
-  index: number;
-  compound: Compound;
-}) {
-  const nameEnd = readName({
-    text,
-    start: index + 1
-  });
-  const hasArgument = text[nameEnd] === "(";
-  const close = hasArgument ? matchingParenthesis({
-    text,
-    open: nameEnd
-  }) : nameEnd;
-  compound.pseudoClasses.push({
-    name: text.slice(index + 1, nameEnd).toLowerCase(),
-    argument: hasArgument ? text.slice(nameEnd + 1, close) : null
-  });
-  return hasArgument ? close + 1 : nameEnd;
+function unreadable(text: string) {
+  return failure(`"${text}" cannot be read as a selector`);
 }
 
-function readType({ text, index, compound }: {
-  text: string;
-  index: number;
-  compound: Compound;
-}) {
-  const isUniversal = text[index] === "*";
-  const end = isUniversal ? index + 1 : readName({
-    text,
-    start: index
-  });
-  compound.elementType = isUniversal ? null : text.slice(index, end).toLowerCase();
-  return end;
+type Step = {
+  readonly end: number;
+} | {
+  readonly isValid: false;
+  readonly reason: string;
+};
+
+function to(end: number) {
+  return { end } as const;
 }
 
-// Reads the piece of a compound at `index`; the index after it, or null when it is not one.
-function readPiece({ text, index, compound }: {
-  text: string;
-  index: number;
-  compound: Compound;
-}) {
-  const character = text[index] ?? "";
-  const isClass = character === ".";
-  const isPseudo = character === ":" && text[index + 1] !== ":";
-  const isType = NAME_CHARACTER.test(character) || character === "*";
-  if (isClass) {
-    const end = readName({
+function readPseudo({ text, index, compound }: Reading) {
+  const isElement = text.charAt(index + 1) === ":";
+  const { name, end } = readName({
+    text,
+    start: index + (isElement ? 2 : 1)
+  });
+  const isUnnamed = name === "";
+  if (isUnnamed) {
+    return unreadable(text.slice(index));
+  }
+
+  const hasArgument = text.charAt(end) === "(";
+  const close = hasArgument ? closingBracket({
+    text,
+    open: end
+  }) : end;
+  const pseudo = {
+    name: name.toLowerCase(),
+    argument: hasArgument ? text.slice(end + 1, close).trim() : null
+  };
+  const isPseudoElement = isElement || LEGACY_ELEMENTS.has(pseudo.name);
+  if (isPseudoElement) {
+    compound.pseudoElement = pseudo;
+  } else {
+    compound.pseudoClasses.push(pseudo);
+  }
+
+  return to(hasArgument ? close + 1 : end);
+}
+
+// The value of `[name="value" i]`, from the text after the operator.
+function attributeValue(text: string) {
+  const isString = text.startsWith("\"") || text.startsWith("'");
+  const { value, end } = isString ? readString({
+    text,
+    start: 0
+  }) : {
+    value: readName({
+      text,
+      start: 0
+    }).name,
+    end: readName({
+      text,
+      start: 0
+    }).end
+  };
+  const flag = ATTRIBUTE_FLAG.exec(text.slice(end));
+  const isUnreadable = flag === null || end === 0;
+  return isUnreadable ? null : {
+    value,
+    isCaseInsensitive: flag.groups?.["flag"]?.toLowerCase() === "i"
+  };
+}
+
+/** Reads what is between the brackets of an attribute selector; null when it is not one. */
+function attributeTest(content: string) {
+  const text = content.trim().replace(/^\*?\|(?!=)/u, "");
+  const { name, end } = readName({
+    text,
+    start: 0
+  });
+  const rest = text.slice(end);
+  const written = ATTRIBUTE_OPERATOR.exec(rest);
+  const operator = Object.values(AttributeOperator).find(each => each === (written?.[1] ?? ""));
+  const isUnreadable = name === "" || operator === undefined || (written === null && rest.trim() !== "");
+  if (isUnreadable) {
+    return null;
+  }
+
+  const isPresence = written === null;
+  if (isPresence) {
+    return {
+      name,
+      operator,
+      value: "",
+      isCaseInsensitive: false
+    } satisfies AttributeTest;
+  }
+
+  const value = attributeValue(rest.slice(written[0].length));
+  return value === null ? null : {
+    name,
+    operator,
+    ...value
+  } satisfies AttributeTest;
+}
+
+function readAttribute({ text, index, compound }: Reading) {
+  const close = closingBracket({
+    text,
+    open: index
+  });
+  const test = attributeTest(text.slice(index + 1, close));
+  const isUnreadable = test === null || close === text.length;
+  if (isUnreadable) {
+    return unreadable(text.slice(index));
+  }
+
+  compound.attributes.push(test);
+  return to(close + 1);
+}
+
+// A name after its mark (`.name`, `#name`), kept with the others of its kind.
+function readMarked(names: "classes" | "ids") {
+  return ({ text, index, compound }: Reading) => {
+    const { name, end } = readName({
       text,
       start: index + 1
     });
-    compound.classes.push(text.slice(index + 1, end));
-    return end;
-  }
+    const isUnnamed = name === "";
+    if (isUnnamed) {
+      return unreadable(text.slice(index));
+    }
 
-  if (isPseudo) {
-    return readPseudoClass({
-      text,
-      index,
-      compound
-    });
-  }
-
-  const isFirst = compound.elementType === null && compound.classes.length === 0 && compound.pseudoClasses.length === 0;
-  const canBeType = isType && isFirst;
-  return canBeType ? readType({
-    text,
-    index,
-    compound
-  }) : null;
+    compound[names].push(name);
+    return to(end);
+  };
 }
+
+const readClass = readMarked("classes");
+const readId = readMarked("ids");
+
+// A type or `*` at `start`: its name, null for `*`, and where it ends.
+function readTypeName({ text, start }: {
+  text: string;
+  start: number;
+}) {
+  const isUniversal = text.charAt(start) === UNIVERSAL;
+  const { name, end } = readName({
+    text,
+    start
+  });
+  return {
+    name: isUniversal ? null : name,
+    end: isUniversal ? start + 1 : end
+  };
+}
+
+// `border`, `*`, and either behind a namespace: `*|border` is any namespace, `|border` none.
+function readType({ text, index, compound }: Reading) {
+  const first = readTypeName({
+    text,
+    start: index
+  });
+  const isNamespace = text.charAt(first.end) === NAMESPACE_MARK;
+  const isNamed = isNamespace && first.name !== null && first.name !== "";
+  if (isNamed) {
+    return failure(`the namespace "${first.name ?? ""}" has no WinUI meaning: every element is WinUI's own, so write the type alone`);
+  }
+
+  const { name, end } = isNamespace ? readTypeName({
+    text,
+    start: first.end + 1
+  }) : first;
+  const isUnnamed = name === "";
+  if (isUnnamed) {
+    return unreadable(text.slice(index));
+  }
+
+  compound.elementType = name?.toLowerCase() ?? null;
+  return to(end);
+}
+
+const PIECES: ReadonlyMap<string, (reading: Reading) => Step> = new Map([
+  [".", readClass],
+  ["#", readId],
+  ["[", readAttribute],
+  [":", readPseudo]
+]);
 
 // Reads one compound from `start`; `end` is where it stops (a space, a combinator or the end).
 function readCompound({ text, start }: {
   text: string;
   start: number;
 }) {
-  const compound: Compound = {
-    combinator: null,
-    elementType: null,
-    classes: [],
-    pseudoClasses: []
-  };
+  const compound = emptyCompound();
   let index = start;
   while (index < text.length) {
-    const character = text[index] ?? "";
+    const character = text.charAt(index);
     const isEnd = isSpace(character) || EXPLICIT_COMBINATORS.has(character);
     if (isEnd) {
       break;
     }
 
-    const next = readPiece({
+    const read = PIECES.get(character);
+    const isMisplaced = read === undefined && index !== start;
+    if (isMisplaced) {
+      return unreadable(text.slice(index));
+    }
+
+    const step: Step = (read ?? readType)({
       text,
       index,
       compound
     });
-    const isUnreadable = next === null;
+    const isUnreadable = "reason" in step;
     if (isUnreadable) {
-      return failure(`"${text.slice(index)}" has no WinUI meaning in a selector (use a type, classes and pseudo-classes)`);
+      return step;
     }
 
-    index = next;
+    index = step.end;
   }
 
   return {
@@ -189,9 +259,22 @@ function readCompound({ text, start }: {
   } as const;
 }
 
+function skipSpace({ text, start }: {
+  text: string;
+  start: number;
+}) {
+  let end = start;
+  while (end < text.length && isSpace(text.charAt(end))) {
+    end++;
+  }
+
+  return end;
+}
+
 /**
  * A complex selector (`.list > .item:first-child`) as its compounds and the
- * combinators between them, or why it cannot be read.
+ * combinators between them, or why it cannot be read. A relative one (`> .item`,
+ * what `:has()` takes) keeps the combinator it starts with on its first compound.
  */
 export function parseComplexSelector(text: string) {
   const compounds: Compound[] = [];
@@ -199,15 +282,20 @@ export function parseComplexSelector(text: string) {
   let index = 0;
   let combinator: Combinator | null = null;
   while (index < source.length) {
-    const spaceEnd = readSpace({
+    const spaceEnd = skipSpace({
       text: source,
       start: index
     });
     const hasSpace = spaceEnd > index;
     index = spaceEnd;
-    const explicit = EXPLICIT_COMBINATORS.get(source[index] ?? "");
+    const explicit = EXPLICIT_COMBINATORS.get(source.charAt(index));
     const isExplicit = explicit !== undefined;
     if (isExplicit) {
+      const isDoubled = combinator !== null;
+      if (isDoubled) {
+        return unreadable(source);
+      }
+
       combinator = explicit;
       index++;
       continue;
@@ -217,19 +305,19 @@ export function parseComplexSelector(text: string) {
       text: source,
       start: index
     });
-    const isUnreadable = !read.isValid || read.end === index;
-    if (isUnreadable) {
-      return read.isValid ? failure(`"${source}" cannot be read as a selector`) : read;
+    if (!read.isValid) {
+      return read;
     }
 
     const implicit = hasSpace ? Combinator.DESCENDANT : null;
-    read.compound.combinator = compounds.length === 0 ? null : combinator ?? implicit;
+    read.compound.combinator = combinator ?? (compounds.length === 0 ? null : implicit);
     compounds.push(read.compound);
     combinator = null;
     index = read.end;
   }
 
-  return {
+  const isUnfinished = compounds.length === 0 || combinator !== null;
+  return isUnfinished ? unreadable(source) : {
     isValid: true,
     compounds
   } as const;
@@ -237,5 +325,5 @@ export function parseComplexSelector(text: string) {
 
 /** A selector list's selectors, split at its top-level commas. */
 export function splitSelectorList(text: string) {
-  return splitCommas(text).filter(selector => selector !== "");
+  return splitSelectors(text).filter(selector => selector !== "");
 }

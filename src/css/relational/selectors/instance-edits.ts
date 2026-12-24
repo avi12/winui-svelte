@@ -5,8 +5,6 @@ import type { Edit } from "#src/css/relational/style-edits.js";
 
 const INSTANCE_TYPES: ReadonlySet<string> = new Set(["Component", "SvelteComponent", "SvelteSelf"]);
 
-export const STAND_IN = "winui-instance";
-
 export const QUOTES: ReadonlySet<string> = new Set(["\"", "'"]);
 
 /** A component instance in the markup. */

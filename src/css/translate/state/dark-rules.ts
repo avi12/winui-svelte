@@ -1,3 +1,4 @@
+import { withQuery } from "#src/css/parse/conditions/media-compose.js";
 import { ColorScheme } from "#src/css/translate/types.js";
 import type { Declaration, Rule } from "#src/css/translate/types.js";
 import type { Variable } from "#src/css/translate/engine/variables.js";
@@ -69,8 +70,7 @@ export function addDarkRules({ rules, variables }: {
       declaration,
       dark
     }));
-    const own = rule.media?.query;
-    const isSkipped = affected.length === 0 || rule.startingStyle === true || rule.media?.container !== undefined || own?.includes(",") === true;
+    const isSkipped = affected.length === 0 || rule.startingStyle === true;
     if (isSkipped) {
       continue;
     }
@@ -82,13 +82,10 @@ export function addDarkRules({ rules, variables }: {
         declaration,
         values: dark
       })),
-      media: {
-        minWidth: rule.media?.minWidth ?? null,
-        maxWidth: rule.media?.maxWidth ?? null,
-        minHeight: rule.media?.minHeight ?? null,
-        maxHeight: rule.media?.maxHeight ?? null,
-        query: own === undefined ? DARK_SCHEME : `${own} and ${DARK_SCHEME}`
-      },
+      media: withQuery({
+        media: rule.media,
+        query: DARK_SCHEME
+      }),
       resourcesXaml: null
     });
     rule.declarations = rule.declarations.map(declaration => (affected.includes(declaration) ? substituted({

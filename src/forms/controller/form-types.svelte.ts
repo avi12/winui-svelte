@@ -1,4 +1,5 @@
 import type { FormValues } from "./form-values.ts";
+import type { FieldReport } from "#src/forms/fields/field-report.js";
 import { VALID_STATE } from "#src/forms/fields/validity.js";
 import type { Constraints, FieldValue, ValidityFlag, ValidityState } from "#src/forms/fields/validity.js";
 import type { z } from "zod";
@@ -31,6 +32,8 @@ export interface FieldBinding {
   setEnabled(isEnabled: boolean): void;
   /** Shows the error on the control; an empty message clears it. */
   present(message: string): void;
+  /** Says what the form makes of the field now, for `:invalid` and the other form states of a rule; null when it leaves. */
+  report?(report: FieldReport | null): void;
 }
 
 /** What a button does when clicked: HTML's `type` of a button. */
@@ -129,8 +132,12 @@ export class FieldState {
    * to submit; the state an error is shown for (reactive).
    */
   get isUserInvalid() {
-    const isAnswered = this.isTouched || this.form.isSubmitted;
-    return isAnswered && !this.validity.valid;
+    return this.isAnswered && !this.validity.valid;
+  }
+
+  /** Whether the user has left the field or tried to submit, which is when its answer is judged (reactive). */
+  get isAnswered() {
+    return this.isTouched || this.form.isSubmitted;
   }
 
   /** Makes the field invalid with a message of the app's own, until set again with ""; as `setCustomValidity` does. */
