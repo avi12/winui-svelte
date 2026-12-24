@@ -1,4 +1,4 @@
-import { evaluateCalc } from "./calc.ts";
+import { evaluateCalc, evaluateNumberCalc } from "./calc.ts";
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
@@ -12,7 +12,7 @@ test("calc folds px sums, products and quotients", () => {
 });
 
 test("calc with a percentage, a variable, mixed dimensions or bad syntax is null", () => {
-  for (const token of ["calc(100% - 8px)", "calc(var(--a) + 1px)", "calc(1px + 2)", "calc(2px * 3px)", "calc(1px / 0)", "calc(1px +)", "calc((1px)", "10px"]) {
+  for (const token of ["calc(100% - 8px)", "calc(var(--a) + 1px)", "calc(1px + 2)", "calc(2px * 3px)", "calc(1px +)", "calc((1px)", "10px"]) {
     assert.equal(evaluateCalc(token), null, token);
   }
 });
@@ -31,4 +31,15 @@ test("min, max and clamp with a percentage or the wrong arity are null", () => {
   for (const token of ["min(10px, 50%)", "clamp(1px, 2px)", "max()", "min(1px, 2vw)"]) {
     assert.equal(evaluateCalc(token), null, token);
   }
+});
+
+test("a division by zero is infinite, which is the largest length", () => {
+  assert.equal(evaluateCalc("calc(1px / 0)"), 33_554_400);
+  assert.equal(evaluateCalc("calc(-1px / 0)"), -33_554_400);
+});
+
+test("a number is read apart from a length", () => {
+  assert.equal(evaluateNumberCalc("calc(10px / 4px)"), 2.5);
+  assert.equal(evaluateNumberCalc("calc(10px)"), null);
+  assert.equal(evaluateCalc("calc(10px / 4px)"), null);
 });

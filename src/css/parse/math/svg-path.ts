@@ -1,4 +1,4 @@
-import { type PathCommand, PathCommandKind, type Pen, type Point } from "./path-scanner.ts";
+import { type PathCommand, PathCommandKind, type PathPen, type Point } from "./path-scanner.ts";
 import { readArguments, Scanner } from "./path-scanner.ts";
 
 export { type PathCommand } from "./path-scanner.ts";
@@ -20,7 +20,7 @@ function reflected({ control, around }: {
 
 // One repetition of a command: its numbers, and what they are measured from.
 interface Step {
-  pen: Pen;
+  pen: PathPen;
   values: readonly number[];
   origin: Point;
   isRelative: boolean;
@@ -200,7 +200,7 @@ function failure(reason: string) {
 
 // What `S` and `T` may reflect: the control point of the command just drawn, when it was of their family.
 function keepReflection({ pen, letter }: {
-  pen: Pen;
+  pen: PathPen;
   letter: string;
 }) {
   const isCubic = CUBIC_LETTERS.includes(letter.toLowerCase());
@@ -212,7 +212,7 @@ function keepReflection({ pen, letter }: {
 // Draws the command the letter names with the numbers that follow, and says which letter a repeat of it takes.
 function drawNext({ scanner, pen, letter }: {
   scanner: Scanner;
-  pen: Pen;
+  pen: PathPen;
   letter: string;
 }) {
   const values = readArguments({
@@ -253,7 +253,7 @@ function drawNext({ scanner, pen, letter }: {
 export function parsePathData(text: string) {
   const scanner = new Scanner(text);
   const commands: PathCommand[] = [];
-  const pen: Pen = {
+  const pen: PathPen = {
     current: ORIGIN,
     start: ORIGIN,
     cubic: null,

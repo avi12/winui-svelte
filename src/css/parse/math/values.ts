@@ -1,4 +1,4 @@
-export { matchingParenthesis, splitCommas, splitSlash, splitWords } from "#src/css/parse/syntax/split.js";
+export { splitCommas, splitSlash, splitWords } from "#src/css/parse/syntax/split.js";
 
 // The values a declaration holds, read one token at a time. Each parser
 // returns null when the token is not that kind of value, so a property can

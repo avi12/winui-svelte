@@ -1,0 +1,3 @@
+@function --twice(--size <length>) returns <length> {
+  result: calc(var(--size) * 2);
+}

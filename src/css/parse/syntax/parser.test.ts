@@ -67,7 +67,7 @@ test("@media holds rules and an at-rule ending in a semicolon has no children", 
   assert.equal(media.children?.length, 2);
 });
 
-test("a rule nested in a rule is parsed with its own declarations", () => {
+test("a rule nested in a rule is parsed with its own declarations, and what follows it is a bare rule", () => {
   const [block] = parseCss(".a {\n  color: red;\n  &:hover { color: blue }\n  margin: 0 }");
   assert.equal(block?.kind, BlockKind.RULE);
 
@@ -76,8 +76,9 @@ test("a rule nested in a rule is parsed with its own declarations", () => {
     return;
   }
 
-  assert.deepEqual(block.nested.map(child => [child.selector, child.declarations.map(declaration => declaration.property)]), [["&:hover", ["color"]]]);
-  assert.deepEqual(block.declarations.map(declaration => declaration.property), ["color", "margin"]);
+  assert.deepEqual(block.nested.map(child => [child.selector, child.declarations.map(declaration => declaration.property)]), [["&:hover", ["color"]], ["&", ["margin"]]]);
+  assert.deepEqual(block.nested.map(child => child.isBare === true), [false, true]);
+  assert.deepEqual(block.declarations.map(declaration => declaration.property), ["color"]);
 });
 
 test("a stray closing brace is a syntax error with its position", () => {

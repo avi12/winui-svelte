@@ -63,7 +63,7 @@ export interface Point {
 
 // Where the pen is, where the figure began, and the control points `S` and `T` reflect.
 /** Where a path is being drawn and what its smooth commands reflect. */
-export interface Pen {
+export interface PathPen {
   current: Point;
   start: Point;
   cubic: Point | null;

@@ -19,6 +19,11 @@ export interface RuleBlock {
   nested: RuleBlock[];
   /** The at-rules nested in this one; their body styles this rule's own selector (`&`). */
   nestedAtRules: AtRuleBlock[];
+  /**
+   * Set for declarations written after something nested, which CSS Nesting
+   * reads as a rule of their own: it stands in `nested` with the selector `&`.
+   */
+  isBare?: true;
 }
 
 /** An at-rule (@media, @import...), with its blocks when it has a body. */
@@ -48,8 +53,7 @@ export class CssSyntaxError extends Error {
 }
 
 const NESTING_SELECTOR = "&";
-// At-rules whose body is declarations, not rules: it is read as one rule body.
-const DECLARATION_AT_RULES: ReadonlySet<string> = new Set(["property", "font-face"]);
+const AT_RULE = /^@(?<name>[\w-]+)(?<prelude>[\s\S]*)$/u;
 const quoteCharacters = new Set(["\"", "'"]);
 const NEWLINE = "\n";
 
@@ -222,11 +226,11 @@ function atRule({ prelude, children, end }: {
   children: Block[] | null;
   end: number;
 }) {
-  const [name = "", ...rest] = prelude.text.slice(1).split(/\s+/u);
+  const { name = "", prelude: rest = prelude.text.slice(1) } = AT_RULE.exec(prelude.text)?.groups ?? {};
   return {
     kind: BlockKind.AT_RULE,
     name: name.toLowerCase(),
-    prelude: rest.join(" "),
+    prelude: rest.trim().replaceAll(/\s+/gu, " "),
     at: prelude.at,
     start: prelude.start,
     end,
@@ -245,6 +249,34 @@ function ruleBlock(prelude: Prelude) {
     nested: [],
     nestedAtRules: []
   } satisfies RuleBlock;
+}
+
+// Where the next declaration of a rule goes: the rule itself, or after something nested a bare rule of its own.
+function declarationHolder({ block, prelude }: {
+  block: RuleBlock;
+  prelude: Prelude;
+}) {
+  const { nested, nestedAtRules } = block;
+  const isFirst = nested.length === 0 && nestedAtRules.length === 0;
+  if (isFirst) {
+    return block;
+  }
+
+  const last = nested.at(-1);
+  const isOpen = last?.isBare === true && nestedAtRules.every(({ start }) => start < last.start);
+  if (isOpen) {
+    return last;
+  }
+
+  const bare = {
+    ...ruleBlock({
+      ...prelude,
+      text: NESTING_SELECTOR
+    }),
+    isBare: true
+  } satisfies RuleBlock;
+  nested.push(bare);
+  return bare;
 }
 
 // After the `{` of a style rule.
@@ -289,9 +321,23 @@ function readRuleBody({ cursor, block }: {
       continue;
     }
 
+    const isStatement = prelude.text.startsWith("@");
     const hasText = prelude.text !== "";
-    if (hasText) {
-      block.declarations.push(toDeclaration(prelude));
+    if (isStatement) {
+      block.nestedAtRules.push(
+        atRule({
+          prelude,
+          children: null,
+          end: cursor.index
+        })
+      );
+    } else if (hasText) {
+      const holder = declarationHolder({
+        block,
+        prelude
+      });
+      holder.declarations.push(toDeclaration(prelude));
+      holder.end = cursor.index;
     }
 
     const isRuleEnd = prelude.terminator === Terminator.CLOSE_BRACE;
@@ -301,71 +347,74 @@ function readRuleBody({ cursor, block }: {
   }
 }
 
+// The rule, or at-rule with its own blocks, a prelude opens; null for a prelude that opens none.
+function blockOf({ cursor, prelude }: {
+  cursor: Cursor;
+  prelude: Prelude;
+}) {
+  const isBlock = prelude.terminator === Terminator.OPEN_BRACE;
+  const isAtRule = prelude.text.startsWith("@");
+  if (isAtRule) {
+    const children = isBlock ? readBlocks({
+      cursor,
+      isNested: true
+    }) : null;
+    return atRule({
+      prelude,
+      children,
+      end: cursor.index
+    });
+  }
+
+  if (!isBlock) {
+    return null;
+  }
+
+  const block = ruleBlock(prelude);
+  readRuleBody({
+    cursor,
+    block
+  });
+  block.end = cursor.index;
+  return block;
+}
+
 function readBlocks({ cursor, isNested }: {
   cursor: Cursor;
   isNested: boolean;
 }) {
   const blocks: Block[] = [];
+  let body: RuleBlock | null = null;
   while (!cursor.isAtEnd) {
     const prelude = readPrelude(cursor);
     const isClose = prelude.terminator === Terminator.CLOSE_BRACE;
-    if (isClose) {
-      if (isNested) {
-        cursor.index++;
-        return blocks;
-      }
-
+    const isStray = isClose && !isNested;
+    if (isStray) {
       throw new CssSyntaxError("unexpected }", prelude.at);
     }
 
-    const isAtRule = prelude.text.startsWith("@");
-    const isBlock = prelude.terminator === Terminator.OPEN_BRACE;
     cursor.index++;
-
-    const hasDeclarations = isAtRule && isBlock && DECLARATION_AT_RULES.has(
-      atRule({
-        prelude,
-        children: null,
-        end: prelude.start
-      }).name
-    );
-    if (hasDeclarations) {
-      const body = ruleBlock({
+    const block: Block | null = blockOf({
+      cursor,
+      prelude
+    });
+    const isDeclaration = block === null && isNested && prelude.text !== "";
+    if (isDeclaration) {
+      // What an at-rule holds beside rules (`@font-face`, `@styleset`) is read as one rule body
+      const isFirst = body === null;
+      body ??= ruleBlock({
         ...prelude,
         text: NESTING_SELECTOR
       });
-      readRuleBody({
-        cursor,
-        block: body
-      });
+      body.declarations.push(toDeclaration(prelude));
       body.end = cursor.index;
-      blocks.push(
-        atRule({
-          prelude,
-          children: [body],
-          end: cursor.index
-        })
-      );
-    } else if (isAtRule) {
-      const children = isBlock ? readBlocks({
-        cursor,
-        isNested: true
-      }) : null;
-      blocks.push(
-        atRule({
-          prelude,
-          children,
-          end: cursor.index
-        })
-      );
-    } else if (isBlock) {
-      const block = ruleBlock(prelude);
-      readRuleBody({
-        cursor,
-        block
-      });
-      block.end = cursor.index;
-      blocks.push(block);
+      blocks.push(...isFirst ? [body] : []);
+    }
+
+    blocks.push(...block === null ? [] : [block]);
+
+    if (isClose) {
+      return blocks;
     }
   }
 
@@ -375,9 +424,9 @@ function readBlocks({ cursor, isNested }: {
 /**
  * Reads the CSS Svelte emits for a component into rules and at-rules, with
  * the 1-based line and column of every declaration. Only what a stylesheet
- * written for a component can hold: style rules, @media blocks, declarations
- * and comments, with style rules nested in one another. Anything else (@import, @keyframes...) is reported
- * by the caller as having no WinUI meaning, with the position this gives it.
+ * written for a component can hold: style rules, at-rules, declarations
+ * and comments, with style rules nested in one another. What an at-rule means
+ * is the caller's to say, with the position this gives it.
  */
 export function parseCss(css: string) {
   return readBlocks({
