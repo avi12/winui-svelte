@@ -31,24 +31,36 @@ export function trapFocus({ shouldFocusFirst = true }: TrapFocusOptions = {}) {
   return control<FrameworkElement>(container => {
     const previousNavigation = container.tabFocusNavigation;
     let previousFocus = focusedElement(container.xamlRoot);
+    let stopWaiting = noStop;
+
+    // What the container holds can be focused once it is laid out, which a container just put in the window is not
+    function focusFirst() {
+      const first = elementOf(FocusManager.findFirstFocusableElement(container));
+      if (first === null) {
+        stopWaiting = container.onceLayoutUpdated(focusFirst);
+      } else {
+        first.focus(FocusState.Programmatic);
+      }
+    }
+
     function start() {
       previousFocus = focusedElement(container.xamlRoot);
 
       if (shouldFocusFirst) {
-        elementOf(FocusManager.findFirstFocusableElement(container))?.focus(FocusState.Programmatic);
+        focusFirst();
       }
     }
 
     container.tabFocusNavigation = KeyboardNavigationMode.Cycle;
-    let stopLoaded = noStop;
+
     if (container.isLoaded) {
       start();
     } else {
-      stopLoaded = container.onceLoaded(start);
+      stopWaiting = container.onceLoaded(start);
     }
 
     return () => {
-      stopLoaded();
+      stopWaiting();
       container.tabFocusNavigation = previousNavigation;
       previousFocus?.focus(FocusState.Programmatic);
     };
