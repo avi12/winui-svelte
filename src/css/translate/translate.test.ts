@@ -8,20 +8,24 @@ test("selectors: classes, a type, a state and Svelte's scope", () => {
   const [result] = parseSelectorList("text-block.title.svelte-abc:hover");
   assert.deepEqual(result, {
     isValid: true,
+    warnings: [],
     selector: {
       elementType: "text-block",
       classes: ["title", "svelte-abc"],
       notClasses: [],
       state: "hover",
-      specificity: 4,
-      isRoot: false
+      moreStates: [],
+      notStates: [],
+      specificity: 301,
+      isRoot: false,
+      pseudoElement: null
     }
   });
 });
 
 test("selectors: :where() adds its classes at no specificity", () => {
   const [result] = parseSelectorList(".card:where(.svelte-abc)");
-  assert.equal(result?.isValid && result.selector.specificity, 1);
+  assert.equal(result?.isValid && result.selector.specificity, 100);
   assert.deepEqual(result?.isValid && result.selector.classes, ["card", "svelte-abc"]);
 });
 
@@ -44,12 +48,11 @@ test("selectors: a combinator says why it is not supported", () => {
   }
 });
 
-test("selectors: attributes, ids, other pseudo-classes and two states are rejected", () => {
+test("selectors: what only a component's markup answers, and a part WinUI has not, are rejected", () => {
   assert.equal(parseSelectorList("[a]")[0]?.isValid, false);
   assert.equal(parseSelectorList("#a")[0]?.isValid, false);
   assert.equal(parseSelectorList(".a:first-child")[0]?.isValid, false);
   assert.equal(parseSelectorList(".a::before")[0]?.isValid, false);
-  assert.equal(parseSelectorList(".a:hover:focus")[0]?.isValid, false);
 });
 
 test("a sheet becomes rules in source order, one per selector", () => {
@@ -258,6 +261,12 @@ test("a key the sheet sets itself is not replaced by the alias of another", () =
   assert.doesNotMatch(xaml, /<StaticResource x:Key="ToggleSwitchFillOn"/u);
 });
 
+test("a custom property that is one light-dark() is a color of each theme, read here or not", () => {
+  const { sheet, diagnostics } = translate({ css: ":root { --x: light-dark(#fff, #000) }" });
+  assert.deepEqual(diagnostics, []);
+  assert.match(sheet.resourcesXaml ?? "", /x:Key="Light">.*<Color x:Key="X">#FFFFFF<.*x:Key="Dark">.*<Color x:Key="X">#000000</su);
+});
+
 test("a custom property that is var() of itself is an error, not a loop", () => {
   assert.match(errors(".a { --x: var(--y); --y: var(--x) }").join(), /--x: expected a color or a length in px/u);
 });
@@ -332,12 +341,11 @@ test("positions are mapped back to the .svelte file", () => {
   assert.match(messages.join("\n"), /card\.svelte:11:/u);
 });
 
-test("descendant selectors, nested descendants and other @media are errors", () => {
+test("descendant selectors, nested descendants and at-rules about pages are errors", () => {
   assert.match(errors(".a .b { color: red }").join(), /descendant, child and sibling selectors have no WinUI meaning/u);
   assert.match(errors(".a { color: red; .b { color: blue } }").join(), /descendant, child and sibling selectors have no WinUI meaning/u);
-  assert.match(errors(".a { @supports (color: red) { color: blue } }").join(), /@supports has no WinUI meaning/u);
-  assert.match(errors("@media (min-width: 1px) { @media (min-width: 2px) { .a { color: red } } }").join(), /@media inside @media has no WinUI meaning/u);
-  assert.match(errors("@import 'a.css';").join(), /@import has no WinUI meaning/u);
+  assert.match(errors("@page { margin: 1px }").join(), /@page has no WinUI meaning \(a window has no pages/u);
+  assert.match(errors("@import 'a.css';").join(), /@import a\.css: there is no such file beside this stylesheet/u);
 });
 
 test(":root cannot style an element", () => {

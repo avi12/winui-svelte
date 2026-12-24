@@ -1,22 +1,24 @@
-import { OUTPUT_SETTER } from "#src/css/translate/engine/property-kit.js";
+import { elementStateDiagnostics } from "./element-states.ts";
 import { positionAt } from "#src/css/validate/diagnostic.js";
 import { levels } from "#src/components/generated/metadata.js";
 import type { LowerOptions } from "#src/css/parse/syntax/reader.js";
+import { HasMarker } from "#src/css/parse/selectors/has-markers.js";
 import { templateElements } from "#src/css/relational/selectors/template-elements.js";
 import type { TemplateElement } from "#src/css/relational/selectors/template-elements.js";
 import { resolveBuiltVariable } from "#src/css/translate/engine/cascade.js";
 import { buildTimeGroups } from "#src/css/translate/engine/lazy-groups.js";
 import { lowerDeclarations } from "#src/css/translate/properties.js";
 import { type Declaration, type Diagnostic, type Keyframes, type Rule, SEVERITY_ERROR } from "#src/css/translate/types.js";
-import type { AST } from "svelte/compiler";
 import { templateAst } from "#src/css/parse/syntax/template-ast.js";
 
-const COMPONENT_MODULE = /^winui-svelte(?:\/|$)/u;
 const SCOPE_CLASS = /^svelte-/u;
 const ATTACHED_SEPARATOR = ".";
 const PATH_SEPARATOR = /[\\/]/u;
 const WRITTEN_PROPERTY = /^[\w-]+/u;
 const LINE_BREAK = "\n";
+const BACKGROUND_IMAGE = "background-image";
+const BACKGROUND_CLIP = "background-clip";
+const TEXT_CLIP = "text";
 
 interface Catalogue {
   tags: Map<string, string>;
@@ -88,47 +90,18 @@ function isSupported({ tag, property }: {
   return propertiesOf(component).has(property.toLowerCase());
 }
 
-type Imported = Map<string, string>;
-
-// The WinUI components the file imports from the package, by the lower-case name it uses them under.
-function importedComponents(root: AST.Root) {
-  const imported: Imported = new Map();
-  for (const node of root.instance?.content.body ?? []) {
-    const isFromPackage = node.type === "ImportDeclaration" && COMPONENT_MODULE.test(String(node.source.value));
-    if (!isFromPackage) {
-      continue;
-    }
-
-    for (const specifier of node.specifiers) {
-      const original = specifier.type === "ImportSpecifier" ? specifier.imported : null;
-      const isIdentifier = original?.type === "Identifier";
-      if (isIdentifier) {
-        imported.set(specifier.local.name.toLowerCase(), original.name);
-      }
-    }
-  }
-
-  return imported;
-}
-
-function tagOf({ element, imported }: {
-  element: TemplateElement;
-  imported: Imported;
-}) {
-  if (!element.isInstance) {
-    return componentOfTag(element.name) === undefined ? null : element.name;
-  }
-
-  const original = imported.get(element.name);
-  const level = original === undefined ? undefined : levels[original];
-  return level?.isComponent === true ? level.tag : null;
+// The WinUI element an element of the markup is, or null for a component of the app's own.
+function tagOf({ tag, isInstance }: TemplateElement) {
+  const isElement = tag !== null && !isInstance;
+  return isElement && componentOfTag(tag) === undefined ? null : tag;
 }
 
 function isUsedBy({ rule, element }: {
   rule: Rule;
   element: TemplateElement;
 }) {
-  const wanted = rule.classes.filter(name => !SCOPE_CLASS.test(name));
+  // The window turns these on; the build only says on which elements
+  const wanted = rule.classes.filter(name => !SCOPE_CLASS.test(name) && !name.startsWith(HasMarker.ON));
   const hasClasses = wanted.every(name => element.classes.includes(name) || element.conditionalClasses.includes(name));
   const hasNoExcluded = (rule.notClasses ?? []).every(name => !element.classes.includes(name));
   return hasClasses && hasNoExcluded;
@@ -136,10 +109,9 @@ function isUsedBy({ rule, element }: {
 
 // Every element type a rule can style in this component, with the first element that uses it: the rule's own
 // type, or the types of the elements that carry its classes.
-function usagesOf({ rule, elements, imported }: {
+function usagesOf({ rule, elements }: {
   rule: Rule;
   elements: readonly TemplateElement[];
-  imported: Imported;
 }) {
   const used = new Map<string, TemplateElement | null>();
   const { elementType } = rule;
@@ -150,10 +122,7 @@ function usagesOf({ rule, elements, imported }: {
 
   const hasClasses = rule.classes.some(name => !SCOPE_CLASS.test(name));
   for (const element of elements) {
-    const tag = tagOf({
-      element,
-      imported
-    });
+    const tag = tagOf(element);
     const isElementKnown = tag !== null;
     if (!isElementKnown) {
       continue;
@@ -208,7 +177,7 @@ function lowerAlone({ declaration, tag, keyframes }: {
       options,
       extraGroups: buildTimeGroups()
     });
-    lowered.properties = style.setters.flatMap(output => output.kind === OUTPUT_SETTER ? [output.property] : []);
+    lowered.properties = style.setters.map(({ property }) => property);
   } catch {
     // A group that needs a sibling declaration cannot be lowered alone: the translation reports what is wrong with it.
     return {
@@ -241,8 +210,9 @@ function nameOf(path: string) {
 
 // What one declaration sets that the element type cannot take: the lowering's own refusals for the type (a gap on
 // a border), and the WinUI properties its setters name that the type and its parents lack.
-function problemsOf({ declaration, tag, source, keyframes }: {
+function problemsOf({ declaration, isTextPainted, tag, source, keyframes }: {
   declaration: Declaration;
+  isTextPainted: boolean;
   tag: string;
   source: string;
   keyframes: readonly Keyframes[];
@@ -263,7 +233,8 @@ function problemsOf({ declaration, tag, source, keyframes }: {
     source,
     declaration
   });
-  const unsupported = lowered.properties
+  const isOnText = isTextPainted && declaration.property === BACKGROUND_IMAGE;
+  const unsupported = isOnText ? [] : lowered.properties
     .filter(property => !isSupported({
       tag,
       property
@@ -308,24 +279,23 @@ function usageOf({ rule, tag, element, input }: {
 export function elementPropertyDiagnostics(input: ElementPropertyInput) {
   const { markup, filename, rules } = input;
   let elements: TemplateElement[] = [];
-  let imported: Imported = new Map();
   try {
     const root = templateAst(markup);
     elements = templateElements({
       root,
       source: markup
     });
-    imported = importedComponents(root);
   } catch {
     return [];
   }
 
+  // A background clipped to the text is painted with the text's own brush, whichever rule says so
+  const isTextPainted = rules.some(({ declarations }) => declarations.some(({ property, value }) => property === BACKGROUND_CLIP && value.trim() === TEXT_CLIP));
   const diagnostics = new Map<string, Diagnostic>();
   for (const rule of rules) {
     for (const [tag, element] of usagesOf({
       rule,
-      elements,
-      imported
+      elements
     })) {
       const used = usageOf({
         rule,
@@ -335,6 +305,7 @@ export function elementPropertyDiagnostics(input: ElementPropertyInput) {
       });
       const found = rule.declarations.flatMap(declaration => problemsOf({
         declaration,
+        isTextPainted,
         tag,
         source: input.source,
         keyframes: input.keyframes
@@ -353,5 +324,9 @@ export function elementPropertyDiagnostics(input: ElementPropertyInput) {
     }
   }
 
-  return [...diagnostics.values()];
+  return [...diagnostics.values(), ...elementStateDiagnostics({
+    rules,
+    elements,
+    filename
+  })];
 }

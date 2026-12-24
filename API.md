@@ -1437,8 +1437,8 @@ restart while you work
   import, a class WinUI cannot apply) is taken down and the version on screen
   stays; the failure is reported with its file and line, and the next good
   save swaps as usual, so a run of broken saves never blanks the window
-- Every other JavaScript or TypeScript module of the app (not `node_modules`,
-  not the package itself; `.svelte.ts` runes modules included) is rewritten by the
+- Every other JavaScript or TypeScript module of the app (not `node_modules`;
+  `.svelte.ts` runes modules included), and of this package, is rewritten by the
   `winui-svelte:hot-swap` plugin (serve only, the `winui` environment only) to
   accept its own updates:
   - its top-level functions and classes, exported or not, declared or held by
@@ -1452,9 +1452,15 @@ restart while you work
   - `#private` members are lowered, under the dev server only, to properties
     keyed by `Symbol.for` of the module, class and member, so new methods read
     the fields of objects made earlier; unlike real private members they show
-    to `Object.getOwnPropertySymbols` and are copied by spread, a frozen object
-    cannot write them, and a field added by an edit is `undefined` on objects
-    made before it
+    to `Object.getOwnPropertySymbols` and are copied by spread, and a frozen
+    object cannot write them
+  - a field an edit adds to a class is there for the objects made before it too:
+    its first value is worked out for each of them as it is first read
+  - a function inside a function runs its new code from its next call, against
+    the variables it was made with; a variable the edit added to the function
+    around it begins there as the new code begins it, unless that needs
+    something the older function no longer has (`this`, `arguments`, a
+    parameter nothing held), in which case the older closure keeps its code
   - top-level `let` and `var` bindings, and `const` bindings made by a call or
     `new` (an emitter, a store, a `Map`), keep their value through
     `import.meta.hot.data`, as long as the initialiser's source, and that of
@@ -1483,6 +1489,11 @@ restart while you work
   The window and its state stay; `host`, `inspector` and `window.isBackground`
   keep their first values; the host's own top-level state and side effects are
   made again, so undo a side effect before repeating it
+- A rebuild of the package itself (a linked checkout) is taken as one change
+  once the build has finished: every module's code is fetched first, the
+  package's modules evaluate with nothing of the app running in between, and
+  then the app's; what the package keeps (its registries, the live elements,
+  their state) stays, a table takes the new contents, and a cache starts empty
 - A changed `vite.config`, `.env` file or `package.json` (and lockfile)
   restarts the Vite server inside the same process, and only the modules it
   would now answer differently swap
@@ -1512,11 +1523,10 @@ const timer = setInterval(poll, POLL_MILLISECONDS);
 import.meta.hot?.dispose(() => clearInterval(timer));
 ```
 
-Limits: a forwarder reaches every call by name, but not a closure an object
-already holds
-An object a factory made before the swap keeps its inner closures (and the
-older module's `let` bindings they read) until it is made again; rebuild such
-objects in the app's composition root when the runner says a swap applied:
+Limits: an object a factory made before the swap has the members it was made
+with, whose code is the new one, until it is made again; rebuild such an object
+in the app's composition root when the runner says a swap applied, if it is to
+gain a member:
 
 ```ts
 import.meta.hot?.on("winui:swapped", ({ files }) => {
@@ -10175,7 +10185,8 @@ entry point is named nowhere in the docs
 | `releaseFragment`, `rootControl`, `watchRoot`, `unwatchRoot`, `swapControl` | `winui-svelte/host` | the renderer's mount-target plumbing: release what nodes hold, find the root, watch and unwatch it, replace a control in place |
 | `classNameOf` | `winui-svelte/host` | the class name (`ListView`) of a control, from the tag it was registered under, so it holds when a minifier renames classes |
 | `createCssNative`, `installCssRuntime`, `styleSheetIds`, `unregisterStyleSheet`, `textTransforms` | `winui-svelte/css` | the CSS runtime's WinUI boundary, its installer, the ids of the stylesheets registered now and removal of one, and the text each element's `text-transform` shows (the renderer reads it) |
-| `animationGroups`, `effectGroups`, `visualEffectGroups`, `clipGroups`, `cursorGroups`, `environmentGroups`, `gradientGroups`, `hasGroups`, `anchorGroups`, `wrapGroups`, `containerGroups`, `compatGroups`, `focusGroups`, `positionGroups`, `queryGroups`, `resourceGroups`, `scrollTimelineGroups`, `surfaceGroups`, `transformGroups`, `viewTransitionGroups`, `visualStateGroups` | `winui-svelte/css/*` | the property groups each opt-in subpath adds (`hasGroups` is `winui-svelte/css/has`, which a sheet with a `:has()` that asks for a state imports; `anchorGroups` and `wrapGroups` are `winui-svelte/css/anchor` and `winui-svelte/css/wrap`) |
+| `animationGroups`, `effectGroups`, `visualEffectGroups`, `clipGroups`, `cursorGroups`, `environmentGroups`, `gradientGroups`, `hasGroups`, `partGroups`, `stateGroups`, `anchorGroups`, `wrapGroups`, `containerGroups`, `compatGroups`, `focusGroups`, `positionGroups`, `queryGroups`, `resourceGroups`, `scrollTimelineGroups`, `surfaceGroups`, `transformGroups`, `viewTransitionGroups`, `visualStateGroups` | `winui-svelte/css/*` | the property groups each opt-in subpath adds (`hasGroups` is `winui-svelte/css/has`, which a sheet with a selector that asks for another element's state imports; `stateGroups` and `partGroups` are `winui-svelte/css/states` and `winui-svelte/css/parts`, for the states beyond the pointer and the focus and for `::placeholder` and `::selection`; `anchorGroups` and `wrapGroups` are `winui-svelte/css/anchor` and `winui-svelte/css/wrap`) |
+| `backgroundGroups`, `backgroundLayerGroups`, `borderImageGroups`, `borderSideGroups`, `objectGroups`, `svgGeometryGroups`, `sizingGroups`, `overflowClipGroups`, `gridFlowGroups`, `anchoredGroups`, `textLinesGroups`, `solidTransformGroups`, `offsetGroups`, `easedTransitionGroups`, `scrollerGroups`, `intoViewGroups`, `scrollbarColorGroups`, `touchGroups`, `inertGroups`, `windowDragGroups`, `containerStateGroups`, `layerGroups` | `winui-svelte/css/*` | the groups of the later subpaths, one each, which the build imports by itself where a style needs them; [the table of opt-in groups](https://github.com/avi12/winui-svelte/blob/main/src/css/API.md#opt-in-groups) says which properties each has |
 | `SHEET_SUFFIX`, `SheetError` | `winui-svelte/css/sheet-module` | the module-name suffix of a compiled stylesheet; a stylesheet WinUI cannot say |
 | `translateComponent` | `winui-svelte/css/sheet-module` | the build's translation of a component's `<style>`, which the validator and the Vite plugin share |
 | `unusedSelectorMessages` | `winui-svelte/css/sheet-module` | the messages of Svelte's unused-selector warnings for a component read with its instances as elements, which `winuiWarningFilter` keeps |

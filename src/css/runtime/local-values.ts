@@ -41,7 +41,7 @@ function numbersOf(value: string) {
 }
 
 /**
- * Sets and clears the local values of a style attribute (`LOCAL_PROPERTIES`),
+ * What sets and clears the local values of a style attribute (`LOCAL_PROPERTIES`),
  * converting their XAML text to what WinUI takes, without XAML's parser.
  */
 export function createLocalValueWriter(winui: LocalValueWinui) {
@@ -106,7 +106,7 @@ export function createLocalValueWriter(winui: LocalValueWinui) {
     }
   }
 
-  return function setLocal({ control, property, value }: {
+  function setLocal({ control, property, value }: {
     control: object;
     property: string;
     value: string;
@@ -126,5 +126,10 @@ export function createLocalValueWriter(winui: LocalValueWinui) {
       control,
       property
     });
+  }
+
+  return {
+    setLocal,
+    clearLocal
   };
 }

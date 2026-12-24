@@ -40,6 +40,8 @@ to keep every window off screen and unactivated (what the tests do)
 | `copilot-key` | A question for a person at a real keyboard: does Windows post or send the Copilot key's message? `bun run spike:copilot-key` installs a throwaway package, opens a window that says what to do, and removes the package |
 | `foreground` | Following the window in front (events, polling or not at all) and bringing a window to the front |
 | `stroke-budget` | A freehand stroke drawn four ways (a Polyline set or appended to, Path data, a Canvas 2D), with and without a glow, on a borderless topmost window covering a display; a `run` command replays a synthetic stroke and reports each frame's cost |
+| `backgrounds`, `conditions`, `css-motion`, `selectors`, `text-css` | The CSS of today on WinUI, an area each: images and gradients, queries and imports, 3D, motion paths and scrolling, selectors and states, text |
+| `javascript` | The JavaScript of today in a component: `using`, a text import and the built-ins an older engine lacks |
 | `counter`, `hello`, `lists`, ... | The focused examples the tests drive |
 
 `test/app/examples.test.ts` mounts the gallery, todo and settings in a real window

@@ -144,6 +144,8 @@ export interface PropertyGroup {
   property?: string;
   /** Whether the built-in groups win over this one where both set a WinUI property (an opt-in one wins by default) */
   isFallback?: boolean;
+  /** Members of built-in groups this opt-in one lowers in their place: it reads more of their values */
+  replaces?: readonly string[];
   lower(input: GroupInput): Output[];
   /** Shorthands whose longhands are among the members. */
   shorthands?: ReadonlyMap<string, Expansion>;

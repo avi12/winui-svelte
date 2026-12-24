@@ -1,9 +1,9 @@
-import { flattenChildren, flattenRule, serializeFlatRule } from "./selectors/flatten.ts";
+import { flattenInPlace, openBraceAfter, selectorsIn } from "./selectors/flatten-in-place.ts";
 import { listNeedsMatching, report, resolveSelectorList } from "./selectors/resolve-selector.ts";
 import type { Context, ScopeLimit } from "./selectors/resolve-selector.ts";
 import type { AtRuleBlock, Block, RuleBlock } from "#src/css/parse/syntax/parser.js";
 import { BlockKind } from "#src/css/parse/syntax/parser.js";
-import { flattenNestedSelector } from "#src/css/parse/selectors/selectors.js";
+import { flattenNestedSelector } from "#src/css/parse/selectors/nesting.js";
 import { matchingParenthesis } from "#src/css/parse/syntax/split.js";
 
 /** A change to the component's source: the text from `start` to `end` becomes `text`. */
@@ -17,6 +17,11 @@ const SCOPE_SELECTOR = ":scope";
 const NESTING_SELECTOR = "&";
 const LIMIT_KEYWORD = "to";
 
+// What an at-rule of these holds is no selector of the component's.
+const HOLDS_NO_SELECTORS: ReadonlySet<string> = new Set(["keyframes", "font-face", "property", "page", "font-feature-values", "font-palette-values", "counter-style", "position-try"]);
+// Svelte writes what is in a `:global { }` block without the component's scope, so the markup says nothing about it.
+const GLOBAL_BLOCK = ":global";
+
 function absolute({ context, offset }: {
   context: Context;
   offset: number;
@@ -24,73 +29,83 @@ function absolute({ context, offset }: {
   return context.cssStart + offset;
 }
 
-// The selector of the rule itself, replaced in place by what it resolves to.
-function selectorEdit({ context, rule }: {
+function resolverFor({ context, rule, limit }: {
   context: Context;
   rule: RuleBlock;
+  limit: ScopeLimit | null;
+}) {
+  return (selectors: string) => resolveSelectorList({
+    context,
+    selectors,
+    at: absolute({
+      context,
+      offset: rule.start
+    }),
+    limit
+  });
+}
+
+// Whether what is nested in a rule must stand for itself: the markup answers it, or its place in the rule counts.
+function isWrittenOut({ rule, selector }: {
+  rule: RuleBlock;
+  selector: string;
+}) {
+  const [, ...nested] = selectorsIn({
+    rule,
+    selector
+  });
+  const { nestedAtRules } = rule;
+  const isAfterAtRule = rule.nested.some(({ start }) => nestedAtRules.some(atRule => atRule.start < start));
+  return nested.some(listNeedsMatching) || isAfterAtRule || rule.nested.some(({ isBare }) => isBare === true);
+}
+
+// A rule whose nested rules stay where they are: its own selector is replaced by what it resolves to.
+function selectorEdit({ context, rule, resolve }: {
+  context: Context;
+  rule: RuleBlock;
+  resolve(selectors: string): string;
 }) {
   const written = context.css.slice(rule.start, rule.start + rule.selector.length);
-  const isReadable = written === rule.selector;
-  if (!isReadable) {
-    return [];
-  }
-
+  const text = resolve(rule.selector);
+  const isKept = written !== rule.selector || text === rule.selector;
   const start = absolute({
     context,
     offset: rule.start
   });
-  const text = resolveSelectorList({
-    context,
-    selectors: rule.selector,
-    at: start
-  });
-  return text === rule.selector ? [] : [{
+  return isKept ? [] : [{
     start,
     end: start + rule.selector.length,
     text
   } satisfies Edit];
 }
 
-// Rules nested in this one that need the markup are taken out of it and written at the end of the style.
-function hoistEdits({ context, rule }: {
+function ruleEdits({ context, rule, selector = rule.selector, limit = null }: {
   context: Context;
   rule: RuleBlock;
+  /** The rule's full selector, when it is under the root of an `@scope`. */
+  selector?: string;
+  limit?: ScopeLimit | null;
 }) {
-  const flat = flattenChildren(rule);
-  const isHoisted = flat.some(entry => listNeedsMatching(entry.selector));
-  if (!isHoisted) {
-    return [];
-  }
-
-  const position = absolute({
+  const resolve = resolverFor({
     context,
-    offset: rule.start
+    rule,
+    limit
   });
-  for (const entry of flat) {
-    context.hoisted.push(
-      serializeFlatRule({
-        rule: entry,
-        selector: resolveSelectorList({
-          context,
-          selectors: entry.selector,
-          at: position
-        }),
-        omitted: context.removed
-      })
-    );
-  }
-
-  return [...rule.nested, ...rule.nestedAtRules].map(nested => ({
-    start: absolute({
-      context,
-      offset: nested.start
-    }),
-    end: absolute({
-      context,
-      offset: nested.end
-    }),
-    text: ""
-  } satisfies Edit));
+  const isInPlace = selector !== rule.selector || isWrittenOut({
+    rule,
+    selector
+  });
+  return isInPlace ? flattenInPlace({
+    css: context.css,
+    cssStart: context.cssStart,
+    resolve,
+    rule,
+    selector
+  }) : selectorEdit({
+    context,
+    rule,
+    resolve
+  });
 }
 
 // `(.card)` or `(.card) to (.limit)`: the text inside the parentheses.
@@ -133,7 +148,7 @@ function scopedSelector({ root, selector }: {
   });
 }
 
-// An `@scope` is replaced by its rules written out under the root.
+// An `@scope` is taken away around its rules, each written out under the root.
 function scopeEdits({ context, block }: {
   context: Context;
   block: AtRuleBlock;
@@ -155,30 +170,33 @@ function scopeEdits({ context, block }: {
     return [];
   }
 
-  const text = rules.flatMap(rule => flattenRule({
-    rule,
-    parent: null
-  })).map(entry => serializeFlatRule({
-    rule: entry,
-    selector: resolveSelectorList({
-      context,
-      selectors: scopedSelector({
-        root: scope.root,
-        selector: entry.selector
-      }),
-      at: position,
-      limit: scope.limit
-    }),
-    omitted: context.removed
-  })).join("\n");
+  const end = absolute({
+    context,
+    offset: block.end
+  });
   return [{
     start: position,
     end: absolute({
       context,
-      offset: block.end
+      offset: openBraceAfter({
+        css: context.css,
+        start: block.start
+      }) + 1
     }),
-    text
-  } satisfies Edit];
+    text: ""
+  }, ...rules.flatMap(rule => ruleEdits({
+    context,
+    rule,
+    selector: scopedSelector({
+      root: scope.root,
+      selector: rule.selector
+    }),
+    limit: scope.limit
+  })), {
+    start: end - 1,
+    end,
+    text: ""
+  }] satisfies Edit[];
 }
 
 // The rules and the @scope blocks, in the other at-rules too.
@@ -188,9 +206,14 @@ function units(blocks: readonly Block[]) {
   while (pending.length > 0) {
     const block = pending.shift();
     const isUnit = block?.kind === BlockKind.RULE || block?.name === "scope";
+    const isGlobal = block?.kind === BlockKind.RULE && block.selector === GLOBAL_BLOCK;
+    if (isGlobal) {
+      continue;
+    }
+
     if (isUnit) {
       found.push(block);
-    } else if (block !== undefined) {
+    } else if (block !== undefined && !HOLDS_NO_SELECTORS.has(block.name)) {
       pending.unshift(...block.children ?? []);
     }
   }
@@ -203,21 +226,11 @@ export function styleEdits({ context, blocks }: {
   context: Context;
   blocks: readonly Block[];
 }) {
-  return units(blocks).flatMap(unit => {
-    const isRule = unit.kind === BlockKind.RULE;
-    if (isRule) {
-      return [...selectorEdit({
-        context,
-        rule: unit
-      }), ...hoistEdits({
-        context,
-        rule: unit
-      })];
-    }
-
-    return scopeEdits({
-      context,
-      block: unit
-    });
-  });
+  return units(blocks).flatMap(unit => (unit.kind === BlockKind.RULE ? ruleEdits({
+    context,
+    rule: unit
+  }) : scopeEdits({
+    context,
+    block: unit
+  })));
 }

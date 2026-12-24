@@ -11,8 +11,10 @@ import { buildTimeGroups } from "#src/css/translate/engine/lazy-groups.js";
 import { hasStyle, resolveVariable } from "#src/css/runtime/sheets/resources.js";
 import { unsupportedReason } from "#src/css/translate/unsupported/reasons.js";
 import { gridTrackProblem } from "#src/css/translate/layout/grid-track-verdicts.js";
-import { expandDeclaration } from "#src/css/translate/shorthand/shorthands.js";
+import { expandRule } from "#src/css/translate/functions/keywords/wide-keywords.js";
+import { boxLonghands, hasBorderSide } from "#src/css/translate/layout/rule-longhands.js";
 import { computeDeclarations } from "#src/css/translate/engine/cascade.js";
+import { sizeDeclarations } from "#src/css/translate/text/build/sized-text.js";
 
 // Every keyframe property must be one WinUI animates, found now rather than when the animation runs.
 /** Reports what the keyframes cannot do. */
@@ -37,12 +39,12 @@ function reportPaintedState({ rule, writes, report }: {
   writes: ReturnType<typeof lowerDeclarations>["writes"];
   report: LowerOptions["report"];
 }) {
-  const { elementType, state } = rule;
+  const { elementType } = rule;
   const declaration = rule.declarations.find(({ property }) => property === "background-image");
   const isPainted = writes.some(write => PAINT_TARGETS.has(write.target));
   const isDriven = elementType !== null && isTemplateDriven({
     elementType,
-    state
+    rule
   });
   const isRefused = isPainted && isDriven && declaration !== undefined;
   if (isRefused) {
@@ -61,6 +63,7 @@ export function validateRules({ translator, catalogue }: {
 }) {
   const groups = buildTimeGroups();
   const shorthands = new Map(groups.flatMap(group => [...group.shorthands ?? []]));
+  const hasSides = hasBorderSide(translator.rules);
   for (const rule of translator.rules) {
     const options: LowerOptions = {
       elementType: rule.elementType,
@@ -93,12 +96,23 @@ export function validateRules({ translator, catalogue }: {
         position
       })
     };
-    const expanded = rule.declarations.flatMap(declaration => expandDeclaration({
-      declaration,
+    rule.declarations = boxLonghands({
+      written: rule.declarations,
+      longhands: expandRule({
+        declarations: rule.declarations,
+        options,
+        shorthands,
+        groups
+      }),
       options,
-      extra: shorthands
-    }));
-    rule.declarations = expanded;
+      shorthands,
+      hasSides,
+      tries: translator.positionTries
+    });
+    rule.declarations = sizeDeclarations({
+      rule,
+      report: options.report
+    });
     const lowered = lowerDeclarations({
       computed: computeDeclarations({
         matched: [rule],

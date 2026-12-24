@@ -5,7 +5,7 @@ import { test } from "node:test";
 
 const resources = loadWinuiCatalogue();
 const FILE = "C:/project/card.svelte";
-const IMPORTS = "import { Border, Button, FontIcon, Grid, PathIcon, StackPanel, TextBlock } from \"winui-svelte/components\";";
+const IMPORTS = "import { Border, Button, FontIcon, Grid, PathIcon, Run, StackPanel, TextBlock } from \"winui-svelte/components\";";
 
 function check({ markup, style, imports = IMPORTS }: {
   markup: string;
@@ -121,8 +121,39 @@ test("an element the app's own component or a class set by an expression is neve
   );
   assert.deepEqual(
     check({
-      markup: "<PathIcon class={name} data=\"M0,0\" />\n<PathIcon {...rest} />\n<span class=\"icon\"></span>",
+      markup: "<PathIcon class={name} data=\"M0,0\" />\n<PathIcon {...rest} />\n<my-icon class=\"icon\"></my-icon>",
       style: "  .icon {\n    font-size: 1px;\n  }"
+    }), []
+  );
+});
+
+test("a part of a text is checked against what it has, as an element is", () => {
+  const markup = "<TextBlock><Run class=\"word\" text=\"a\" /></TextBlock>";
+  const [problem] = check({
+    markup,
+    style: "  .word {\n    margin: 4px;\n  }"
+  });
+  assert.match(problem?.message ?? "", /property margin is not supported on <run> \(WinUI's Run has no Margin/u);
+  assert.deepEqual(
+    check({
+      markup,
+      style: "  .word {\n    color: red;\n    font-weight: 700;\n    text-transform: uppercase;\n  }"
+    }), []
+  );
+});
+
+test("a gradient needs an element with a Background, unless it is clipped to the text", () => {
+  const markup = "<TextBlock class=\"title\" text=\"a\" />";
+  const gradient = "background-image: linear-gradient(red, blue);";
+  const [problem] = check({
+    markup,
+    style: `  .title {\n    ${gradient}\n  }`
+  });
+  assert.match(problem?.message ?? "", /background-image is not supported on <text-block>/u);
+  assert.deepEqual(
+    check({
+      markup,
+      style: `  .title {\n    ${gradient}\n  }\n\n  .title {\n    background-clip: text;\n  }`
     }), []
   );
 });

@@ -134,8 +134,8 @@ export const fakeNative: CssNative = {
     catalogue: resources,
     key
   }),
-  setStyle(target, style) {
-    const fakeControl = fake(target);
+  setStyle({ control, style }) {
+    const fakeControl = fake(control);
     fakeControl.style = style === null ? null : String(read(style, "xaml"));
     fakeControl.styleChanges++;
   },

@@ -1,3 +1,4 @@
+import { isRecord } from "#src/renderer/host/values/reflect.js";
 import type { BoxedValue, NativeValue } from "#src/winrt/native-value.js";
 import type { CssWinui } from "./native.ts";
 import { gridLengthParts, GridUnit } from "#src/components/values/values.js";
@@ -83,11 +84,6 @@ export function whenLoaded({ control, run }: {
 /** A member of an object by name. */
 export function memberOf(property: string) {
   return `${property.charAt(0).toLowerCase()}${property.slice(1)}`;
-}
-
-/** Whether a value is an object. */
-export function isRecord(value: NativeValue): value is Record<string, NativeValue> {
-  return (typeof value === "object" || typeof value === "function") && value !== null;
 }
 
 /** Reads a member of a value that may not be an object. */

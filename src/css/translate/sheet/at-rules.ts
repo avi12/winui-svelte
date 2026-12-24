@@ -1,27 +1,28 @@
-import { addSelectorRule } from "./style-rules.ts";
-import { withParent } from "./style-rules.ts";
-import type { RuleBlock } from "#src/css/parse/syntax/parser.js";
-import { parseSelectorList } from "#src/css/parse/selectors/selectors.js";
+import { type Surroundings, underContainer, underMedia } from "./conditional-at-rules.ts";
+import { addFamily, addKeyframesOnce, addRegisteredProperty, checkCharset, refuse, type WrittenAtRule } from "./sheet-wide-at-rules.ts";
+import { addSelectorRule, withParent } from "./style-rules.ts";
+import { report, reportDeclarationProblem, reportError } from "./translator.ts";
 import type { Translator } from "./translator.ts";
-import type { AtRuleBlock, Block } from "#src/css/parse/syntax/parser.js";
-import { ColorScheme } from "#src/css/translate/types.js";
-import type { MediaCondition } from "#src/css/parse/conditions/media.js";
-import { BlockKind } from "#src/css/parse/syntax/parser.js";
-
-import { environmentQuery, reportError, SCHEME_QUERIES, schemeOf } from "./translator.ts";
+import { rebaseUrls } from "#src/css/conditions/imports/rebase-urls.js";
+import { splitStyleProperties } from "#src/css/conditions/scope/style-properties.js";
+import { parseSelectorList } from "#src/css/parse/selectors/selectors.js";
+import type { ParsedSelector } from "#src/css/parse/selectors/selectors.js";
+import { type AtRuleBlock, type Block, BlockKind, type RuleBlock } from "#src/css/parse/syntax/parser.js";
 import { splitCommas } from "#src/css/parse/syntax/split.js";
 import { declareLayer, withinLayer } from "#src/css/translate/engine/layers.js";
-import { parseContainerQuery, parseMediaQuery } from "#src/css/parse/conditions/media.js";
-import { parseMediaList } from "#src/css/media/query.js";
-import { addFontFace, addKeyframes, addProperty } from "./definition-at-rules.ts";
+import { ColorScheme, SEVERITY_WARNING } from "#src/css/translate/types.js";
+import { unsupportedAtRuleReason } from "#src/css/translate/unsupported/reasons.js";
+
+const LAYER_NAME = /^-?[a-z_][\w-]*(?:\.-?[a-z_][\w-]*)*$/iu;
+
+type AtRule<Extra = object> = Surroundings & Extra & {
+  readonly translator: Translator;
+};
+
+type SheetAtRule = (input: WrittenAtRule) => void;
 
 /** Adds the blocks nested in an at-rule. */
-export function addBlocks({ translator, blocks, scheme, media }: {
-  translator: Translator;
-  blocks: Block[];
-  scheme: ColorScheme;
-  media: MediaCondition | null;
-}) {
+export function addBlocks({ translator, blocks, scheme, media }: AtRule<{ blocks: readonly Block[] }>) {
   for (const block of blocks) {
     const isRuleBlock = block.kind === BlockKind.RULE;
     if (isRuleBlock) {
@@ -45,12 +46,7 @@ export function addBlocks({ translator, blocks, scheme, media }: {
 
 // `@starting-style { ... }`: the rules style the element until its first layout. Its rules
 // must not be in a media query: the state an entrance starts from does not change with the size.
-function addStartingStyle({ translator, block, scheme, media }: {
-  translator: Translator;
-  block: AtRuleBlock;
-  scheme: ColorScheme;
-  media: MediaCondition | null;
-}) {
+function addStartingStyle({ translator, block, scheme, media }: WrittenAtRule) {
   const { children } = block;
   const isReadable = children !== null && block.prelude.trim() === "" && !translator.isStartingStyle;
   if (!isReadable) {
@@ -75,16 +71,22 @@ function addStartingStyle({ translator, block, scheme, media }: {
   }
 }
 
-// `@layer a, b;` orders layers; `@layer a { ... }` puts its rules in one.
-function addLayer({ translator, block, scheme, media }: {
-  translator: Translator;
-  block: AtRuleBlock;
-  scheme: ColorScheme;
-  media: MediaCondition | null;
-}) {
+// `@layer a, b.c;` orders layers; `@layer a { ... }` puts its rules in one, `@layer { ... }` in one of their own.
+function addLayer({ translator, block, scheme, media }: WrittenAtRule) {
   const { children } = block;
   const names = splitCommas(block.prelude).filter(name => name !== "");
   const isStatement = children === null;
+  const isCountRight = isStatement ? names.length > 0 : names.length <= 1;
+  const isReadable = isCountRight && names.every(name => LAYER_NAME.test(name));
+  if (!isReadable) {
+    reportError({
+      translator,
+      message: "@layer takes the names of layers and a semicolon (@layer base, app.cards;), or one name at most and a block",
+      generatedAt: block.at
+    });
+    return;
+  }
+
   if (isStatement) {
     for (const name of names) {
       declareLayer({
@@ -110,125 +112,133 @@ function addLayer({ translator, block, scheme, media }: {
   });
 }
 
-// The bounds an @media (min-width...) or an @container asks for; null for any other at-rule.
-function sizeQueryOf(block: AtRuleBlock) {
-  const queries = new Map([
-    ["media", parseMediaQuery],
-    ["container", parseContainerQuery]
-  ]);
-  return queries.get(block.name)?.(block.prelude) ?? null;
-}
-
-// An @media of environment terms (not a scheme the theme dictionaries follow): the one evaluator reads it at run time.
-function environmentMedia({ translator, block }: {
-  translator: Translator;
+// The rules of an at-rule that is about what surrounds it, unless its condition is refused.
+function addConditional({ translator, block, scheme, media, under }: AtRule<{
   block: AtRuleBlock;
-}) {
-  const isMedia = block.name === "media";
-  const isScheme = SCHEME_QUERIES.some(([query]) => query.test(block.prelude));
-  const isOther = !isMedia || isScheme;
-  if (isOther) {
-    return undefined;
-  }
-
-  const parsed = parseMediaList(block.prelude);
-  const [unknownFeature] = parsed.unknown;
-  const hasUnknownFeature = unknownFeature !== undefined;
-  if (hasUnknownFeature) {
+  under: typeof underMedia;
+}>) {
+  const { children } = block;
+  const isBlockMissing = children === null;
+  if (isBlockMissing) {
     reportError({
       translator,
-      message: `@media (${unknownFeature}) is not a media feature this library can answer (see the table of media features in src/css/API.md)`,
+      message: `@${block.name} ${block.prelude} needs a block of rules`,
       generatedAt: block.at
     });
-    return null;
+    return;
   }
 
-  return environmentQuery(block.prelude);
+  const inner = under({
+    translator,
+    block,
+    outer: {
+      scheme,
+      media
+    }
+  });
+  const isRead = inner !== null;
+  if (isRead) {
+    addBlocks({
+      translator,
+      blocks: children,
+      ...inner
+    });
+  }
 }
 
-// Adds the rules of an @media of environment terms; false where the at-rule is another kind.
-function addEnvironmentBlock({ translator, block, scheme }: {
-  translator: Translator;
-  block: AtRuleBlock;
-  scheme: ColorScheme;
-}) {
-  const environment = environmentMedia({
-    translator,
-    block
-  });
-  const isReported = environment === null;
-  if (isReported) {
-    return true;
-  }
-
+// An `@import` whose stylesheet the build wrote in its place: `block.prelude` is its number.
+function addImport({ translator, block, scheme, media }: WrittenAtRule) {
+  const sheet = translator.imports[Number(block.prelude)];
   const { children } = block;
-  const isEnvironmentBlock = environment !== undefined && children !== null;
-  if (!isEnvironmentBlock) {
-    return false;
+  const isMisplaced = children === null || sheet === undefined;
+  if (isMisplaced) {
+    reportError({
+      translator,
+      message: `@import ${block.prelude} must stand at the top of the stylesheet, outside every other rule`,
+      generatedAt: block.at
+    });
+    return;
   }
 
-  addBlocks({
-    translator,
+  rebaseUrls({
     blocks: children,
-    scheme,
-    media: environment
+    base: sheet.base
   });
-  return true;
+  const { layer, media: query } = sheet.statement;
+  function addSheet() {
+    const outer = {
+      translator,
+      scheme,
+      media
+    };
+    const isConditional = query !== "";
+    if (isConditional) {
+      addConditional({
+        ...outer,
+        under: underMedia,
+        block: {
+          ...block,
+          name: "media",
+          prelude: query
+        }
+      });
+      return;
+    }
+
+    addBlocks({
+      ...outer,
+      blocks: children ?? []
+    });
+  }
+  const isLayered = layer !== null;
+  if (!isLayered) {
+    addSheet();
+    return;
+  }
+
+  withinLayer({
+    order: translator.layers,
+    name: layer,
+    body: addSheet
+  });
 }
 
-type SheetAtRule = (input: {
-  translator: Translator;
-  block: AtRuleBlock;
-}) => void;
-
-// The at-rules that record something for the whole sheet, wherever they are written.
-const SHEET_AT_RULES: ReadonlyMap<string, SheetAtRule> = new Map([["property", addProperty]]);
-
-// The ones that are only the sheet's own when not inside an @media or a color scheme.
-const TOP_LEVEL_AT_RULES: ReadonlyMap<string, SheetAtRule> = new Map([
-  ["font-face", addFontFace],
-  ["keyframes", addKeyframes]
+const AT_RULES: ReadonlyMap<string, SheetAtRule> = new Map<string, SheetAtRule>([
+  ["property", addRegisteredProperty],
+  ["keyframes", addKeyframesOnce],
+  ["starting-style", addStartingStyle],
+  ["layer", addLayer],
+  ["import", addImport],
+  ["charset", checkCharset],
+  ["font-face", ({ media, ...input }) => (media === null ? addFamily({
+    ...input,
+    media
+  }) : refuse({
+    ...input,
+    reason: "a font file is registered once, for the whole app: write it outside the condition"
+  }))],
+  ["media", input => addConditional({
+    ...input,
+    under: underMedia
+  })],
+  ["container", input => addConditional({
+    ...input,
+    under: underContainer
+  })],
+  // One that is left could not be read, and was reported so
+  ["supports", () => undefined],
+  // What these declare was read before the rules
+  ["custom-media", () => undefined],
+  ["font-feature-values", () => undefined]
 ]);
 
-function addSheetAtRule({ translator, block, isTopLevel }: {
-  translator: Translator;
-  block: AtRuleBlock;
-  isTopLevel: boolean;
-}) {
-  const topLevel = isTopLevel ? TOP_LEVEL_AT_RULES.get(block.name) : undefined;
-  const handler = SHEET_AT_RULES.get(block.name) ?? topLevel;
+/** Adds an at-rule to the sheet being translated. */
+function addAtRule({ translator, block, scheme, media }: WrittenAtRule) {
+  const handler = AT_RULES.get(block.name);
   const isHandled = handler !== undefined;
   if (isHandled) {
     handler({
       translator,
-      block
-    });
-  }
-
-  return isHandled;
-}
-
-/** Adds an at-rule to the sheet being translated. */
-function addAtRule({ translator, block, scheme, media }: {
-  translator: Translator;
-  block: AtRuleBlock;
-  scheme: ColorScheme;
-  media: MediaCondition | null;
-}) {
-  const isNestedMedia = scheme !== ColorScheme.DEFAULT || media !== null;
-  const isSheetAtRule = addSheetAtRule({
-    translator,
-    block,
-    isTopLevel: !isNestedMedia
-  });
-  if (isSheetAtRule) {
-    return;
-  }
-
-  const isStarting = block.name === "starting-style";
-  if (isStarting) {
-    addStartingStyle({
-      translator,
       block,
       scheme,
       media
@@ -236,85 +246,99 @@ function addAtRule({ translator, block, scheme, media }: {
     return;
   }
 
-  const isLayer = block.name === "layer";
-  if (isLayer) {
-    addLayer({
-      translator,
-      block,
-      scheme,
-      media
-    });
-    return;
-  }
-
-  const sizeQuery = isNestedMedia ? null : sizeQueryOf(block);
-  const { children } = block;
-  const isSizeBlock = sizeQuery !== null && children !== null;
-  if (isSizeBlock) {
-    addBlocks({
-      translator,
-      blocks: children,
-      scheme,
-      media: sizeQuery
-    });
-    return;
-  }
-
-  if (isNestedMedia) {
-    reportError({
-      translator,
-      message: `@${block.name} inside @media has no WinUI meaning`,
-      generatedAt: block.at
-    });
-    return;
-  }
-
-  const isEnvironmentHandled = addEnvironmentBlock({
+  const reason = unsupportedAtRuleReason(block.name);
+  refuse({
     translator,
     block,
-    scheme
+    reason: reason === "" ? "CSS has no at-rule of this name" : reason
   });
-  if (isEnvironmentHandled) {
+}
+
+// The rule of one selector, with the custom properties the style queries read on the elements it styles.
+function addStyledSelector({ translator, block, selector, scheme, media, values }: AtRule<{
+  block: RuleBlock;
+  selector: ParsedSelector;
+  values: ReadonlyMap<string, string>;
+}>) {
+  addSelectorRule({
+    translator,
+    block,
+    selector,
+    scheme,
+    media
+  });
+  const isRead = values.size > 0 && selector.pseudoElement === null;
+  if (!isRead) {
     return;
   }
 
-  const inner = schemeOf({
-    translator,
-    block
-  });
-  const canNest = inner !== null && children !== null;
-  if (canNest) {
-    addBlocks({
-      translator,
-      blocks: children,
-      scheme: inner,
-      media: environmentQuery(block.prelude)
-    });
-  } else if (inner !== null) {
+  const isConditional = selector.isRoot ? media !== null : selector.state !== null;
+  if (isConditional) {
     reportError({
       translator,
-      message: `@${block.name} has no WinUI meaning`,
+      message: `${[...values.keys()].join(", ")} has no WinUI meaning here (a style query reads what :root has always and what a rule without a state gives an element: put the condition in the @container, beside style())`,
       generatedAt: block.at
     });
+    return;
+  }
+
+  // Under a color scheme the resources of a rule are the theme dictionaries', and its other values a rule under the query
+  const isScheme = scheme !== ColorScheme.DEFAULT;
+  if (isScheme) {
+    addSelectorRule({
+      translator,
+      block: {
+        ...block,
+        declarations: []
+      },
+      selector,
+      scheme: ColorScheme.DEFAULT,
+      media
+    });
+  }
+
+  const rule = selector.isRoot ? undefined : translator.rules.at(-1);
+  const isRule = rule !== undefined;
+  if (isRule) {
+    rule.customs = Object.fromEntries(values);
   }
 }
-
 
 /** Adds a style rule and what it nests. */
-function addRuleBlock({ translator, block, scheme, media }: {
-  translator: Translator;
-  block: RuleBlock;
-  scheme: ColorScheme;
-  media: MediaCondition | null;
-}) {
+function addRuleBlock({ translator, block, scheme, media }: AtRule<{ block: RuleBlock }>) {
+  const { values, declarations, unread } = splitStyleProperties({
+    block,
+    names: translator.scope.styles.names
+  });
+  for (const { property, value, at } of unread) {
+    reportDeclarationProblem({
+      translator,
+      at: translator.mapPosition(at),
+      message: `${property}: a style query compares what is written, and ${value} is read by WinUI alone: write the value out`
+    });
+  }
+
   for (const result of parseSelectorList(block.selector)) {
     if (result.isValid) {
-      addSelectorRule({
+      for (const warning of result.warnings) {
+        report({
+          translator,
+          severity: SEVERITY_WARNING,
+          message: `selector "${block.selector}": ${warning}`,
+          position: translator.mapPosition(block.at)
+        });
+      }
+
+      addStyledSelector({
         translator,
-        block,
+        block: {
+          ...block,
+          declarations
+        },
         selector: result.selector,
         scheme,
-        media
+        media,
+        values
       });
     } else {
       reportError({
@@ -325,27 +349,30 @@ function addRuleBlock({ translator, block, scheme, media }: {
     }
   }
 
-  for (const child of block.nested) {
-    addRuleBlock({
-      translator,
-      block: withParent({
-        child,
-        parent: block.selector
-      }),
-      scheme,
-      media
-    });
-  }
+  // In the order they are written, which the cascade counts
+  for (const nestedAt of [...block.nested, ...block.nestedAtRules].toSorted((first, second) => first.start - second.start)) {
+    const isRule = nestedAt.kind === BlockKind.RULE;
+    if (isRule) {
+      addRuleBlock({
+        translator,
+        block: withParent({
+          child: nestedAt,
+          parent: block.selector
+        }),
+        scheme,
+        media
+      });
+      continue;
+    }
 
-  for (const nestedAt of block.nestedAtRules) {
     addAtRule({
       translator,
       block: {
         ...nestedAt,
-        children: (nestedAt.children ?? []).map(child => (child.kind === BlockKind.RULE ? withParent({
+        children: nestedAt.children?.map(child => (child.kind === BlockKind.RULE ? withParent({
           child,
           parent: block.selector
-        }) : child))
+        }) : child)) ?? null
       },
       scheme,
       media

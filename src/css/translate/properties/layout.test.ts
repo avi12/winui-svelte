@@ -6,9 +6,9 @@ import { test } from "node:test";
 test("a text-transform WinUI cannot show is a build error", () => {
   const result = lower({
     elementType: "text-block",
-    declarations: "text-transform: full-width"
+    declarations: "text-transform: math-auto"
   });
-  assert.match(result.errors.join(), /text-transform: expected none, uppercase, lowercase or capitalize/u);
+  assert.match(result.errors.join(), /text-transform: expected none, or one of uppercase, lowercase and capitalize/u);
 });
 
 test("clip-path becomes a write of the shape, as JSON the window reads", () => {
@@ -22,17 +22,17 @@ test("clip-path becomes a write of the shape, as JSON the window reads", () => {
   assert.deepEqual(JSON.parse(value), {
     kind: "circle",
     radius: {
-      value: 40,
-      isPercent: true
+      percent: 40,
+      pixels: 0
     },
     center: {
       x: {
-        value: 10,
-        isPercent: false
+        percent: 0,
+        pixels: 10
       },
       y: {
-        value: 20,
-        isPercent: false
+        percent: 0,
+        pixels: 20
       }
     }
   });
@@ -48,8 +48,8 @@ test("a clip-path that is not a shape fails the build and says why", () => {
   assert.match(
     lower({
       elementType: null,
-      declarations: "clip-path: rect(0 10px 10px 0)"
-    }).errors.join(), /rect\(\) has no WinUI meaning/u
+      declarations: "clip-path: url(#shape)"
+    }).errors.join(), /which WinUI has no element for/u
   );
   assert.match(
     lower({
@@ -96,7 +96,7 @@ test("filter, backdrop-filter, mix-blend-mode and mask become one write of the e
     radius: 10
   }]);
   assert.equal(effects.blend, "multiply");
-  assert.equal(effects.mask.kind, "gradient");
+  assert.equal(effects.mask[0].source.kind, "gradient");
 });
 
 test("a filter, a blend mode or a mask that is not one fails the build and says why", () => {
@@ -109,7 +109,7 @@ test("a filter, a blend mode or a mask that is not one fails the build and says 
   assert.match(
     lower({
       elementType: null,
-      declarations: "mix-blend-mode: plus-lighter"
+      declarations: "mix-blend-mode: dissolve"
     }).errors.join(), /is not a blend mode/u
   );
   assert.match(

@@ -17,6 +17,7 @@ export const ValidationCode = {
   UNSUPPORTED_PROPERTY: "unsupported-property",
   UNSUPPORTED_ON_ELEMENT: "unsupported-on-element",
   UNSUPPORTED_AT_RULE: "unsupported-at-rule",
+  UNSUPPORTED_SELECTOR: "unsupported-selector",
   UNSUPPORTED_UNIT: "unsupported-unit",
   UNSUPPORTED_GRID_TRACK: "unsupported-grid-track",
   PARTIAL_SUPPORT: "partial-support",

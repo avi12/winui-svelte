@@ -14,7 +14,7 @@ import { control, fake, fakeNative, fakeStore, sheet, styledFakeElement } from "
 import { textTransforms } from "#src/css/runtime/sheets/text-transforms.js";
 import { positionGroups } from "#src/css/translate/layout/position-properties.js";
 import { visualEffectGroups } from "#src/css/translate/paint/visual-effect-properties.js";
-import { clipGroups } from "#src/css/translate/shape/clip-properties.js";
+import { clipGroups } from "#src/css/translate/shape/clip/clip-properties.js";
 import { compatGroups } from "#src/css/translate/shorthand/compat-properties.js";
 import { queryGroups } from "#src/css/translate/state/query-properties.js";
 import { stickyGroups, type StickyHost } from "#src/css/translate/sticky/sticky-properties.js";

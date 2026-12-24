@@ -43,6 +43,20 @@ const XML_ESCAPES = new Map([
   ["\"", "&quot;"]
 ]);
 
+/** Every state a rule asks about, the ones that must not hold too. */
+export function statesOfRule({ state, moreStates = [], notStates = [] }: Pick<Rule, "state" | "moreStates" | "notStates">) {
+  return [...state === null ? [] : [state], ...moreStates, ...notStates];
+}
+
+/** Whether the states an element is in are the ones a rule asks for. */
+export function isInStates({ rule: { state, moreStates = [], notStates = [] }, states }: {
+  rule: Pick<Rule, "state" | "moreStates" | "notStates">;
+  states: ReadonlySet<PseudoState>;
+}) {
+  const hasFirst = state === null || states.has(state);
+  return hasFirst && moreStates.every(each => states.has(each)) && !notStates.some(each => states.has(each));
+}
+
 // A rule outside every layer beats the layered ones.
 function layerOf(ranked: RankedRule) {
   return ranked.rule.layer ?? Number.POSITIVE_INFINITY;
@@ -57,7 +71,10 @@ function ruleApplies({ rule, facts, isStateIgnored, isMediaIgnored }: {
   const isTypeMatch = rule.elementType === null || rule.elementType === facts.elementType;
   const hasClasses = rule.classes.every(name => facts.classes.has(name));
   const hasNoExcluded = (rule.notClasses ?? []).every(name => !facts.classes.has(name));
-  const isStateActive = rule.state === null || isStateIgnored || facts.states.has(rule.state);
+  const isStateActive = isStateIgnored || isInStates({
+    rule,
+    states: facts.states
+  });
   const isMediaActive = rule.media === undefined || isMediaIgnored;
   const isStartingActive = rule.startingStyle === undefined || facts.isStarting === true;
   return isTypeMatch && hasClasses && hasNoExcluded && isStateActive && isMediaActive && isStartingActive;
@@ -102,10 +119,43 @@ export function matchingRules({ rules, facts, isStateIgnored = false }: {
   }).map(ranked => ranked.rule);
 }
 
+/** The property that stands for every other one. */
+export const ALL_PROPERTIES = "all";
+
+/** The keywords a sheet's cascade is rolled back with: to WinUI's own value, or to the layers below. */
+export const Rollback = {
+  INITIAL: "initial",
+  UNSET: "unset",
+  REVERT: "revert",
+  LAYER: "revert-layer"
+} as const;
+
+const TO_WINUI: ReadonlySet<string> = new Set([Rollback.INITIAL, Rollback.UNSET, Rollback.REVERT]);
+
+// A declaration takes its place among the ones before it; `revert-layer` gives the place back to the layers below.
+function place({ values, below, declaration }: {
+  values: Map<string, Declaration>;
+  below: ReadonlyMap<string, Declaration>;
+  declaration: Declaration;
+}) {
+  const { property, value } = declaration;
+  const isAll = property === ALL_PROPERTIES;
+  for (const name of isAll ? [...values.keys(), property] : [property]) {
+    const earlier = value === Rollback.LAYER ? below.get(name) : declaration;
+    values.set(
+      name, earlier ?? {
+      ...declaration,
+      value: Rollback.UNSET
+    }
+    );
+  }
+}
+
 /**
  * The declarations that win for an element: later ones win, `!important`
  * ones win over every other, and the element's own `style` declarations
- * come last.
+ * come last. One that wins with `unset`, `initial` or `revert` leaves the
+ * property to WinUI: it is not among them.
  */
 export function computeDeclarations({ matched, inline }: {
   matched: readonly Rule[];
@@ -113,12 +163,29 @@ export function computeDeclarations({ matched, inline }: {
 }) {
   const normal = new Map<string, Declaration>();
   const important = new Map<string, Declaration>();
-  const declarations = [...matched.flatMap(rule => rule.declarations), ...inline];
-  for (const declaration of declarations) {
-    (declaration.isImportant ? important : normal).set(declaration.property, declaration);
+  let below: ReadonlyMap<string, Declaration> = new Map();
+  let current: number | null | undefined = null;
+  for (const { layer, declarations } of [...matched, {
+    layer: null,
+    declarations: inline
+  }]) {
+    const isNextLayer = layer !== current;
+    if (isNextLayer) {
+      below = new Map(normal);
+      current = layer;
+    }
+
+    for (const declaration of declarations) {
+      place({
+        values: declaration.isImportant ? important : normal,
+        below,
+        declaration
+      });
+    }
   }
 
-  return new Map([...normal, ...important]);
+  const winning = new Map([...important.has(ALL_PROPERTIES) ? [] : normal, ...important]);
+  return new Map([...winning].filter(([, { value }]) => !TO_WINUI.has(value)));
 }
 
 /**
@@ -153,6 +220,25 @@ export function xamlTypeName(elementType: string) {
   return elementType.split("-").map(word => `${word.charAt(0).toUpperCase()}${word.slice(1)}`).join("");
 }
 
+function settingValue({ property, value }: Extract<LoweredStyle["setters"][number], { kind: typeof OUTPUT_SETTER }>) {
+  return escapeAttribute(property === FONT_FAMILY_PROPERTY ? fontFamilySource(value) : value);
+}
+
+/**
+ * The XAML of an element that has what a rule set lowered to as its own
+ * values: what a part of a text (a run, a paragraph) is styled from, since
+ * WinUI gives a Style to elements only.
+ */
+export function valuedXaml({ elementType, setters }: {
+  elementType: string;
+  setters: LoweredStyle["setters"];
+}) {
+  const name = xamlTypeName(elementType);
+  const attributes = setters.map(entry => entry.kind === OUTPUT_SETTER ? ` ${entry.property}="${settingValue(entry)}"` : "");
+  const children = setters.map(entry => entry.kind === OUTPUT_SETTER ? "" : `<${name}.${entry.property}>${entry.xaml}</${name}.${entry.property}>`);
+  return `<${name} ${XAML_NAMESPACES}${attributes.join("")}>${children.join("")}</${name}>`;
+}
+
 /** The XAML of a Style for one element type, from what a rule set lowered to. */
 export function styleXaml({ key, elementType, lowered }: {
   key: string;
@@ -163,8 +249,7 @@ export function styleXaml({ key, elementType, lowered }: {
   const setters = lowered.setters.map(entry => {
     const isSetter = entry.kind === OUTPUT_SETTER;
     if (isSetter) {
-      const value = entry.property === FONT_FAMILY_PROPERTY ? fontFamilySource(entry.value) : entry.value;
-      return `  <Setter Property="${entry.property}" Value="${escapeAttribute(value)}"/>`;
+      return `  <Setter Property="${entry.property}" Value="${settingValue(entry)}"/>`;
     }
 
     return `  <Setter Property="${entry.property}"><Setter.Value>${entry.xaml}</Setter.Value></Setter>`;

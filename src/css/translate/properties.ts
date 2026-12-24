@@ -227,9 +227,10 @@ export function lowerDeclarations({ computed, options, extraGroups = [] }: {
   options: LowerOptions;
   extraGroups?: readonly PropertyGroup[];
 }) {
+  const replaced = new Set(extraGroups.flatMap(group => group.replaces ?? []));
   const groups = [
     ...extraGroups.filter(group => group.isFallback === true),
-    ...propertyGroups,
+    ...propertyGroups.filter(group => !group.members.some(member => replaced.has(member))),
     ...extraGroups.filter(group => group.isFallback !== true)
   ];
   const knownMembers = new Set(groups.flatMap(group => group.members));

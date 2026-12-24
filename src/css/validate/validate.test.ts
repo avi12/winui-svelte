@@ -55,12 +55,11 @@ test("grid tracks: auto, px and fr mix, and repeat(N) expands", () => {
 });
 
 test("grid tracks with no WinUI equivalent say what to write", () => {
-  assert.deepEqual(messages(".a { grid-template-columns: repeat(auto-fill, 100px) }"), [
-    "repeat(auto-fill, ...) has no WinUI equivalent: write explicit tracks, for example repeat(3, 1fr) or 1fr 1fr 1fr"
-  ]);
+  assert.deepEqual(messages(".a { grid-template-columns: repeat(auto-fill, 100px) }"), []);
+  assert.match(messages(".a { grid-template-columns: repeat(auto-fill, 1fr) }").join(), /repeat\(auto-fill, \.\.\.\) has no WinUI equivalent here: it counts the tracks that fit/u);
   assert.match(messages(".a { grid-template-rows: subgrid }").join(), /subgrid has no WinUI equivalent/u);
   assert.match(messages(".a { grid-template-rows: masonry }").join(), /masonry has no WinUI equivalent/u);
-  assert.match(messages(".a { grid-template-columns: [side] 1fr }").join(), /named line \[side\]/u);
+  assert.match(messages("@media (min-width: 600px) { .a { grid-template-columns: [side] 1fr } }").join(), /named line \[side\]/u);
   assert.match(messages(".a { grid-template-columns: 25% 1fr }").join(), /% track 25% has no WinUI equivalent: use fr/u);
   const [partial] = validate(".a { grid-template-columns: min-content 1fr }");
   assert.deepEqual([partial?.severity, partial?.code], ["warning", "partial-support"]);
@@ -105,7 +104,7 @@ test("a keyword property completes with the keywords the translator accepts, and
 });
 
 // The three channels, one fixture: the same declaration is underlined with the same words.
-const FIXTURE = component(".a {\n  display: grid;\n  grid-template-columns: repeat(auto-fill, 100px);\n}");
+const FIXTURE = component(".a {\n  display: grid;\n  grid-template-columns: repeat(auto-fill, 1fr);\n}");
 
 test("the preprocessor, stylelint and the Vite plugin give the validator's diagnostic", async () => {
   const file = `${FOLDER}/fixture.svelte`;

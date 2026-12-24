@@ -1,4 +1,6 @@
+import type { RangeName } from "#src/css/parse/conditions/scroll-timeline.js";
 import type { MediaCondition } from "#src/css/parse/conditions/media.js";
+import type { ControlState } from "#src/css/parse/selectors/parts/control-state.js";
 
 /**
  * The words every part of the CSS translation shares. Nothing here imports
@@ -55,8 +57,8 @@ export const PseudoState = {
   CHECKED: "checked"
 } as const;
 
-/** One of the states in `PseudoState`. */
-export type PseudoState = (typeof PseudoState)[keyof typeof PseudoState];
+/** One of the states in `PseudoState`, or one the opt-in `states` module tells. */
+export type PseudoState = (typeof PseudoState)[keyof typeof PseudoState] | ControlState;
 
 /**
  * The color schemes a custom property can be declared for. Each is the key of a
@@ -95,13 +97,19 @@ export interface Rule {
   /** Set for a rule in `@starting-style`: it styles the element only until it is loaded (an entrance starts there). */
   startingStyle?: true;
   state: PseudoState | null;
-  /** Classes plus pseudo-class plus one for a type, as in CSS (`:where()` is 0). */
+  /** The states that must hold besides `state` (`:hover:focus`); absent for none. */
+  moreStates?: PseudoState[];
+  /** The states that must not hold (`:not(:hover)`); absent for none. */
+  notStates?: PseudoState[];
+  /** Ids, then classes and pseudo-classes, then types, as one number that sorts as in CSS (`:where()` is 0). */
   specificity: number;
   /** Source order across the whole sheet. */
   order: number;
   declarations: Declaration[];
-  /** The window size the rule applies at (an `@media (min-width...)` around it); absent for every size. */
+  /** What must hold for the rule to apply (an `@media` or an `@container` around it); absent for always. */
   media?: MediaCondition;
+  /** The custom properties of the rule that `@container style(...)` reads, with their values; absent for none. */
+  customs?: Readonly<Record<string, string>>;
   /**
    * A XAML ResourceDictionary of the custom properties declared in this rule,
    * or null: resources set on each element the rule matches (and so seen by the
@@ -114,6 +122,8 @@ export interface Rule {
 export interface KeyframeStep {
   /** From 0 (`from`) to 1 (`to`). */
   offset: number;
+  /** The named part of a view timeline the offset is in (`entry 25%`); absent for the whole animation. */
+  range?: RangeName;
   declarations: Declaration[];
 }
 
@@ -133,12 +143,16 @@ export interface StyleSheetData {
   keyframes: Keyframes[];
   /** A XAML ResourceDictionary of the sheet's `:root` custom properties, or null. */
   resourcesXaml: string | null;
+  /** The cascade layers it knows, in the order they are named; absent for none. A rule's `layer` is its place among them. */
+  layers?: readonly string[];
 }
 
 /** An `@font-face` of a style sheet: the family name inside the font file, and the file as the sheet wrote it. */
 export interface FontFaceRule {
   family: string;
   source: string;
+  /** Set for a WOFF or a WOFF2 file, which holds the font packed. */
+  isPacked?: true;
 }
 
 /** What translating a component's CSS produced. */

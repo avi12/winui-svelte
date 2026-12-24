@@ -112,6 +112,8 @@ The package installs with any of the three; an app runs on Bun 1.4.5 or newer
 | [Editor support](https://github.com/avi12/winui-svelte/blob/main/docs/guide/editor-support.md) | VS Code, WebStorm and the web-types file |
 | [Controls and forms](https://github.com/avi12/winui-svelte/blob/main/docs/guide/controls.md) | controls, forms, media, devices |
 | [Styling](https://github.com/avi12/winui-svelte/blob/main/docs/guide/styling.md) | CSS, templates, transitions |
+| [CSS support](https://github.com/avi12/winui-svelte/blob/main/src/css/SUPPORT.md) | every CSS feature browsers have, whether it is taken here, and why not |
+| [JavaScript](https://github.com/avi12/winui-svelte/blob/main/docs/guide/javascript.md) | the latest syntax and built-ins: what each runtime has, what the package adds, what is not finished |
 | [App features](https://github.com/avi12/winui-svelte/blob/main/docs/guide/app-features.md) | accessibility, state, drag and drop, web APIs, the host |
 | [Size and limitations](https://github.com/avi12/winui-svelte/blob/main/docs/guide/limitations.md) | bundle sizes and the known gaps |
 | [Development](https://github.com/avi12/winui-svelte/blob/main/docs/guide/development.md) | working in this repository |

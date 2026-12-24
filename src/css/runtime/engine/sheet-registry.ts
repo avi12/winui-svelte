@@ -2,6 +2,7 @@ import type { Keyframes, StyleSheetData } from "#src/css/translate/types.js";
 import type { ElementStyle } from "./element-style.ts";
 import type { CssNative } from "./runtime-types.ts";
 import type { RankedRule } from "#src/css/translate/engine/cascade.js";
+import { layeredRules } from "./providers.ts";
 import { builtStyles, extraGroups, stylesByXaml } from "./style-cache.ts";
 import type { PropertyGroup } from "#src/css/translate/engine/property-kit.js";
 import { RESOURCES_TARGET, XAML_SEPARATOR } from "#src/css/translate/engine/property-kit.js";
@@ -61,7 +62,9 @@ export function versionedId(id: string) {
 }
 
 function rebuildRules() {
-  rules = [...sheets.values()].flatMap(({ sheet, sequence }) => sheet.rules.map(rule => ({
+  const registered = [...sheets.values()];
+  const layered = layeredRules?.(registered.map(({ sheet }) => sheet));
+  rules = registered.flatMap(({ sheet, sequence }, i) => (layered?.[i] ?? sheet.rules).map(rule => ({
     rule,
     id: `${sheet.id}${ID_SEPARATOR}${rule.order}`,
     rank: sequence * RANK_STRIDE + rule.order
@@ -106,6 +109,12 @@ function refreshAll() {
   }
 }
 
+// A group is known by all it handles: one that only applies a write has no
+// property of its own, and two groups may read the same property.
+function groupKey({ members, writes = {} }: PropertyGroup) {
+  return [...members, ...Object.keys(writes)].join(" ");
+}
+
 /**
  * Opts into property groups the built-in ones leave out (a gradient
  * background, a transform, an outline: each costs a parser): a sheet that needs
@@ -113,8 +122,7 @@ function refreshAll() {
  */
 export function registerPropertyGroups(groups: readonly PropertyGroup[]) {
   for (const group of groups) {
-    const [member = ""] = group.members;
-    extraGroups.set(member, group);
+    extraGroups.set(groupKey(group), group);
   }
 }
 

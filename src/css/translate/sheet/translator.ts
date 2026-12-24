@@ -7,11 +7,14 @@ import type { TranslateInput } from "#src/css/translate/translate.js";
 import type { PositionMapper } from "#src/css/parse/syntax/source-map.js";
 import type { ResourceKind } from "#src/css/runtime/sheets/resources.js";
 import type { LayerOrder } from "#src/css/translate/engine/layers.js";
-import type { AtRuleBlock } from "#src/css/parse/syntax/parser.js";
-import { unsupportedAtRuleReason } from "#src/css/translate/unsupported/reasons.js";
-import { replaceSafeAreaInsets } from "#src/css/parse/conditions/environment-variables.js";
+import type { InlinedImport } from "#src/css/conditions/imports/inline-imports.js";
+import type { PositionTries } from "#src/css/translate/anchor/anchored/anchored-longhands.js";
+import type { SheetScope } from "#src/css/conditions/scope/sheet-scope.js";
+import { replaceEnvironmentVariables } from "#src/css/parse/conditions/environment-variables.js";
+import { foldMath } from "#src/css/parse/math/expression/fold.js";
 import { replaceLightDark } from "#src/css/parse/color/light-dark.js";
 import { resolveModernColors } from "#src/css/parse/color/modern-colors.js";
+import { replaceSystemColors } from "#src/css/parse/color/system-colors.js";
 
 // The @media queries that name a scheme: WinUI's theme dictionaries, and the
 // high contrast one (forced colors, in CSS's words).
@@ -46,6 +49,12 @@ interface LocatedVariable extends Variable {
 export interface Translator {
   input: TranslateInput;
   mapPosition: PositionMapper;
+  /** The imported stylesheet a mapped position is in; undefined for the sheet's own. */
+  fileOf(position: SourcePosition): string | undefined;
+  /** The stylesheets that stand in place of the `@import`s, by the number written there. */
+  imports: readonly InlinedImport[];
+  /** The names the sheet and the ones it imports declare for all of their rules. */
+  scope: SheetScope;
   diagnostics: Diagnostic[];
   variables: LocatedVariable[];
   /** The kinds of the resources custom properties define, anywhere in the sheet. */
@@ -53,6 +62,8 @@ export interface Translator {
   rules: Rule[];
   keyframes: Keyframes[];
   fontFaces: FontFaceRule[];
+  /** The sheet's `@position-try` rules, which a `position-try-fallbacks` names. */
+  positionTries: PositionTries;
   nextOrder: number;
   layers: LayerOrder;
   /** Whether the rules being read are inside `@starting-style`. */
@@ -73,7 +84,7 @@ export function report({ translator, severity, message, position }: {
   translator.diagnostics.push({
     severity,
     message,
-    file: translator.input.file,
+    file: translator.fileOf(position) ?? translator.input.file,
     at: position
   });
 }
@@ -92,28 +103,6 @@ export function reportError({ translator, message, generatedAt }: {
   });
 }
 
-/** The color scheme a media query asks for. */
-export function schemeOf({ translator, block }: {
-  translator: Translator;
-  block: AtRuleBlock;
-}) {
-  const scheme = block.name === "media" ? SCHEME_QUERIES.find(([query]) => query.test(block.prelude))?.[1] : undefined;
-  const isSchemeMissing = scheme === undefined;
-  if (isSchemeMissing) {
-    const what = block.name === "media" ? `@media ${block.prelude}` : `@${block.name}`;
-    const reason = unsupportedAtRuleReason(block.name);
-    const advice = reason === "" ? "" : `; ${reason}`;
-    reportError({
-      translator,
-      message: `${what} has no WinUI meaning (@media features restyle as the environment changes, and, for custom properties, only (prefers-color-scheme: dark), (prefers-color-scheme: light), (forced-colors: active) and (prefers-contrast: more) do)${advice}`,
-      generatedAt: block.at
-    });
-    return null;
-  }
-
-  return scheme;
-}
-
 // A light-dark() is a custom property of the sheet that has the light value in
 // the light theme and the dark one in the dark theme.
 /** The declaration as the author wrote it. */
@@ -122,9 +111,14 @@ export function originalDeclaration({ translator, declaration }: {
   declaration: Declaration;
 }) {
   const position = translator.mapPosition(declaration.at);
-  const withoutInsets = replaceSafeAreaInsets(declaration.value);
+  const folded = foldMath(replaceEnvironmentVariables(declaration.value));
   const { value, pairs } = replaceLightDark({
-    value: resolveModernColors({ value: withoutInsets }),
+    value: resolveModernColors({
+      value: replaceSystemColors({
+        property: declaration.property,
+        value: folded
+      })
+    }),
     nameFor: () => `--light-dark-${translator.lightDarkCount++}`
   });
   for (const { name, light, dark } of pairs) {
@@ -162,7 +156,7 @@ export function reportDeclarations({ translator, declarations, message }: {
     translator.diagnostics.push({
       severity: SEVERITY_ERROR,
       message: `${declaration.property} ${message}`,
-      file: translator.input.file,
+      file: translator.fileOf(declaration.at) ?? translator.input.file,
       at: declaration.at
     });
   }
@@ -177,7 +171,7 @@ export function reportDeclarationProblem({ translator, at, message }: {
   translator.diagnostics.push({
     severity: SEVERITY_ERROR,
     message,
-    file: translator.input.file,
+    file: translator.fileOf(at) ?? translator.input.file,
     at
   });
 }

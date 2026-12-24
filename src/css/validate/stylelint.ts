@@ -1,4 +1,5 @@
 import { ValidationCode } from "./diagnostic.ts";
+import { atImport } from "./imported-diagnostic.ts";
 import { validateComponent } from "./validate.ts";
 import type { ResourceCatalogue } from "#src/css/runtime/sheets/resources.js";
 import { loadWinuiCatalogue } from "#src/css/translate/engine/catalogue.js";
@@ -49,7 +50,11 @@ function checkSheets(primary: unknown, secondary: unknown) {
       source,
       filename: file,
       resources: catalogue()
-    });
+    }).map(diagnostic => atImport({
+      diagnostic,
+      source,
+      filename: file
+    }));
     for (const diagnostic of diagnostics) {
       const isInBlock = diagnostic.start.character >= blockStart && diagnostic.start.character <= blockEnd + 1;
       const shouldReport = isInBlock && !ignored.has(diagnostic.code);

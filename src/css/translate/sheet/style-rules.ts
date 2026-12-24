@@ -8,7 +8,9 @@ import type { VariableEntry } from "#src/css/translate/engine/variables.js";
 import type { RuleBlock } from "#src/css/parse/syntax/parser.js";
 import type { ParsedSelector } from "#src/css/parse/selectors/selectors.js";
 import type { MediaCondition } from "#src/css/parse/conditions/media.js";
-import { flattenNestedSelector } from "#src/css/parse/selectors/selectors.js";
+import { flattenNestedSelector } from "#src/css/parse/selectors/nesting.js";
+import { pseudoClassOf } from "#src/css/parse/selectors/parts/state-names.js";
+import { partDeclarations } from "#src/css/translate/state/part-properties.js";
 
 /** A resource dictionary with the aliases of its variables. */
 export function dictionaryWithAliases({ entries, catalogue }: {
@@ -70,6 +72,72 @@ export function entryOf({ scheme, key, xaml }: VariableEntry) {
   } satisfies ResourceEntry;
 }
 
+// A rule about a part of a control (`::placeholder`): its declarations become the control's own properties.
+function addPartRule({ translator, selector, part, declarations, media }: {
+  translator: Translator;
+  selector: ParsedSelector;
+  part: string;
+  declarations: readonly Declaration[];
+  media: MediaCondition | null;
+}) {
+  const { declarations: taken, refused, message } = partDeclarations({
+    part,
+    declarations
+  });
+  reportDeclarations({
+    translator,
+    declarations: refused,
+    message
+  });
+  pushRule({
+    translator,
+    rule: ruleOf({
+      translator,
+      selector,
+      declarations: taken,
+      media,
+      resourcesXaml: null
+    })
+  });
+}
+
+// What `:root` declares: its custom properties are the app's, and it has no others.
+function addRootProperties({ translator, declarations, scheme, media }: {
+  translator: Translator;
+  declarations: Declaration[];
+  scheme: ColorScheme;
+  media: MediaCondition | null;
+}) {
+  const isSizeConditional = media !== null && scheme === ColorScheme.DEFAULT;
+  if (isSizeConditional) {
+    reportDeclarations({
+      translator,
+      declarations,
+      message: "has no WinUI meaning here (a custom property of :root cannot depend on the window's size or the environment: put the query around a rule, or use (prefers-color-scheme), (forced-colors: active) or (prefers-contrast: more), which WinUI's theme dictionaries follow)"
+    });
+    return;
+  }
+
+  for (const custom of declarations.filter(isCustomProperty)) {
+    translator.variables.push({
+      name: custom.property,
+      value: custom.value,
+      scheme,
+      at: custom.at
+    });
+  }
+
+  reportDeclarations({
+    translator,
+    declarations: declarations.filter(declaration => !isCustomProperty(declaration)),
+    message: "has no WinUI meaning (:root styles no element; it can only declare custom properties)"
+  });
+}
+
+function isCustomProperty({ property }: Declaration) {
+  return property.startsWith("--");
+}
+
 // One selector of a rule: `:root` custom properties become the app's
 // resources, a rule's own become resources of the elements it matches, and its
 // other declarations a rule, unless the selector or the @media cannot style.
@@ -85,42 +153,38 @@ export function addSelectorRule({ translator, block, selector, scheme, media }: 
     translator,
     declaration
   }));
-  const customProperties = declarations.filter(declaration => declaration.property.startsWith("--"));
-  const properties = declarations.filter(declaration => !declaration.property.startsWith("--"));
-  if (selector.isRoot) {
-    const isSizeConditional = media !== null && scheme === ColorScheme.DEFAULT;
-    if (isSizeConditional) {
-      reportDeclarations({
-        translator,
-        declarations,
-        message: "has no WinUI meaning here (a custom property of :root cannot depend on the window's size or the environment: put the query around a rule, or use (prefers-color-scheme), (forced-colors: active) or (prefers-contrast: more), which WinUI's theme dictionaries follow)"
-      });
-      return;
-    }
-
-    for (const custom of customProperties) {
-      translator.variables.push({
-        name: custom.property,
-        value: custom.value,
-        scheme,
-        at: custom.at
-      });
-    }
-
-    reportDeclarations({
+  const { pseudoElement } = selector;
+  const isPart = pseudoElement !== null;
+  if (isPart) {
+    addPartRule({
       translator,
-      declarations: properties,
-      message: "has no WinUI meaning (:root styles no element; it can only declare custom properties)"
+      selector,
+      part: pseudoElement,
+      declarations,
+      media
     });
     return;
   }
 
-  const hasState = selector.state !== null;
+  if (selector.isRoot) {
+    addRootProperties({
+      translator,
+      declarations,
+      scheme,
+      media
+    });
+    return;
+  }
+
+  const customProperties = declarations.filter(isCustomProperty);
+  const properties = declarations.filter(declaration => !isCustomProperty(declaration));
+  const asked = selector.state ?? selector.notStates.at(0);
+  const hasState = asked !== undefined;
   if (hasState) {
     reportDeclarations({
       translator,
       declarations: customProperties,
-      message: `has no WinUI meaning in a :${selector.state} rule (the control's own template drives that state: override the resource it reads for it, such as --button-background-pointer-over)`
+      message: `has no WinUI meaning in a ${pseudoClassOf(asked)} rule (the control's own template drives that state: override the resource it reads for it, such as --button-background-pointer-over)`
     });
   }
 
@@ -174,6 +238,8 @@ function ruleOf({ translator, selector, declarations, media, resourcesXaml }: {
     classes: selector.classes,
     ...selector.notClasses.length === 0 ? {} : { notClasses: selector.notClasses },
     state: selector.state,
+    ...selector.moreStates.length === 0 ? {} : { moreStates: selector.moreStates },
+    ...selector.notStates.length === 0 ? {} : { notStates: selector.notStates },
     specificity: selector.specificity,
     order: translator.nextOrder,
     declarations,

@@ -2,9 +2,11 @@ import { XAML_NAMESPACES } from "./cascade.ts";
 import { ColorScheme } from "#src/css/translate/types.js";
 import type { ResourceEntry } from "#src/css/translate/types.js";
 import { parseColor } from "#src/css/parse/color/colors.js";
+import { systemColorKey } from "#src/css/parse/color/system-colors.js";
+import { replaceReferences, settled } from "#src/css/translate/functions/variables/references.js";
 import { parseLength, parseNumber, parseVariable } from "#src/css/parse/math/values.js";
 import type { ResourceCatalogue } from "#src/css/runtime/sheets/resources.js";
-import { ResourceKind, resourceNameOf } from "#src/css/runtime/sheets/resources.js";
+import { customPropertyOf, ResourceKind, resourceNameOf } from "#src/css/runtime/sheets/resources.js";
 
 /** Where a variable colour comes from. */
 const VariableValueKind = {
@@ -55,30 +57,11 @@ type ColorValue =
     key: string;
   };
 
-// CSS's system colors, as the contrast theme colors WinUI names them.
-const SYSTEM_COLOR_KEYWORDS = new Map([
-  ["canvas", "SystemColorWindowColor"],
-  ["canvastext", "SystemColorWindowTextColor"],
-  ["buttonface", "SystemColorButtonFaceColor"],
-  ["buttontext", "SystemColorButtonTextColor"],
-  ["graytext", "SystemColorGrayTextColor"],
-  ["highlight", "SystemColorHighlightColor"],
-  ["highlighttext", "SystemColorHighlightTextColor"],
-  ["linktext", "SystemColorHotlightColor"]
-]);
-
-// `var(--system-accent-color)` (any Color resource WinUI defines) or a CSS
-// system color such as CanvasText.
+// `var(--system-accent-color)`: any Color resource WinUI defines.
 function colorResourceKey({ value, catalogue }: {
   value: string;
   catalogue: ResourceCatalogue;
 }) {
-  const fromKeyword = SYSTEM_COLOR_KEYWORDS.get(value.toLowerCase());
-  const hasKeyword = fromKeyword !== undefined;
-  if (hasKeyword) {
-    return fromKeyword;
-  }
-
   const reference = parseVariable(value);
   const isReferenceMissing = reference === null;
   if (isReferenceMissing) {
@@ -199,8 +182,6 @@ function colorValueOf({ text, catalogue }: {
   } as const;
 }
 
-const MAXIMUM_REFERENCE_DEPTH = 8;
-
 /**
  * The value each custom property has in `scheme`: its default one, replaced by
  * the one written for that scheme. A default property that reads a themed one
@@ -224,29 +205,35 @@ function valuesIn({ declared, scheme }: {
 }
 
 /**
- * A value that is `var(--name)` of a custom property the sheet declares, as
- * that property's own value (and so on, up to a few levels); any other value
- * as it is. A reference to a WinUI resource is left for the entries to make a
- * resource reference of, and a loop is left as it is, which no color or
- * length parses.
+ * A value with the custom properties the sheet declares written in, wherever it
+ * reads them, and worked out (`calc(var(--gap) * 2)`). A reference to a WinUI
+ * resource is left for the entries to make a resource reference of, and a loop
+ * is left as it is, which no color or length parses.
  */
-function resolveDeclaredReference({ value, declared }: {
+function resolveDeclaredReferences({ value, declared, catalogue }: {
   value: string;
   declared: ReadonlyMap<string, string>;
+  catalogue: ResourceCatalogue;
 }) {
-  let current = value;
-  for (let depth = 0; depth < MAXIMUM_REFERENCE_DEPTH; depth++) {
-    const reference = parseVariable(current);
-    const next = reference === null ? undefined : declared.get(reference.name);
-    const isDeclared = next !== undefined;
-    if (!isDeclared) {
-      return current;
-    }
+  return settled(
+    replaceReferences({
+      value,
+      valueOf: name => declared.get(name) ?? null,
+      isKept: name => catalogue.keyOf(resourceNameOf(name)) !== undefined
+    })
+  );
+}
 
-    current = next;
-  }
-
-  return current;
+// `CanvasText` is a color of WinUI's in each theme, and the contrast theme's own in that one.
+function withSystemColor({ value, scheme }: {
+  value: string;
+  scheme: ColorScheme;
+}) {
+  const key = systemColorKey({
+    keyword: value,
+    isForced: scheme === ColorScheme.HIGH_CONTRAST
+  });
+  return key === undefined ? value : `var(${customPropertyOf(key)})`;
 }
 
 /**
@@ -264,12 +251,16 @@ export function variableEntries({ variable, catalogue, declared, reportProblem }
 }) {
   const name = resourceNameOf(variable.name);
   const key = catalogue.keyOf(name) ?? name;
-  const valueIn = new Map([...THEMES, variable.scheme].map(scheme => [scheme, resolveDeclaredReference({
-    value: variable.value,
-    declared: valuesIn({
-      declared,
-      scheme
-    })
+  const valueIn = new Map([...THEMES, variable.scheme].map(scheme => [scheme, withSystemColor({
+    value: resolveDeclaredReferences({
+      value: variable.value,
+      declared: valuesIn({
+        declared,
+        scheme
+      }),
+      catalogue
+    }),
+    scheme
   })] as const));
   const isThemed = variable.scheme === ColorScheme.DEFAULT && new Set(THEMES.map(scheme => valueIn.get(scheme))).size > 1;
   const schemes = isThemed ? THEMES : [variable.scheme];

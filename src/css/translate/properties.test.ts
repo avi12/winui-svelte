@@ -67,7 +67,7 @@ test("grid-area expands to its longhands", () => {
     lower({
       elementType: null,
       declarations: "grid-area: header"
-    }).errors.join(), /named grid areas have no WinUI meaning/u
+    }).errors.join(), /a named area has no WinUI meaning here: the component build turns it into lines/u
   );
 });
 
@@ -85,11 +85,11 @@ test("logical properties are the left-to-right, top-to-bottom physical ones", ()
       elementType: null,
       declarations: "margin-inline: 4px 8px; padding-block-start: 2px; inline-size: 100px; min-block-size: 20px; max-inline-size: 300px"
     }), [
-      ["Margin", "4,0,8,0"],
       ["Padding", "0,2,0,0"],
+      ["Margin", "4,0,8,0"],
       ["Width", "100"],
-      ["MinHeight", "20"],
-      ["MaxWidth", "300"]
+      ["MaxWidth", "300"],
+      ["MinHeight", "20"]
     ]
   );
 });
@@ -178,7 +178,7 @@ for (const [name, declarations, expected] of originRows) {
 }
 
 test("a transform-origin that is not a pair of positions fails the build", () => {
-  for (const declarations of ["transform-origin: 1 2", "transform-origin: left right", "transform-origin: 1px 2px 3px", "transform-origin: sideways"]) {
+  for (const declarations of ["transform-origin: 1 2", "transform-origin: left right", "transform-origin: 1px 2px 3%", "transform-origin: sideways"]) {
     const result = lower({
       elementType: null,
       declarations
@@ -198,13 +198,13 @@ test("a transform pivots about the centre, or transform-origin", () => {
     lower({
       elementType: null,
       declarations: "transform: rotate(10deg); scale: 2; transform-origin: top left"
-    }).writes, [["origin", "0%,0%"]]
+    }).writes.slice(0, 1), [["origin", "0%,0%"]]
   );
   assert.deepEqual(
     lower({
       elementType: null,
       declarations: "transform: rotate(10deg); scale: 2"
-    }).writes, [["origin", "50%,50%"]]
+    }).writes.slice(0, 1), [["origin", "50%,50%"]]
   );
 });
 
@@ -303,21 +303,21 @@ test("cursor names a shape WinUI has, and refuses what it has not", () => {
   assert.deepEqual(alias.writes, [["cursor", "DragLink"]]);
   const unknown = lower({
     elementType: null,
-    declarations: "cursor: zoom-in"
+    declarations: "cursor: sideways"
   });
   assert.equal(unknown.errors.length, 1);
-  assert.match(unknown.errors[0] ?? "", /zoom-in/u);
+  assert.match(unknown.errors[0] ?? "", /sideways/u);
 });
 
-test("a gradient warns where WinUI cannot keep it exact, and when it replaces a color", () => {
+test("a gradient warns where WinUI cannot keep it exact, and where a color of the theme is under it", () => {
   const result = lower({
     elementType: null,
-    declarations: "background-color: red; background-image: linear-gradient(45deg, red, blue)"
+    declarations: "background-color: var(--accent-fill-color-default); background-image: linear-gradient(45deg, red, transparent)"
   });
   assert.deepEqual(result.errors, []);
   assert.equal(result.warnings.length, 2);
   assert.match(result.warnings[0] ?? "", /^t\.svelte:1:\d+: warning: background-image: 45deg is exact on a square element only/u);
-  assert.match(result.warnings[1] ?? "", /warning: background-color ignored \(a WinUI Background is one brush/u);
+  assert.match(result.warnings[1] ?? "", /warning: background-color ignored under a gradient that lets it through/u);
   assert.deepEqual(result.setters.map(([property]) => property), ["Background"]);
 });
 

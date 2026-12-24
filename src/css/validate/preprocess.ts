@@ -1,11 +1,14 @@
 import { SEVERITY_ERROR } from "#src/css/translate/types.js";
 import { positionAt } from "./diagnostic.ts";
 import type { ValidationDiagnostic } from "./diagnostic.ts";
+import { atImport } from "./imported-diagnostic.ts";
 import { validateComponent } from "./validate.ts";
 import { withScopedInstances } from "#src/css/relational/selectors/scope.js";
 import type { ResourceCatalogue } from "#src/css/runtime/sheets/resources.js";
 import { unusedSelectorMessages } from "#src/css/runtime/sheets/sheet-module.js";
 import { loadWinuiCatalogue } from "#src/css/translate/engine/catalogue.js";
+import { refuseInstanceUsing } from "#src/vite/ecmascript/instance-using.js";
+import { acceptUsingInEditor } from "#src/vite/ecmascript/using-syntax.js";
 import type { PreprocessorGroup, Warning } from "svelte/compiler";
 
 const PREPROCESSOR_NAME = "winui-svelte";
@@ -71,13 +74,16 @@ const UNUSED_SELECTOR = "css_unused_selector";
  * directives on component instances to `style` and `class` attributes, as the
  * build does, because Svelte's plain compiler refuses a directive on a
  * component (`component_invalid_directive`); the editor reads that copy, the
- * file on disk is untouched.
+ * file on disk is untouched. The compiler those tools `require` reads `using`
+ * from here on, and the `script` hook refuses one at the top level of an
+ * instance script, as the build does.
  *
  *   preprocess: [winuiPreprocess(), vitePreprocess()]
  */
 export function winuiPreprocess(options: WinuiPreprocessOptions = {}) {
   const resources = options.resources ?? loadWinuiCatalogue();
   const written = new Map<string, string>();
+  acceptUsingInEditor();
   return {
     name: PREPROCESSOR_NAME,
     markup({ content, filename }) {
@@ -87,6 +93,12 @@ export function winuiPreprocess(options: WinuiPreprocessOptions = {}) {
           source: content
         })
       };
+    },
+    script({ markup, filename }) {
+      refuseInstanceUsing({
+        source: written.get(filename ?? "component.svelte") ?? markup,
+        filename
+      });
     },
     style({ content, markup: lowered, filename }) {
       const markup = written.get(filename ?? "component.svelte") ?? lowered;
@@ -105,7 +117,11 @@ export function winuiPreprocess(options: WinuiPreprocessOptions = {}) {
       const hasError = first !== undefined;
       if (hasError) {
         throw new WinuiStyleError({
-          diagnostic: first,
+          diagnostic: atImport({
+            diagnostic: first,
+            source: markup,
+            filename: filename ?? "component.svelte"
+          }),
           contentLine: positionAt({
             source: markup,
             character: markup.indexOf(content)

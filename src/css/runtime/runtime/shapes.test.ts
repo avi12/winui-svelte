@@ -1,4 +1,4 @@
-import { shapeGroups } from "#src/css/translate/shape/shape-properties.js";
+import { shapeGroups } from "#src/css/translate/shape/svg/shape-properties.js";
 import { installCssRuntime, registerPropertyGroups, registerStyleSheet } from "#src/css/runtime/runtime.js";
 import { control, fakeNative, sheet, styledFakeElement } from "#src/css/runtime/runtime/test-support/fixtures.js";
 import assert from "node:assert/strict";

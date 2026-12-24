@@ -1,13 +1,18 @@
 import type { DictionaryLike, ListLike, ProjectedType, StoryboardLike } from "./native-members.ts";
 import type { BoxedValue } from "#src/winrt/native-value.js";
 import type { CssNative } from "./runtime.ts";
-import { gridLength, isDictionary, isList, isRecord, memberOf, readMember, subscribeToEvent, whenLoaded } from "./native-members.ts";
+import { gridLength, isDictionary, isList, memberOf, readMember, subscribeToEvent, whenLoaded } from "./native-members.ts";
 import { trackListParts } from "#src/components/values/values.js";
+import { isRecord } from "#src/renderer/host/values/reflect.js";
 import { XAML_NAMESPACES } from "#src/css/translate/engine/cascade.js";
 import { tracksChanged } from "#src/renderer/host/core/panel-watch.js";
 import { installCssRuntime } from "./runtime.ts";
+import { warnOnce } from "./engine/sheet-registry.ts";
 import type { LocalValueWinui } from "./local-values.ts";
+import type { PartWinui } from "./part-style.ts";
+import { createPartStyler } from "./part-style.ts";
 import { createLocalValueWriter } from "./local-values.ts";
+import { createOpacityMoves } from "./opacity-moves.ts";
 
 /**
  * The WinUI the CSS runtime touches: the package's WinUI import site (the
@@ -52,12 +57,15 @@ const BRUSH_COLOR = "Color";
 
 const XAML_ELEMENT_NAME = /^<\w+/u;
 
+const OPACITY = "Opacity";
+const OPACITY_TRANSITION = "OpacityTransition";
+
 /**
  * The one place the CSS runtime touches WinUI: how a dictionary is loaded and
  * merged, a Style looked up and set on a control, a grid's definitions
  * replaced, and a control's event subscribed.
  */
-export function createCssNative(winui: CssWinui & LocalValueWinui) {
+export function createCssNative(winui: CssWinui & LocalValueWinui & PartWinui) {
   // `parent` reads as a bare DependencyObject, which has no size and no Loaded or SizeChanged to listen to.
   function asFrameworkElement(parent: object) {
     try {
@@ -67,6 +75,12 @@ export function createCssNative(winui: CssWinui & LocalValueWinui) {
     }
   }
 
+  const stylePart = createPartStyler(winui);
+  const { setLocal, clearLocal } = createLocalValueWriter(winui);
+  const opacityMoves = createOpacityMoves(control => clearLocal({
+    control,
+    property: OPACITY
+  }));
   const native: CssNative = {
     loadDictionary: xaml => winui.projectAs(winui.XamlReader.load(xaml), winui.ResourceDictionary),
     mergeIntoApplication(dictionary) {
@@ -111,8 +125,17 @@ export function createCssNative(winui: CssWinui & LocalValueWinui) {
         return false;
       }
     },
-    setStyle(control, style) {
-      Object.assign(control, { style });
+    setStyle(change) {
+      const { control, style } = change;
+      const isElement = "style" in control;
+      if (isElement) {
+        opacityMoves.change({
+          control,
+          run: () => Object.assign(control, { style })
+        });
+      } else {
+        stylePart(change);
+      }
     },
     viewportOf(control) {
       const size = readMember({
@@ -196,13 +219,33 @@ export function createCssNative(winui: CssWinui & LocalValueWinui) {
     setTransition({ control, property, xaml }) {
       const key = memberOf(property);
       const transition = winui.XamlReader.load(xaml.replace(XAML_ELEMENT_NAME, `$& ${XAML_NAMESPACES}`));
+      let isSet = false;
       const unsubscribe = whenLoaded({
         control,
-        run: () => Object.assign(control, { [key]: transition })
+        run() {
+          try {
+            Object.assign(control, { [key]: transition });
+            isSet = true;
+
+            if (property === OPACITY_TRANSITION) {
+              opacityMoves.start(control);
+            }
+          } catch {
+            // Refused while something else draws through the element's composition visual
+            warnOnce(`a transition of ${memberOf(property.replace("Transition", ""))} is at once on an element whose composition visual is in use`);
+          }
+        }
       });
       return () => {
         unsubscribe();
-        Object.assign(control, { [key]: null });
+
+        if (isSet) {
+          Object.assign(control, { [key]: null });
+        }
+
+        if (property === OPACITY_TRANSITION) {
+          opacityMoves.stop(control);
+        }
       };
     },
     setComposition({ control, property, value }) {
@@ -240,7 +283,15 @@ export function createCssNative(winui: CssWinui & LocalValueWinui) {
         }
       };
     },
-    setLocal: createLocalValueWriter(winui),
+    setLocal(change) {
+      const { control, property } = change;
+      const clear = setLocal(change);
+      const isMovable = clear !== null && property === OPACITY;
+      return isMovable ? () => opacityMoves.change({
+        control,
+        run: clear
+      }) : clear;
+    },
     assign(control, values) {
       Object.assign(control, values);
     },
@@ -348,6 +399,6 @@ export function createCssNative(winui: CssWinui & LocalValueWinui) {
 }
 
 /** The renderer's single call, after Application.create: `installCss(winui)`. */
-export function installCss(winui: CssWinui & LocalValueWinui) {
+export function installCss(winui: CssWinui & LocalValueWinui & PartWinui) {
   installCssRuntime(createCssNative(winui));
 }

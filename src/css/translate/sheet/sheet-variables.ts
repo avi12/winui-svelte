@@ -1,8 +1,8 @@
 import { ColorScheme } from "#src/css/translate/types.js";
 import type { Translator } from "./translator.ts";
 import { reportDeclarationProblem } from "./translator.ts";
-import { resolveModernColors } from "#src/css/parse/color/modern-colors.js";
-import { evaluateCalc } from "#src/css/parse/math/calc.js";
+import { isCircular } from "#src/css/translate/functions/variables/references.js";
+import { resourceNameOf } from "#src/css/runtime/sheets/resources.js";
 import { variableEntries } from "#src/css/translate/engine/variables.js";
 import { dictionaryWithAliases, entryOf } from "./style-rules.ts";
 
@@ -14,15 +14,18 @@ const SCHEME_WORDS = new Map<ColorScheme, string>([
 
 // A theme dictionary that lacks a key fails the lookup when that theme is in
 // use, so every name needs a value outside @media, or one for light and dark both.
-function reportIncompleteVariables(translator: Translator) {
-  const declarations = Map.groupBy(translator.variables, variable => variable.name);
-  for (const [name, variables] of declarations) {
-    const schemes = new Set(variables.map(variable => variable.scheme));
+function reportIncompleteVariables({ translator, variables, isResource }: {
+  translator: Translator;
+  variables: Translator["variables"];
+  isResource(name: string): boolean;
+}) {
+  for (const [name, each] of Map.groupBy(variables, variable => variable.name)) {
+    const schemes = new Set(each.map(variable => variable.scheme));
     const hasDefault = schemes.has(ColorScheme.DEFAULT);
     const hasBothThemes = schemes.has(ColorScheme.LIGHT) && schemes.has(ColorScheme.DARK);
     const isComplete = hasDefault || hasBothThemes;
-    const [first] = variables;
-    const isReportable = !isComplete && first !== undefined;
+    const [first] = each;
+    const isReportable = !isComplete && first !== undefined && isResource(name);
     if (isReportable) {
       const words = [...schemes].map(scheme => SCHEME_WORDS.get(scheme));
       reportDeclarationProblem({
@@ -34,77 +37,75 @@ function reportIncompleteVariables(translator: Translator) {
   }
 }
 
-const RELATIVE_COLOR = /\(\s*from\s/iu;
+const STYLESHEET_FILE = ".css";
+// The custom property a `light-dark()` was given, which its declaration reads
+const GENERATED = /^--light-dark-\d+$/u;
 
-// A relative color whose origin is a custom property is resolved once every
-// custom property of the sheet is known (it uses the value outside any @media).
-/** Resolves relative colors in the variables. */
-export function resolveRelativeColors(translator: Translator) {
-  const defaults = translator.variables.filter(variable => variable.scheme === ColorScheme.DEFAULT);
-  const lookup = new Map(defaults.map(variable => [variable.name, variable.value]));
-  for (const variable of translator.variables) {
-    variable.value = resolveModernColors({
-      value: variable.value,
-      lookup
-    });
-  }
+const WHOLE_GENERATED = /^var\((?<name>--light-dark-\d+)\)$/u;
 
-  for (const rule of translator.rules) {
-    for (const declaration of rule.declarations) {
-      const isRelative = RELATIVE_COLOR.test(declaration.value);
-      if (isRelative) {
-        declaration.value = resolveModernColors({
-          value: declaration.value,
-          lookup
+// A property that is one `light-dark()` holds the light color in the light
+// theme and the dark one in the dark theme itself, whoever reads it.
+function withThemedValues(variables: Translator["variables"]) {
+  return variables.flatMap(variable => {
+    const generated = WHOLE_GENERATED.exec(variable.value)?.groups?.["name"];
+    const isThemed = generated !== undefined && variable.scheme === ColorScheme.DEFAULT;
+    return isThemed ? variables.filter(({ name }) => name === generated).map(({ value, scheme }) => ({
+      ...variable,
+      value,
+      scheme
+    })) : [variable];
+  });
+}
+
+/**
+ * Turns the custom properties of `:root` into resources. One whose value no
+ * resource holds (`--ease: ease-out`) is none, which is a problem only where
+ * nothing in the sheet reads it: `resolveVariables` writes the others in.
+ */
+export function buildVariableResources({ translator, referenced }: {
+  translator: Translator;
+  /** The custom properties the sheet's values read. */
+  referenced: ReadonlySet<string>;
+}) {
+  const { resources } = translator.input;
+  // The components that import a stylesheet file may read what it does not
+  const isShared = translator.input.file.endsWith(STYLESHEET_FILE);
+  const variables = withThemedValues(translator.variables);
+  const values = new Map(variables.map(({ name, value }) => [name, value]));
+  const entries = variables.flatMap(variable => variableEntries({
+    variable,
+    catalogue: resources,
+    declared: variables,
+    reportProblem(message) {
+      const isKnown = resources.keyOf(resourceNameOf(variable.name)) !== undefined;
+      const isRead = isShared || referenced.has(variable.name) || GENERATED.test(variable.name);
+      const isWrittenIn = isRead && !isKnown && !isCircular({
+        name: variable.name,
+        values
+      });
+      if (!isWrittenIn) {
+        reportDeclarationProblem({
+          translator,
+          at: variable.at,
+          message
         });
       }
     }
-  }
-}
-
-const CALC_OF_LENGTHS = /^(?:calc|min|max|clamp)\(.*\dpx/iu;
-
-// A calc(), min(), max() or clamp() of px is a plain length in the
-// sheet: the app carries no expression evaluator to fold it at run time.
-/** Computes calc() expressions that need no layout. */
-export function foldStaticCalc(translator: Translator) {
-  for (const rule of translator.rules) {
-    for (const declaration of rule.declarations) {
-      const isCalcOfLengths = CALC_OF_LENGTHS.test(declaration.value);
-      const pixels = isCalcOfLengths ? evaluateCalc(declaration.value) : null;
-      const isFolded = pixels !== null;
-      if (isFolded) {
-        declaration.value = `${pixels}px`;
-      }
-    }
-  }
-}
-
-/** Turns the custom properties into resources. */
-export function buildVariableResources(translator: Translator) {
-  const entries = translator.variables.flatMap(variable => variableEntries({
-    variable,
-    catalogue: translator.input.resources,
-    declared: translator.variables,
-    reportProblem: message => reportDeclarationProblem({
-      translator,
-      at: variable.at,
-      message
-    })
   }));
   for (const entry of entries) {
     translator.kinds.set(entry.key, entry.kind);
   }
 
-  reportIncompleteVariables(translator);
+  const resourceKeys = new Set(entries.map(({ key }) => key));
+  reportIncompleteVariables({
+    translator,
+    variables,
+    isResource: name => resourceKeys.has(resources.keyOf(resourceNameOf(name)) ?? resourceNameOf(name))
+  });
 
-  const isVariablesMissing = translator.variables.length === 0;
-  if (isVariablesMissing) {
-    return null;
-  }
-
-  return dictionaryWithAliases({
+  const isNone = entries.length === 0;
+  return isNone ? null : dictionaryWithAliases({
     entries: entries.map(entryOf),
-    catalogue: translator.input.resources
+    catalogue: resources
   });
 }

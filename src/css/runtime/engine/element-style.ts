@@ -6,12 +6,15 @@ import { elements, keyframesVersion, native, resourceWrites, rules, versionedId,
 import { builtFor, classSeparator, lowerOptions } from "./style-build.ts";
 import { extraGroups } from "./style-cache.ts";
 import { parseInlineStyle } from "#src/css/runtime/sheets/inline.js";
-import { createHas, createQueries, visualStates } from "./providers.ts";
-import { matchingRanked } from "#src/css/translate/engine/cascade.js";
+import { createHas, createQueries, extraStateSupport, visualStates } from "./providers.ts";
+import { isInStates, matchingRanked, statesOfRule, valuedXaml } from "#src/css/translate/engine/cascade.js";
 import { COMPOSITION_PROPERTIES } from "#src/css/translate/engine/property-kit.js";
 import type { Rule } from "#src/css/translate/types.js";
 import { stateSupport } from "./state-support.ts";
 import { splitInline } from "./inline-locals.ts";
+
+// The one property a text block has a value of its own for from the start
+const WRAPPING_PROPERTY = "TextWrapping";
 
 /** Keeps the style of one element in step with its classes, states and queries. */
 export class ElementStyle implements StyledElement {
@@ -34,11 +37,14 @@ export class ElementStyle implements StyledElement {
   }>();
   private isDisposed = false;
   private readonly refreshText: () => void;
+  private readonly setWrappingStyled: StyledElementInput["setWrappingStyled"];
+  private isWrappingStyled = false;
 
-  constructor({ control, elementType, refreshText }: StyledElementInput) {
+  constructor({ control, elementType, refreshText, setWrappingStyled }: StyledElementInput) {
     this.control = control;
     this.elementType = elementType;
     this.refreshText = refreshText;
+    this.setWrappingStyled = setWrappingStyled;
     elements.add(this);
   }
 
@@ -119,9 +125,12 @@ export class ElementStyle implements StyledElement {
       isMediaIgnored: true
     });
     const candidates = visualStates?.drive(this, every, currentNative) ?? every;
-    this.syncStates(new Set([...candidates.flatMap(({ rule }) => rule.state ?? []), ...this.has?.wanted() ?? []]));
+    this.syncStates(new Set([...candidates.flatMap(({ rule }) => statesOfRule(rule)), ...this.has?.wanted() ?? []]));
     this.has?.publish(this.states);
-    this.queries?.sync(every.map(({ rule }) => rule));
+    this.queries?.sync({
+      candidates: every.map(({ rule }) => rule),
+      inlineText: this.inlineText
+    });
     const matched = candidates.filter(({ rule }) => this.isRuleActive(rule));
     const { locals, styled: inline } = splitInline({
       elementType: this.elementType,
@@ -157,8 +166,27 @@ export class ElementStyle implements StyledElement {
     });
     const isStyleApplied = built.style === this.appliedStyle;
     if (!isStyleApplied) {
-      currentNative.setStyle(this.control, built.style);
+      currentNative.setStyle({
+        control: this.control,
+        style: built.style,
+        properties: built.setters.map(({ property }) => property),
+        valuedXaml: () => valuedXaml({
+          elementType: this.elementType,
+          setters: built.setters
+        }),
+        plainXaml: () => valuedXaml({
+          elementType: this.elementType,
+          setters: []
+        })
+      });
       this.appliedStyle = built.style;
+    }
+
+    const isWrappingStyled = built.setters.some(({ property }) => property === WRAPPING_PROPERTY);
+    const isWrappingChanged = isWrappingStyled !== this.isWrappingStyled;
+    if (isWrappingChanged) {
+      this.isWrappingStyled = isWrappingStyled;
+      this.setWrappingStyled?.(isWrappingStyled);
     }
 
     this.applyWrites({
@@ -249,8 +277,14 @@ export class ElementStyle implements StyledElement {
   }
 
   private isRuleActive(rule: Rule) {
-    const isStateActive = rule.state === null || this.states.has(rule.state);
-    return isStateActive && (this.queries?.isMediaActive(rule) ?? true);
+    return this.isInStates(rule) && (this.queries?.isMediaActive(rule) ?? true);
+  }
+
+  isInStates(rule: Pick<Rule, "state" | "moreStates" | "notStates">) {
+    return isInStates({
+      rule,
+      states: this.states
+    });
   }
 
   private readProperty: ReadProperty = property => (native === null ? undefined : native.read({
@@ -279,107 +313,61 @@ export class ElementStyle implements StyledElement {
   }
 
   private subscribeTo(state: PseudoState) {
-    const support = stateSupport.get(state);
+    const support = stateSupport.get(state) ?? extraStateSupport?.({
+      state,
+      control: this.control
+    });
     const currentNative = native;
-    const canSubscribe = currentNative !== null && support !== undefined;
+    const canSubscribe = currentNative !== null && support != null;
     if (!canSubscribe) {
       return;
     }
 
-    const unsubscribers: (() => void)[] = [];
-    for (const binding of support.bindings) {
-      const unsubscribe = currentNative.subscribe(this.control, binding.event, () => {
-        const isActive = binding.isActive(this.readProperty);
-        const isChanged = isActive !== this.states.has(state);
-        if (isActive) {
-          this.states.add(state);
-        } else {
-          this.states.delete(state);
-        }
-
-        if (isChanged) {
-          this.refresh();
-        }
-      });
-      const hasUnsubscribe = unsubscribe !== null;
-      if (hasUnsubscribe) {
-        unsubscribers.push(unsubscribe);
-      }
-    }
+    const { bindings, initially, watch } = support;
+    const read = () => initially?.(this.readProperty) === true;
+    const unsubscribers = bindings.flatMap(({ event, isActive }) => currentNative.subscribe(this.control, event, () => this.setState({
+      state,
+      isActive: isActive(this.readProperty)
+    })) ?? []);
+    unsubscribers.push(
+      ...watch?.({
+        control: this.control,
+        native: currentNative,
+        changed: () => this.setState({
+          state,
+          isActive: read()
+        })
+      }) ?? []
+    );
 
     const hasNoSubscriptions = unsubscribers.length === 0;
     if (hasNoSubscriptions) {
-      warnOnce(`:${state} on <${this.elementType}> does nothing: the control reports none of ${support.bindings.map(binding => binding.event).join(", ")}`);
+      const events = bindings.length === 0 ? "it" : `any of ${bindings.map(binding => binding.event).join(", ")}`;
+      warnOnce(`:${state} on <${this.elementType}> does nothing: the control never reports ${events}`);
     }
 
     this.subscriptions.set(state, unsubscribers);
 
-    const isInitiallySupported = support.initially?.(this.readProperty) === true;
-    if (isInitiallySupported) {
+    if (read()) {
       this.states.add(state);
     }
   }
-}
 
-/**
- * The Style the rules of these classes make for an element type, and the key
- * of the rules it was built from (the same key while those rules are
- * unchanged). Null when no rule applies.
- *
- * @throws {Error} When a rule sets something only an element can hold.
- */
-export function classStyle({ elementType, classNames }: {
-  elementType: string;
-  classNames: string;
-}) {
-  const classes = new Set(classNames.split(classSeparator).filter(name => name !== ""));
-  const matched = matchingRanked({
-    rules,
-    facts: {
-      elementType,
-      classes,
-      states: new Set()
+  private setState({ state, isActive }: {
+    state: PseudoState;
+    isActive: boolean;
+  }) {
+    const isChanged = isActive !== this.states.has(state);
+    if (!isChanged) {
+      return;
     }
-  });
-  const isUnstyled = matched.length === 0;
-  if (isUnstyled) {
-    return null;
+
+    if (isActive) {
+      this.states.add(state);
+    } else {
+      this.states.delete(state);
+    }
+
+    this.refresh();
   }
-
-  const key = [elementType, ...matched.map(({ id }) => versionedId(id)), ""].join("|");
-  const built = builtFor({
-    key,
-    elementType,
-    matched,
-    inline: []
-  });
-  const writes = [...built.writes, ...resourceWrites(matched)];
-  const hasWrites = writes.length > 0;
-  if (hasWrites) {
-    throw new Error(
-      `"${classNames}" sets ${writes.map(write => write.target).join(", ")}, which an element holds and a Style does not`
-    );
-  }
-
-  return {
-    key,
-    style: built.style
-  };
-}
-
-/**
- * The Style the rules of these classes make for an element type, for a prop
- * that takes a Style (`itemContainerStyle="row"`) rather than an element it
- * styles: the one an element of that type and class would get, without
- * states. Null when no rule applies. The Style is built when this is called,
- * so a sheet registered later does not change it.
- *
- * @throws {Error} When a rule sets something only an element can hold (a
- * grid's columns, the focus ring, a custom property): a Style cannot.
- */
-export function styleOfClasses(input: {
-  elementType: string;
-  classNames: string;
-}) {
-  return classStyle(input)?.style ?? null;
 }

@@ -48,6 +48,7 @@ export { FrameworkElement } from "#winui/microsoft/ui/xaml/FrameworkElement";
 export { projectAs } from "#winui/lifetime";
 export { ResourceDictionary } from "#winui/microsoft/ui/xaml/ResourceDictionary";
 export { Style } from "#winui/microsoft/ui/xaml/Style";
+export { Setter } from "#winui/microsoft/ui/xaml/Setter";
 export { Storyboard } from "#winui/microsoft/ui/xaml/media/animation/Storyboard";
 export { RectangleGeometry } from "#winui/microsoft/ui/xaml/media/RectangleGeometry";
 export { CompositeTransform } from "#winui/microsoft/ui/xaml/media/CompositeTransform";

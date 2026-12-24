@@ -1,5 +1,5 @@
 import { followers } from "./sheet-registry.ts";
-import { classStyle } from "./element-style.ts";
+import { classStyle } from "./class-style.ts";
 
 // The follower of each Style prop, by the object that holds it: setting the prop again replaces it.
 const followed = new WeakMap<object, Map<string, StyleFollower>>();

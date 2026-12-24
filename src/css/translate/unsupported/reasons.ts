@@ -1,12 +1,13 @@
 import type { UnsupportedArea } from "./area.ts";
 import { AT_RULE_REASONS } from "./at-rule-reasons.ts";
+import { BACKGROUND_REASONS } from "./background-reasons.ts";
 import { FUNCTION_REASONS } from "./function-reasons.ts";
 import { LAYOUT_REASONS } from "./layout-reasons.ts";
 import { MOTION_REASONS } from "./motion-reasons.ts";
 import { PAINT_REASONS } from "./paint-reasons.ts";
 import { TEXT_REASONS } from "./text-reasons.ts";
 
-const AREAS: readonly UnsupportedArea[] = [LAYOUT_REASONS, TEXT_REASONS, PAINT_REASONS, MOTION_REASONS, FUNCTION_REASONS];
+const AREAS: readonly UnsupportedArea[] = [LAYOUT_REASONS, TEXT_REASONS, BACKGROUND_REASONS, PAINT_REASONS, MOTION_REASONS, FUNCTION_REASONS];
 const ANY_PROPERTY = "*";
 
 /** Every property with a written reason it has no WinUI meaning, with that reason. */
@@ -27,13 +28,16 @@ export function unsupportedAtRuleReason(name: string) {
   return AT_RULE_REASONS.get(name) ?? "";
 }
 
-// A word, or a function's name with its parenthesis, never a part of a longer name.
+const STARTS_AS_WORD = /^[\w-]/u;
+
+// A word, or a function's name with its parenthesis, never a part of a longer name; a sign (`%`) wherever it stands.
 function rangeOf({ value, part }: {
   value: string;
   part: string;
 }) {
   const end = part.endsWith("(") ? "" : String.raw`(?![\w(-])`;
-  const start = value.search(new RegExp(String.raw`(?<![\w-])${RegExp.escape(part)}${end}`, "iu"));
+  const before = STARTS_AS_WORD.test(part) ? String.raw`(?<![\w-])` : "";
+  const start = value.search(new RegExp(`${before}${RegExp.escape(part)}${end}`, "iu"));
   const isAbsent = start === -1;
   return isAbsent ? null : {
     start,

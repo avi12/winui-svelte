@@ -1,9 +1,9 @@
 import { computeDeclarations, matchingRules, resolveBuiltVariable } from "#src/css/translate/engine/cascade.js";
-import { loadWinuiCatalogue } from "#src/css/translate/engine/catalogue.js";
+import { resources } from "#src/css/translate/properties/test-support/fixtures.js";
 import { lowerDeclarations } from "#src/css/translate/properties.js";
 import { errorsOf, formatDiagnostic, translateStyleSheet } from "#src/css/translate/translate.js";
 
-export const resources = loadWinuiCatalogue();
+export { resources };
 
 export function translate({ css, map }: {
   css: string;

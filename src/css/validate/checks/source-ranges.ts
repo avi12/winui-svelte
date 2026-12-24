@@ -120,4 +120,4 @@ export function declarationsOf({ blocks, source }: {
 }
 
 
-const CONDITION_AT_RULES = new Set(["media", "container", "supports"]);
+const CONDITION_AT_RULES = new Set(["media", "container"]);

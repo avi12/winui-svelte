@@ -1,6 +1,7 @@
-import type { ReadProperty } from "./runtime-types.ts";
+import type { CssNative, ReadProperty } from "./runtime-types.ts";
 import { PseudoState } from "#src/css/translate/types.js";
 
+const UNFOCUSED = 0;
 const KEYBOARD_FOCUS = 2;
 
 interface StateBinding {
@@ -8,9 +9,20 @@ interface StateBinding {
   isActive(read: ReadProperty): boolean;
 }
 
-interface StateSupport {
+/** How the runtime learns that a control is in a state. */
+export interface StateSupport {
   bindings: StateBinding[];
   initially?(read: ReadProperty): boolean;
+  /**
+   * For a state no event of the control's own tells: calls `changed` whenever
+   * `initially` may answer otherwise. Returns what stops listening; none when
+   * the control is never in the state.
+   */
+  watch?(input: {
+    control: object;
+    native: CssNative;
+    changed: () => void;
+  }): (() => void)[];
 }
 
 /** Whether a rule applies in every state. */
@@ -22,9 +34,16 @@ function isNever() {
   return false;
 }
 
+// A control is focused when a part of its template is (the box in a NumberBox);
+// a panel only when it is itself.
+function isFocused(read: ReadProperty) {
+  const isControl = read("isEnabled") !== undefined;
+  return isControl || read("focusState") !== UNFOCUSED;
+}
+
 // GotFocus and LostFocus are routed events that bubble, so an element hears its
 // descendants' focus as well as its own: what `:focus-within` asks.
-const focusBindings: StateBinding[] = [
+const focusWithinBindings: StateBinding[] = [
   {
     event: "GotFocus",
     isActive: isAlways
@@ -71,8 +90,19 @@ export const stateSupport: ReadonlyMap<PseudoState, StateSupport> = new Map<Pseu
       }
     ]
   }],
-  [PseudoState.FOCUS, { bindings: focusBindings }],
-  [PseudoState.FOCUS_WITHIN, { bindings: focusBindings }],
+  [PseudoState.FOCUS, {
+    bindings: [
+      {
+        event: "GotFocus",
+        isActive: isFocused
+      },
+      {
+        event: "LostFocus",
+        isActive: isNever
+      }
+    ]
+  }],
+  [PseudoState.FOCUS_WITHIN, { bindings: focusWithinBindings }],
   [PseudoState.FOCUS_VISIBLE, {
     bindings: [
       {
@@ -100,6 +130,10 @@ export const stateSupport: ReadonlyMap<PseudoState, StateSupport> = new Map<Pseu
       },
       {
         event: "Unchecked",
+        isActive: isNever
+      },
+      {
+        event: "Indeterminate",
         isActive: isNever
       },
       {

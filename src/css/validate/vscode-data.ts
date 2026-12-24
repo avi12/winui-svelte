@@ -7,6 +7,7 @@ import {
   discreteValueOf,
   discreteWordsOf
 } from "#src/css/translate/animation/discrete-properties.js";
+import { NEWER_AT_RULES, NEWER_PROPERTIES } from "./newer-css.ts";
 import { GRID_TRACK_PROPERTIES } from "#src/css/translate/layout/grid-track-verdicts.js";
 import { CONTROL_KEYWORDS } from "#src/css/translate/text/text-control-properties.js";
 import { TYPOGRAPHY_KEYWORDS, typographyFeatures } from "#src/css/translate/text/typography-properties.js";
@@ -51,7 +52,7 @@ function unitsOf(kind: LengthUnitKind) {
   return [...LENGTH_UNITS].filter(([, unit]) => unit.kind === kind).map(([name]) => name);
 }
 
-const TRACK_DESCRIPTION = "WinUI: a track is auto, a length or an fr size, and they mix freely; repeat(N, ...) is expanded when building. No WinUI equivalent: repeat(auto-fill|auto-fit, ...), subgrid, masonry, named lines and % tracks (the editor's diagnostics say what to write instead).";
+const TRACK_DESCRIPTION = "WinUI: a track is auto, a length or an fr size, and they mix freely; repeat(N, ...) and named lines are written out when building, and repeat(auto-fill|auto-fit, ...) follows the width. No WinUI equivalent: subgrid, masonry and % tracks (the editor's diagnostics say what to write instead).";
 
 const TIMELINE_DESCRIPTION = "WinUI: links an animation to a scroll viewer through Composition. Values: auto, none, scroll([nearest | root | self] [block | inline | x | y]), view([axis] [inset]) or a name a scroll-timeline-name or view-timeline-name gave. It drives opacity, translate, scale and rotate only, straight (animation-timing-function: linear).";
 
@@ -171,10 +172,12 @@ export function vscodeCssData() {
       ...[...GRID_TRACK_PROPERTIES].map(name => ({
         name,
         description: TRACK_DESCRIPTION
-      }))
+      })),
+      ...NEWER_PROPERTIES
   ];
   return {
     version: CUSTOM_DATA_VERSION,
-    properties
+    properties,
+    atDirectives: NEWER_AT_RULES
   };
 }

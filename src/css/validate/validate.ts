@@ -3,16 +3,21 @@ import type { ResourceCatalogue } from "#src/css/runtime/sheets/resources.js";
 import type { CompileOptions } from "svelte/compiler";
 import { frameOf, positionAt, ValidationCode } from "./diagnostic.ts";
 import type { ValidationDiagnostic } from "./diagnostic.ts";
-import { matchingParenthesis } from "#src/css/parse/syntax/split.js";
+import { replaceCalls } from "#src/css/parse/syntax/calls.js";
+import { foldMath, MATH_CALL } from "#src/css/parse/math/expression/fold.js";
 import { LENGTH_UNITS, LengthUnitKind } from "#src/css/parse/math/units.js";
 import type { Located } from "#src/css/validate/checks/markup-declarations.js";
+import { RESOLUTION_UNITS } from "#src/css/media/query.js";
+import { answeredComponent } from "#src/css/runtime/sheets/component-translation.js";
 import { GRID_TRACK_PROPERTIES, GRID_TRACK_VERDICTS } from "#src/css/translate/layout/grid-track-verdicts.js";
 import type { Diagnostic } from "#src/css/translate/types.js";
 import { DECLARATION_START, declarationEnd, declarationsOf, NOT_NEWLINE, offsetOf, styleRange } from "#src/css/validate/checks/source-ranges.js";
 import { translateComponent } from "#src/css/runtime/sheets/sheet-module.js";
 import { elementPropertyDiagnostics } from "#src/css/validate/checks/element-properties.js";
 import { parseCss } from "#src/css/parse/syntax/parser.js";
+import { MEASURED_IN_BOX } from "#src/css/parse/paint/clip/clip-length.js";
 import { markupDeclarations } from "#src/css/validate/checks/markup-declarations.js";
+import { withoutRollbacks } from "#src/css/translate/functions/keywords/wide-keywords.js";
 import { unsupportedValueReason } from "#src/css/translate/unsupported/reasons.js";
 
 /** What to validate: a `.svelte` file's source. */
@@ -40,13 +45,14 @@ interface Finding {
   isAdvice?: boolean;
 }
 
-const DYNAMIC_FUNCTION = /(?:calc|min|max|clamp)\(/giu;
-
 const NUMBER_WITH_UNIT = /(?<![\w#.-])(-?\d*\.?\d+)([a-z]+|%)(?![\w%-])/giu;
+
+const QUOTED = /"[^"]*"|'[^']*'|url\([^"')]*\)/giu;
 
 const NO_MEANING = /has no WinUI meaning/u;
 
 const AT_RULE_MESSAGE = /^@/u;
+const SELECTOR_MESSAGE = /^selector "(?!.*cannot be read as a selector$)/su;
 
 function finding(input: Finding) {
   return input;
@@ -56,23 +62,20 @@ function diagnosticOf(input: ValidationDiagnostic) {
   return input;
 }
 
-// A value with the arguments of calc(), min(), max() and clamp() blanked: a
-// unit that only the layout knows is fine there.
+// A value with the math functions blanked that the build cannot work out: a
+// unit that only the layout knows is reported apart there.
 function withoutDynamicFunctions(value: string) {
-  let masked = value;
-  for (const match of value.matchAll(DYNAMIC_FUNCTION)) {
-    const open = match.index + match[0].length - 1;
-    const end = matchingParenthesis({
-      text: masked,
-      open
-    }) + 1;
-    masked = masked.slice(0, match.index) + " ".repeat(end - match.index) + masked.slice(end);
-  }
-
-  return masked;
+  return replaceCalls({
+    value,
+    pattern: MATH_CALL,
+    replace: call => foldMath(call) === call ? " ".repeat(call.length) : null
+  });
 }
 
 const PERCENT = "%";
+const MEDIA_RULE = "@media";
+const IMAGE_SET_CALL = /(?<![\w-])(?:-webkit-)?image-set\(/giu;
+const RESOLUTION_FEATURE = /(?<![\w-])(?:(?:min|max)-)?resolution(?![\w-])/iu;
 
 // What to say about one number with a unit, or null when WinUI reads it as it is written.
 function verdictOf({ unit, isInsideMath }: {
@@ -101,17 +104,51 @@ function verdictOf({ unit, isInsideMath }: {
   };
 }
 
+// Whether a place in a value is inside an `image-set()`, whose files are told apart by their resolution.
+function isInImageSet({ value, index }: {
+  value: string;
+  index: number;
+}) {
+  const without = replaceCalls({
+    value,
+    pattern: IMAGE_SET_CALL,
+    replace: call => " ".repeat(call.length)
+  });
+  return without[index] !== value[index];
+}
+
+// Whether a number stands in `(resolution >= 2dppx)` or in an `image-set()`: the places a resolution is asked for.
+function isResolution({ located, unit, index }: {
+  located: Located;
+  unit: string;
+  index: number;
+}) {
+  const { property, value } = located;
+  const feature = value.slice(value.lastIndexOf("(", index), value.indexOf(")", index));
+  const isAskedFor = property === MEDIA_RULE ? RESOLUTION_FEATURE.test(feature) : isInImageSet({
+    value,
+    index
+  });
+  return RESOLUTION_UNITS.has(unit) && isAskedFor;
+}
+
 function unitFindings(located: Located) {
   const findings: Finding[] = [];
   const masked = withoutDynamicFunctions(located.value);
-  for (const match of located.value.matchAll(NUMBER_WITH_UNIT)) {
+  // Path data and file names are text: the 60Z of path("L0 60Z") has no unit
+  const written = located.value.replaceAll(QUOTED, text => " ".repeat(text.length));
+  for (const match of written.matchAll(NUMBER_WITH_UNIT)) {
     const unit = (match[2] ?? "").toLowerCase();
-    const isInsideMath = masked.slice(match.index, match.index + match[0].length).trim() === "";
+    const isInsideMath = !MEASURED_IN_BOX.has(located.property) && masked.slice(match.index, match.index + match[0].length).trim() === "";
     const verdict = verdictOf({
       unit,
       isInsideMath
     });
-    const isAccepted = verdict === null;
+    const isAccepted = verdict === null || isResolution({
+      located,
+      unit,
+      index: match.index
+    });
     if (isAccepted) {
       continue;
     }
@@ -145,7 +182,8 @@ function gridFindings(located: Located) {
     suggestion: verdict.advice,
     start: located.valueStart + match.index,
     end: located.valueStart + match.index + match[0].length,
-    declarationStart: located.start
+    declarationStart: located.start,
+    isAdvice: verdict.isResolvable === true
   })));
 }
 
@@ -169,6 +207,10 @@ function codeOf(message: string) {
   const isAtRule = AT_RULE_MESSAGE.test(message);
   if (isAtRule) {
     return ValidationCode.UNSUPPORTED_AT_RULE;
+  }
+
+  if (SELECTOR_MESSAGE.test(message)) {
+    return ValidationCode.UNSUPPORTED_SELECTOR;
   }
 
   return NO_MEANING.test(message) ? ValidationCode.UNSUPPORTED_PROPERTY : ValidationCode.INVALID_CSS;
@@ -231,13 +273,32 @@ function onElements({ translation, source, filename }: {
     markup: translation.markup,
     source,
     filename,
-    rules: sheet.rules,
+    rules: withoutRollbacks(sheet.rules).filter(({ declarations }) => declarations.every(({ at }) => translation.fileOf(at) === undefined)),
     keyframes: sheet.keyframes
   }).map(diagnostic => translated({
     diagnostic,
     source,
     code: ValidationCode.UNSUPPORTED_ON_ELEMENT
   }));
+}
+
+// What is wrong in the stylesheets it imports, each in the file and at the place that says it.
+function inImports({ translation, sheetId }: {
+  translation: ReturnType<typeof translationOf>;
+  sheetId: string;
+}) {
+  const sources = new Map((translation?.imports ?? []).map(({ id, css }) => [id, css]));
+  return (translation?.diagnostics ?? []).filter(({ file }) => file !== sheetId).map(diagnostic => {
+    const source = sources.get(diagnostic.file) ?? "";
+    return toDiagnostic({
+      source,
+      filename: diagnostic.file,
+      found: translated({
+        diagnostic,
+        source
+      })
+    });
+  });
 }
 
 function toDiagnostic({ found, source, filename }: {
@@ -284,7 +345,12 @@ export function validateComponent(input: ValidateInput) {
     filename
   });
   const isStylesheet = filename.endsWith(".css");
-  const padded = range === null ? "" : source.slice(0, range.start).replaceAll(NOT_NEWLINE, " ") + source.slice(range.start, range.end);
+  const answered = isStylesheet ? source : answeredComponent({
+    source,
+    file: filename,
+    resources: input.resources
+  }).source;
+  const padded = range === null ? "" : source.slice(0, range.start).replaceAll(NOT_NEWLINE, " ") + answered.slice(range.start, range.end);
   const located = [
     ...declarationsOf({
       blocks: range === null ? [] : parseCss(padded),
@@ -293,7 +359,8 @@ export function validateComponent(input: ValidateInput) {
     ...isStylesheet ? [] : markupDeclarations(source)
   ];
   const translation = translationOf(input);
-  const fromTranslation = (translation?.diagnostics ?? []).map(diagnostic => translated({
+  const sheetId = input.sheetId ?? filename;
+  const fromTranslation = (translation?.diagnostics ?? []).filter(({ file }) => file === sheetId).map(diagnostic => translated({
     diagnostic,
     source
   }));
@@ -316,11 +383,14 @@ export function validateComponent(input: ValidateInput) {
     source,
     filename
   });
-  return [...own, ...remaining, ...unsupportedOnElements]
+  return [...inImports({
+    translation,
+    sheetId
+  }), ...[...own, ...remaining, ...unsupportedOnElements]
     .sort((first, second) => first.start - second.start)
     .map(found => toDiagnostic({
       found,
       source,
       filename
-    }));
+    }))];
 }

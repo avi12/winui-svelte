@@ -1,21 +1,35 @@
 import { parsePercent } from "#src/css/parse/math/values.js";
 import type { Translator } from "./translator.ts";
 import type { AtRuleBlock, Block } from "#src/css/parse/syntax/parser.js";
-import type { KeyframeStep } from "#src/css/translate/types.js";
+import { RangeName } from "#src/css/parse/conditions/scroll-timeline.js";
+import { replaceEnvironmentVariables } from "#src/css/parse/conditions/environment-variables.js";
+import { settled } from "#src/css/translate/functions/variables/references.js";
+import { matchesSyntax } from "#src/css/translate/functions/calls/value-syntax.js";
+import type { Declaration, KeyframeStep } from "#src/css/translate/types.js";
 import { BlockKind } from "#src/css/parse/syntax/parser.js";
 import { originalDeclaration, report, reportDeclarationProblem, reportError } from "./translator.ts";
 import { NOTATIONS } from "#src/css/parse/syntax/notation.js";
-import { resolveModernColors } from "#src/css/parse/color/modern-colors.js";
 import { ColorScheme } from "#src/css/translate/types.js";
 import { readFontFace } from "#src/css/translate/text/font-face.js";
 
-// `from`, `to` or a percentage; a keyframe selector is a list of them.
-function keyframeOffset(selector: string) {
-  const lower = selector.trim().toLowerCase();
-  const named = new Map([["from", 0], ["to", 1]]).get(lower);
-  const percent = parsePercent(lower);
+const RANGE_NAMES: ReadonlyMap<string, RangeName> = new Map(Object.values(RangeName).map(name => [name, name]));
+
+// `from`, `to`, a percentage, or a named part of a view timeline and a percentage of it; a keyframe selector is a list of them.
+function keyframePlace(selector: string) {
+  const [first = "", second, ...rest] = selector.trim().toLowerCase().split(/\s+/u);
+  const range = RANGE_NAMES.get(first);
+  const isRanged = range !== undefined && second !== undefined && rest.length === 0;
+  const isAlone = second === undefined;
+  const named = isAlone ? new Map([["from", 0], ["to", 1]]).get(first) : undefined;
+  const percent = isRanged || isAlone ? parsePercent(second ?? first) : null;
   const isPercentValid = percent !== null && percent >= 0 && percent <= 1;
-  return named ?? (isPercentValid ? percent : null);
+  const offset = named ?? (isPercentValid ? percent : null);
+  return offset === null ? null : {
+    offset,
+    ...isRanged && {
+       range 
+    }
+  };
 }
 
 function keyframeSteps({ translator, blocks }: {
@@ -24,8 +38,8 @@ function keyframeSteps({ translator, blocks }: {
 }) {
   const steps: KeyframeStep[] = [];
   for (const block of blocks) {
-    const offsets = block.kind === BlockKind.RULE ? block.selector.split(",").map(keyframeOffset) : [];
-    const isValid = block.kind === BlockKind.RULE && offsets.length > 0 && !offsets.includes(null);
+    const places = block.kind === BlockKind.RULE ? block.selector.split(",").map(keyframePlace) : [];
+    const isValid = block.kind === BlockKind.RULE && places.length > 0 && !places.includes(null);
     if (!isValid) {
       reportError({
         translator,
@@ -39,9 +53,9 @@ function keyframeSteps({ translator, blocks }: {
       translator,
       declaration
     }));
-    for (const offset of offsets.filter(each => each !== null)) {
+    for (const place of places.filter(each => each !== null)) {
       steps.push({
-        offset,
+        ...place,
         declarations
       });
     }
@@ -77,10 +91,19 @@ export function addKeyframes({ translator, block }: {
 
 const PROPERTY_MEMBERS = new Set(["syntax", "inherits", "initial-value"]);
 
+const QUOTES = /^["']|["']$/gu;
+const ANY_SYNTAX = "*";
+
+function descriptorOf({ declarations, name }: {
+  declarations: readonly Declaration[];
+  name: string;
+}) {
+  return declarations.find(({ property }) => property === name);
+}
+
 // `@property --x { syntax: "<color>"; inherits: false; initial-value: red }`: the
-// initial value is the custom property's value until a rule gives it another. The
-// syntax and inheritance have no WinUI meaning: a resource has no type check, and
-// a resource is looked up through the tree.
+// initial value is the custom property's value until a rule gives it another, and
+// it is of the type the syntax asks. `inherits: false` is read with the markup.
 /** Adds a registered custom property. */
 export function addProperty({ translator, block }: {
   translator: Translator;
@@ -100,20 +123,45 @@ export function addProperty({ translator, block }: {
     }
   }
 
-  const initial = declarations.find(declaration => declaration.property === "initial-value");
+  const initial = descriptorOf({
+    declarations,
+    name: "initial-value"
+  });
+  const syntax = descriptorOf({
+    declarations,
+    name: "syntax"
+  })?.value.trim().replaceAll(QUOTES, "") ?? ANY_SYNTAX;
   const isInitialMissing = initial === undefined;
   if (isInitialMissing) {
-    reportError({
+    const isAllowed = syntax === ANY_SYNTAX;
+    if (!isAllowed) {
+      reportError({
+        translator,
+        message: `@property ${name} needs an initial-value of its syntax ${syntax} (only the syntax "*" has none)`,
+        generatedAt: block.at
+      });
+    }
+
+    return;
+  }
+
+  const value = settled(replaceEnvironmentVariables(initial.value));
+  const isTyped = matchesSyntax({
+    value,
+    syntax
+  });
+  if (!isTyped) {
+    reportDeclarationProblem({
       translator,
-      message: `@property ${name} needs an initial-value (WinUI resources have no unset state)`,
-      generatedAt: block.at
+      at: translator.mapPosition(initial.at),
+      message: `@property ${name}: the initial-value is a ${syntax}, found "${initial.value}"`
     });
     return;
   }
 
   translator.variables.unshift({
     name,
-    value: resolveModernColors({ value: initial.value }),
+    value,
     scheme: ColorScheme.DEFAULT,
     at: translator.mapPosition(initial.at)
   });

@@ -1,3 +1,4 @@
+import { DerivedMap } from "#src/runtime/derived-map.js";
 import { extraGroups } from "./style-cache.ts";
 import { stylesByXaml } from "./style-cache.ts";
 import { builtStyles } from "./style-cache.ts";
@@ -11,9 +12,17 @@ import { type Declaration, SEVERITY_ERROR } from "#src/css/translate/types.js";
 import { lowerDeclarations } from "#src/css/translate/properties.js";
 import type { LoweredStyle } from "#src/css/translate/properties.js";
 
-/** A WinUI style and the writes that go with it. */
+/** A Style WinUI loaded, with what it sets. */
+export interface LoadedStyle {
+  style: object;
+  /** What the Style sets, in its order. */
+  setters: LoweredStyle["setters"];
+}
+
+/** What an element's rules come to: its Style, if they set any property, and what is written on it. */
 export interface BuiltStyle {
   style: object | null;
+  setters: LoweredStyle["setters"];
   writes: LoweredStyle["writes"];
 }
 
@@ -25,7 +34,7 @@ const STYLE_RESOURCE_KEY = "css-style";
 export const classSeparator = /\s+/u;
 
 // Each element type's Default<Type>Style, or null where WinUI has none.
-const defaultStyles = new Map<string, string | null>();
+const defaultStyles = new DerivedMap<string, string | null>();
 
 // WinUI gives a control its Fluent look through an implicit style based on
 // Default<Type>Style. A Style set on the control replaces that implicit one, so
@@ -125,12 +134,13 @@ function buildStyle({ elementType, matched, inline }: {
   if (isEmpty) {
     return {
       style: null,
-      writes: lowered.writes
+      writes: lowered.writes,
+      setters: []
     };
   }
 
   return {
-    style: styleOfLowered({
+    ...styleOfLowered({
       currentNative,
       elementType,
       matched,
@@ -207,8 +217,12 @@ function styleOfLowered({ currentNative, elementType, matched, lowered }: {
   });
   const isLoaded = style !== undefined;
   if (isLoaded) {
-    stylesByXaml.set(xaml, style);
-    return style;
+    const loaded = {
+      style,
+      setters: lowered.setters
+    };
+    stylesByXaml.set(xaml, loaded);
+    return loaded;
   }
 
   const refused = refusedSetter({
@@ -221,7 +235,7 @@ function styleOfLowered({ currentNative, elementType, matched, lowered }: {
   }
 
   warnOnce(`<${elementType}> has no ${refused.property}, so ${describeRules(matched)} leaves it out there`);
-  const without: object = styleOfLowered({
+  const without: LoadedStyle = styleOfLowered({
     currentNative,
     elementType,
     matched,

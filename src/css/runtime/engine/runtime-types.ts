@@ -1,5 +1,6 @@
 import type { WriteSeam } from "#src/css/translate/engine/property-kit.js";
 import type { Viewport } from "#src/css/parse/conditions/media.js";
+import type { StyleChange } from "#src/css/runtime/part-style.js";
 import type { NativeValue } from "#src/winrt/native-value.js";
 
 /**
@@ -12,7 +13,8 @@ export interface CssNative extends WriteSeam {
   lookupStyle(dictionary: object, key: string): object;
   /** Whether the application's resources (merged dictionaries included) hold `key`. */
   hasApplicationResource(key: string): boolean;
-  setStyle(control: object, style: object | null): void;
+  /** Gives a control its Style, or a part of a text the values of it. */
+  setStyle(change: StyleChange): void;
   /**
    * Writes a `LOCAL_PROPERTIES` property onto the control as its local value,
    * from its XAML text; returns what clears it, or null when the control has
@@ -52,6 +54,8 @@ export interface StyledElementInput {
   elementType: string;
   /** Writes the element's text again (the renderer's own sync of it), for a `text-transform` that came or went. */
   refreshText: () => void;
+  /** Hears whether the style now sets the wrapping of the text, for a default the renderer gave it. */
+  setWrappingStyled?: (isStyled: boolean) => void;
 }
 
 /** Reads a property of the styled element. */

@@ -171,13 +171,13 @@ test(":not(.class) excludes elements that have the class", () => {
   );
 });
 
-test("structural pseudo-classes say a Style cannot see the siblings", () => {
-  assert.match(errors(".a:first-child { opacity: 1 }").join(), /:first-child has no WinUI meaning \(a Style cannot see/u);
+test("structural pseudo-classes say they need a component's markup", () => {
+  assert.match(errors(".a:first-child { opacity: 1 }").join(), /:first-child is matched against a component's markup/u);
 });
 
-test(":not() takes classes only", () => {
-  assert.match(errors(".a:not(border) { opacity: 1 }").join(), /:not\(\) takes classes/u);
-  assert.match(errors(".a:not(:hover) { opacity: 1 }").join(), /:not\(\) takes classes/u);
+test(":not() of a type needs a component's markup, and of a state does not", () => {
+  assert.match(errors(".a:not(border) { opacity: 1 }").join(), /:not\(border\) is matched against a component's markup/u);
+  assert.deepEqual(errors(".a:not(:hover) { opacity: 1 }"), []);
 });
 
 test("an at-rule inside a rule styles that rule's selector", () => {
@@ -216,7 +216,9 @@ test("@property gives a custom property its initial value, which a rule can over
 });
 
 test("@property without an initial-value, or with another descriptor, is an error", () => {
-  assert.match(errors("@property --a { syntax: '*' }").join(), /needs an initial-value/u);
+  assert.match(errors("@property --a { syntax: '<color>' }").join(), /needs an initial-value/u);
+  assert.deepEqual(errors("@property --a { syntax: '*'; inherits: true }"), []);
+  assert.match(errors("@property --a { syntax: '<length>'; initial-value: red }").join(), /the initial-value is a <length>, found "red"/u);
   assert.match(errors("@property --a { syntax: '*'; initial-value: red; color: red }").join(), /color is not a descriptor/u);
 });
 
@@ -328,7 +330,7 @@ test("a rule that transitions or animates is followed by one that stops both und
   assert.equal(sheet.rules.length, 2);
   assert.equal(reduced?.media?.query, "(prefers-reduced-motion: reduce)");
   assert.deepEqual(reduced?.notClasses, ["winui-motion-always"]);
-  assert.deepEqual(reduced?.declarations.map(declaration => `${declaration.property}: ${declaration.value}`), ["transition: none", "animation: none"]);
+  assert.deepEqual(reduced?.declarations.map(declaration => `${declaration.property}: ${declaration.value}`), ["transition-property: none", "animation-name: none"]);
   assert.ok((reduced?.order ?? 0) > (rule?.order ?? 1), "it wins over the rule it follows");
 });
 
@@ -339,11 +341,10 @@ test("a rule the author handled for reduced motion, or a plain one, gets no copy
   assert.equal(translate({ css: ".a { opacity: 1 }" }).sheet.rules.length, 1);
 });
 
-test("color-scheme sets the element's RequestedTheme, and forced-color-adjust says what to write instead", () => {
+test("color-scheme sets the element's RequestedTheme", () => {
   const { sheet, diagnostics } = translate({ css: ".a { color-scheme: dark }" });
   assert.deepEqual(diagnostics, []);
   assert.equal(sheet.rules.length, 1);
-  assert.match(errors(".a { forced-color-adjust: none }").join(), /forced-color-adjust has no WinUI meaning|forced-color-adjust/u);
 });
 
 test("env() safe-area insets are zero and titlebar-area is an error", () => {
@@ -354,23 +355,39 @@ test("env() safe-area insets are zero and titlebar-area is an error", () => {
   assert.match(errors(".a { height: calc(100px - env(titlebar-area-height)) }").join(), /height: expected a length/u);
 });
 
-test("@font-face: the family and the first url() of src, quotes and format() dropped", () => {
+test("@font-face: the family and the first url() of src that WinUI loads, quotes and format() dropped", () => {
   const result = translate({
     css: `@font-face { font-family: "Face Sans"; src: local("Face"), url('./a b/face.woff2') format("woff2"), url(face.ttf); font-display: swap }`
   });
   assert.deepEqual(result.fontFaces, [{
     family: "Face Sans",
-    source: "./a b/face.woff2"
+    source: "./a b/face.woff2",
+    isPacked: true
   }]);
   assert.deepEqual(result.diagnostics, []);
 });
 
-test("@font-face: a descriptor WinUI cannot act on is a warning", () => {
-  const result = translate({ css: `@font-face { font-family: Face; src: url(face.ttf); font-weight: 700 }` });
-  assert.equal(result.fontFaces.length, 1);
-  assert.deepEqual(result.diagnostics.map(formatDiagnostic), [
-    "card.svelte:1:53: warning: @font-face font-weight has no effect: WinUI picks the face from the font file itself"
+test("@font-face: a descriptor the font file answers itself is taken, one WinUI cannot act on is an error", () => {
+  const taken = translate({ css: `@font-face { font-family: Face; src: url(face.ttf); font-weight: 100 900; font-style: oblique 0deg 10deg; font-stretch: 75% 125%; font-display: swap; unicode-range: U+0-10FFFF }` });
+  assert.equal(taken.fontFaces.length, 1);
+  assert.deepEqual(taken.diagnostics, []);
+  assert.deepEqual(errors(`@font-face { font-family: Face; src: url(face.ttf); size-adjust: 90% }`), [
+    "card.svelte:1:53: @font-face size-adjust: 90% has no WinUI meaning (WinUI has no scale for a font file: write the font-size that looks right)"
   ]);
+  assert.match(errors(`@font-face { font-family: Face; src: url(face.ttf); unicode-range: U+0025-00FF }`).join(), /WinUI draws every character the file has/u);
+  assert.match(errors(`@font-face { font-family: Face; src: url(face.ttf); font-weight: heavy }`).join(), /write normal, bold, a weight or two weights/u);
+});
+
+test("@font-face: a web font is packed, a file no window loads and a family of two files say what to do", () => {
+  assert.deepEqual(translate({ css: `@font-face { font-family: Face; src: url(face.eot), url(face) format("woff2") tech(variations) }` }).fontFaces, [{
+    family: "Face",
+    source: "face",
+    isPacked: true
+  }]);
+  assert.match(errors(`@font-face { font-family: Face; src: url(face.eot) }`).join(), /a window loads \.ttf, \.otf, \.ttc, \.woff and \.woff2 files, and face\.eot is none: convert it/u);
+  assert.match(errors(`@font-face { font-family: Face; src: url(face.ttf) tech(color-COLRv1) }`).join(), /convert it/u);
+  const twice = errors(`@font-face { font-family: Face; src: url(a.ttf) }\n@font-face { font-family: Face; font-weight: 700; src: url(b.ttf) }`);
+  assert.match(twice.join(), /^card\.svelte:2:1: @font-face Face has two files, and WinUI draws a family from one/u);
 });
 
 test("@font-face: no src, no url() and a web address are errors", () => {
@@ -381,4 +398,19 @@ test("@font-face: no src, no url() and a web address are errors", () => {
 
 test("@font-face inside @media has no WinUI meaning", () => {
   assert.equal(errors(`@media (min-width: 600px) { @font-face { font-family: Face; src: url(face.ttf) } }`).length > 0, true);
+});
+
+test("what follows a nested at-rule wins over it, and what follows a nested rule stands for itself", () => {
+  const { sheet, diagnostics } = translateStyleSheet({
+    file: "t.svelte",
+    css: ".a { color: red; @media (min-width: 600px) { color: blue } &:hover { color: green } opacity: 0.5 }",
+    resources
+  });
+  assert.deepEqual(diagnostics, []);
+  assert.deepEqual(sheet.rules.map(rule => [rule.state, rule.media === undefined, rule.declarations.map(({ value }) => value).join()]), [
+    [null, true, "red"],
+    [null, false, "blue"],
+    ["hover", true, "green"],
+    [null, true, "0.5"]
+  ]);
 });
