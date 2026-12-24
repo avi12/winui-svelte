@@ -106,6 +106,9 @@ Never write against a guide "because the file is small": the style is the same e
 
 # Linting
 After each change run `bun run lint` and `bun run test`
+Run every test in the background, where the user never notices it: as a background task that does not block the session, with no console window, and with its windows off screen and never activated
+A script or an example that opens a window of its own for a test or a measurement sets `WINUI_SVELTE_BACKGROUND=1`, which places the window left of every display; `isBackground: true` alone only keeps it from taking focus, and it still shows on the screen
+Put this rule in the brief of every sub agent that runs tests
 Fix what they flag; never silence a rule to pass: a lint-disable comment is an error in oxlint and ESLint ignores it, so an exemption goes in the config (`.oxlintrc.json`, `eslint.config.js`) with its reason, never at the line
 After anything that removes or rewires code, run the dead-code audit (`bun run fallow`) and clean up the orphans by hand
 
