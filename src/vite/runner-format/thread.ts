@@ -1,6 +1,7 @@
 import { localLine } from "./local-line.ts";
 import { manifestFile, parseManifest, RUNNER_FOLDER } from "./manifest.ts";
 import type { ThreadManifest } from "./manifest.ts";
+import { keepShippedProjection } from "./one-projection.ts";
 import { devThreadSource } from "#src/dev/workers/dev-entries.js";
 import type { DevThread } from "#src/dev/workers/dev-run-file.js";
 import { createLineModuleRunner } from "#src/vite/dev/runner.js";
@@ -55,6 +56,10 @@ export async function loadSwappableThread<TModule>({ thread, folder, bundled }: 
   const isUnserved = entry === undefined || first === undefined;
   if (isUnserved) {
     return bundled();
+  }
+
+  if (manifest !== undefined) {
+    keepShippedProjection(folder);
   }
 
   const { line, switchTo } = switchableLine(first);
