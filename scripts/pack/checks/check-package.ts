@@ -65,6 +65,8 @@ const MILLISECONDS_PER_MINUTE = 60 * 1000;
 const PACK_TIMEOUT_MILLISECONDS = 5 * MILLISECONDS_PER_MINUTE;
 // attw spends about 30 seconds per entry point and prints nothing until a
 // shard ends, so a healthy run takes minutes; this only catches a stuck one.
+// publint reads every file of the tarball, and took 3.4 minutes at 20,000 of them
+const PUBLINT_TIMEOUT_MILLISECONDS = 15 * MILLISECONDS_PER_MINUTE;
 const ATTW_TIMEOUT_MILLISECONDS = 15 * MILLISECONDS_PER_MINUTE;
 
 function textAt({ block, offset, length }: {
@@ -212,7 +214,7 @@ try {
   await Promise.all([
     ...isFirstShard ? [runAsync({
       args: ["x", "publint", "run", tarball, "--strict"],
-      timeoutMilliseconds: PACK_TIMEOUT_MILLISECONDS
+      timeoutMilliseconds: PUBLINT_TIMEOUT_MILLISECONDS
     })] : [],
     ...entryPointShards().map(entryPoints => runAsync({
       args: [
