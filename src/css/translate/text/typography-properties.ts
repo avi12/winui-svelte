@@ -22,6 +22,8 @@ const OPTICAL_SIZING = "font-optical-sizing";
 
 const FUNCTIONAL_VALUE = /^[\w-]+\(/u;
 
+const NUMBERED = "=";
+
 const QUOTED = /^(["'])(.*)\1$/u;
 
 /** The members the typography group lowers, and its shorthand: a sheet that uses one opts in. */
@@ -60,6 +62,13 @@ function defaultsOf(spec: TypographyKeywords) {
   return [...properties].map(property => [property, DEFAULTS.get(property) ?? NORMAL] as const);
 }
 
+// `ss06=1`: what the build writes for a name of `@font-feature-values`, a tag and its number.
+function numberedAlternate(word: string) {
+  const [tag = "", number] = word.split(NUMBERED);
+  const feature = number === undefined ? undefined : typographyFeatures().get(tag);
+  return feature === undefined ? undefined : [[feature.property, feature.on ?? number ?? ""]] satisfies Setting[];
+}
+
 function settingsOfWords({ reader, spec }: {
   reader: Reader;
   spec: TypographyKeywords;
@@ -76,7 +85,7 @@ function settingsOfWords({ reader, spec }: {
 
   const settings: Setting[] = [];
   for (const word of words) {
-    const found = spec.keywords.get(word);
+    const found = spec.keywords.get(word) ?? numberedAlternate(word);
     if (!found) {
       const hasHint = FUNCTIONAL_VALUE.test(word) && spec.hint !== undefined;
       reader.expectedToken({
@@ -259,8 +268,8 @@ const VARIANT_LONGHANDS = [...TYPOGRAPHY_KEYWORDS.keys()].filter(member => membe
 
 // The longhand of `font-variant` a word belongs to, by the keywords each takes.
 function longhandOf(word: string) {
-  const isFunctional = FUNCTIONAL_VALUE.test(word);
-  if (isFunctional) {
+  const isAlternate = FUNCTIONAL_VALUE.test(word) || word.includes(NUMBERED);
+  if (isAlternate) {
     return ALTERNATES;
   }
 

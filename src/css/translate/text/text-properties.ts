@@ -3,6 +3,13 @@ import type { GroupInput } from "#src/css/translate/engine/property-kit.js";
 import type { Reader } from "#src/css/parse/syntax/reader.js";
 import { parseNumber, splitCommas } from "#src/css/parse/math/values.js";
 
+/** The size of WinUI's body text, which an element has when nothing gives it another. */
+export const BODY_FONT_SIZE = 14;
+
+/** The initial value of `line-height` and `letter-spacing`. */
+export const NORMAL = "normal";
+
+
 /** WinUI's FontWeights, by name and weight. */
 export const FONT_WEIGHTS = [
   {
@@ -77,13 +84,16 @@ export const textAlignments = enumMap([
 /** `text-wrap`. */
 export const wrapKeywords = enumMap([
   ["wrap", "Wrap"],
-  ["nowrap", "NoWrap"]
+  ["nowrap", "NoWrap"],
+  ["stable", "Wrap"]
 ]);
 
-/** `white-space`. */
+/** `white-space`: a TextBlock keeps the spaces and line breaks of its `text`, so `pre` and `pre-wrap` say how it wraps. */
 export const whiteSpaceKeywords = enumMap([
   ["normal", "Wrap"],
-  ["nowrap", "NoWrap"]
+  ["nowrap", "NoWrap"],
+  ["pre", "NoWrap"],
+  ["pre-wrap", "Wrap"]
 ]);
 
 /** `text-overflow`. */
@@ -168,60 +178,32 @@ export function fontFamily(reader: Reader) {
   return names.join(", ");
 }
 
-/** `line-height`: `normal`, or a length in px (a multiple of the font size has no WinUI meaning). */
+/** The setters of a line height in px, or of WinUI's own with 0. */
+export function lineHeightSetters(height: string) {
+  const heights = [setter({
+    property: "LineHeight",
+    value: height
+  })];
+  // LineHeight only fixes the line's height with this strategy.
+  return height === "0" ? heights : [...heights, setter({
+    property: "LineStackingStrategy",
+    value: "BlockLineHeight"
+  })];
+}
+
+/** `line-height`: `normal`, or a length in px (a multiple of the font size is `linesGroups`' to read). */
 export function lineHeight(input: GroupInput) {
   const reader = input.reading("line-height");
   const word = reader.single();
-  const isWordMissing = word === null;
-  if (isWordMissing) {
-    return [];
-  }
-
-  const isNormal = word.toLowerCase() === "normal";
-  if (isNormal) {
-    return [setter({
-      property: "LineHeight",
-      value: "0"
-    })];
-  }
-
-  const isUnitless = parseNumber(word) !== null && parseNumber(word) !== 0;
-  if (isUnitless) {
-    reader.error(`line-height ${word}: a multiple of the font size has no WinUI meaning; write the height in px`);
-    return [];
-  }
-
-  const value = reader.length(word);
-  // LineHeight only fixes the line's height with this strategy.
-  return value === null
-    ? []
-    : [setter({
-      property: "LineHeight",
-      value
-    }), setter({
-      property: "LineStackingStrategy",
-      value: "BlockLineHeight"
-    })];
+  const height = word?.toLowerCase() === NORMAL ? "0" : word && reader.length(word);
+  return height ? lineHeightSetters(height) : [];
 }
 
-/** `letter-spacing`: `normal`, or WinUI's own CharacterSpacing, a unitless number of thousandths of an em. */
+/** `letter-spacing`: `normal`, or WinUI's own CharacterSpacing, a unitless number of thousandths of an em (px are `linesGroups`' to read). */
 export function letterSpacing(reader: Reader) {
   const word = reader.single();
-  const isWordMissing = word === null;
-  if (isWordMissing) {
-    return null;
-  }
-
-  const isNormal = word.toLowerCase() === "normal" || word === "0";
-  if (isNormal) {
-    return "0";
-  }
-
-  const spacing = parseNumber(word);
+  const spacing = word?.toLowerCase() === NORMAL ? 0 : parseNumber(word ?? "");
   return spacing === null
-    ? reader.expectedToken({
-      what: "normal or a unitless number of thousandths of an em (WinUI's CharacterSpacing)",
-      token: word
-    })
+    ? reader.expected("normal or a unitless number of thousandths of an em")
     : String(spacing);
 }

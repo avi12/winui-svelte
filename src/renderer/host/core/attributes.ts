@@ -1,6 +1,7 @@
 import { camelCase, gridLength, isNumeric, kebabCase, pascalCase, splitList, thicknessSides } from "#src/renderer/tree/markup.js";
 import { gridLengths, HOST_TAG, isControlClass, registeredClassHandler, registeredControl, thicknessProperties } from "./registry.ts";
 import { boxed, thickness } from "#src/renderer/host/values/values.js";
+import { chooseWrapping, setDefaultWrap, TEXT_WRAPPING } from "#src/renderer/host/values/default-wrap.js";
 import { call, read, write } from "#src/renderer/host/values/reflect.js";
 import type { AttributeHandler, AttributeTarget, ElementAttributeTarget, TextConverter, TextToConvert, WinuiElement } from "./host-types.ts";
 import type { UIElement } from "#src/winui.js";
@@ -111,6 +112,12 @@ function stylingOf({ element, control }: {
     }),
     refreshText() {
       sync(element);
+    },
+    setWrappingStyled(isStyled) {
+      setDefaultWrap({
+        control,
+        isStyled
+      });
     }
   });
   return element.native.styled;
@@ -178,6 +185,10 @@ export function definitionsHandler({ typeTag, collectionName, sizeName }: {
 /** Sets a property of a control. */
 export function applyProperty({ control, name, value }: AttributeTarget) {
   const property = camelCase(name);
+  if (property === TEXT_WRAPPING) {
+    chooseWrapping(control);
+  }
+
   write(
     control, property, convert({
       control,

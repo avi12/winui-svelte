@@ -48,6 +48,19 @@ const rows: [string, [string, string][]][] = [
   ["font-stretch: semi-expanded", [["FontStretch", "SemiExpanded"]]],
   ["font-stretch: normal", [["FontStretch", "Normal"]]],
   ["direction: rtl", [["FlowDirection", "RightToLeft"]]],
+  ["unicode-bidi: plaintext", [["TextReadingOrder", "DetectFromContent"]]],
+  ["unicode-bidi: normal", [["TextReadingOrder", "UseFlowDirection"]]],
+  ["font-variant-emoji: text", [["IsColorFontEnabled", "False"]]],
+  ["font-variant-emoji: emoji", [["IsColorFontEnabled", "True"]]],
+  ["text-size-adjust: none", [["IsTextScaleFactorEnabled", "False"]]],
+  ["text-size-adjust: 100%", [["IsTextScaleFactorEnabled", "False"]]],
+  ["text-size-adjust: auto", [["IsTextScaleFactorEnabled", "True"]]],
+  ["forced-color-adjust: none", [["HighContrastAdjustment", "None"]]],
+  ["text-indent: 20px", [["TextIndent", "20"]]],
+  ["text-indent: -10px", [["TextIndent", "-10"]]],
+  ["text-box-trim: trim-both; text-box-edge: cap alphabetic", [["TextLineBounds", "Tight"]]],
+  ["text-box-trim: trim-end; text-box-edge: cap alphabetic", [["TextLineBounds", "TrimToBaseline"]]],
+  ["text-box-edge: cap alphabetic", [["TextLineBounds", "Full"]]],
   ["justify-content: start", [["HorizontalContentAlignment", "Left"]]],
   ["align-items: end", [["VerticalContentAlignment", "Bottom"]]],
   ["direction: ltr", [["FlowDirection", "LeftToRight"]]],
@@ -66,8 +79,8 @@ for (const [declarations, expected] of rows) {
   });
 }
 
-test("background-clip: text explains what a WinUI background can clip to", () => {
-  assert.match(lowerRule("background-clip: text").errors.join(), /border-box \(OuterBorderEdge\) or padding-box \(InnerBorderEdge\)/u);
+test("background-clip: text is left to the background group, which reads it", () => {
+  assert.deepEqual(lowerRule("background-clip: text").setters, []);
 });
 
 test("tab-index: 1.5 is not an integer", () => {

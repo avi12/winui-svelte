@@ -1,8 +1,5 @@
-import { type Easing, EasingCurveKind } from "#src/css/translate/animation/easing.js";
-import { LINEAR, parseEasing, stepLevels } from "#src/css/translate/animation/easing.js";
-
-const SOLVER_STEPS = 24;
-const BEZIER_TERMS = 3;
+import { easedProgress } from "#src/css/translate/animation/eased-progress.js";
+import { LINEAR, parseEasing } from "#src/css/translate/animation/easing.js";
 
 const PlaybackDirection = {
   NORMAL: "normal",
@@ -74,63 +71,6 @@ export function endTime(timing: EffectTiming) {
   return Math.max(timing.delay + activeDuration(timing) + timing.endDelay, 0);
 }
 
-function bezierCoordinate({ first, second, position }: {
-  first: number;
-  second: number;
-  position: number;
-}) {
-  const rest = 1 - position;
-  const weighted = first * rest * rest * position + second * rest * position * position;
-  return BEZIER_TERMS * weighted + position * position * position;
-}
-
-function solveBezier({ easing, progress }: {
-  easing: Easing & { kind: typeof EasingCurveKind.BEZIER };
-  progress: number;
-}) {
-  const { x1, y1, x2, y2 } = easing;
-  let low = 0;
-  let high = 1;
-  for (let i = 0; i < SOLVER_STEPS; i++) {
-    const middle = (low + high) / 2;
-    const isBefore = bezierCoordinate({
-      first: x1,
-      second: x2,
-      position: middle
-    }) < progress;
-    low = isBefore ? middle : low;
-    high = isBefore ? high : middle;
-  }
-
-  return bezierCoordinate({
-    first: y1,
-    second: y2,
-    position: (low + high) / 2
-  });
-}
-
-function ease({ easing, progress }: {
-  easing: Easing;
-  progress: number;
-}) {
-  const isEdge = progress <= 0 || progress >= 1;
-  if (isEdge) {
-    return Math.min(Math.max(progress, 0), 1);
-  }
-
-  const isBezier = easing.kind === EasingCurveKind.BEZIER;
-  if (isBezier) {
-    return solveBezier({
-      easing,
-      progress
-    });
-  }
-
-  const levels = stepLevels(easing);
-  const iInterval = Math.min(Math.floor(progress * easing.count), easing.count - 1);
-  return levels[iInterval] ?? 0;
-}
-
 function isReversed({ direction, iteration }: {
   direction: PlaybackDirection;
   iteration: number;
@@ -175,7 +115,7 @@ export function progressAt({ timing, time }: {
     direction: timing.direction,
     iteration
   }) ? 1 - inIteration : inIteration;
-  return ease({
+  return easedProgress({
     easing: parseEasing(timing.easing) ?? LINEAR,
     progress: directed
   });

@@ -1,8 +1,9 @@
 import { isWrappingCanvas } from "#src/css/translate/wrap/wrap-detect.js";
 import { alignmentProperty } from "#src/css/translate/layout/layout-properties.js";
-import { enumMap, keywordProperty, multiple, setter } from "#src/css/translate/engine/property-kit.js";
+import { enumMap, keywordProperty, lengthProperty, multiple, setter } from "#src/css/translate/engine/property-kit.js";
 import type { PropertyGroup } from "#src/css/translate/engine/property-kit.js";
 import { parseNumber } from "#src/css/parse/math/values.js";
+import { textBox } from "./text-box-properties.ts";
 
 /** `font-stretch`, as the Windows.UI.Text.FontStretch of a control or text element. */
 const FONT_STRETCHES = "ultra-condensed extra-condensed condensed semi-condensed normal semi-expanded expanded"
@@ -20,6 +21,32 @@ const directions = enumMap([
   ["rtl", "RightToLeft"]
 ]);
 
+/** `font-variant-emoji`, as IsColorFontEnabled: a color font without its colors is the outline of the text form. */
+const emojiForms = enumMap([
+  ["normal", "True"],
+  ["emoji", "True"],
+  ["text", "False"]
+]);
+
+/** `unicode-bidi`, as TextReadingOrder: the direction the element is given, or the one its first strong letter has. */
+const readingOrders = enumMap([
+  ["normal", "UseFlowDirection"],
+  ["plaintext", "DetectFromContent"]
+]);
+
+/** `text-size-adjust`, as IsTextScaleFactorEnabled: whether the user's text size setting of Windows enlarges the text. */
+const textScaling = enumMap([
+  ["auto", "True"],
+  ["none", "False"],
+  ["100%", "False"]
+]);
+
+/** `forced-color-adjust`, as HighContrastAdjustment. */
+const contrastAdjustments = enumMap([
+  ["auto", "Auto"],
+  ["none", "None"]
+]);
+
 /** The keyword properties of the control group: the WinUI property each sets and the value of each keyword. */
 export const CONTROL_KEYWORDS = new Map([
   ["font-stretch", {
@@ -29,10 +56,26 @@ export const CONTROL_KEYWORDS = new Map([
   ["direction", {
     property: "FlowDirection",
     choices: directions
+  }],
+  ["font-variant-emoji", {
+    property: "IsColorFontEnabled",
+    choices: emojiForms
+  }],
+  ["unicode-bidi", {
+    property: "TextReadingOrder",
+    choices: readingOrders
+  }],
+  ["text-size-adjust", {
+    property: "IsTextScaleFactorEnabled",
+    choices: textScaling
+  }],
+  ["forced-color-adjust", {
+    property: "HighContrastAdjustment",
+    choices: contrastAdjustments
   }]
 ]);
 
-/** `background-clip`: the edge a Background paints to; WinUI has no `text` or `content-box` clip. */
+/** `background-clip`: the edge a Background paints to. */
 const backgroundClips = enumMap([
   ["border-box", "OuterBorderEdge"],
   ["padding-box", "InnerBorderEdge"]
@@ -42,27 +85,12 @@ const backgroundClip = {
   members: ["background-clip"],
   property: "BackgroundSizing",
   lower(input) {
-    const reader = input.reading("background-clip");
-    const word = reader.single();
-    const isWordMissing = word === null;
-    if (isWordMissing) {
-      return [];
-    }
-
-    const value = backgroundClips.get(word.toLowerCase());
-    const hasValue = value !== undefined;
-    if (hasValue) {
-      return [setter({
-        property: "BackgroundSizing",
-        value
-      })];
-    }
-
-    reader.expectedToken({
-      what: "border-box (OuterBorderEdge) or padding-box (InnerBorderEdge); a WinUI background has no content-box or text clip",
-      token: word
-    });
-    return [];
+    // The background group reads a list, content-box and text, and refuses what is none
+    const value = backgroundClips.get(input.reading("background-clip").declaration.value.trim().toLowerCase());
+    return value === undefined ? [] : [setter({
+      property: "BackgroundSizing",
+      value
+    })];
   }
 } satisfies PropertyGroup;
 
@@ -101,10 +129,13 @@ const tabIndex = multiple({
   }
 });
 
+const TEXT_INDENT = "text-indent";
+
 /** The members the control groups lower, which a sheet using one opts in for. */
 export const CONTROL_MEMBERS = [
-  "font-stretch",
-  "direction",
+  ...CONTROL_KEYWORDS.keys(),
+  ...textBox.members,
+  TEXT_INDENT,
   "background-clip",
   "tab-index",
   "align-items",
@@ -126,6 +157,11 @@ export function controlGroups() {
       member,
       ...spec
     })),
+    textBox,
+    lengthProperty({
+      member: TEXT_INDENT,
+      property: "TextIndent"
+    }),
     backgroundClip,
     tabIndex,
     unlessWrapping(

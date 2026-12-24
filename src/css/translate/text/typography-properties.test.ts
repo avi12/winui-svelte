@@ -124,8 +124,9 @@ test("two keywords for one property fail", () => {
   assert.match(lowerRule("font-variant-numeric: lining-nums oldstyle-nums").errors.join(), /sets what another word/u);
 });
 
-test("a functional font-variant-alternates says to write the feature instead", () => {
-  assert.match(lowerRule("font-variant-alternates: styleset(fancy)").errors.join(), /@font-feature-values.*font-feature-settings/u);
+test("a functional font-variant-alternates needs a name the stylesheet gives", () => {
+  assert.match(lowerRule("font-variant-alternates: styleset(fancy)").errors.join(), /styleset\(fancy\) has no WinUI meaning \(no @font-feature-values gives one family/u);
+  assert.match(lowerRule("font-variant-alternates: character-variant(tail)").errors.join(), /no property for a character variant/u);
 });
 
 test("a feature WinUI has no property for is named in the error", () => {

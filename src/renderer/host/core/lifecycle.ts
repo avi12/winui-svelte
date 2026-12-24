@@ -1,3 +1,4 @@
+import { wrapByDefault } from "#src/renderer/host/values/default-wrap.js";
 import type { UIElement } from "#src/winui.js";
 import { EVENT_PREFIX, eventPropName, kebabCase } from "#src/renderer/tree/markup.js";
 import type { NativeValue } from "#src/winrt/native-value.js";
@@ -190,14 +191,7 @@ function keepPopupInWindow(control: object) {
   }
 }
 
-// The web wraps text at the edge of its box; a TextBlock's WinUI default (NoWrap)
-// runs it past the window. A `textWrapping` prop, `white-space` or `text-wrap`
-// written later still wins.
-// TextWrapping.Wrap by value: importing the enum would bind it into every app,
-// and host.test.ts holds the number to the enum; `text-block` and
-// `rich-text-block` are the two tags that end in it.
-const TEXT_WRAPPING_WRAP = 2;
-
+// `text-block` and `rich-text-block` are the two tags that end in it.
 const TEXT_BLOCK_SUFFIX = "text-block";
 
 function createControl(name: string) {
@@ -211,7 +205,7 @@ function createControl(name: string) {
   keepPopupInWindow(control);
 
   if (tag.endsWith(TEXT_BLOCK_SUFFIX)) {
-    write(control, "textWrapping", TEXT_WRAPPING_WRAP);
+    wrapByDefault(control);
   }
 
   return control;

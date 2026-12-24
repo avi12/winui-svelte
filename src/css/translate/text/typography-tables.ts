@@ -113,7 +113,7 @@ export const TYPOGRAPHY_KEYWORDS: ReadonlyMap<string, TypographyKeywords> = new 
   })],
   [ALTERNATES, keywordsOf({
     entries: [["historical-forms", [["HistoricalForms", TRUE]]]],
-    hint: "a functional value (stylistic(), styleset(), character-variant(), swash(), ornaments(), annotation()) names an @font-feature-values entry, which WinUI has no counterpart for; write the OpenType feature in font-feature-settings (\"ss02\", \"salt\" 2, \"swsh\" 1)"
+    hint: "a functional value (stylistic(), styleset(), swash(), annotation()) names an @font-feature-values entry of the stylesheet"
   })],
   ["font-variant-east-asian", keywordsOf({
     entries: [
