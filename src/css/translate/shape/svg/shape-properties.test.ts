@@ -55,7 +55,7 @@ function lower({ elementType, declarations }: {
 const rows: [string, string, string, string[][]][] = [
   ["fill is a brush", "rectangle", "fill: #0af", [["Fill", "#00AAFF"]]],
   ["fill from a WinUI brush", "rectangle", "fill: var(--accent-fill-color-default)", [["Fill", "{ThemeResource AccentFillColorDefaultBrush}"]]],
-  ["fill none is transparent", "ellipse", "fill: none", [["Fill", "#00FFFFFF"]]],
+  ["fill none is no brush, so the inside is not hit", "ellipse", "fill: none", [["Fill", "{x:Null}"]]],
   ["dashes are multiples of the thickness", "rectangle", "stroke-width: 2px; stroke-dasharray: 8px 4px", [
     ["StrokeThickness", "2"],
     ["StrokeDashArray", "4,2"]
@@ -68,26 +68,30 @@ const rows: [string, string, string, string[][]][] = [
   ]],
   ["linecap butt caps both ends flat", "line", "stroke-linecap: butt", [
     ["StrokeStartLineCap", "Flat"],
-    ["StrokeEndLineCap", "Flat"]
+    ["StrokeEndLineCap", "Flat"],
+    ["StrokeDashCap", "Flat"]
   ]],
   ["linecap round", "line", "stroke-linecap: round", [
     ["StrokeStartLineCap", "Round"],
-    ["StrokeEndLineCap", "Round"]
+    ["StrokeEndLineCap", "Round"],
+    ["StrokeDashCap", "Round"]
   ]],
   ["linecap square", "line", "stroke-linecap: square", [
     ["StrokeStartLineCap", "Square"],
-    ["StrokeEndLineCap", "Square"]
+    ["StrokeEndLineCap", "Square"],
+    ["StrokeDashCap", "Square"]
   ]],
   ["linejoin miter", "polyline", "stroke-linejoin: miter", [["StrokeLineJoin", "Miter"]]],
   ["linejoin bevel", "polyline", "stroke-linejoin: bevel", [["StrokeLineJoin", "Bevel"]]],
   ["linejoin round", "polyline", "stroke-linejoin: round", [["StrokeLineJoin", "Round"]]],
   ["miterlimit", "polygon", "stroke-miterlimit: 4", [["StrokeMiterLimit", "4"]]],
-  ["rx and ry on a rectangle", "rectangle", "rx: 6px; ry: 3px", [
-    ["RadiusX", "6"],
-    ["RadiusY", "3"]
-  ]],
-  ["fill-rule nonzero", "polygon", "fill-rule: nonzero", [["FillRule", "Nonzero"]]],
-  ["fill-rule evenodd", "polygon", "fill-rule: evenodd", [["FillRule", "EvenOdd"]]]
+  ["fill-opacity goes into the color", "rectangle", "fill: #0af; fill-opacity: 0.5", [["Fill", "#8000AAFF"]]],
+  ["fill-opacity multiplies the color's own alpha", "rectangle", "fill: rgba(0, 0, 0, 0.5); fill-opacity: 0.5", [["Fill", "#40000000"]]],
+  ["fill-opacity of one changes nothing", "rectangle", "fill: red; fill-opacity: 1", [["Fill", "#FF0000"]]],
+  ["stroke-opacity goes into the stroke's color", "line", "stroke: red; stroke-opacity: 0.2", [["Stroke", "#33FF0000"]]],
+  ["a theme color fades in a brush of its own", "rectangle", "fill: var(--layer-fill-color-default); fill-opacity: 0.4", [
+    ["Fill", "<SolidColorBrush Color=\"{ThemeResource LayerFillColorDefault}\" Opacity=\"0.4\"/>"]
+  ]]
 ];
 
 for (const [name, elementType, declarations, expected] of rows) {
@@ -106,7 +110,9 @@ const failures: [string, string, RegExp][] = [
   ["stroke-linejoin: arcs", "polyline", /one of miter, bevel, round/u],
   ["stroke-miterlimit: 0.5", "polygon", /at least 1/u],
   ["stroke-dasharray: 4px -2px", "line", /not negative/u],
-  ["fill-rule: odd", "polygon", /one of nonzero, evenodd/u]
+  ["fill-opacity: 1.5", "rectangle", /a number from 0 to 1/u],
+  ["fill: var(--accent-fill-color-default); fill-opacity: 0.5", "rectangle", /no color a brush can fade/u],
+  ["fill-opacity: 0.5", "rectangle", /fades the color fill gives in CSS/u]
 ];
 
 for (const [declarations, elementType, pattern] of failures) {

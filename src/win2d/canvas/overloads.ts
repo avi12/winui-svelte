@@ -1,3 +1,5 @@
+import { DerivedMap } from "#src/runtime/derived-map.js";
+
 // The bindings project each WinRT overload as a method `_name_N` and choose
 // among them from the arguments' count and JavaScript types alone. Two
 // overloads that differ only in a struct or a runtime class (a Color or a brush,
@@ -9,7 +11,7 @@
 type Overload = (this: object, ...args: unknown[]) => unknown;
 
 const PARAMETER_LIST = /^\s*[\w$]+\(([^)]*)\)/u;
-const overloadsByKey = new Map<string, Overload>();
+const overloadsByKey = new DerivedMap<string, Overload>();
 
 function isOverload(value: unknown): value is Overload {
   return typeof value === "function";

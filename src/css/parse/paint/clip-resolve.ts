@@ -1,17 +1,26 @@
 import type { FillRule } from "#src/win2d/context-2d/names.js";
 import type { PathCommand } from "#src/css/parse/math/svg-path.js";
-import type { ClipShape, Length , RADIUS} from "./clip-shapes.ts";
-
+import type { ClipShape, RADIUS } from "./clip-shapes.ts";
 import type { z } from "zod";
+import { boxOutline, fittedRadii } from "./clip/corner-curves.ts";
+import type { CornerRadius } from "./clip/corner-curves.ts";
+import { diagonalOf, lengthPixels, ZERO } from "./clip/clip-length.ts";
 import { parsePathData } from "#src/css/parse/math/svg-path.js";
+import { resolveShapeCommands } from "./clip/shape-schema.ts";
+import { roundedPolygon } from "./clip/round-polygon.ts";
 
 /** The shapes of a CSS clip path, as written and as resolved. */
 export const ClipKind = {
+  /** A geometry box alone, with the element's own corners */
+  BOX: "box",
+  /** `corner-shape`: the box with a curve of its own at each corner */
+  CORNERS: "corners",
   INSET: "inset",
   CIRCLE: "circle",
   ELLIPSE: "ellipse",
   POLYGON: "polygon",
   PATH: "path",
+  SHAPE: "shape",
   ROUNDED: "rounded"
 } as const;
 
@@ -35,10 +44,7 @@ export type ResolvedClip =
     readonly width: number;
     readonly height: number;
     /** The corners, from the top left clockwise. */
-    readonly radii: readonly {
-      readonly x: number;
-      readonly y: number;
-    }[];
+    readonly radii: readonly CornerRadius[];
   }
   | {
     readonly kind: typeof ClipKind.POLYGON;
@@ -54,11 +60,9 @@ export type ResolvedClip =
     readonly commands: readonly PathCommand[];
   };
 
-function lengthPixels({ length, reference }: {
-  length: Length;
-  reference: number;
-}) {
-  return length.isPercent ? length.value / PERCENT_SCALE * reference : length.value;
+interface Box {
+  readonly width: number;
+  readonly height: number;
 }
 
 // A circle or ellipse radius along one axis (a percentage is of that axis' size).
@@ -78,101 +82,81 @@ function radiusPixels({ radius, reference, closest, farthest }: {
     return farthest;
   }
 
-  return lengthPixels({
-    length: radius,
-    reference
-  });
-}
-
-function cornerRadii({ shape, width, height }: {
-  shape: Extract<ClipShape, { kind: typeof ClipKind.INSET }>;
-  width: number;
-  height: number;
-}) {
-  return Array.from({ length: CORNERS }, (_unused, iCorner) => ({
-    x: lengthPixels({
-      length: shape.radiiX[iCorner] ?? ZERO,
-      reference: width
-    }),
-    y: lengthPixels({
-      length: shape.radiiY[iCorner] ?? ZERO,
-      reference: height
+  return Math.max(
+    0, lengthPixels({
+      length: radius,
+      reference
     })
-  }));
+  );
 }
 
-/**
- * The shape against the size of the element it clips, in pixels: percentages
- * are of the width, the height (a circle's radius: of the root of the mean of
- * their squares), and `closest-side` and `farthest-side` of the center.
- */
-export function resolveClipShape({ shape, width, height }: {
-  shape: ClipShape;
-  width: number;
-  height: number;
+function resolveInset({ shape, width, height }: Box & {
+  shape: Extract<ClipShape, { kind: typeof ClipKind.INSET }>;
 }) {
-  const isPolygon = shape.kind === ClipKind.POLYGON;
-  if (isPolygon) {
-    return {
-      kind: ClipKind.POLYGON,
-      rule: shape.rule,
-      points: shape.points.map(point => ({
+  const [left, right] = [shape.left, shape.right].map(length => lengthPixels({
+    length,
+    reference: width
+  }));
+  const [top, bottom] = [shape.top, shape.bottom].map(length => lengthPixels({
+    length,
+    reference: height
+  }));
+  const box = {
+    width: Math.max(0, width - (left ?? 0) - (right ?? 0)),
+    height: Math.max(0, height - (top ?? 0) - (bottom ?? 0))
+  };
+  return {
+    kind: ClipKind.ROUNDED,
+    x: left ?? 0,
+    y: top ?? 0,
+    ...box,
+    radii: fittedRadii({
+      radii: Array.from({ length: CORNER_COUNT }, (_unused, iCorner) => ({
         x: lengthPixels({
-          length: point.x,
+          length: shape.radiiX[iCorner] ?? ZERO,
           reference: width
         }),
         y: lengthPixels({
-          length: point.y,
+          length: shape.radiiY[iCorner] ?? ZERO,
           reference: height
         })
-      }))
-    } satisfies ResolvedClip;
-  }
+      })),
+      ...box
+    })
+  } satisfies ResolvedClip;
+}
 
-  const isPath = shape.kind === ClipKind.PATH;
-  if (isPath) {
-    const result = parsePathData(shape.data);
-    return {
-      kind: ClipKind.PATH,
-      rule: shape.rule,
-      commands: result.isValid ? result.commands : []
-    } satisfies ResolvedClip;
-  }
+function resolvePolygon({ shape, width, height }: Box & {
+  shape: Extract<ClipShape, { kind: typeof ClipKind.POLYGON }>;
+}) {
+  const points = shape.points.map(point => ({
+    x: lengthPixels({
+      length: point.x,
+      reference: width
+    }),
+    y: lengthPixels({
+      length: point.y,
+      reference: height
+    })
+  }));
+  const isRounded = shape.radius > 0;
+  return isRounded ? {
+    kind: ClipKind.PATH,
+    rule: shape.rule,
+    commands: roundedPolygon({
+      points,
+      radius: shape.radius
+    })
+  } satisfies ResolvedClip : {
+    kind: ClipKind.POLYGON,
+    rule: shape.rule,
+    points
+  } satisfies ResolvedClip;
+}
 
-  const isInset = shape.kind === ClipKind.INSET;
-  if (isInset) {
-    const [top, right, bottom, left] = [
-      lengthPixels({
-        length: shape.top,
-        reference: height
-      }),
-      lengthPixels({
-        length: shape.right,
-        reference: width
-      }),
-      lengthPixels({
-        length: shape.bottom,
-        reference: height
-      }),
-      lengthPixels({
-        length: shape.left,
-        reference: width
-      })
-    ];
-    return {
-      kind: ClipKind.ROUNDED,
-      x: left,
-      y: top,
-      width: Math.max(0, width - left - right),
-      height: Math.max(0, height - top - bottom),
-      radii: cornerRadii({
-        shape,
-        width,
-        height
-      })
-    } satisfies ResolvedClip;
-  }
-
+function resolveEllipse({ shape, width, height }: Box & {
+  shape: Extract<ClipShape, { kind: typeof ClipKind.CIRCLE | typeof ClipKind.ELLIPSE }>;
+}) {
   const [x, y] = [
     lengthPixels({
       length: shape.center.x,
@@ -187,12 +171,14 @@ export function resolveClipShape({ shape, width, height }: {
     x: [Math.min(x, width - x), Math.max(x, width - x)],
     y: [Math.min(y, height - y), Math.max(y, height - y)]
   };
-  const diagonal = Math.sqrt((width * width + height * height) / 2);
   const isCircle = shape.kind === ClipKind.CIRCLE;
   if (isCircle) {
     const radius = radiusPixels({
       radius: shape.radius,
-      reference: diagonal,
+      reference: diagonalOf({
+        width,
+        height
+      }),
       closest: Math.min(...sides.x, ...sides.y),
       farthest: Math.max(...sides.x, ...sides.y)
     });
@@ -224,12 +210,85 @@ export function resolveClipShape({ shape, width, height }: {
   } satisfies ResolvedClip;
 }
 
+/**
+ * The shape against the size of the box it is measured in, in pixels:
+ * percentages are of the width, the height (a circle's radius: of the root of
+ * the mean of their squares), and `closest-side` and `farthest-side` of the
+ * center. `radii` are the box's own corners, which a geometry box alone keeps.
+ */
+export function resolveClipShape({ shape, width, height, radii = [] }: {
+  shape: ClipShape;
+  width: number;
+  height: number;
+  radii?: readonly CornerRadius[];
+}) {
+  const box = {
+    width,
+    height
+  };
+  switch (shape.kind) {
+    case ClipKind.BOX:
+      return {
+        kind: ClipKind.ROUNDED,
+        x: 0,
+        y: 0,
+        ...box,
+        radii: fittedRadii({
+          radii,
+          ...box
+        })
+      } satisfies ResolvedClip;
+    case ClipKind.CORNERS:
+      return {
+        kind: ClipKind.PATH,
+        rule: "nonzero",
+        commands: boxOutline({
+          x: 0,
+          y: 0,
+          ...box,
+          radii: fittedRadii({
+            radii: shape.radii.map(radius => ({
+              x: radius,
+              y: radius
+            })),
+            ...box
+          }),
+          curvatures: shape.curvatures
+        })
+      } satisfies ResolvedClip;
+    case ClipKind.POLYGON:
+      return resolvePolygon({
+        shape,
+        ...box
+      });
+    case ClipKind.SHAPE:
+      return {
+        kind: ClipKind.PATH,
+        rule: shape.rule,
+        commands: resolveShapeCommands({
+          commands: shape.commands,
+          ...box
+        })
+      } satisfies ResolvedClip;
+    case ClipKind.PATH: {
+      const result = parsePathData(shape.data);
+      return {
+        kind: ClipKind.PATH,
+        rule: shape.rule,
+        commands: result.isValid ? result.commands : []
+      } satisfies ResolvedClip;
+    }
+    case ClipKind.INSET:
+      return resolveInset({
+        shape,
+        ...box
+      });
+    default:
+      return resolveEllipse({
+        shape,
+        ...box
+      });
+  }
+}
 
-export const CORNERS = 4;
-
-export const ZERO: Length = {
-  value: 0,
-  isPercent: false
-};
-
-export const PERCENT_SCALE = 100;
+export const CORNER_COUNT = 4;

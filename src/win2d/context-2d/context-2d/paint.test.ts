@@ -1,17 +1,7 @@
 import { roInitialize } from "@microsoft/dynwinrt";
 import { pixelAt, readPixels } from "#src/win2d/canvas/resources.js";
-import {
-  assertColor,
-  BLUE,
-  canvasOf,
-  CLEAR,
-  colorAt,
-  GREEN,
-  IS_AVAILABLE,
-  MIDDLE,
-  RED,
-  SIZE
-} from "#src/win2d/context-2d/context-2d/test-support/fixtures.js";
+import { assertColor } from "#src/win2d/test-support/assert-color.js";
+import { BLUE, canvasOf, CLEAR, colorAt, GREEN, IS_AVAILABLE, MIDDLE, RED, SIZE } from "#src/win2d/context-2d/context-2d/test-support/fixtures.js";
 import { createCanvas2D } from "#src/win2d/context-2d/element/canvas-element.js";
 import { Path2D } from "#src/win2d/context-2d/geometry/path.js";
 import { initWindowsAppSdk } from "#src/window/bootstrap/bootstrap.js";

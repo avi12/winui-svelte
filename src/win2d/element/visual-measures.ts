@@ -4,6 +4,7 @@ import type { ClipShape } from "#src/css/parse/paint/clip-shapes.js";
 import type { SpriteVisual } from "#winui/microsoft/ui/composition/SpriteVisual";
 import type { CompositionEffectBrush } from "#winui/microsoft/ui/composition/CompositionEffectBrush";
 import type { CompositionVisualSurface } from "#winui/microsoft/ui/composition/CompositionVisualSurface";
+import type { MaskBitmaps } from "#src/win2d/effects/mask-brush.js";
 import type { UIElement } from "#winui/microsoft/ui/xaml/UIElement";
 import { ElementCompositionPreview } from "#winui/microsoft/ui/xaml/hosting/ElementCompositionPreview";
 
@@ -43,6 +44,8 @@ export interface Shown {
   isClipped: boolean;
   margin: number;
   signature: string;
+  /** The image files of the mask, kept while the element is shown */
+  bitmaps: MaskBitmaps;
   size: {
     width: number;
     height: number;
@@ -55,8 +58,6 @@ const BLEED_SIGMAS = 3;
 const SHADOW_SIGMA_PER_RADIUS = 2;
 
 const NO_BLUR_RADIUS = 0;
-
-export const UNCLIPPED_INSET = 1_000_000;
 
 export const TRANSPARENT = {
   a: 0,

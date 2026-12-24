@@ -1,39 +1,28 @@
 import { GradientSpecKind } from "#src/css/parse/gradient/shared.js";
 import { colorOfArgb } from "#src/win2d/geometry/argb.js";
-import { drawImage } from "#src/win2d/canvas/draw.js";
 import { loadBitmap, sharedDevice } from "#src/win2d/canvas/resources.js";
-import { type MaskSource, MaskSourceKind } from "#src/css/parse/paint/visual-effects.js";
-import { CanvasComposition } from "#winui/microsoft/graphics/canvas/ui/composition/CanvasComposition";
-import { DirectXAlphaMode } from "#winui/microsoft/graphics/direct-x/DirectXAlphaMode";
-import { DirectXPixelFormat } from "#winui/microsoft/graphics/direct-x/DirectXPixelFormat";
-import type { CompositionGraphicsDevice } from "#winui/microsoft/ui/composition/CompositionGraphicsDevice";
+import type { GeometryBox } from "#src/css/parse/paint/clip/geometry-boxes.js";
+import { MaskSourceKind, NO_CLIP } from "#src/css/parse/paint/mask/mask-schema.js";
+import type { MaskGradient, MaskLayer } from "#src/css/parse/paint/mask/mask-schema.js";
+import type { BoxFrame } from "#src/win2d/element/element-boxes.js";
+import { createDrawnBrush } from "./drawn-surface.ts";
+import { drawMaskLayers } from "./mask-surface.ts";
+import type { CanvasBitmap } from "#winui/microsoft/graphics/canvas/CanvasBitmap";
 import { CompositionMappingMode } from "#winui/microsoft/ui/composition/CompositionMappingMode";
 import type { Compositor } from "#winui/microsoft/ui/composition/Compositor";
 
-// The mask of `mask-image` as a Composition brush whose alpha is the mask: a
-// gradient brush for a gradient, a surface the image is drawn on for a url().
+// The mask of an element as a Composition brush whose alpha is the mask: a
+// gradient brush for one plain gradient, else a surface its layers are drawn on.
 
 /** Where the mask is laid: the element's size, and how far the sprite that shows it reaches out of the element. */
 export interface MaskArea {
   width: number;
   height: number;
   margin: number;
-}
-
-type Gradient = Extract<MaskSource, { kind: typeof MaskSourceKind.GRADIENT }>["gradient"];
-
-const graphicsDevices = new WeakMap<Compositor, CompositionGraphicsDevice>();
-
-function graphicsDeviceOf(compositor: Compositor) {
-  const known = graphicsDevices.get(compositor);
-  const hasKnown = known !== undefined;
-  if (hasKnown) {
-    return known;
-  }
-
-  const device = CanvasComposition.createCompositionGraphicsDevice(compositor, sharedDevice());
-  graphicsDevices.set(compositor, device);
-  return device;
+  /** Physical pixels per px of the window */
+  scale: number;
+  /** A box of the element, from its top left; the border box when none is named */
+  frameOf(box: GeometryBox | undefined): Omit<BoxFrame, "radii">;
 }
 
 /**
@@ -42,7 +31,7 @@ function graphicsDeviceOf(compositor: Compositor) {
  */
 function createGradientBrush({ compositor, gradient, area }: {
   compositor: Compositor;
-  gradient: Gradient;
+  gradient: MaskGradient;
   area: MaskArea;
 }) {
   const { width, height, margin } = area;
@@ -84,51 +73,118 @@ function createGradientBrush({ compositor, gradient, area }: {
   return brush;
 }
 
-/**
- * Draws an image onto a Composition surface and returns the brush of it,
- * stretched over the sprite that shows it.
- *
- * @throws {Error} when the image cannot be loaded
- */
-async function createImageBrush({ compositor, url }: {
-  compositor: Compositor;
-  url: string;
+/** The image files of a mask, by their url, so that a resize reads none again. */
+export type MaskBitmaps = Map<string, CanvasBitmap>;
+
+async function loadImages({ layers, bitmaps }: {
+  layers: readonly MaskLayer[];
+  bitmaps: MaskBitmaps;
 }) {
-  const bitmap = await loadBitmap({
-    creator: sharedDevice(),
-    source: url
-  });
-  const { width, height } = bitmap.sizeInPixels;
-  const surface = graphicsDeviceOf(compositor).createDrawingSurface2({
-    width,
-    height
-  }, DirectXPixelFormat.B8G8R8A8UIntNormalized, DirectXAlphaMode.Premultiplied);
-  const session = CanvasComposition.createDrawingSession(surface);
-  drawImage({
-    session,
-    image: bitmap
-  });
-  session.close();
-  return compositor.createSurfaceBrush(surface);
+  const urls = new Set(layers.flatMap(({ source }) => source.kind === MaskSourceKind.IMAGE ? [source.url] : []));
+  await Promise.all(
+          [...urls].map(async url => {
+    if (!bitmaps.has(url)) {
+      bitmaps.set(
+        url, await loadBitmap({
+          creator: sharedDevice(),
+          source: url
+        })
+      );
+    }
+  })
+        );
 }
 
-/** The brush of a mask: a gradient's, or an image's once it has loaded. */
-export async function createMaskBrush({ compositor, mask, area }: {
+function moved({ frame, margin }: {
+  frame: Omit<BoxFrame, "radii">;
+  margin: number;
+}) {
+  return {
+    x: frame.x + margin,
+    y: frame.y + margin,
+    width: frame.width,
+    height: frame.height
+  };
+}
+
+// The layers drawn on a surface of the sprite's size.
+function createSurfaceBrush({ compositor, layers, bitmaps, area }: {
   compositor: Compositor;
-  mask: MaskSource;
+  layers: readonly MaskLayer[];
+  bitmaps: MaskBitmaps;
   area: MaskArea;
 }) {
-  const isGradient = mask.kind === MaskSourceKind.GRADIENT;
-  if (isGradient) {
+  const { margin, scale } = area;
+  const size = {
+    width: area.width + 2 * margin,
+    height: area.height + 2 * margin
+  };
+  return createDrawnBrush({
+    compositor,
+    ...size,
+    scale,
+    draw: session => drawMaskLayers({
+      session,
+      layers,
+      size,
+      bitmaps,
+      placementOf: ({ origin, clip }) => ({
+        area: moved({
+          frame: area.frameOf(origin),
+          margin
+        }),
+        clip: clip === NO_CLIP ? {
+          x: 0,
+          y: 0,
+          ...size
+        } : moved({
+          frame: area.frameOf(clip),
+          margin
+        })
+      })
+    })
+  });
+}
+
+// One gradient over the whole element, which Composition's own brush paints at any size.
+function plainGradient(layers: readonly MaskLayer[]) {
+  const [layer, ...others] = layers;
+  const isPlain = layer !== undefined && others.length === 0 && Object.keys(layer).length === 1;
+  const source = isPlain ? layer.source : null;
+  const isStretched = source?.kind === MaskSourceKind.GRADIENT && source.gradient.isRepeating !== true && source.gradient.isAbsolute !== true;
+  return isStretched ? source.gradient : null;
+}
+
+/**
+ * The brush of a mask: Composition's gradient brush for one plain gradient,
+ * else a surface the layers are drawn on once their images have loaded.
+ *
+ * @throws {Error} when an image cannot be loaded
+ */
+export async function createMaskBrush({ compositor, layers, bitmaps, area }: {
+  compositor: Compositor;
+  layers: readonly MaskLayer[];
+  bitmaps: MaskBitmaps;
+  area: MaskArea;
+}) {
+  const gradient = plainGradient(layers);
+  const isPlain = gradient !== null;
+  if (isPlain) {
     return createGradientBrush({
       compositor,
-      gradient: mask.gradient,
+      gradient,
       area
     });
   }
 
-  return createImageBrush({
+  await loadImages({
+    layers,
+    bitmaps
+  });
+  return createSurfaceBrush({
     compositor,
-    url: mask.url
+    layers,
+    bitmaps,
+    area
   });
 }

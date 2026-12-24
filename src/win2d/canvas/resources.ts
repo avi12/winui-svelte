@@ -9,6 +9,10 @@ import { CanvasPathBuilder } from "#winui/microsoft/graphics/canvas/geometry/Can
 import type { ICanvasResourceCreator } from "#winui/microsoft/graphics/canvas/ICanvasResourceCreator";
 import { CanvasTextFormat } from "#winui/microsoft/graphics/canvas/text/CanvasTextFormat";
 import { Uri } from "#winui/windows/foundation/Uri";
+import { IRandomAccessStream } from "#winui/windows/storage/streams/IRandomAccessStream";
+import { RandomAccessStreamReference } from "#winui/windows/storage/streams/RandomAccessStreamReference";
+import { readFile } from "node:fs/promises";
+import { fileURLToPath } from "node:url";
 
 // Making what a draw handler draws with: devices, off-screen surfaces,
 // bitmaps, text formats and geometries.
@@ -16,6 +20,7 @@ import { Uri } from "#winui/windows/foundation/Uri";
 const DEFAULT_DPI = 96;
 const DEFAULT_FONT_SIZE = 14;
 const BYTES_PER_PIXEL = 4;
+const FILE_SCHEME = "file:";
 const URI_SCHEME = /^[a-z][a-z\d+.-]*:\/\//iu;
 
 /**
@@ -72,6 +77,25 @@ export function pixelAt({ pixels, x, y }: {
   } satisfies Color;
 }
 
+// The bindings tell loadAsync's overloads apart by the first argument alone, so
+// of a path, a URI and a stream they only ever call the one for a stream.
+async function streamOfSource(source: Uint8Array | string) {
+  const isBytes = source instanceof Uint8Array;
+  if (isBytes) {
+    const written = await streamOf(source);
+    return written.as(IRandomAccessStream);
+  }
+
+  const isFileUrl = source.toLowerCase().startsWith(FILE_SCHEME);
+  const isUri = URI_SCHEME.test(source) && !isFileUrl;
+  if (isUri) {
+    return IRandomAccessStream.from(await RandomAccessStreamReference.createFromUri(new Uri(source)).openReadAsync());
+  }
+
+  const stream = await streamOf(await readFile(isFileUrl ? fileURLToPath(source) : source));
+  return stream.as(IRandomAccessStream);
+}
+
 /**
  * Decodes an image into a bitmap on the device: from the bytes of an encoded
  * file (PNG, JPEG, ...), a URI (`https://`, `ms-appx://`...) or a file path.
@@ -80,13 +104,7 @@ export async function loadBitmap({ creator, source }: {
   creator: ICanvasResourceCreator;
   source: Uint8Array | string;
 }) {
-  const isBytes = source instanceof Uint8Array;
-  if (isBytes) {
-    return CanvasBitmap.loadAsync(creator, await streamOf(source));
-  }
-
-  const isUri = URI_SCHEME.test(source);
-  return isUri ? CanvasBitmap.loadAsync(creator, new Uri(source)) : CanvasBitmap.loadAsync(creator, source);
+  return CanvasBitmap.loadAsync(creator, await streamOfSource(source));
 }
 
 /** A bitmap from an array of colors, row by row. */

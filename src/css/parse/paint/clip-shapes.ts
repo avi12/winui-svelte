@@ -1,34 +1,37 @@
 import { FillRule } from "#src/win2d/context-2d/names.js";
-import { ClipKind, CORNERS } from "./clip-resolve.ts";
-import { PERCENT_SCALE } from "./clip-resolve.ts";
-import { ZERO } from "./clip-resolve.ts";
+import { ClipKind } from "./clip-resolve.ts";
+import { cssBoxOf, GeometryBox, isGeometryBox } from "./clip/geometry-boxes.ts";
+import { insetShape, rectShape, xywhShape } from "./clip/box-shapes.ts";
+import { LENGTH, lengthOf, lengthsOf, PLACE } from "./clip/clip-length.ts";
+import { CENTER, positionOf } from "./clip/position.ts";
+import { SHAPE_COMMAND } from "./clip/shape-schema.ts";
+import { shapeCommandsOf } from "./clip/shape-commands.ts";
 import { z } from "zod";
-import { parseLength, parsePercent } from "#src/css/parse/math/values.js";
-import { splitSlash, splitWords } from "#src/css/parse/syntax/split.js";
+import { parseLength } from "#src/css/parse/math/values.js";
+import { splitCommas, splitWords } from "#src/css/parse/syntax/split.js";
 import { parsePathData } from "#src/css/parse/math/svg-path.js";
 
 export { resolveClipShape, type ResolvedClip } from "./clip-resolve.ts";
 
-// The basic shapes of `clip-path`: `inset()` (with `round`), `circle()`,
-// `ellipse()`, `polygon()` and `path()`. A shape is read at build time with its
+// The basic shapes of `clip-path`. A shape is read at build time with its
 // lengths and percentages as written; the window resolves it against the
 // element's size (`resolveClipShape`), which is when the size is known.
 
-const LENGTH = z.object({
-  value: z.number(),
-  isPercent: z.boolean()
-});
-
 export const RADIUS = z.union([LENGTH, z.enum(["closest-side", "farthest-side"])]);
-
-const CENTER = z.object({
-  x: LENGTH,
-  y: LENGTH
-});
 
 const RULE = z.enum(FillRule);
 
-const CLIP_SHAPE = z.discriminatedUnion("kind", [
+const BASIC_SHAPE = z.discriminatedUnion("kind", [
+  z.object({ kind: z.literal(ClipKind.BOX) }),
+  z.object({
+    kind: z.literal(ClipKind.CORNERS),
+    /** The radius of each corner in px, from the top left clockwise */
+    radii: z.array(z.number()),
+    /** The superellipse of each corner: 1 is round, 2 a squircle, 0 a bevel, -1 a scoop */
+    curvatures: z.array(z.number()),
+    /** The color the border is drawn in, or null for the one the element's BorderBrush has */
+    border: z.string().nullable()
+  }),
   z.object({
     kind: z.literal(ClipKind.INSET),
     top: LENGTH,
@@ -41,31 +44,42 @@ const CLIP_SHAPE = z.discriminatedUnion("kind", [
   z.object({
     kind: z.literal(ClipKind.CIRCLE),
     radius: RADIUS,
-    center: CENTER
+    center: PLACE
   }),
   z.object({
     kind: z.literal(ClipKind.ELLIPSE),
     radiusX: RADIUS,
     radiusY: RADIUS,
-    center: CENTER
+    center: PLACE
   }),
   z.object({
     kind: z.literal(ClipKind.POLYGON),
     rule: RULE,
-    points: z.array(CENTER)
+    /** How far each vertex is rounded, in px */
+    radius: z.number(),
+    points: z.array(PLACE)
   }),
   z.object({
     kind: z.literal(ClipKind.PATH),
     rule: RULE,
     data: z.string()
+  }),
+  z.object({
+    kind: z.literal(ClipKind.SHAPE),
+    rule: RULE,
+    commands: z.array(SHAPE_COMMAND)
   })
 ]);
 
-/** A `clip-path` basic shape, as written. */
-export type ClipShape = z.infer<typeof CLIP_SHAPE>;
+const CLIP_SHAPE = z.intersection(
+                     BASIC_SHAPE, z.object({
+  /** The box the shape is measured in; absent for the border box */
+  box: z.enum(GeometryBox).optional()
+})
+                   );
 
-/** A length of a clip shape. */
-export type Length = z.infer<typeof LENGTH>;
+/** A `clip-path` basic shape, as written, and the box it is measured in. */
+export type ClipShape = z.infer<typeof CLIP_SHAPE>;
 
 /** What reading a `clip-path` gives: the shape (null for `none`), or why it is not one. */
 type ClipResult =
@@ -79,44 +93,10 @@ type ClipResult =
   };
 
 const SHAPE_FUNCTION = /^([a-z]+)\((.*)\)$/isu;
-
-const MAX_POSITION_WORDS = 2;
-
-const HALF = 0.5;
-
-const POSITION_KEYWORDS = new Map([
-  ["left", 0],
-  ["top", 0],
-  ["center", HALF],
-  ["right", 1],
-  ["bottom", 1]
-]);
-
-const CENTERED: Length = {
-  value: HALF * PERCENT_SCALE,
-  isPercent: true
-};
-
-const GEOMETRY_BOXES = new Set(["border-box", "padding-box", "content-box", "margin-box", "fill-box", "stroke-box", "view-box"]);
-
-const UNSUPPORTED = new Set(["rect", "xywh", "url"]);
-
-function lengthOf(word: string) {
-  const fraction = parsePercent(word);
-  const isPercent = fraction !== null;
-  if (isPercent) {
-    return {
-      value: fraction * PERCENT_SCALE,
-      isPercent: true
-    } satisfies Length;
-  }
-
-  const pixels = parseLength(word);
-  return pixels === null ? null : {
-    value: pixels,
-    isPercent: false
-  } satisfies Length;
-}
+const URL = "url";
+const ROUND = "round";
+const FROM = "from";
+const EXPECTED = "expected none, inset(), rect(), xywh(), circle(), ellipse(), polygon(), path(), shape() or a box (border-box, padding-box, content-box)";
 
 function failure(reason: string) {
   return {
@@ -125,104 +105,14 @@ function failure(reason: string) {
   } as const;
 }
 
-// One to four values, as the edges of a box take them: top, right, bottom, left.
-function expandSides<Value>(values: readonly Value[]) {
-  const [top, right = top, bottom = top, left = right] = values;
-  return [top, right, bottom, left];
-}
-
-function lengthsOf(words: readonly string[]) {
-  const lengths = words.map(word => lengthOf(word));
-  return lengths.every(length => length !== null) ? lengths : null;
-}
-
-function hasCornerCount(lengths: readonly Length[] | null) {
-  return lengths !== null && lengths.length >= 1 && lengths.length <= CORNERS;
-}
-
-function insetShape(argumentsText: string) {
-  const [boxText = "", roundText] = argumentsText.split(/\s+round\s+/iu);
-  const box = lengthsOf(splitWords(boxText));
-  const isBoxValid = box !== null && box.length >= 1 && box.length <= CORNERS;
-  if (!isBoxValid) {
-    return failure("inset() takes one to four lengths or percentages, then optionally round and the radii");
-  }
-
-  const [top, right, bottom, left] = expandSides(box);
-  const [horizontalText = "", verticalText] = splitSlash(roundText ?? "");
-  const horizontal = roundText === undefined ? [ZERO] : lengthsOf(splitWords(horizontalText));
-  const vertical = verticalText === undefined ? horizontal : lengthsOf(splitWords(verticalText));
-  const hasSides = top !== undefined && right !== undefined && bottom !== undefined && left !== undefined;
-  const isRadiusValid = hasCornerCount(horizontal) && hasCornerCount(vertical);
-  const isInvalid = !isRadiusValid || !hasSides || horizontal === null || vertical === null;
-  if (isInvalid) {
-    return failure("inset() round takes one to four radii, optionally a slash and one to four more");
-  }
-
-  return {
-    isValid: true,
-    shape: {
-      kind: ClipKind.INSET,
-      top,
-      right,
-      bottom,
-      left,
-      radiiX: expandSides(horizontal).filter(radius => radius !== undefined),
-      radiiY: expandSides(vertical).filter(radius => radius !== undefined)
-    }
-  } as const;
-}
-
-// One axis of a `<position>`: a keyword or a length.
-function positionAxis(word: string) {
-  const fraction = POSITION_KEYWORDS.get(word.toLowerCase());
-  const isKeyword = fraction !== undefined;
-  return isKeyword ? {
-    value: fraction * PERCENT_SCALE,
-    isPercent: true
-  } satisfies Length : lengthOf(word);
-}
-
-// `<position>`: one or two words (a lone word is the horizontal axis, unless it is top or bottom).
-function positionOf(words: readonly string[]) {
-  const isTooLong = words.length > MAX_POSITION_WORDS;
-  if (isTooLong) {
-    return null;
-  }
-
-  const [first = "center", second] = words;
-  const isVerticalFirst = ["top", "bottom"].includes(first.toLowerCase()) && second !== undefined && !["top", "bottom"].includes(second.toLowerCase());
-  const [xWord, yWord] = isVerticalFirst ? [second ?? "center", first] : [first, second ?? "center"];
-  const [x, y] = [positionAxis(xWord), positionAxis(yWord)];
-  const isLoneVertical = words.length === 1 && ["top", "bottom"].includes(first.toLowerCase());
-  if (isLoneVertical) {
-    const lone = positionAxis(first);
-    return lone === null ? null : {
-      x: CENTERED,
-      y: lone
-    };
-  }
-
-  const isPlaced = x !== null && y !== null;
-  return isPlaced ? {
-    x,
-    y
-  } : null;
-}
-
 // The words before `at` and the position after it (centered when there is none).
 function radiiAndCenter(argumentsText: string) {
   const words = splitWords(argumentsText);
   const iAt = words.findIndex(word => word.toLowerCase() === "at");
   const hasPosition = iAt >= 0;
-  const radiusWords = hasPosition ? words.slice(0, iAt) : words;
-  const center = hasPosition ? positionOf(words.slice(iAt + 1)) : {
-    x: CENTERED,
-    y: CENTERED
-  };
   return {
-    radiusWords,
-    center
+    radiusWords: hasPosition ? words.slice(0, iAt) : words,
+    center: hasPosition ? positionOf(words.slice(iAt + 1)) : CENTER
   };
 }
 
@@ -263,32 +153,49 @@ function ellipseShape(argumentsText: string) {
   } as const : failure("ellipse() takes no radii or two, and an optional at position");
 }
 
-function polygonShape(argumentsText: string) {
-  const [first = "", ...rest] = argumentsText.split(",").map(part => part.trim());
-  const isRule = first === FillRule.NONZERO || first === FillRule.EVENODD;
-  const rule = isRule ? first : FillRule.NONZERO;
-  const pointTexts = isRule ? rest : [first, ...rest];
-  const points = pointTexts.map(text => lengthsOf(splitWords(text)));
-  const isValid = points.length >= 1 && points.every(point => point !== null && point.length === 2);
-  if (!isValid) {
-    return failure("polygon() takes an optional fill rule and points of two lengths or percentages, separated by commas");
-  }
+function ruleOf(word: string) {
+  const lower = word.toLowerCase();
+  const isRule = lower === FillRule.NONZERO || lower === FillRule.EVENODD;
+  return isRule ? lower : null;
+}
 
-  return {
+// What comes before the first point: a fill rule, `round` with a length, both in either order, or null for a point.
+function polygonOptions(text: string) {
+  const words = splitWords(text);
+  const iRound = words.findIndex(word => word.toLowerCase() === ROUND);
+  const hasRadius = iRound >= 0;
+  const radius = hasRadius ? parseLength(words[iRound + 1] ?? "") : 0;
+  const ruleWords = hasRadius ? words.toSpliced(iRound, 2) : words;
+  const rule = ruleWords.length === 0 ? FillRule.NONZERO : ruleOf(ruleWords[0] ?? "");
+  const isPoint = rule === null || ruleWords.length > 1 || radius === null || radius < 0;
+  return isPoint ? null : {
+    rule,
+    radius
+  };
+}
+
+function polygonShape(argumentsText: string) {
+  const [first = "", ...rest] = splitCommas(argumentsText);
+  const options = polygonOptions(first);
+  const pointTexts = options === null ? [first, ...rest] : rest;
+  const points = pointTexts.map(text => {
+    const [x, y, ...others] = lengthsOf(splitWords(text)) ?? [];
+    const isPoint = x !== undefined && y !== undefined && others.length === 0;
+    return isPoint ? {
+      x,
+      y
+    } : null;
+  });
+  const isValid = points.length >= 1 && points.every(point => point !== null);
+  return isValid ? {
     isValid: true,
     shape: {
       kind: ClipKind.POLYGON,
-      rule,
-      points: points.flatMap(point => {
-        const [x, y] = point ?? [];
-        const isPoint = x !== undefined && y !== undefined;
-        return isPoint ? [{
-          x,
-          y
-        }] : [];
-      })
+      rule: options?.rule ?? FillRule.NONZERO,
+      radius: options?.radius ?? 0,
+      points
     }
-  } as const;
+  } as const : failure("polygon() takes an optional fill rule, an optional round with a length in px, and points of two lengths or percentages, separated by commas");
 }
 
 function pathShape(argumentsText: string) {
@@ -300,7 +207,7 @@ function pathShape(argumentsText: string) {
 
   const [, ruleText = FillRule.NONZERO, , data = ""] = match;
   const result = parsePathData(data);
-  const rule = ruleText.toLowerCase() === FillRule.EVENODD ? FillRule.EVENODD : FillRule.NONZERO;
+  const rule = ruleOf(ruleText) ?? FillRule.NONZERO;
   return result.isValid ? {
     isValid: true,
     shape: {
@@ -311,17 +218,58 @@ function pathShape(argumentsText: string) {
   } as const : failure(`path(): ${result.reason}`);
 }
 
+function commandShape(argumentsText: string) {
+  const [head = "", ...texts] = splitCommas(argumentsText);
+  const words = splitWords(head);
+  const rule = ruleOf(words[0] ?? "");
+  const [from = "", ...placeWords] = rule === null ? words : words.slice(1);
+  const start = positionOf(placeWords);
+  const isUnreadable = from.toLowerCase() !== FROM || start === null || texts.length === 0;
+  if (isUnreadable) {
+    return failure("shape() takes an optional fill rule, from and a position, then commands separated by commas");
+  }
+
+  const result = shapeCommandsOf({
+    start,
+    texts
+  });
+  return result.isValid ? {
+    isValid: true,
+    shape: {
+      kind: ClipKind.SHAPE,
+      rule: rule ?? FillRule.NONZERO,
+      commands: result.commands
+    }
+  } as const : result;
+}
+
 const SHAPES = new Map<string, (argumentsText: string) => ClipResult>([
   ["inset", insetShape],
+  ["rect", rectShape],
+  ["xywh", xywhShape],
   ["circle", circleShape],
   ["ellipse", ellipseShape],
   ["polygon", polygonShape],
-  ["path", pathShape]
+  ["path", pathShape],
+  ["shape", commandShape]
 ]);
 
+function shapeResult(text: string) {
+  const match = SHAPE_FUNCTION.exec(text);
+  const name = (match?.[1] ?? "").toLowerCase();
+  const isReference = name === URL;
+  if (isReference) {
+    return failure("url() names an SVG <clipPath>, which WinUI has no element for; write the shape itself, such as path(\"...\")");
+  }
+
+  const read = SHAPES.get(name);
+  const isUnknown = match === null || read === undefined;
+  return isUnknown ? failure(EXPECTED) : read(match[2] ?? "");
+}
+
 /**
- * A `clip-path` value: `none`, or one basic shape (with a geometry box
- * after it, which is ignored); `reason` says what is wrong with anything else.
+ * A `clip-path` value: `none`, one basic shape, a geometry box, or a shape and
+ * the box it is measured in; `reason` says what is wrong with anything else.
  */
 export function parseClipPath(text: string) {
   const words = splitWords(text.trim());
@@ -333,18 +281,29 @@ export function parseClipPath(text: string) {
     } as const;
   }
 
-  const shapeWords = words.filter(word => !GEOMETRY_BOXES.has(word.toLowerCase()));
-  const [shapeText = ""] = shapeWords;
-  const match = SHAPE_FUNCTION.exec(shapeText);
-  const name = (match?.[1] ?? "").toLowerCase();
-  const isUnsupported = UNSUPPORTED.has(name);
-  if (isUnsupported) {
-    return failure(`${name}() has no WinUI meaning (inset, circle, ellipse, polygon and path have)`);
+  const boxes = words.filter(word => isGeometryBox(word));
+  const shapeWords = words.filter(word => !isGeometryBox(word));
+  const isCrowded = boxes.length > 1 || shapeWords.length > 1 || words.length === 0;
+  if (isCrowded) {
+    return failure(EXPECTED);
   }
 
-  const read = SHAPES.get(name);
-  const isUnknown = match === null || read === undefined || shapeWords.length !== 1;
-  return isUnknown ? failure("expected none, inset(), circle(), ellipse(), polygon() or path()") : read(match[2] ?? "");
+  const [shapeText] = shapeWords;
+  const result: ClipResult = shapeText === undefined ? {
+    isValid: true,
+    shape: {
+       kind: ClipKind.BOX 
+    }
+  } : shapeResult(shapeText);
+  const box = cssBoxOf(boxes[0]);
+  const isPlain = !result.isValid || result.shape === null || box === undefined;
+  return isPlain ? result : {
+    isValid: true,
+    shape: {
+      ...result.shape,
+      box
+    } satisfies ClipShape
+  } as const;
 }
 
 /** The shape a write of the CSS runtime carries, from its JSON. */

@@ -41,3 +41,14 @@ export function childSlotOf(owner: UIElement) {
   slots.set(comment, slot);
   return slot;
 }
+
+/** The slot of `owner`, for a sprite that cannot do without it. */
+export function neededChildSlotOf(owner: UIElement) {
+  const slot = childSlotOf(owner);
+  const isTaken = slot === null;
+  if (isTaken) {
+    throw new Error("the element already holds a Composition child visual of its own");
+  }
+
+  return slot;
+}

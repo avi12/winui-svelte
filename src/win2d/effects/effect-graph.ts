@@ -3,6 +3,7 @@ import { type FilterStep, FilterStepKind } from "#src/css/parse/paint/filters.js
 import { BLEND_MODES } from "#src/css/parse/paint/visual-effects.js";
 import type { VisualEffects } from "#src/css/parse/paint/visual-effects.js";
 import { CanvasAlphaMode } from "#winui/microsoft/graphics/canvas/CanvasAlphaMode";
+import { CanvasComposite } from "#winui/microsoft/graphics/canvas/CanvasComposite";
 import type { Color } from "#winui/microsoft/graphics/canvas/CanvasDrawingSession";
 import { AlphaMaskEffect } from "#winui/microsoft/graphics/canvas/effects/AlphaMaskEffect";
 import { BlendEffect } from "#winui/microsoft/graphics/canvas/effects/BlendEffect";
@@ -69,12 +70,16 @@ const BLEND_ENUM = new Map<string, BlendEffectMode>([
   ["hue", BlendEffectMode.Hue],
   ["saturation", BlendEffectMode.Saturation],
   ["color", BlendEffectMode.Color],
-  ["luminosity", BlendEffectMode.Luminosity]
+  ["luminosity", BlendEffectMode.Luminosity],
+  ["plus-darker", BlendEffectMode.LinearBurn]
 ]);
+
+// The sum of the two, each as opaque as it is: a compositing operator and not a blend
+const PLUS_LIGHTER = "plus-lighter";
 
 /** The blend modes the graph can draw: `mix-blend-mode`'s keywords other than normal. */
 export function drawableBlendModes() {
-  return [...BLEND_ENUM.keys()].filter(mode => BLEND_MODES.has(mode));
+  return [...BLEND_ENUM.keys(), PLUS_LIGHTER].filter(mode => BLEND_MODES.has(mode));
 }
 
 const CHANNEL = {
@@ -202,12 +207,15 @@ function unit(channel: number) {
   return channel / BYTE_MAX;
 }
 
+// Of the alpha alone, premultiplied: a color added to every pixel would tint
+// the ones where nothing is drawn.
 function shadowMatrix(color: Color) {
+  const opacity = unit(color.a);
   return win2dMatrix([
-    0, 0, 0, 0, unit(color.r),
-    0, 0, 0, 0, unit(color.g),
-    0, 0, 0, 0, unit(color.b),
-    0, 0, 0, unit(color.a), 0
+    0, 0, 0, unit(color.r) * opacity, 0,
+    0, 0, 0, unit(color.g) * opacity, 0,
+    0, 0, 0, unit(color.b) * opacity, 0,
+    0, 0, 0, opacity, 0
   ]);
 }
 
@@ -256,7 +264,7 @@ function stepEffect({ step, input, isNamed, shifted }: {
 
   const flat = new ColorMatrixEffect();
   flat.source = shifted();
-  flat.alphaMode = CanvasAlphaMode.Straight;
+  flat.alphaMode = CanvasAlphaMode.Premultiplied;
   flat.colorMatrix = shadowMatrix(colorOfArgb(step.color));
   const shadow = new GaussianBlurEffect();
   shadow.source = flat;
@@ -317,7 +325,7 @@ export function buildEffectGraph({ effects, sources }: {
     hasNamedBlur: true,
     shift: sources.shifted
   });
-  const hasMask = effects.mask !== null;
+  const hasMask = effects.mask.length > 0;
   if (hasMask) {
     const masked = new AlphaMaskEffect();
     masked.source = image;
@@ -333,6 +341,13 @@ export function buildEffectGraph({ effects, sources }: {
     hasNamedBlur: false,
     shift: sources.shifted
   }) : sources.backdrop;
+  const isSummed = effects.blend === PLUS_LIGHTER;
+  if (isSummed) {
+    const sum = composite([background, image]);
+    sum.mode = CanvasComposite.Add;
+    return sum satisfies CanvasEffect;
+  }
+
   const isBlended = blend !== undefined;
   if (isBlended) {
     const blended = new BlendEffect();

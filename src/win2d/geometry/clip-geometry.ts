@@ -1,10 +1,13 @@
 import { PathCommandKind } from "#src/css/parse/math/path-scanner.js";
+import { boxOutline } from "#src/css/parse/paint/clip/corner-curves.js";
 import { ClipKind } from "#src/css/parse/paint/clip-resolve.js";
 import { FillRule } from "#src/win2d/context-2d/names.js";
 import { geometryOfCommands } from "./path-geometry.ts";
 import { sharedDevice } from "#src/win2d/canvas/resources.js";
 import type { ResolvedClip } from "#src/css/parse/paint/clip-shapes.js";
-import type { PathCommand } from "#src/css/parse/math/svg-path.js";
+import type { PathCommand, Point } from "#src/css/parse/math/path-scanner.js";
+import { rectangleCommands } from "./rectangle-commands.ts";
+import { CanvasGeometryCombine } from "#winui/microsoft/graphics/canvas/geometry/CanvasGeometryCombine";
 import { CompositionPath } from "#winui/microsoft/ui/composition/CompositionPath";
 import type { Compositor } from "#winui/microsoft/ui/composition/Compositor";
 import { IGeometrySource2D } from "#winui/windows/graphics/IGeometrySource2D";
@@ -13,6 +16,23 @@ import { IGeometrySource2D } from "#winui/windows/graphics/IGeometrySource2D";
 // a CompositionGeometricClip takes any geometry, where UIElement.Clip takes only a
 // RectangleGeometry. A circle, an ellipse and a rounded rectangle are Composition's
 // own geometries; a polygon, a path or corners that differ are a path made by Win2D.
+
+const IDENTITY = {
+  m11: 1,
+  m12: 0,
+  m21: 0,
+  m22: 1,
+  m31: 0,
+  m32: 0
+};
+
+/** A rectangle in px. */
+export interface Rectangle {
+  readonly x: number;
+  readonly y: number;
+  readonly width: number;
+  readonly height: number;
+}
 
 /** Where the clipped visual's top left is, in the visual that carries the clip. */
 export interface ClipOffset {
@@ -27,79 +47,44 @@ function hasEqualCorners(radii: readonly Corner[]) {
   return radii.every(corner => corner.x === first?.x && corner.y === first?.y);
 }
 
-function roundedCommands({ x, y, width, height, radii }: {
-  x: number;
-  y: number;
-  width: number;
-  height: number;
-  radii: readonly Corner[];
-}) {
-  const [topLeft, topRight, bottomRight, bottomLeft] = radii;
-  const right = x + width;
-  const bottom = y + height;
-  function arc({ corner, endX, endY }: {
-    corner: Corner | undefined;
-    endX: number;
-    endY: number;
-  }) {
+function polygonCommands([first, ...rest]: readonly Point[]) {
+  return first === undefined ? [] : [
+    {
+      kind: PathCommandKind.MOVE,
+      ...first
+    },
+    ...rest.map(point => ({
+      kind: PathCommandKind.LINE,
+      ...point
+    }) as const),
+    { kind: PathCommandKind.CLOSE }
+  ] as const satisfies readonly PathCommand[];
+}
+
+// An ellipse as its two halves.
+function ellipseCommands({ x, y, radiusX, radiusY }: Extract<ResolvedClip, { kind: typeof ClipKind.ELLIPSE }>) {
+  const [left, right] = [x - radiusX, x + radiusX];
+  function half(end: number) {
     return {
       kind: PathCommandKind.ARC,
-      radiusX: corner?.x ?? 0,
-      radiusY: corner?.y ?? 0,
+      radiusX,
+      radiusY,
       rotation: 0,
       isLarge: false,
       isSweep: true,
-      x: endX,
-      y: endY
+      x: end,
+      y
     } as const satisfies PathCommand;
   }
 
   return [
     {
       kind: PathCommandKind.MOVE,
-      x: x + (topLeft?.x ?? 0),
+      x: left,
       y
     },
-    {
-      kind: PathCommandKind.LINE,
-      x: right - (topRight?.x ?? 0),
-      y
-    },
-    arc({
-      corner: topRight,
-      endX: right,
-      endY: y + (topRight?.y ?? 0)
-    }),
-    {
-      kind: PathCommandKind.LINE,
-      x: right,
-      y: bottom - (bottomRight?.y ?? 0)
-    },
-    arc({
-      corner: bottomRight,
-      endX: right - (bottomRight?.x ?? 0),
-      endY: bottom
-    }),
-    {
-      kind: PathCommandKind.LINE,
-      x: x + (bottomLeft?.x ?? 0),
-      y: bottom
-    },
-    arc({
-      corner: bottomLeft,
-      endX: x,
-      endY: bottom - (bottomLeft?.y ?? 0)
-    }),
-    {
-      kind: PathCommandKind.LINE,
-      x,
-      y: y + (topLeft?.y ?? 0)
-    },
-    arc({
-      corner: topLeft,
-      endX: x + (topLeft?.x ?? 0),
-      endY: y
-    }),
+    half(right),
+    half(left),
     { kind: PathCommandKind.CLOSE }
   ] as const satisfies readonly PathCommand[];
 }
@@ -117,7 +102,8 @@ function pathGeometry({ compositor, commands, rule }: {
   return compositor.createPathGeometry(new CompositionPath(canvasGeometry.as(IGeometrySource2D)));
 }
 
-function geometryOf({ compositor, shape }: {
+/** The Composition geometry of a shape in pixels. */
+export function compositionGeometry({ compositor, shape }: {
   compositor: Compositor;
   shape: ResolvedClip;
 }) {
@@ -137,21 +123,10 @@ function geometryOf({ compositor, shape }: {
 
   const isPolygon = shape.kind === ClipKind.POLYGON;
   if (isPolygon) {
-    const [first, ...rest] = shape.points;
     return pathGeometry({
       compositor,
       rule: shape.rule,
-      commands: first === undefined ? [] : [
-        {
-          kind: PathCommandKind.MOVE,
-          ...first
-        },
-        ...rest.map(point => ({
-          kind: PathCommandKind.LINE,
-          ...point
-        }) as const),
-        { kind: PathCommandKind.CLOSE }
-      ]
+      commands: polygonCommands(shape.points)
     });
   }
 
@@ -199,7 +174,10 @@ function geometryOf({ compositor, shape }: {
 
   return pathGeometry({
     compositor,
-    commands: roundedCommands(shape),
+    commands: boxOutline({
+      ...shape,
+      curvatures: []
+    }),
     rule: FillRule.NONZERO
   });
 }
@@ -271,22 +249,68 @@ function shifted({ shape, offset }: {
   } satisfies ResolvedClip;
 }
 
+// The outline of any shape as path commands.
+function outlineOf(shape: ResolvedClip) {
+  switch (shape.kind) {
+    case ClipKind.PATH:
+      return shape.commands;
+    case ClipKind.POLYGON:
+      return polygonCommands(shape.points);
+    case ClipKind.ELLIPSE:
+      return ellipseCommands(shape);
+    default:
+      return boxOutline({
+        ...shape,
+        curvatures: []
+      });
+  }
+}
+
+// The part of the shape that is inside a rectangle.
+function cutGeometry({ compositor, shape, within }: {
+  compositor: Compositor;
+  shape: ResolvedClip;
+  within: Rectangle;
+}) {
+  const creator = sharedDevice();
+  const [whole, box] = [
+    geometryOfCommands({
+      creator,
+      commands: outlineOf(shape),
+      rule: "rule" in shape ? shape.rule : FillRule.NONZERO
+    }),
+    geometryOfCommands({
+      creator,
+      commands: rectangleCommands(within)
+    })
+  ];
+  const cut = whole.combineWith(box, IDENTITY, CanvasGeometryCombine.Intersect);
+  return compositor.createPathGeometry(new CompositionPath(cut.as(IGeometrySource2D)));
+}
+
 /**
  * A clip of the shape (in pixels of the element), moved by `offset` for a
- * visual whose top left is not the element's.
+ * visual whose top left is not the element's, and kept within a rectangle of
+ * the visual where one is given.
  */
-export function createGeometricClip({ compositor, shape, offset }: {
+export function createGeometricClip({ compositor, shape, offset, within }: {
   compositor: Compositor;
   shape: ResolvedClip;
   offset: ClipOffset;
+  within?: Rectangle | undefined;
 }) {
+  const moved = shifted({
+    shape,
+    offset
+  });
   return compositor.createGeometricClip(
-    geometryOf({
-      compositor,
-      shape: shifted({
-        shape,
-        offset
-      })
-    })
-  );
+           within === undefined ? compositionGeometry({
+    compositor,
+    shape: moved
+  }) : cutGeometry({
+    compositor,
+    shape: moved,
+    within
+  })
+         );
 }

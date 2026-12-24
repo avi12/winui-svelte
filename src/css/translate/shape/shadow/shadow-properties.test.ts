@@ -2,7 +2,7 @@ import { computeDeclarations, resolveBuiltVariable } from "#src/css/translate/en
 import { loadWinuiCatalogue } from "#src/css/translate/engine/catalogue.js";
 import { lowerDeclarations } from "#src/css/translate/properties.js";
 import type { WriteSeam } from "#src/css/translate/engine/property-kit.js";
-import { shadowGroups } from "./shadow-properties.ts";
+import { isInsetShadow, shadowGroups } from "./shadow-properties.ts";
 import type { ShadowHost } from "./shadow-properties.ts";
 import { surfaceGroups } from "#src/css/translate/paint/surface-properties.js";
 import { formatDiagnostic, translateStyleSheet } from "#src/css/translate/translate.js";
@@ -51,6 +51,35 @@ test("box-shadow stays a ThemeShadow unless -winui-shadow says composition", () 
   assert.deepEqual(named.setters, ["Shadow"]);
 });
 
+test("an inset shadow is Composition's in either mode, beside the ThemeShadow of the others", () => {
+  const inset = {
+    x: 0,
+    y: 2,
+    blur: 4,
+    spread: 1,
+    color: "#FF0000",
+    isInset: true
+  };
+  const alone = lowerRule({ declarations: "box-shadow: inset 0 2px 4px 1px red" });
+  assert.deepEqual(alone.setters, []);
+  assert.deepEqual(JSON.parse(alone.writes[0]?.value ?? "[]"), [inset]);
+  const mixed = lowerRule({ declarations: "box-shadow: 0 0 8px blue, inset 0 2px 4px 1px red" });
+  assert.deepEqual(mixed.setters, ["Shadow"]);
+  assert.deepEqual(JSON.parse(mixed.writes.find(({ target }) => target === "drop-shadows")?.value ?? "[]"), [inset]);
+  assert.equal(
+    isInsetShadow({
+    property: "box-shadow",
+    value: "0 0 2px red, inset 0 0 2px red"
+  }), true
+  );
+  assert.equal(
+    isInsetShadow({
+    property: "box-shadow",
+    value: "0 0 2px var(--inset-line)"
+  }), false
+  );
+});
+
 test("composition lowers every layer to a write with its colour, offset, blur and spread", () => {
   const lowered = lowerRule({ declarations: "-winui-shadow: composition; box-shadow: 2px 4px 8px 3px #ff0000, 0 0 4px rgba(0, 0, 255, 0.5)" });
   assert.deepEqual(lowered.diagnostics, []);
@@ -93,7 +122,6 @@ test("composition composes with an elevation: the ThemeShadow stays", () => {
 });
 
 const refused: [string, string, RegExp][] = [
-  ["inset", "-winui-shadow: composition; box-shadow: inset 0 0 4px red", /box-shadow: inset is not drawn/u],
   ["a var() colour", "-winui-shadow: composition; box-shadow: 0 0 4px var(--shadow)", /takes a colour written out/u],
   ["a negative blur", "-winui-shadow: composition; box-shadow: 0 0 -4px red", /blur radius cannot be negative/u],
   ["no offset", "-winui-shadow: composition; box-shadow: red", /box-shadow: expected offset-x offset-y/u],

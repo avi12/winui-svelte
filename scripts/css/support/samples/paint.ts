@@ -1,8 +1,72 @@
 import type { Samples } from "#scripts/css/support/sample.ts";
 import { sample } from "#scripts/css/support/sample.ts";
 
+const CORNERS = [
+  "",
+  "-top-left",
+  "-top-right",
+  "-bottom-right",
+  "-bottom-left",
+  "-start-start",
+  "-start-end",
+  "-end-end",
+  "-end-start",
+  "-top",
+  "-right",
+  "-bottom",
+  "-left",
+  "-block-start",
+  "-block-end",
+  "-inline-start",
+  "-inline-end"
+];
+
+const ELLIPSE = "<canvas><ellipse class=\"x\"></ellipse></canvas>";
+
+// A corner's shape is no value the tries of every property have
+function cornerSamples() {
+  return CORNERS.map(corner => [`css.properties.corner${corner}-shape`, sample({ css: `border-radius: 8px; corner${corner}-shape: bevel` })] as const);
+}
+
 /** Borders, shadows, filters, masks, clips and shapes. */
 export const PAINT_SAMPLES: Samples = new Map([
+  ...cornerSamples(),
+  ["css.properties.mask-clip", sample({ css: "mask-image: linear-gradient(red, transparent); mask-clip: padding-box" })],
+  ["css.properties.mask-composite", sample({ css: "mask-image: linear-gradient(red, transparent), linear-gradient(red, transparent); mask-composite: intersect" })],
+  ["css.properties.mask-mode", sample({ css: "mask-image: linear-gradient(red, transparent); mask-mode: luminance" })],
+  ["css.properties.mask-origin", sample({ css: "mask-image: linear-gradient(red, transparent); mask-origin: content-box" })],
+  ["css.properties.mask-repeat", sample({ css: "mask-image: linear-gradient(red, transparent); mask-repeat: no-repeat" })],
+  ["css.properties.border-image", sample({ css: "border: 4px solid red; border-image: linear-gradient(red, blue) 1" })],
+  ["css.properties.border-image.gradient", sample({ css: "border: 4px solid red; border-image: linear-gradient(red, blue) 1" })],
+  ["css.properties.border-image.fill", sample({ css: "border-image: linear-gradient(red, blue) 1 fill" })],
+  ["css.properties.border-image-source", sample({ css: "border-image-source: linear-gradient(red, blue)" })],
+  ["css.properties.border-image-outset", sample({ css: "border-image-outset: 0" })],
+  ["css.properties.border-image-repeat", sample({ css: "border-image-repeat: stretch" })],
+  ["css.properties.image-orientation", sample({ css: "image-orientation: from-image" })],
+  ["css.properties.dynamic-range-limit", sample({ css: "dynamic-range-limit: standard" })],
+  ["css.properties.color-interpolation", sample({ css: "color-interpolation: srgb" })],
+  ["css.properties.fill-rule", sample({
+    css: "fill-rule: evenodd",
+    markup: "<polygon class=\"x\" points=\"0,0 10,0 10,10\"></polygon>"
+  })],
+  // Whether a gradient is blended in the space the property names, which only linearRGB can show
+  ["css.properties.color-interpolation.linearGradient", sample({ css: "color-interpolation: linearRGB" })],
+  ["css.properties.stroke-linejoin", sample({ css: "stroke-linejoin: round" })],
+  ["css.properties.stroke-linecap", sample({ css: "stroke-linecap: round" })],
+  ["css.properties.cx", sample({
+    css: "cx: 20px; r: 10px",
+    markup: ELLIPSE
+  })],
+  ["css.properties.cy", sample({
+    css: "cy: 20px; r: 10px",
+    markup: ELLIPSE
+  })],
+  ["css.properties.r", sample({
+    css: "r: 10px",
+    markup: ELLIPSE
+  })],
+  ["css.types.basic-shape.animation", sample({ css: "@keyframes a { from { clip-path: circle(0) } to { clip-path: circle(50%) } } .x { animation: a 1s; }" })],
+  ["css.types.shape.rect", sample({ css: "clip: rect(0, 10px, 10px, 0)" })],
   ["css.types.basic-shape", sample({ css: "clip-path: inset(10px)" })],
   ["css.types.basic-shape.circle", sample({ css: "clip-path: circle(50%)" })],
   ["css.types.basic-shape.ellipse", sample({ css: "clip-path: ellipse(50% 25%)" })],

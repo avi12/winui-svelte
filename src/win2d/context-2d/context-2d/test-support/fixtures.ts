@@ -12,8 +12,6 @@ export const SIZE = 32;
 
 export const MIDDLE = SIZE / 2;
 
-const SLACK = 3;
-
 export { IS_AVAILABLE };
 
 export const RED = {
@@ -67,13 +65,4 @@ export function colorAt({ canvas, x, y }: {
     x,
     y
   });
-}
-
-export function assertColor({ actual, expected }: {
-  actual: ReturnType<typeof pixelAt>;
-  expected: typeof RED;
-}) {
-  for (const channel of ["a", "r", "g", "b"] as const) {
-    assert.ok(Math.abs(actual[channel] - expected[channel]) <= SLACK, `${JSON.stringify(actual)} is not ${JSON.stringify(expected)}`);
-  }
 }

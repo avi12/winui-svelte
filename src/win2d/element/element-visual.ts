@@ -6,7 +6,9 @@ import type { VisualEffects } from "#src/css/parse/paint/visual-effects.js";
 import { isNoEffect, NO_EFFECTS } from "#src/css/parse/paint/visual-effects.js";
 import type { ClipShape } from "#src/css/parse/paint/clip-shapes.js";
 import { controllerOf, ElementFollower } from "./element-lifecycle.ts";
-import { compositorOf, firstBlurRadius, marginOf, signatureOf, TRANSPARENT, UNCLIPPED_INSET, withBlur } from "./visual-measures.ts";
+import { compositorOf, firstBlurRadius, marginOf, signatureOf, TRANSPARENT, withBlur } from "./visual-measures.ts";
+import { boxFrame } from "./element-boxes.ts";
+import { ElementClip } from "./element-clip.ts";
 import type { ElementSize } from "./element-lifecycle.ts";
 import { BLUR_PROPERTY, buildEffectGraph, shadowName } from "#src/win2d/effects/effect-graph.js";
 import { parentElementOf } from "./element-guard.ts";
@@ -16,8 +18,6 @@ import { effectSource } from "#src/win2d/effects/composition.js";
 import { releaseProjected } from "#winui/lifetime";
 import { createMaskBrush } from "#src/win2d/effects/mask-brush.js";
 import { Visibility } from "#winui/microsoft/ui/xaml/Visibility";
-import { resolveClipShape } from "#src/css/parse/paint/clip-shapes.js";
-import { createGeometricClip } from "#src/win2d/geometry/clip-geometry.js";
 
 export { type ElementVisual } from "./visual-measures.ts";
 
@@ -26,18 +26,21 @@ const controllers = new WeakMap<UIElement, Controller>();
 class Controller implements ElementVisual {
   private readonly element: FrameworkElement;
   private effects: VisualEffects = NO_EFFECTS;
-  private clip: ClipShape | null = null;
+  private readonly clip: ElementClip;
   private blur: number | null = null;
   private shown: Shown | null = null;
   private readonly follower: ElementFollower;
-  private isElementClipSet = false;
 
   constructor(element: FrameworkElement) {
     this.element = element;
+    this.clip = new ElementClip(element);
     this.follower = new ElementFollower({
       element,
       arrange: size => this.arrange(size),
-      onUnload: () => this.hide()
+      onUnload: () => {
+        this.hide();
+        this.clip.forget();
+      }
     });
   }
 
@@ -47,7 +50,7 @@ class Controller implements ElementVisual {
   }
 
   setClip(shape: ClipShape | null) {
-    this.clip = shape;
+    this.clip.set(shape);
     this.refresh();
   }
 
@@ -65,13 +68,16 @@ class Controller implements ElementVisual {
 
   // Brings the drawing in line with what is wanted: nothing, a clip, or a sprite.
   private refresh() {
-    const isIdle = isNoEffect(this.wanted) && this.clip === null;
+    const isIdle = isNoEffect(this.wanted) && !this.clip.isSet;
     if (isIdle) {
       this.follower.stop();
       this.hide();
-      this.placeClip({
-        width: 0,
-        height: 0
+      this.clip.place({
+        size: {
+          width: 0,
+          height: 0
+        },
+        shown: null
       });
       controllers.delete(this.element);
       return;
@@ -93,9 +99,12 @@ class Controller implements ElementVisual {
       this.hide();
     }
 
-    this.placeClip({
-      width,
-      height
+    this.clip.place({
+      size: {
+        width,
+        height
+      },
+      shown: this.shown
     });
   }
 
@@ -134,7 +143,6 @@ class Controller implements ElementVisual {
   }
 
   private build({ wanted, signature }: {
-    // dbg
     wanted: VisualEffects;
     signature: string;
   }) {
@@ -186,7 +194,7 @@ class Controller implements ElementVisual {
       brush.setSourceParameter("backdrop", compositor.createBackdropBrush());
     }
 
-    const hasMask = wanted.mask !== null;
+    const hasMask = wanted.mask.length > 0;
     if (hasMask) {
       brush.setSourceParameter("mask", compositor.createColorBrush(TRANSPARENT));
     }
@@ -203,6 +211,7 @@ class Controller implements ElementVisual {
       isClipped: false,
       margin,
       signature,
+      bitmaps: new Map(),
       size: {
         width: 0,
         height: 0
@@ -226,22 +235,29 @@ class Controller implements ElementVisual {
     wanted: VisualEffects;
   }) {
     const { mask } = wanted;
-    const isMaskMissing = mask === null;
+    const isMaskMissing = mask.length === 0;
     if (isMaskMissing) {
       return;
     }
 
-    const { width, height } = shown.size;
+    const { element } = this;
+    const { size } = shown;
     const brush = await createMaskBrush({
-      compositor: compositorOf(this.element),
-      mask,
+      compositor: compositorOf(element),
+      layers: mask,
+      bitmaps: shown.bitmaps,
       area: {
-        width,
-        height,
-        margin: shown.margin
+        ...size,
+        margin: shown.margin,
+        scale: element.xamlRoot?.rasterizationScale ?? 1,
+        frameOf: box => boxFrame({
+          element,
+          box,
+          size
+        })
       }
     });
-    const isCurrent = this.shown === shown;
+    const isCurrent = this.shown === shown && shown.size === size;
     if (isCurrent) {
       shown.brush.setSourceParameter("mask", brush);
     }
@@ -311,46 +327,6 @@ class Controller implements ElementVisual {
       x: width + 2 * shown.margin,
       y: height + 2 * shown.margin
     };
-  }
-
-  // The clip goes on the element's visual, or on the sprite that draws it when it has effects.
-  private placeClip({ width, height }: {
-    width: number;
-    height: number;
-  }) {
-    const { element, shown } = this;
-    const compositor = compositorOf(element);
-    const visual = ElementCompositionPreview.getElementVisual(element);
-    const shape = this.clip === null ? null : resolveClipShape({
-      shape: this.clip,
-      width,
-      height
-    });
-    function clipFor(offset: number) {
-      return shape === null ? compositor.createInsetClip(
-        -UNCLIPPED_INSET, -UNCLIPPED_INSET, -UNCLIPPED_INSET, -UNCLIPPED_INSET
-      ) : createGeometricClip({
-        compositor,
-        shape,
-        offset: {
-          x: offset,
-          y: offset
-        }
-      });
-    }
-
-    const isElementClipped = shape !== null && shown === null;
-    const shouldSetElementClip = isElementClipped || this.isElementClipSet;
-    if (shouldSetElementClip) {
-      visual.clip = clipFor(0);
-      this.isElementClipSet = isElementClipped;
-    }
-
-    const isSpriteClipped = shown !== null && (shape !== null || shown.isClipped);
-    if (isSpriteClipped) {
-      shown.sprite.clip = clipFor(shown.margin);
-      shown.isClipped = shape !== null;
-    }
   }
 
   private hide() {

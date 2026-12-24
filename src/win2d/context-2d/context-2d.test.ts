@@ -3,18 +3,8 @@ import { createCanvas2D } from "./element/canvas-element.ts";
 import { Path2D } from "./geometry/path.ts";
 import { colorFromCss } from "./paint/css-color.ts";
 import { roInitialize } from "@microsoft/dynwinrt";
-import {
-  assertColor,
-  BLUE,
-  canvasOf,
-  CLEAR,
-  colorAt,
-  GREEN,
-  IS_AVAILABLE,
-  MIDDLE,
-  RED,
-  SIZE
-} from "#src/win2d/context-2d/context-2d/test-support/fixtures.js";
+import { assertColor } from "#src/win2d/test-support/assert-color.js";
+import { BLUE, canvasOf, CLEAR, colorAt, GREEN, IS_AVAILABLE, MIDDLE, RED, SIZE } from "#src/win2d/context-2d/context-2d/test-support/fixtures.js";
 import { initWindowsAppSdk } from "#src/window/bootstrap/bootstrap.js";
 import assert from "node:assert/strict";
 import { test } from "node:test";

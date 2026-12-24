@@ -19,14 +19,16 @@ const SHADOW = z.object({
   y: z.number(),
   blur: z.number(),
   spread: z.number(),
-  color: z.string()
+  color: z.string(),
+  /** Set on a shadow that falls into the padding box, and not outside the border box */
+  isInset: z.literal(true).optional()
 });
 
 /** A shadow layer as the window draws it: lengths in px, a `#AARRGGBB` colour. */
 export type ShadowLayer = z.infer<typeof SHADOW>;
 
 /** What one layer of `box-shadow` says, as written. */
-interface ParsedShadow {
+export interface ParsedShadow {
   x: number;
   y: number;
   blur: number;

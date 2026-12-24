@@ -1,18 +1,8 @@
 import { roInitialize } from "@microsoft/dynwinrt";
 import { bitmapFromColors } from "#src/win2d/canvas/resources.js";
 import { ImageData } from "#src/win2d/context-2d/content/image-data.js";
-import {
-  assertColor,
-  BLUE,
-  canvasOf,
-  CLEAR,
-  colorAt,
-  GREEN,
-  IS_AVAILABLE,
-  MIDDLE,
-  RED,
-  SIZE
-} from "#src/win2d/context-2d/context-2d/test-support/fixtures.js";
+import { assertColor } from "#src/win2d/test-support/assert-color.js";
+import { BLUE, canvasOf, CLEAR, colorAt, GREEN, IS_AVAILABLE, MIDDLE, RED, SIZE } from "#src/win2d/context-2d/context-2d/test-support/fixtures.js";
 import { initWindowsAppSdk } from "#src/window/bootstrap/bootstrap.js";
 import assert from "node:assert/strict";
 import { test } from "node:test";

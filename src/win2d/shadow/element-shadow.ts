@@ -1,8 +1,9 @@
 import { colorOfArgb } from "#src/win2d/geometry/argb.js";
-import { childSlotOf } from "#src/win2d/element/child-slot.js";
+import { neededChildSlotOf } from "#src/win2d/element/child-slot.js";
 import { createGeometricClip } from "#src/win2d/geometry/clip-geometry.js";
 import { controllerOf, ElementFollower } from "#src/win2d/element/element-lifecycle.js";
 import type { ElementSize } from "#src/win2d/element/element-lifecycle.js";
+import { InsetSprite } from "./inset-sprite.ts";
 import { shadowFrame } from "./shadow-geometry.ts";
 import type { ShadowLayer } from "#src/css/parse/paint/box-shadow.js";
 import type { CompositionDropShadow } from "#winui/microsoft/ui/composition/DropShadow";
@@ -14,7 +15,8 @@ import { ElementCompositionPreview } from "#winui/microsoft/ui/xaml/hosting/Elem
 // element's own child-visual slot, each with a DropShadow. The sprite has no
 // brush of its own; the shadow's mask is a solid brush, so the shadow is the
 // rectangle of the sprite, and the sprite's clip cuts the element's border box
-// out of it (src/win2d/shadow/shadow-geometry.ts has the numbers).
+// out of it (src/win2d/shadow/shadow-geometry.ts has the numbers). The inset
+// layers are one more sprite over the padding box, painted from a surface.
 
 const OPAQUE_WHITE = {
   a: 255,
@@ -41,11 +43,14 @@ const controllers = new WeakMap<FrameworkElement, Controller>();
 class Controller implements ElementShadow {
   private readonly element: FrameworkElement;
   private layers: readonly ShadowLayer[] = [];
+  private insetLayers: readonly ShadowLayer[] = [];
   private casts: Cast[] = [];
+  private readonly inset: InsetSprite;
   private readonly follower: ElementFollower;
 
   constructor(element: FrameworkElement) {
     this.element = element;
+    this.inset = new InsetSprite(element);
     this.follower = new ElementFollower({
       element,
       arrange: size => this.arrange(size),
@@ -54,7 +59,8 @@ class Controller implements ElementShadow {
   }
 
   setLayers(layers: readonly ShadowLayer[]) {
-    this.layers = layers;
+    this.layers = layers.filter(({ isInset }) => isInset !== true);
+    this.insetLayers = layers.filter(({ isInset }) => isInset === true);
     this.clear();
     const isIdle = layers.length === 0;
     if (isIdle) {
@@ -87,15 +93,18 @@ class Controller implements ElementShadow {
         });
       }
     }
+
+    this.inset.place({
+      layers: this.insetLayers,
+      size: {
+        width,
+        height
+      }
+    });
   }
 
   private build() {
-    const slot = childSlotOf(this.element);
-    const isSlotMissing = slot === null;
-    if (isSlotMissing) {
-      throw new Error("the element already holds a Composition child visual of its own");
-    }
-
+    const slot = neededChildSlotOf(this.element);
     const { compositor } = ElementCompositionPreview.getElementVisual(this.element);
     for (const layer of this.layers) {
       const sprite = compositor.createSpriteVisual();
@@ -151,6 +160,7 @@ class Controller implements ElementShadow {
     }
 
     this.casts = [];
+    this.inset.clear();
   }
 }
 

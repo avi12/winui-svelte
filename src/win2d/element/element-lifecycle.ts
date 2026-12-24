@@ -1,4 +1,5 @@
 import { win2dFailureMessage } from "#src/win2d/activation-failure.js";
+import { watchCuts } from "#src/css/controls/object/element-cuts.js";
 import type { FrameworkElement } from "#winui/microsoft/ui/xaml/FrameworkElement";
 
 // What the controllers that draw on an element's Composition visual have in
@@ -40,7 +41,11 @@ export class ElementFollower {
       const stops = [
         this.element.onLayoutUpdated(() => this.arrange()),
         this.element.onUnloaded(() => this.onUnload()),
-        this.element.onLoaded(() => this.arrange())
+        this.element.onLoaded(() => this.arrange()),
+        watchCuts({
+          control: this.element,
+          listener: () => this.arrange()
+        })
       ];
       this.stopWatching = () => {
         for (const stop of stops) {

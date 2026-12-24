@@ -7,7 +7,7 @@ import {
   ShadowRole
 } from "./shadow-mode.ts";
 import { DEFAULT_SHADOW_COLOR, parseShadowList, readShadowLayers } from "#src/css/parse/paint/box-shadow.js";
-import type { ShadowLayer } from "#src/css/parse/paint/box-shadow.js";
+import type { ParsedShadow, ShadowLayer } from "#src/css/parse/paint/box-shadow.js";
 import type { Reader } from "#src/css/parse/syntax/reader.js";
 
 // `-winui-shadow: composition` draws `box-shadow` with a Composition
@@ -16,10 +16,12 @@ import type { Reader } from "#src/css/parse/syntax/reader.js";
 // one group because the shadow modes and the receivers are the one feature the
 // ThemeShadow lacks; the surface group (`-winui-elevation`, `box-shadow`)
 // stays the default and lowers nothing of a `box-shadow` this group draws.
+// An `inset` shadow is this group's in either mode, since no ThemeShadow falls inward.
 
 const BOX_SHADOW = "box-shadow";
 const LAYERS_TARGET = "drop-shadows";
 const GROUP_TARGET_PREFIX = "shadow-group:";
+const INSET = /(?<![\w-])inset(?![\w-])/iu;
 const GROUP_NAME = /^[a-z][\w-]*$/iu;
 const MODES: ReadonlyMap<string, ShadowMode> = new Map(Object.values(ShadowMode).map(mode => [mode, mode]));
 const ROLES: ReadonlyMap<string, ShadowRole> = new Map([
@@ -43,31 +45,50 @@ export interface ShadowHost {
   }): () => void;
 }
 
-function layersOf(reader: Reader) {
+// What is wrong with a layer as a Composition shadow, or null.
+function problemOf(layer: ParsedShadow) {
+  if (layer.hasUnresolvedColor) {
+    return "a Composition shadow takes a colour written out (#rrggbb, rgb(), hsl(), a name or a custom property that holds one), since a theme resource cannot be read when the sheet is built";
+  }
+
+  const isNegative = layer.blur < 0;
+  return isNegative ? "the blur radius cannot be negative" : null;
+}
+
+// The layers Composition draws: all of them, or the inset ones alone where a ThemeShadow has the others.
+function layersOf({ reader, isEveryLayer }: {
+  reader: Reader;
+  isEveryLayer: boolean;
+}) {
   const parsed = parseShadowList(reader.declaration.value);
   const isParsedMissing = parsed === null;
   if (isParsedMissing) {
-    reader.expected("offset-x offset-y [blur [spread]] [color], separated by commas");
+    if (isEveryLayer) {
+      reader.expected("offset-x offset-y [blur [spread]] [color], separated by commas");
+    }
+
     return [];
   }
 
   const layers: ShadowLayer[] = [];
-  for (const layer of parsed) {
-    if (layer.isInset) {
-      reader.error(`${BOX_SHADOW}: inset is not drawn: a Composition shadow is cast outside the element, and an inner shadow needs the element's own pixels`);
-    } else if (layer.hasUnresolvedColor) {
-      reader.error(`${BOX_SHADOW}: a Composition shadow takes a colour written out (#rrggbb, rgb(), hsl() or a name), since a theme resource cannot be read when the sheet is built`);
-    } else if (layer.blur < 0) {
-      reader.error(`${BOX_SHADOW}: the blur radius cannot be negative`);
-    } else {
-      layers.push({
-        x: layer.x,
-        y: layer.y,
-        blur: layer.blur,
-        spread: layer.spread,
-        color: layer.color ?? DEFAULT_SHADOW_COLOR
-      });
+  for (const layer of parsed.filter(({ isInset }) => isInset || isEveryLayer)) {
+    const problem = problemOf(layer);
+    const hasProblem = problem !== null;
+    if (hasProblem) {
+      reader.error(`${BOX_SHADOW}: ${problem}`);
+      continue;
     }
+
+    layers.push({
+      x: layer.x,
+      y: layer.y,
+      blur: layer.blur,
+      spread: layer.spread,
+      color: layer.color ?? DEFAULT_SHADOW_COLOR,
+      ...layer.isInset && {
+         isInset: true 
+      }
+    });
   }
 
   return layers;
@@ -86,12 +107,15 @@ function lowerShadow(input: GroupInput) {
 
   const reader = input.readers.get(BOX_SHADOW);
   const isComposition = modeWord?.toLowerCase() === ShadowMode.COMPOSITION;
-  const isIdle = !isComposition || reader === undefined;
-  if (isIdle) {
+  const isUnset = reader === undefined;
+  if (isUnset) {
     return [];
   }
 
-  const layers = layersOf(reader);
+  const layers = layersOf({
+    reader,
+    isEveryLayer: isComposition
+  });
   return layers.length === 0 ? [] : [{
     kind: OUTPUT_WRITE,
     target: LAYERS_TARGET,
@@ -197,3 +221,11 @@ export function shadowGroups(host?: ShadowHost) {
 
 /** The members whose presence in a sheet loads the shadow group (`box-shadow` alone is the surface group's). */
 export const SHADOW_MEMBERS = [SHADOW_MODE, SHADOW_RECEIVER, SHADOW_CAST_ON];
+
+/** Whether a declaration is a `box-shadow` with an inset layer, which loads the shadow group too. */
+export function isInsetShadow({ property, value }: {
+  property: string;
+  value: string;
+}) {
+  return property === BOX_SHADOW && INSET.test(value);
+}

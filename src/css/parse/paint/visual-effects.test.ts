@@ -1,13 +1,12 @@
 import {
   isNoEffect,
-  maskShorthandImage,
   NO_EFFECTS,
   parseBlendMode,
-  parseMaskImage,
   readVisualEffects,
   writeVisualEffects
 } from "./visual-effects.ts";
 import type { VisualEffects } from "./visual-effects.ts";
+import { maskLayersOf } from "./mask/mask-longhands.ts";
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
@@ -20,36 +19,15 @@ test("a blend mode is normal (null) or a keyword", () => {
     isValid: true,
     mode: "multiply"
   });
-  assert.equal(parseBlendMode("plus-lighter").isValid, false);
-});
-
-test("a mask image is a gradient's alpha or a url", () => {
-  const gradient = parseMaskImage("linear-gradient(to bottom, #000, transparent)");
-  assert.ok(gradient.isValid);
-  assert.equal(gradient.mask?.kind, "gradient");
-  assert.deepEqual(parseMaskImage("url('mask.png')"), {
+  assert.deepEqual(parseBlendMode("plus-lighter"), {
     isValid: true,
-    mask: {
-      kind: "image",
-      url: "mask.png"
-    },
-    warnings: []
+    mode: "plus-lighter"
   });
-  assert.deepEqual(parseMaskImage("none"), {
-    isValid: true,
-    mask: null,
-    warnings: []
-  });
-  assert.equal(parseMaskImage("conic-gradient(red, blue)").isValid, false);
-});
-
-test("the mask shorthand's image is the first function in it", () => {
-  assert.equal(maskShorthandImage("linear-gradient(black, transparent) center / cover no-repeat"), "linear-gradient(black, transparent)");
-  assert.equal(maskShorthandImage("none"), "none");
+  assert.equal(parseBlendMode("burn").isValid, false);
 });
 
 test("effects survive the JSON they travel as, and an empty one is no effect", () => {
-  const mask = parseMaskImage("radial-gradient(circle, #000, transparent)");
+  const mask = maskLayersOf(new Map([["mask-image", "radial-gradient(circle, #000, transparent), url(a.png)"], ["mask-size", "cover"]]));
   assert.ok(mask.isValid);
   const effects: VisualEffects = {
     filter: [{
@@ -58,7 +36,7 @@ test("effects survive the JSON they travel as, and an empty one is no effect", (
     }],
     backdrop: [],
     blend: "screen",
-    mask: mask.mask
+    mask: mask.layers
   };
   assert.deepEqual(readVisualEffects(writeVisualEffects(effects)), effects);
   assert.equal(isNoEffect(effects), false);

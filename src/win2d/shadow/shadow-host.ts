@@ -1,7 +1,7 @@
 import { isFrameworkElement } from "#src/win2d/element/element-guard.js";
 import { elementShadowOf } from "./element-shadow.ts";
 import { joinShadowGroup } from "./shadow-receivers.ts";
-import type { ShadowHost } from "#src/css/translate/shape/shadow-properties.js";
+import type { ShadowHost } from "#src/css/translate/shape/shadow/shadow-properties.js";
 
 function elementOf(control: object) {
   if (!isFrameworkElement(control)) {

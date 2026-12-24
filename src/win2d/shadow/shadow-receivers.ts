@@ -1,5 +1,5 @@
-import { ShadowRole } from "#src/css/translate/shape/shadow-mode.js";
-import type { ShadowRole as ShadowRoleName } from "#src/css/translate/shape/shadow-mode.js";
+import { ShadowRole } from "#src/css/translate/shape/shadow/shadow-mode.js";
+import type { ShadowRole as ShadowRoleName } from "#src/css/translate/shape/shadow/shadow-mode.js";
 import type { FrameworkElement } from "#winui/microsoft/ui/xaml/FrameworkElement";
 import { ThemeShadow } from "#winui/microsoft/ui/xaml/media/ThemeShadow";
 
