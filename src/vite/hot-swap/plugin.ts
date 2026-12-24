@@ -74,10 +74,6 @@ function moduleKindOf(id: string) {
   return isAppCode ? ModuleKind.APP : undefined;
 }
 
-function isSwappable(id: string) {
-  return moduleKindOf(id) === ModuleKind.APP;
-}
-
 // A pass of its own, before the swap's rewrite, so that Vite chains the two
 // source maps.
 function privateMembersPlugin(environment: string) {
@@ -113,7 +109,7 @@ function closuresPlugin(environment: string) {
     enforce: LATE,
     applyToEnvironment: candidate => candidate.name === environment,
     transform(code, id) {
-      if (!isSwappable(id)) {
+      if (moduleKindOf(id) === undefined) {
         return null;
       }
 

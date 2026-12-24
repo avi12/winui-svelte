@@ -1,6 +1,10 @@
+import { isAsMade, replaceContents } from "./table-copy.ts";
+import type { TableCopy } from "./table-copy.ts";
+
 /** The ways a kept value is carried over when its initialiser changed. */
 export const MigrationKind = {
   MERGED: "merged into the kept object",
+  REPLACED: "the kept object took the new contents",
   WEAK: "kept as it was (a weak collection cannot be enumerated)",
   REINITIALISED: "state re-initialised"
 } as const;
@@ -128,17 +132,36 @@ function mergeInstance({ old, fresh }: {
  * Decides what a kept top-level value becomes when its initialiser changed:
  * the old object keeps its identity and its contents, the new initialiser
  * supplying what the old lacks; when identity cannot be kept (a primitive, a
- * changed type) the new value is used. Nothing is touched until `apply` runs.
- * @param options The value the previous evaluation kept and the one the new initialiser made.
+ * changed type, a frozen object) the new value is used. A table nothing changed
+ * since it was made takes the new contents whole. Nothing is touched until
+ * `apply` runs.
+ * @param options The value the previous evaluation kept, the one the new initialiser made, and the old one's copy as it was made.
  */
-export function migrateKept({ old, fresh }: {
+export function migrateKept({ old, fresh, copy = null }: {
   old: unknown;
   fresh: unknown;
+  copy?: TableCopy | null;
 }) {
   const isSameShape = isObject(old) && isObject(fresh) && tagOf(old) === tagOf(fresh);
   const isUnchanged = old === fresh;
-  if (!isSameShape || isUnchanged) {
+  const isTaken = !isSameShape || isUnchanged || Object.isFrozen(old);
+  if (isTaken) {
     return reinitialised(fresh);
+  }
+
+  const isTable = isAsMade({
+    value: old,
+    copy
+  });
+  if (isTable) {
+    return {
+      value: old,
+      kind: MigrationKind.REPLACED,
+      apply: () => replaceContents({
+        old,
+        fresh
+      })
+    } satisfies Migration;
   }
 
   const isWeak = old instanceof WeakMap || old instanceof WeakSet;

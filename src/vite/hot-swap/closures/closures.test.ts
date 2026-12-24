@@ -129,6 +129,20 @@ const CASES: Record<string, string> = {
       for (var w = 0; w < 2; w++) { fns.push(() => w); }
       return fns.map(f => f());
     }`,
+  "a loop's variable and one of its body, read together, in loops inside loops": `
+    export function run() {
+      const fns = [];
+      for (const v of ["a", "b"]) {
+        for (let i = 0; i < 2; i++) {
+          const both = v + i;
+          fns.push(() => [v, i, both]);
+        }
+      }
+      for (const v of [1, 2]) switch (v) { case 1: { const one = v; fns.push(() => [v, one]); break; } default: let other = v * 2; fns.push(() => [v, other]); }
+      for (let i = 0; i < 2; i++) { switch (i) { default: let twice = i * 2; fns.push(() => [i, twice]); }}
+      for (const v of ["x"]) for (let j = 0; j < 2; j++) fns.push(() => [v, j]);
+      return fns.map(f => f());
+    }`,
   "a loop variable changed inside the body": `
     export function run() {
       const out = [];
@@ -233,6 +247,23 @@ const CASES: Record<string, string> = {
       const loaded = await made.load();
       const yielded = [...made.count()].map(f => f());
       return [loaded, yielded, made.deep()()()];
+    }`,
+  "an arrow whose expression is on the next line": `
+    export function run() {
+      const pairs = (prefix) =>
+        ["a", "b"].map(word => prefix + word);
+      const boxed = (value) => // the value
+        ({ read: () => value });
+      return [pairs("x"), boxed(3).read()];
+    }`,
+  "a function whose source runs elsewhere": `
+    function add(first) {
+      const sum = [1, 2].map(value => value + first);
+      function last() { return sum.at(-1); }
+      return last();
+    }
+    export function run() {
+      return new Function("return (" + add.toString() + ")(5)")();
     }`,
   "expression-bodied arrows and a directive": `
     export const run = () => {

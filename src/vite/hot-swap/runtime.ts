@@ -10,6 +10,10 @@
  * the new code has finished evaluating; one that throws first is rolled back,
  * so the window goes on with the code it had.
  */
+import { clearDerivedValues, isDerivedValues, noteDerivedValues } from "./derived-values.ts";
+import { lendFields } from "./fields.ts";
+import { tableCopyOf } from "./table-copy.ts";
+import type { TableCopy } from "./table-copy.ts";
 import { hotStore } from "./closures/hot-store.ts";
 import { installedMembers, recordMembers, reinstallMembers } from "./installed-members.ts";
 import type { MemberRecord } from "./installed-members.ts";
@@ -37,6 +41,8 @@ interface Slot {
 interface KeptValue {
   readonly signature: string;
   readonly read: () => unknown;
+  // The value as its initialiser made it (one an older runtime kept has none).
+  readonly copy?: TableCopy | null;
 }
 
 interface Store {
@@ -179,6 +185,11 @@ function adoptMethods({ versions, next }: {
         Reflect.defineProperty(prototype, key, descriptor);
       }
     }
+
+    lendFields({
+      prototype,
+      next: nextPrototype
+    });
   }
 }
 
@@ -231,11 +242,20 @@ export class ModuleSwap {
 
   /** The previous evaluation's value under `key`, kept again for the next. */
   take(key: string) {
-    const value = this.previousValues.get(key)?.read();
-    return this.hold({
-      key,
-      value
+    const previous = this.previousValues.get(key);
+    const value = previous?.read();
+    if (isDerivedValues(value)) {
+      noteDerivedValues(value);
+    }
+
+    this.held.set(key, {
+      signature: this.signatures.get(key) ?? "",
+      read: () => value,
+      ...previous?.copy !== undefined && {
+        copy: previous.copy
+      }
     });
+    return value;
   }
 
   /** Keeps `value` under `key` for the next evaluation. */
@@ -243,11 +263,18 @@ export class ModuleSwap {
     key: string;
     value: TValue;
   }) {
-    const old = this.previousValues.get(key)?.read();
-    const isChanged = this.changedKeys.delete(key) && old !== undefined;
+    if (isDerivedValues(value)) {
+      noteDerivedValues(value);
+    }
+
+    const previous = this.previousValues.get(key);
+    const old = previous?.read();
+    const isChanged = this.changedKeys.delete(key) && old !== undefined && !isDerivedValues(value);
+    const copy = this.isPackage ? tableCopyOf(value) : null;
     const migration = isChanged ? migrateKept({
       old,
-      fresh: value
+      fresh: value,
+      copy: previous?.copy ?? null
     }) : undefined;
     const kept = migration === undefined ? value : migration.value;
     if (migration !== undefined) {
@@ -260,7 +287,8 @@ export class ModuleSwap {
 
     this.held.set(key, {
       signature: this.signatures.get(key) ?? "",
-      read: () => kept
+      read: () => kept,
+      copy
     });
     return kept;
   }
@@ -334,6 +362,11 @@ export class ModuleSwap {
         subject: key,
         how: kind
       });
+    }
+
+    const isPackageSwap = this.isPackage && this.store.hasEvaluated;
+    if (isPackageSwap) {
+      clearDerivedValues();
     }
 
     const values = new Map(this.held);

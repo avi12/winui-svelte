@@ -291,6 +291,38 @@ export class SwappingModuleRunner extends ModuleRunner {
     }
   }
 
+  /**
+   * Evaluates loaded modules again as one change: none keeps what it had while
+   * another evaluates, so each reads the new code of the others. One that fails
+   * keeps the evaluation it had, as with `evaluateAgain`.
+   *
+   * @param urls - The modules' urls, as the runner knows them.
+   * @returns What each failed one failed with, by url.
+   */
+  async evaluateTogether(urls: readonly string[]) {
+    const nodes = urls.flatMap(url => this.swappingModules.getModuleByUrl(url) ?? []);
+    for (const node of nodes) {
+      const dispose = this.hmrClient?.disposeMap.get(node.url);
+      await dispose?.(this.hmrClient?.dataMap.get(node.url));
+    }
+
+    for (const node of nodes) {
+      this.swappingModules.invalidateModule(node);
+    }
+
+    const failures = new Map<string, unknown>();
+    for (const node of nodes) {
+      try {
+        await this.import(node.url);
+      } catch (error) {
+        this.swappingModules.restore(node);
+        failures.set(node.url, error);
+      }
+    }
+
+    return failures;
+  }
+
   // The exports the new code dropped or renamed that an importer still reads:
   // what it made before the swap would read them as undefined, so such a swap
   // is refused and the module keeps the code it had (a save that is read before

@@ -110,7 +110,7 @@ const GROW_V1 = `export function make() {
 }
 `;
 
-test("a closure whose new body reads a variable its scope lacks keeps the code it had", async () => {
+test("a closure whose new body reads a variable the swap added gets it as the new code begins it", async () => {
   const file = active().write({
     name: "grow.js",
     code: GROW_V1
@@ -131,8 +131,129 @@ test("a closure whose new body reads a variable its scope lacks keeps the code i
 }
 `
   });
-  assert.equal(made.read(), 1);
+  assert.deepEqual(made.read(), [1, 5]);
   assert.deepEqual(module.make().read(), [1, 5]);
+});
+
+const TOOLS_V1 = `const log = [];
+export function made() { return log; }
+export function open(name) {
+  let count = 0;
+  return { next: () => count += name.length };
+}
+`;
+
+const TOOLS_V2 = `const log = [];
+export function made() { return log; }
+function start(name) { log.push(name); return { name, uses: 0 }; }
+export function open(name) {
+  let count = 0;
+  const tool = start(name);
+  const { name: label, step = 10 } = tool;
+  function describe() { return label + ":" + step; }
+  let isUsed = false;
+  return { next: () => { const before = isUsed; isUsed = true; tool.uses += 1; count += step; return [describe(), count, before, tool.uses]; } };
+}
+`;
+
+test("variables a swap added are made once for each older scope, from those it has and each other", async () => {
+  const file = active().write({
+    name: "tools.js",
+    code: TOOLS_V1
+  });
+  const module = await active().runner.import<{
+    made: () => string[];
+    open: (name: string) => { next: () => unknown };
+  }>(file);
+  const [first, second] = [module.open("a"), module.open("b")];
+  assert.equal(first.next(), 1);
+
+  await active().edit({
+    file,
+    code: TOOLS_V2
+  });
+  assert.deepEqual(first.next(), ["a:10", 11, false, 1]);
+  assert.deepEqual(first.next(), ["a:10", 21, true, 2]);
+  assert.deepEqual(second.next(), ["b:10", 10, false, 1]);
+  assert.deepEqual(module.made(), ["a", "b"]);
+});
+
+test("a variable of the current version is never made ahead of its turn", async () => {
+  const early = `const log = [];
+export function made() { return log; }
+function start() { log.push("started"); return { stop() {} }; }
+export function open(run) {
+  let isOpen = false;
+  function close() { if (isOpen) { timer.stop(); } return "closed"; }
+  const first = run(close);
+  const timer = start();
+  isOpen = true;
+  return first;
+}
+`;
+  const file = active().write({
+    name: "early.js",
+    code: early.replace("closed", "shut")
+  });
+  const module = await active().runner.import<{
+    made: () => string[];
+    open: (run: (close: () => string) => string) => string;
+  }>(file);
+  await active().edit({
+    file,
+    code: early
+  });
+  assert.equal(module.open(close => close()), "closed");
+  assert.deepEqual(module.made(), ["started"]);
+});
+
+test("a variable whose beginning needs what is gone leaves the closures that read it as they were", async () => {
+  const file = active().write({
+    name: "gone.js",
+    code: `export function open(...names) {
+  return { read: () => "old" };
+}
+`
+  });
+  const module = await active().runner.import<{ open: (...names: string[]) => { read: () => string } }>(file);
+  const made = module.open("a", "b");
+  await active().edit({
+    file,
+    code: `export function open() {
+  const count = arguments.length;
+  return { read: () => "new " + count };
+}
+`
+  });
+  assert.equal(made.read(), "old");
+  assert.equal(module.open("a", "b").read(), "new 2");
+});
+
+test("a closure keeps the code it had when the new version of its module throws, and takes one that awaits", async () => {
+  const code = (text: string) => `export function open() {
+  return { read: () => "${text}" };
+}
+`;
+  const file = active().write({
+    name: "throws.js",
+    code: code("old")
+  });
+  const module = await active().runner.import<{ open: () => { read: () => string } }>(file);
+  const made = module.open();
+  assert.equal(made.read(), "old");
+  const logged = active().logged(/boom/u);
+  active().write({
+    name: "throws.js",
+    code: `${code("broken")}throw new Error("boom");\n`
+  });
+  await logged;
+  assert.equal(made.read(), "old");
+
+  await active().edit({
+    file,
+    code: `${code("awaited")}await new Promise(resolve => setTimeout(resolve, 20));\n`
+  });
+  assert.equal(made.read(), "awaited");
 });
 
 test("a site that cannot be swapped is reported with its reason", async () => {

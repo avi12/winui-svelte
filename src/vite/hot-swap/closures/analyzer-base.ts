@@ -1,6 +1,6 @@
 import { identifierName } from "./nodes.ts";
 import { ContextKind, ScopeKind } from "./scope-types.ts";
-import type { Context, Reference, Scope } from "./scope-types.ts";
+import type { Context, ModuleRead, Reference, Scope } from "./scope-types.ts";
 import { Declarations } from "./declarations.ts";
 import type { SyntaxNode } from "#src/vite/hot-swap/syntax.js";
 
@@ -19,6 +19,7 @@ export const SUPER = "super";
 export class AnalyzerBase {
   readonly scopes: Scope[] = [];
   readonly references: Reference[] = [];
+  readonly moduleReads: ModuleRead[] = [];
   // fallow-ignore-next-line unused-class-member
   readonly parents = new Map<SyntaxNode, SyntaxNode>();
   readonly contexts = new Map<SyntaxNode, Context>();
@@ -113,6 +114,10 @@ export class AnalyzerBase {
     }
 
     if (binding.scope.kind === ScopeKind.PROGRAM) {
+      this.moduleReads.push({
+        node,
+        binding
+      });
       return;
     }
 

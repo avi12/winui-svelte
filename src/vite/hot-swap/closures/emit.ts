@@ -1,7 +1,7 @@
 import { quoted } from "#src/vite/hot-swap/emit.js";
 
 /** The handle the rewritten module talks to (`runtime.ts`). */
-const CLOSURE = "__winuiClosure";
+export const CLOSURE = "__winuiClosure";
 /** What the runtime is imported as. */
 const OPEN_CLOSURES = "__winuiOpenClosures";
 /** A hoisted body's parameter: the scope object its function was made in. */
@@ -10,6 +10,8 @@ export const OUTER = "__winuiOuter";
 export const SELF = "__winuiSelf";
 /** The key of a scope object that holds the scope around it. */
 export const ENCLOSING = "__winuiUp";
+/** The key of a scope object that holds the version of the code that made it. */
+export const MADE_BY = "__winuiMadeBy";
 const SCOPE_PREFIX = "__winuiScope";
 const COPY_PREFIX = "__winuiCopy";
 const ARGUMENT_PREFIX = "__winuiArg";
@@ -94,6 +96,33 @@ export function definition({ site, shape, header, isArrow, declaration }: {
     before: `${CLOSURE}.define({ site: ${quoted(site)}, shape: ${quoted(shape)}, ${declared}factory: function (${parameters}) { return ${header}`,
     after: `; } });\n`
   };
+}
+
+/** The text before and after a copied declaration, which makes the variables it declares in a scope that lacks them. */
+export function lentDefinition({ owner, names, shape, scopes, bare }: {
+  owner: string;
+  names: readonly string[];
+  shape: string;
+  // The locals of the scope objects from the one that lacks the variables outwards
+  scopes: readonly string[];
+  // The variables the copy names as they are, with the scope object that would hold each
+  bare: ReadonlyMap<string, string>;
+}) {
+  const [own = OUTER, ...around] = scopes;
+  const reached = around.map((local, i) => `const ${local} = ${scopes[i]}.${ENCLOSING}; `).join("");
+  const taken = [...bare].map(([name, reach]) => `let ${name} = ${reach}.${name}; `).join("");
+  return {
+    before: `${CLOSURE}.lend({ owner: ${quoted(owner)}, names: ${JSON.stringify(names)}, shape: ${quoted(shape)}, make: function (${own}) { ${reached}${taken}let `,
+    after: `; return { ${names.join(", ")} }; } });\n`
+  };
+}
+
+/** The scope object a scope makes where it begins, which says which version of the code made it. */
+export function scopeCreation({ id, enclosing }: {
+  id: number;
+  enclosing: string;
+}) {
+  return `const ${scopeLocal(id)} = { ${ENCLOSING}: ${enclosing}, ${MADE_BY}: ${CLOSURE}.version };`;
 }
 
 /** The lines every rewritten module starts with. */

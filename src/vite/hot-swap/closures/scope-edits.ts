@@ -1,5 +1,5 @@
 import { childOf, fieldOf, findToken, listOf, stringOf } from "./nodes.ts";
-import { copyDeclarator, ENCLOSING, scopeLocal } from "./emit.ts";
+import { copyDeclarator, scopeCreation, scopeLocal } from "./emit.ts";
 import { EditsBase } from "./edits-base.ts";
 import { BindingKind, DeclarationKind, ScopeKind } from "./scope-types.ts";
 import type { Binding, Declaration, Scope } from "./scope-types.ts";
@@ -24,6 +24,12 @@ function isLoopOf({ node, types }: {
 
 const FOR_EACH_LOOPS = ["ForInStatement", "ForOfStatement"];
 
+interface Inserted {
+  readonly position: number;
+  readonly text: string;
+  readonly owner?: number;
+}
+
 interface LoopWork {
   scope: Scope | undefined;
   copies: string[];
@@ -39,25 +45,25 @@ export class ScopeEdits extends EditsBase {
 
   run() {
     this.copyDeclarations();
-    const loops = new Map<SyntaxNode, LoopWork>();
+    const loops = new Map<SyntaxNode, LoopWork>(this.plan.scopes.filter(({ kind }) => kind === ScopeKind.LOOP).map(scope => [scope.node, {
+      scope,
+      copies: []
+    }]));
+    this.collectEachLoopCopies(loops);
+    // A loop's body begins where the scope of its block does, and the block's is inside the loop's: the loop
+    // opens first and closes last
+    const closings = [...loops].sort(([first], [second]) => second.start - first.start).flatMap(([loop, work]) => this.wrapLoopBody({
+      loop,
+      work
+    }));
     for (const scope of this.plan.scopes) {
-      if (scope.kind === ScopeKind.LOOP) {
-        loops.set(scope.node, {
-          scope,
-          copies: []
-        });
-        continue;
+      if (scope.kind !== ScopeKind.LOOP) {
+        this.createScope(scope);
       }
-
-      this.createScope(scope);
     }
 
-    this.collectEachLoopCopies(loops);
-    for (const [loop, work] of [...loops].sort(([first], [second]) => second.start - first.start)) {
-      this.wrapLoopBody({
-        loop,
-        work
-      });
+    for (const closing of closings) {
+      this.insert(closing);
     }
   }
 
@@ -72,7 +78,10 @@ export class ScopeEdits extends EditsBase {
       at: isLoopWithBody && scope.body !== undefined ? scope.body : scope.node,
       isOuter: false
     });
-    return `const ${scopeLocal(scope.id)} = { ${ENCLOSING}: ${enclosing} };`;
+    return scopeCreation({
+      id: scope.id,
+      enclosing
+    });
   }
 
   private assignment({ scope, binding }: {
@@ -134,11 +143,7 @@ export class ScopeEdits extends EditsBase {
     }
   }
 
-  private insert({ position, text, owner }: {
-    position: number;
-    text: string;
-    owner?: number;
-  }) {
+  private insert({ position, text, owner }: Inserted) {
     this.output.appendLeft({
       position,
       text,
@@ -196,11 +201,12 @@ export class ScopeEdits extends EditsBase {
 
     this.insert({
       position: arrow + ARROW.length,
-      text: ` { ${text} return`
+      // In parentheses, since a body on the next line would end the `return` before it
+      text: ` { ${text} return (`
     });
     this.insert({
       position: closing,
-      text: "; }",
+      text: "); }",
       owner: scope.node.start
     });
   }
@@ -310,7 +316,7 @@ export class ScopeEdits extends EditsBase {
     }
   }
 
-  // Each iteration gets a scope object of its own, holding the loop's `let`s as the iteration began.
+  // Each iteration gets a scope object of its own, holding the loop's `let`s as the iteration began. Returns what closes it.
   private wrapLoopBody({ loop, work }: {
     loop: SyntaxNode;
     work: LoopWork;
@@ -320,7 +326,7 @@ export class ScopeEdits extends EditsBase {
       key: "body"
     });
     if (body === undefined) {
-      return;
+      return [];
     }
 
     const { scope } = work;
@@ -345,21 +351,20 @@ export class ScopeEdits extends EditsBase {
         position: body.start + 1,
         text: ` ${start}${open}`
       });
-      this.insert({
+      return [{
         position: body.end - 1,
         text: close
-      });
-      return;
+      }];
     }
 
     this.insert({
       position: body.start,
       text: `{ ${start}${open} `
     });
-    this.insert({
+    return [{
       position: body.end,
       text: `${close} }`,
       owner: body.start
-    });
+    }];
   }
 }

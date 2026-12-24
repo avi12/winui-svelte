@@ -1,4 +1,4 @@
-import { ENCLOSING } from "./emit.ts";
+import { ENCLOSING, MADE_BY } from "./emit.ts";
 import { hotStore } from "./hot-store.ts";
 import { publishClosureReport } from "./report.ts";
 import { liveClass } from "#src/vite/hot-swap/live-class.js";
@@ -38,14 +38,30 @@ interface Declared {
   readonly length: number;
 }
 
+// Variables of a function a swap can add to a scope an older version of it made
+interface Lent {
+  // The path of the function, which the sites inside it begin with
+  readonly owner: string;
+  readonly names: readonly string[];
+  readonly shape: string;
+  readonly make: (scope: ScopeObject) => ScopeObject;
+}
+
 interface Store {
   readonly slots: Map<string, Slot>;
+  // How many times the module evaluated (a store from before has not counted)
+  version?: number;
+  // The variables of the module's functions as its last evaluation lends them
+  lent?: readonly Lent[];
   // The function declarations of the module by name (made lazily: a store from before has none)
   declared?: Map<string, Declared[]>;
   // The instances of functions made where no scope object exists.
-  readonly shared: Map<string, Instance>;
+  readonly shared: Instances;
   hasEvaluated: boolean;
 }
+
+// By the site and then the shape a function runs in, which is nearly always one
+type Instances = Map<Slot, Map<string, Instance>>;
 
 interface Pending {
   readonly slot: Slot;
@@ -72,7 +88,8 @@ const HISTORY_LIMIT = 4;
 const factoryShapes = new WeakMap<Factory, string>();
 const SHAPE_SEPARATOR = ",";
 const HOP_SEPARATOR = ":";
-const scopeInstances = new WeakMap<object, Map<string, Instance>>();
+const PATH_SEPARATOR = ">";
+const scopeInstances = new WeakMap<object, Instances>();
 const counting = new FinalizationRegistry<{
   slot: Slot;
   shape: string;
@@ -135,6 +152,16 @@ function countLive({ slot, shape }: {
   slot.live.set(shape, (slot.live.get(shape) ?? 0) + 1);
 }
 
+function fill({ slot, factories }: {
+  slot: Slot;
+  factories: ReadonlyMap<string, Factory>;
+}) {
+  slot.factories.clear();
+  for (const [shape, factory] of factories) {
+    slot.factories.set(shape, factory);
+  }
+}
+
 function rename({ forwarder, name, length }: {
   forwarder: Callable;
   name: string;
@@ -162,7 +189,13 @@ export class ClosureModule {
      site: string;
      reason: string 
   }[] = [];
+  /** Which evaluation of the module this is, which the scope objects it makes carry. */
+  readonly version: number;
   private isCommitted = false;
+  // Puts back what this evaluation defined, for one that commits after a top-level `await`
+  private applyAgain: (() => void) | undefined;
+  private readonly lentBefore: readonly Lent[];
+  private readonly lent: Lent[] = [];
   // The declarations before this evaluation, put back if it rolls back
   private declaredBefore: Map<string, Declared[]> | undefined;
 
@@ -174,6 +207,9 @@ export class ClosureModule {
     this.store = storeOf(hot);
     this.file = file;
     this.unswappable = unswappable;
+    this.version = (this.store.version ?? 0) + 1;
+    this.lentBefore = this.store.lent ?? [];
+    this.store.lent = this.lent;
 
     if (this.store.hasEvaluated) {
       queueMicrotask(() => this.rollBackUnlessCommitted());
@@ -249,6 +285,11 @@ export class ClosureModule {
     slot.factories.set(shape, factory);
   }
 
+  /** Registers how variables of a function begin, for the scopes older versions of it made (`lent-values.ts`). */
+  lend(variables: Lent) {
+    this.lent.push(variables);
+  }
+
   /** The forwarder for an arrow made here, which keeps its `this` as `self`. */
   arrow({ site, shape, scope, self, name, length }: {
     site: string;
@@ -271,14 +312,19 @@ export class ClosureModule {
     const { store } = this;
     const known = slot;
     function forwarder(...parameters: unknown[]) {
-      return run({
+      const factory = factories.get(shape);
+      const callable = settled({
         instance,
-        factory: factories.get(shape),
+        factory
+      }) ?? run({
+        instance,
+        factory,
         slot: known,
         store,
         scope,
         self
-      })(...parameters);
+      });
+      return callable(...parameters);
     }
 
     countLive({
@@ -306,14 +352,15 @@ export class ClosureModule {
     shape: string;
     scope: unknown;
     self: unknown;
-    args: ArrayLike<unknown>;
+    // The caller's `arguments`, handed on as they are
+    args: unknown[];
   }) {
     return callSite({
       store: this.store,
       site,
       shape,
       scope
-    }).apply(self, Array.from(args));
+    }).apply(self, args);
   }
 
   private addDeclaration({ name, declared }: {
@@ -329,6 +376,8 @@ export class ClosureModule {
   /** Applies the swap once the module has evaluated. */
   commit() {
     this.isCommitted = true;
+    this.store.version = this.version;
+    this.applyAgain?.();
 
     if (!this.store.hasEvaluated) {
       this.store.hasEvaluated = true;
@@ -365,16 +414,39 @@ export class ClosureModule {
       return;
     }
 
+    const { declared } = this.store;
+    const defined = this.pending.map(({ slot }) => ({
+      slot,
+      factories: new Map(slot.factories),
+      text: slot.text
+    }));
+    this.applyAgain = () => {
+      this.store.lent = this.lent;
+
+      if (declared !== undefined) {
+        this.store.declared = declared;
+      }
+
+      for (const { slot, factories, text } of defined) {
+        slot.text = text;
+        fill({
+          slot,
+          factories
+        });
+      }
+    };
+    this.store.lent = this.lentBefore;
+
     if (this.declaredBefore !== undefined) {
       this.store.declared = this.declaredBefore;
     }
 
     for (const { slot, previous, previousText } of this.pending.reverse()) {
       slot.text = previousText;
-      slot.factories.clear();
-      for (const [shape, factory] of previous) {
-        slot.factories.set(shape, factory);
-      }
+      fill({
+        slot,
+        factories: previous
+      });
     }
   }
 }
@@ -385,7 +457,7 @@ function instancesOf(scope: object) {
     return existing;
   }
 
-  const created = new Map<string, Instance>();
+  const created: Instances = new Map();
   scopeInstances.set(scope, created);
   return created;
 }
@@ -433,13 +505,23 @@ function callSite({ store, site, shape, scope }: {
   }
 
   const instances = isScopeObject(scope) ? instancesOf(scope) : store.shared;
-  const key = `${site}${HOP_SEPARATOR}${shape}`;
-  const instance = instances.get(key) ?? {
+  const byShape = instances.get(slot) ?? new Map<string, Instance>();
+  const existing = byShape.get(shape);
+  const callable = existing === undefined ? undefined : settled({
+    instance: existing,
+    factory
+  });
+  if (callable !== undefined) {
+    return callable;
+  }
+
+  const instance = existing ?? {
     factory: undefined,
     callable: unmade
   };
-  if (!instances.has(key)) {
-    instances.set(key, instance);
+  if (existing === undefined) {
+    instances.set(slot, byShape);
+    byShape.set(shape, instance);
     countLive({
       slot,
       shape
@@ -479,6 +561,7 @@ function addDeclared({ store, target, name, visiting }: {
   visiting.add(declared.site);
   const isReady = canRun({
     store,
+    site: declared.site,
     shape: declared.shape,
     scope: target,
     visiting
@@ -506,10 +589,69 @@ function addDeclared({ store, target, name, visiting }: {
   return true;
 }
 
-// Whether every variable a body reads is in the scope it would run against, adding the
-// functions the new code declares that the scope lacks
-function canRun({ store, shape, scope, visiting }: {
+// Whether an older version of the code made the scope: one the current version made has
+// its variables, but for those it has not come to yet
+function isOlderScope({ store, target }: {
   store: Store;
+  target: ScopeObject;
+}) {
+  const madeBy = target[MADE_BY];
+  const made = typeof madeBy === "number" ? madeBy : 0;
+  return made < (store.version ?? 0);
+}
+
+// Makes a variable the new code has in a scope made before it, as the new code would have
+// made it there. `site` is the closure that reads it, which the variable's function encloses
+function addLent({ store, target, name, site, visiting }: {
+  store: Store;
+  target: ScopeObject;
+  name: string;
+  site: string;
+  visiting: Set<string>;
+}) {
+  if (!isOlderScope({
+    store,
+    target
+  })) {
+    return false;
+  }
+
+  const [found] = (store.lent ?? [])
+    .filter(({ owner, names }) => names.includes(name) && site.startsWith(`${owner}${PATH_SEPARATOR}`))
+    .sort((first, second) => second.owner.length - first.owner.length);
+  const id = `${found?.owner}${PATH_SEPARATOR}${name}`;
+  const isSettled = found === undefined || visiting.has(id);
+  if (isSettled) {
+    return found !== undefined;
+  }
+
+  visiting.add(id);
+  const isReady = canRun({
+    store,
+    site: id,
+    shape: found.shape,
+    scope: target,
+    visiting
+  });
+  if (!isReady) {
+    return false;
+  }
+
+  const made = found.make(target);
+  for (const [key, value] of Object.entries(made)) {
+    if (!(key in target)) {
+      target[key] = value;
+    }
+  }
+
+  return true;
+}
+
+// Whether every variable a body reads is in the scope it would run against, adding the
+// functions and variables the new code declares that the scope lacks
+function canRun({ store, site, shape, scope, visiting }: {
+  store: Store;
+  site: string;
   shape: string;
   scope: unknown;
   visiting: Set<string>;
@@ -527,6 +669,12 @@ function canRun({ store, shape, scope, visiting }: {
       store,
       target,
       name,
+      visiting
+    }) || addLent({
+      store,
+      target,
+      name,
+      site,
       visiting
     });
     if (!isPresent) {
@@ -550,6 +698,7 @@ function runnable({ factory, slot, store, scope }: {
     const shape = factoryShapes.get(candidate);
     const isReady = shape === undefined || canRun({
       store,
+      site: slot.id,
       shape,
       scope,
       visiting: new Set()
@@ -560,6 +709,15 @@ function runnable({ factory, slot, store, scope }: {
   }
 
   return factory;
+}
+
+// The code a closure already runs for the newest factory, when it has been weighed
+function settled({ instance, factory }: {
+  instance: Instance;
+  factory: Factory | undefined;
+}) {
+  const isSettled = factory !== undefined && (instance.factory === factory || instance.tried === factory);
+  return isSettled ? instance.callable : undefined;
 }
 
 // The closure's current code, made from the newest factory it can run when that is not

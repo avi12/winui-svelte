@@ -2,7 +2,7 @@ import { childOf, declaredIdentifiers, identifierName, isFlagged, listOf, string
 import { AnalyzerBase, NEW_TARGET, SUPER } from "./analyzer-base.ts";
 import type { State } from "./analyzer-base.ts";
 import { BindingKind, ContextKind, DeclarationKind, ScopeKind } from "./scope-types.ts";
-import type { Context, Reference, Scope } from "./scope-types.ts";
+import type { Context, ModuleRead, Reference, Scope } from "./scope-types.ts";
 import type { SyntaxNode } from "#src/vite/hot-swap/syntax.js";
 import { childrenOf } from "#src/vite/hot-swap/syntax.js";
 import type { ESTree } from "vite";
@@ -11,6 +11,8 @@ import type { ESTree } from "vite";
 export interface Analysis {
   readonly scopes: readonly Scope[];
   readonly references: readonly Reference[];
+  /** The uses of the module's own top level names, which `references` leaves out. */
+  readonly moduleReads: readonly ModuleRead[];
   readonly parents: ReadonlyMap<SyntaxNode, SyntaxNode>;
   /** The context each function node (or field, or static block) runs as. */
   readonly contexts: ReadonlyMap<SyntaxNode, Context>;

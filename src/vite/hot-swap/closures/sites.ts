@@ -1,4 +1,5 @@
 import { arrowForwarder, definition, functionForwarder, SELF } from "./emit.ts";
+import { LentValues } from "./lent-values.ts";
 import { childOf, findToken, identifierName, isFlagged } from "./nodes.ts";
 import { EditsBase } from "./edits-base.ts";
 import { Plan } from "./plan.ts";
@@ -22,7 +23,15 @@ export class SiteEdits extends EditsBase {
   /** Hoists every site, innermost first, and returns what goes at the top of the module. */
   run(shapes: ReadonlyMap<Site | undefined, ReadonlySet<string>>) {
     const pieces: Piece[] = [];
+    const lent = new LentValues({
+      code: this.code,
+      output: this.output,
+      analysis: this.analysis,
+      plan: this.plan,
+      access: this.access
+    });
     for (const site of this.plan.hoisted()) {
+      pieces.push(...lent.pieces(site));
       const shape = [...shapes.get(site) ?? []].sort().join(SHAPE_SEPARATOR);
       pieces.push(
         ...this.hoist({
@@ -32,6 +41,7 @@ export class SiteEdits extends EditsBase {
       );
     }
 
+    pieces.push(...lent.pieces(undefined));
     return pieces;
   }
 

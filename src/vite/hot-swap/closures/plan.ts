@@ -1,9 +1,11 @@
 import type { Analysis } from "./analysis.ts";
-import { childOf, listOf, stringOf } from "./nodes.ts";
+import { childOf, identifierName, listOf, stringOf } from "./nodes.ts";
 import { SiteNames } from "./naming.ts";
 import { BindingKind, ContextKind, ScopeKind } from "./scope-types.ts";
 import type { Binding, Context, Reference, Scope } from "./scope-types.ts";
 import type { SyntaxNode } from "#src/vite/hot-swap/syntax.js";
+
+const TO_STRING = "toString";
 
 /** A function written inside a function (or a class member) that may be hoisted and swapped. */
 export interface Site {
@@ -40,9 +42,14 @@ export class Plan {
   readonly names: SiteNames;
   private readonly analysis: Analysis;
   private readonly swappable: Site[];
+  // The declarations of the functions whose own source the module reads, as code for an eval'd worker is made
+  private readonly readAsSource: readonly SyntaxNode[];
 
   constructor(analysis: Analysis) {
     this.analysis = analysis;
+    this.readAsSource = [...analysis.references, ...analysis.moduleReads]
+      .filter(({ node }) => this.isSourceRead(node))
+      .flatMap(({ binding }) => binding.declarations.map(declaration => declaration.node));
     this.names = new SiteNames(analysis);
     for (const [node, context] of analysis.contexts) {
       this.consider({
@@ -163,8 +170,35 @@ export class Plan {
     return isClassNameFromOutside && binding.alias !== undefined ? binding.alias : binding;
   }
 
+  // `run.toString()`
+  private isSourceRead(node: SyntaxNode) {
+    const access = this.analysis.parents.get(node);
+    const call = access === undefined ? undefined : this.analysis.parents.get(access);
+    const isMethodCall = access?.type === "MemberExpression" && call?.type === "CallExpression" && childOf({
+      node: call,
+      key: "callee"
+    }) === access;
+    return isMethodCall && childOf({
+      node: access,
+      key: "object"
+    }) === node && identifierName(
+      childOf({
+      node: access,
+      key: "property"
+    })
+    ) === TO_STRING;
+  }
+
   private reasonFor(site: Site) {
     const { context } = site;
+    const isInSource = this.readAsSource.some(outer => isWithin({
+      inner: site.node,
+      outer
+    }));
+    if (isInSource) {
+      return "the source of the function around it is read";
+    }
+
     if (context.paramOwner !== null) {
       return "in a parameter list";
     }

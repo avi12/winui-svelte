@@ -1,4 +1,4 @@
-import { fillClosureSlot } from "./closure-slot.ts";
+import { closureSlot, fillClosureSlot } from "./closure-slot.ts";
 import { onDevSwap } from "./swap-report.ts";
 
 /**
@@ -12,7 +12,8 @@ export function recordClosureOrigin({ closure, file }: {
   readonly closure: object;
   readonly file: string;
 }) {
-  const { origins } = fillClosureSlot({
+  // One per closure made, so what fills the slot is made only for the first
+  const { origins } = closureSlot() ?? fillClosureSlot({
     origins: new WeakMap(),
     onSwap: listener => onDevSwap(report => listener(report.modules))
   });

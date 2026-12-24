@@ -73,6 +73,9 @@ export interface Reference {
   isShorthand: boolean;
 }
 
+/** One use of a name the module declares at its top level. */
+export type ModuleRead = Pick<Reference, "node" | "binding">;
+
 /** A name and everything that declares or uses it. */
 export interface Binding {
   name: string;

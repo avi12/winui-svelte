@@ -1,6 +1,8 @@
 import { disposedNames } from "./disposal.ts";
 import { EditBuffer } from "./edit-buffer.ts";
 import { BEGIN_PACKAGE_SWAP, BEGIN_SWAP, DEFAULT_KEY, DEFAULT_LOCAL, forwardCall, heldValue, keptCall, namedValue, PATTERN_KEY_PREFIX, quoted, SWAP } from "./emit.ts";
+import { fieldsMethod } from "./fields.ts";
+import { CLOSURE } from "./closures/emit.ts";
 import type { Declarator, SyntaxNode } from "./syntax.ts";
 import { createSigner } from "./signatures.ts";
 import { identifierNames, isFunctionLike, isMadeByCall } from "./syntax.ts";
@@ -96,6 +98,30 @@ class ModuleRewrite {
     return this.source.code.slice(node.start, node.end);
   }
 
+  // Where a class's body begins, and the method that goes there to say how its fields begin.
+  private fieldsOf({ body }: ESTree.Class) {
+    return {
+      position: body.start + 1,
+      text: fieldsMethod({
+        members: body.body,
+        text: node => this.text(node)
+      })
+    };
+  }
+
+  // A value's code, a class with the beginnings of its fields.
+  private valueText(node: SyntaxNode & (ESTree.Expression | ESTree.Declaration)) {
+    const code = this.text(node);
+    const isClass = node.type === "ClassExpression" || node.type === "ClassDeclaration";
+    if (!isClass) {
+      return code;
+    }
+
+    const { position, text } = this.fieldsOf(node);
+    const offset = position - node.start;
+    return code.slice(0, offset) + text + code.slice(offset);
+  }
+
   private rewriteStatement(statement: ESTree.Program["body"][number]) {
     switch (statement.type) {
       case "FunctionDeclaration":
@@ -126,6 +152,7 @@ class ModuleRewrite {
         return;
       case "ClassDeclaration":
         if (declaration.id !== null) {
+          this.output.appendLeft(this.fieldsOf(declaration));
           this.forwardClassAfter({
             name: declaration.id.name,
             node: declaration
@@ -237,7 +264,7 @@ class ModuleRewrite {
   }) {
     const value = namedValue({
       name,
-      value: this.text(init)
+      value: this.valueText(init)
     });
     const forward = forwardCall({
       key: name,
@@ -255,7 +282,9 @@ class ModuleRewrite {
     name: string;
     init: ESTree.Expression | null;
   }) {
-    if (init === null || !this.isKept(init)) {
+    // Each evaluation has a handle of its own to the closure runtime, which rolls back what it defined
+    const isHandle = name === CLOSURE;
+    if (init === null || isHandle || !this.isKept(init)) {
       return;
     }
 
@@ -356,7 +385,7 @@ class ModuleRewrite {
     if (isAnonymous) {
       const value = namedValue({
         name: DEFAULT_KEY,
-        value: this.text(declaration)
+        value: this.valueText(declaration)
       });
       const forward = forwardCall({
         key: DEFAULT_KEY,

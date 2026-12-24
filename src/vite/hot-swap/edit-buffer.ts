@@ -165,7 +165,26 @@ export class EditBuffer {
    * Takes the original text from `start` to `end` out of the buffer, with the
    * edits and insertions made inside it, and leaves it to be replaced.
    */
-  extract({ start, end }: {
+  extract(range: {
+    start: number;
+    end: number;
+  }) {
+    const region = this.regionOf(range);
+    this.edits = this.edits.filter(edit => !region.edits.includes(edit));
+    this.insertions = this.insertions.filter(insertion => !region.insertions.includes(insertion));
+    return new Fragment(this.layout(region));
+  }
+
+  /** `extract` that leaves the range where it is, for the same text in a second place. */
+  // fallow-ignore-next-line unused-class-member
+  copy(range: {
+    start: number;
+    end: number;
+  }) {
+    return new Fragment(this.layout(this.regionOf(range)));
+  }
+
+  private regionOf({ start, end }: {
     start: number;
     end: number;
   }) {
@@ -184,15 +203,13 @@ export class EditBuffer {
       return isWithin || (insertion.position === end && isOwned);
     }
 
-    const region = {
+    const region: Region = {
       edits: this.edits.filter(isInside),
       insertions: this.insertions.filter(isMoved),
       from: start,
       to: end
     };
-    this.edits = this.edits.filter(edit => !isInside(edit));
-    this.insertions = this.insertions.filter(insertion => !isMoved(insertion));
-    return new Fragment(this.layout(region));
+    return region;
   }
 
   /** The edited text, with a source map of one source named `id`. */
