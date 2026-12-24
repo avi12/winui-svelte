@@ -1,4 +1,4 @@
-import { type GroupInput, OUTPUT_WRITE, type PropertyGroup } from "#src/css/translate/engine/property-kit.js";
+import { type GroupInput, OUTPUT_WRITE, type PropertyGroup, type WriteContext } from "#src/css/translate/engine/property-kit.js";
 
 // `view-transition-name`: the name `document.startViewTransition` pairs an
 // element by, the element named alike before the update flying to the one
@@ -9,9 +9,42 @@ const VIEW_TRANSITION_NAME = "view-transition-name";
 const NAME_TARGET = "view-transition-name";
 const NO_NAME = "none";
 const CUSTOM_IDENT = /^-?[a-z_][\w-]*$/iu;
-// The keywords no name may be, and the two that ask the browser to make one up,
-// which WinUI cannot: a connected animation is found by its key alone.
-const RESERVED = new Set(["auto", "match-element", "initial", "inherit", "unset", "revert", "revert-layer", "default"]);
+const AUTO = "auto";
+const MATCH_ELEMENT = "match-element";
+// The keywords no name may be.
+const RESERVED = new Set(["initial", "inherit", "unset", "revert", "revert-layer", "default"]);
+
+// The names made up for elements that match themselves alone, before the update and after it.
+const ownNames = new WeakMap<object, string>();
+const counter = { last: 0 };
+
+function ownNameOf(control: object) {
+  const known = ownNames.get(control);
+  const isNamed = known !== undefined;
+  if (isNamed) {
+    return known;
+  }
+
+  counter.last++;
+  const name = `-winui-${MATCH_ELEMENT}-${counter.last}`;
+  ownNames.set(control, name);
+  return name;
+}
+
+// `match-element` is a name no other element has, and `auto` the element's own `name` where it has one.
+function nameFor({ native, control, value }: WriteContext) {
+  const isMatched = value === AUTO || value === MATCH_ELEMENT;
+  if (!isMatched) {
+    return value;
+  }
+
+  const given = value === AUTO ? native.read({
+    control,
+    property: "name"
+  }) : "";
+  const hasName = typeof given === "string" && given !== "";
+  return hasName ? given : ownNameOf(control);
+}
 
 /** What a window does with a name: the seam of the write handler, so it runs under `node --test`. */
 export interface ViewTransitionHost {
@@ -32,7 +65,7 @@ function lowerName(input: GroupInput) {
 
   const isReserved = RESERVED.has(word.toLowerCase());
   if (isReserved) {
-    reader.error(`${VIEW_TRANSITION_NAME}: "${word}" is not supported; give each element a name of its own, such as photo-3`);
+    reader.error(`${VIEW_TRANSITION_NAME}: "${word}" is no name; write none, auto, match-element or a name such as hero`);
     return [];
   }
 
@@ -45,7 +78,7 @@ function lowerName(input: GroupInput) {
   return [{
     kind: OUTPUT_WRITE,
     target: NAME_TARGET,
-    value: word
+    value: [AUTO, MATCH_ELEMENT].includes(word.toLowerCase()) ? word.toLowerCase() : word
   } as const];
 }
 
@@ -61,9 +94,9 @@ export function viewTransitionGroups(host?: ViewTransitionHost) {
     members: VIEW_TRANSITION_MEMBERS,
     lower: lowerName,
     writes: {
-      [NAME_TARGET]: ({ control, value }) => host === undefined ? null : host.name({
-        control,
-        name: value
+      [NAME_TARGET]: context => host === undefined ? null : host.name({
+        control: context.control,
+        name: nameFor(context)
       })
     }
   }] satisfies PropertyGroup[];

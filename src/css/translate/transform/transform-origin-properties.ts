@@ -7,13 +7,15 @@ import {
   pivotRenderTransform,
   RENDER_ORIGIN_TARGET
 } from "./transform-origin.ts";
+import { isImplicitTransform } from "./implicit-transform.ts";
+import { hasAnimatedTransform } from "./animated-transform.ts";
 import type { Reader } from "#src/css/parse/syntax/reader.js";
 import { parseLength, parsePercent } from "#src/css/parse/math/values.js";
 
 const MEMBER = "transform-origin";
 const PERCENT_SCALE = 100;
 const PERCENT_DIGITS = 4;
-const MAX_ORIGIN_WORDS = 2;
+const MAX_ORIGIN_WORDS = 3;
 
 const Axis = {
   HORIZONTAL: "horizontal",
@@ -87,28 +89,44 @@ function withCentre(word: string) {
 }
 
 /**
- * `transform-origin`: one or two positions (keywords, percentages, px) as the
- * `x,y` text the runtime resolves against the element's size, or null after an
- * error. Each coordinate is `N%` or `Npx`.
+ * One or two positions (keywords, percentages, px) as the `x,y` text the
+ * runtime resolves against the element's size, or null where they are none.
+ * Each coordinate is `N%` or `Npx`.
  */
-function parseTransformOrigin(reader: Reader) {
-  const words = reader.words;
-  const isCountValid = words.length >= 1 && words.length <= MAX_ORIGIN_WORDS;
-  if (!isCountValid) {
-    return reader.expected("one or two positions (left, center, 25%, 12px...)");
-  }
-
-  const [first = "", second] = words;
+export function parsePosition([first = "", second]: readonly string[]) {
   const pair = second === undefined ? withCentre(first) : inCssOrder([first, second]);
   const horizontal = coordinate(pair[0]);
   const vertical = coordinate(pair[1]);
   const isMisplaced = axisOf(pair[0]) === Axis.VERTICAL || axisOf(pair[1]) === Axis.HORIZONTAL;
   const isInvalid = horizontal === null || vertical === null || isMisplaced;
-  if (isInvalid) {
+  return isInvalid ? null : `${horizontal}${AXIS_SEPARATOR}${vertical}`;
+}
+
+/** `transform-origin`: one or two positions and a depth in px, as the text of the `origin` write; null after an error. */
+export function parseTransformOrigin(reader: Reader) {
+  const words = reader.words;
+  const isCountValid = words.length >= 1 && words.length <= MAX_ORIGIN_WORDS;
+  if (!isCountValid) {
+    return reader.expected("one or two positions (left, center, 25%, 12px...) and a depth in px");
+  }
+
+  const [first = "", second = "center", depth] = words;
+  const position = parsePosition(words.length === 1 ? words : [first, second]);
+  const isPositionMissing = position === null;
+  if (isPositionMissing) {
     return reader.expected("positions such as left, center, 25% or 12px (a horizontal one, then a vertical one)");
   }
 
-  return `${horizontal}${AXIS_SEPARATOR}${vertical}`;
+  const isFlat = depth === undefined;
+  if (isFlat) {
+    return position;
+  }
+
+  const pixels = parseLength(depth);
+  return pixels === null ? reader.expectedToken({
+    what: "a depth in px",
+    token: depth
+  }) : `${position}${AXIS_SEPARATOR}${pixels}`;
 }
 
 /**
@@ -119,8 +137,13 @@ export function transformOriginProperty() {
   return {
     members: [MEMBER],
     lower(input) {
+      // The animation pivots the transform it drives
+      if (hasAnimatedTransform(input)) {
+        return [];
+      }
+
       const value = parseTransformOrigin(input.reading(MEMBER));
-      const isRenderTransform = input.computed.has("transform") && !input.computed.has("scale") && !input.computed.has("rotate");
+      const isRenderTransform = input.computed.has("transform") && !input.computed.has("scale") && !input.computed.has("rotate") && !isImplicitTransform(input);
       return value === null ? [] : [{
         kind: OUTPUT_WRITE,
         target: isRenderTransform ? RENDER_ORIGIN_TARGET : ORIGIN_TARGET,

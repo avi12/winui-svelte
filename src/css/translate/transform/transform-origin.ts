@@ -15,16 +15,17 @@ export const AXIS_SEPARATOR = ",";
 /** CSS's default `transform-origin`: the element's centre. */
 export const DEFAULT_ORIGIN = "50%,50%";
 
-/** A point in an element, in device-independent pixels from its top-left corner. */
-interface OriginPoint {
-  x: number;
-  y: number;
-}
-
 /** Where an element's transforms pivot, in the two units WinUI's properties take. */
 interface ElementOrigin {
-  absolute: OriginPoint;
-  relative: OriginPoint;
+  absolute: {
+    x: number;
+    y: number;
+    z: number;
+  };
+  relative: {
+    x: number;
+    y: number;
+  };
 }
 
 // One coordinate in pixels and as a fraction of the size (0 until the element has one).
@@ -53,12 +54,12 @@ function resolveCoordinate({ text, size }: {
  * (what CenterPoint takes), `relative` as fractions of its size (what
  * RenderTransformOrigin takes).
  */
-function resolveTransformOrigin({ value, width, height }: {
+export function resolveTransformOrigin({ value, width, height }: {
   value: string;
   width: number;
   height: number;
 }) {
-  const [horizontal = "50%", vertical = "50%"] = value.split(AXIS_SEPARATOR);
+  const [horizontal = "50%", vertical = "50%", depth = "0"] = value.split(AXIS_SEPARATOR);
   const x = resolveCoordinate({
     text: horizontal,
     size: width
@@ -70,7 +71,8 @@ function resolveTransformOrigin({ value, width, height }: {
   return {
     absolute: {
       x: x.pixels,
-      y: y.pixels
+      y: y.pixels,
+      z: Number.parseFloat(depth)
     },
     relative: {
       x: x.fraction,
@@ -79,11 +81,24 @@ function resolveTransformOrigin({ value, width, height }: {
   } satisfies ElementOrigin;
 }
 
-function pivot({ context, hasCenterPoint }: {
-  context: WriteContext;
-  hasCenterPoint: boolean;
+/** An element's size, in device-independent pixels. */
+export interface ElementSize {
+  readonly width: number;
+  readonly height: number;
+}
+
+/**
+ * Calls `place` with the element's size now and whenever it changes. A
+ * CenterPoint set inside the layout pass (SizeChanged) leaves the composition
+ * animations started on the element after it (element.animate() of opacity,
+ * translate and scale) running unseen, so a change is placed once the layout
+ * pass is over.
+ */
+export function followSize({ context, place }: {
+  context: Pick<WriteContext, "control" | "native">;
+  place(size: ElementSize): void;
 }) {
-  const { native, control, value } = context;
+  const { native, control } = context;
   function size(property: string) {
     return Number(
       native.read({
@@ -93,43 +108,48 @@ function pivot({ context, hasCenterPoint }: {
     );
   }
 
-  function place() {
-    const { absolute, relative } = resolveTransformOrigin({
-      value,
+  function placeNow() {
+    place({
       width: size("actualWidth"),
       height: size("actualHeight")
     });
-    // WinUI refuses CenterPoint on an element whose RenderTransformOrigin is in use, so the
-    // composition properties (scale, rotate) set the first and a RenderTransform the second.
-    native.assign(
-      control, hasCenterPoint ? {
-        centerPoint: {
-          x: absolute.x,
-          y: absolute.y,
-          z: 0
-        }
-      } : { renderTransformOrigin: relative }
-    );
   }
 
-  // A CenterPoint set inside the layout pass (SizeChanged) leaves the
-  // composition animations started on the element after it (element.animate()
-  // of opacity, translate and scale) running unseen, so it is set once the
-  // layout pass is over.
   let pending: ReturnType<typeof setTimeout> | null = null;
   function placeAfterLayout() {
     pending ??= setTimeout(() => {
       pending = null;
-      place();
+      placeNow();
     });
   }
 
-  place();
+  placeNow();
   const unsubscribe = native.subscribe(control, "SizeChanged", placeAfterLayout);
   return () => {
     unsubscribe?.();
     clearTimeout(pending ?? undefined);
   };
+}
+
+function pivot({ context, hasCenterPoint }: {
+  context: WriteContext;
+  hasCenterPoint: boolean;
+}) {
+  const { native, control, value } = context;
+  return followSize({
+    context,
+    place(size) {
+      const { absolute, relative } = resolveTransformOrigin({
+        value,
+        ...size
+      });
+      // WinUI refuses CenterPoint on an element whose RenderTransformOrigin is in use, so the
+      // composition properties (scale, rotate) set the first and a RenderTransform the second.
+      native.assign(
+        control, hasCenterPoint ? { centerPoint: absolute } : { renderTransformOrigin: relative }
+      );
+    }
+  });
 }
 
 /** The `origin` write: CenterPoint and RenderTransformOrigin follow the element's size. */

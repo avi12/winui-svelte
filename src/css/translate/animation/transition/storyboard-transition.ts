@@ -1,8 +1,9 @@
+import { DerivedMap } from "#src/runtime/derived-map.js";
 import { TrackKind } from "#src/css/translate/animation/tracks/track-values.js";
 import type { Reader } from "#src/css/parse/syntax/reader.js";
-import { parseLength, parseMilliseconds } from "#src/css/parse/math/values.js";
-import { parseEasing } from "#src/css/translate/animation/easing.js";
+import { parseLength } from "#src/css/parse/math/values.js";
 import { type GroupInput, OUTPUT_WRITE, type WriteContext } from "#src/css/translate/engine/property-kit.js";
+import type { TransitionEntry } from "./transition-list.ts";
 import type { Track } from "#src/css/translate/animation/animation-tracks.js";
 import { AnimationDirection, AnimationFill, storyboardXaml } from "#src/css/translate/animation/animation-xaml.js";
 import { parseColor } from "#src/css/parse/color/colors.js";
@@ -65,7 +66,7 @@ interface StoryboardTransition {
 const lastValues = new WeakMap<object, Map<string, number | string>>();
 
 // What each write's text stands for (the write's value is a string), as the animation group does.
-const resolved = new Map<string, StoryboardTransition>();
+const resolved = new DerivedMap<string, StoryboardTransition>();
 
 /** The storyboard target of a property. */
 export function targetOf(member: string) {
@@ -98,30 +99,6 @@ export function writeOf<T>({ registry, target, transition }: {
     target,
     value
   } as const];
-}
-
-// The easing and delay that follow a duration; a word that is neither (or one of `accepted`) is warned about.
-/** The XAML attributes of a transition's timing. */
-export function timingTail({ reader, rest, accepted, takes }: {
-  reader: Reader;
-  rest: readonly string[];
-  accepted: readonly string[];
-  takes: string;
-}) {
-  const delays = rest.map(parseMilliseconds).filter(delay => delay !== null);
-  const unread = rest.filter(word => {
-    const isRead = accepted.includes(word) || parseEasing(word) !== null || parseMilliseconds(word) !== null;
-    return !isRead;
-  });
-  const hasUnread = unread.length > 0;
-  if (hasUnread) {
-    reader.warn(`transition: "${unread.join(" ")}" ignored (${takes})`);
-  }
-
-  return {
-    easing: rest.find(word => parseEasing(word) !== null) ?? DEFAULT_EASING,
-    delayMs: delays[0] ?? 0
-  };
 }
 
 /** The key frames of one transition. */
@@ -226,6 +203,19 @@ function writtenValue({ input, member, kind }: {
   return member === EASED_OPACITY ? parseOpacity(text) : parseLength(text);
 }
 
+/** Whether the rules give a property a value a Storyboard can run to. */
+export function isAnimatable({ input, member }: {
+  input: GroupInput;
+  member: string;
+}) {
+  const spec = STORYBOARD_PROPERTIES.get(member);
+  return spec !== undefined && writtenValue({
+    input,
+    member,
+    kind: spec.kind
+  }) !== null;
+}
+
 // What a property's values must be written as, for its warning
 function writtenKindOf({ member, kind }: {
   member: string;
@@ -240,15 +230,14 @@ function writtenKindOf({ member, kind }: {
 
 // `border-color 1s ease-out 50ms`: a timing function and a delay may follow the duration.
 /** The storyboard that animates one property. */
-export function storyboardWrite({ input, member, durationMs, rest, remedy = "" }: {
+export function storyboardWrite({ input, reader, entry, remedy = "" }: {
   input: GroupInput;
-  member: string;
-  durationMs: number;
-  rest: readonly string[];
+  reader: Reader;
+  entry: TransitionEntry;
   /** What the warning adds when the values are not written out: how to animate them anyway. */
   remedy?: string;
 }) {
-  const reader = input.reading("transition");
+  const { name: member, durationMs, delayMs, easing } = entry;
   const spec = STORYBOARD_PROPERTIES.get(member);
   const value = spec === undefined ? null : writtenValue({
     input,
@@ -265,12 +254,6 @@ export function storyboardWrite({ input, member, durationMs, rest, remedy = "" }
     return [];
   }
 
-  const { easing, delayMs } = timingTail({
-    reader,
-    rest,
-    accepted: [],
-    takes: `a ${member} transition takes a duration, a timing function and a delay`
-  });
   return writeOf({
     registry: resolved,
     target: targetOf(member),
@@ -278,7 +261,7 @@ export function storyboardWrite({ input, member, durationMs, rest, remedy = "" }
       value,
       durationMs,
       delayMs,
-      easing
+      easing: easing ?? DEFAULT_EASING
     }
   });
 }

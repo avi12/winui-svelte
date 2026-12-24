@@ -1,9 +1,11 @@
 import { type Declaration, SEVERITY_ERROR } from "#src/css/translate/types.js";
 import { parseNumber, splitCommas } from "#src/css/parse/math/values.js";
 import type { GroupInput } from "#src/css/translate/engine/property-kit.js";
-import { DELAY, DIRECTION, DIRECTIONS, DURATION, FILL, FILLS, INFINITE, INITIAL, ITERATIONS, NAME, NONE, PAUSED, PLAY_STATE, PLAY_STATES, signedMilliseconds, TIMING } from "./animation-members.ts";
-import { tracksOf } from "#src/css/translate/animation/animation-tracks.js";
+import { COMPOSITION, DELAY, DIRECTION, DIRECTIONS, DURATION, FILL, FILLS, INFINITE, INITIAL, ITERATIONS, NAME, NONE, PAUSED, PLAY_STATE, PLAY_STATES, TIMING } from "./animation-members.ts";
+import { AnimationComposition, composedTracks } from "./composed-tracks.ts";
+import { inSpace, tracksOf } from "#src/css/translate/animation/animation-tracks.js";
 import { parseEasing } from "#src/css/translate/animation/easing.js";
+import { signedMilliseconds } from "#src/css/translate/animation/tracks/signed-time.js";
 import type { AnimationSpec } from "#src/css/translate/animation/animation-xaml.js";
 
 // The comma list a longhand holds, which a shorter list repeats to the length of the names.
@@ -147,6 +149,8 @@ export function easingItem({ input, i }: Omit<ReadInput, "member">) {
   });
 }
 
+const COMPOSITIONS: ReadonlyMap<string, AnimationComposition> = new Map(Object.values(AnimationComposition).map(value => [value, value]));
+
 // One animation of the list, or null where it has a fault or plays nothing.
 /** The specification of one animation of the list. */
 export function specOf({ input, i, name }: {
@@ -187,9 +191,28 @@ export function specOf({ input, i, name }: {
     choices: PLAY_STATES
   });
   const iterations = iterationItem(item);
-  const isResolved = tracks !== null && easing !== null && durationMs !== null && delayMs !== null;
+  const hasPart = tracks?.some(track => track.frames.some(frame => frame.range !== undefined)) === true;
+  if (hasPart) {
+    return input.reading(NAME).error(`@keyframes ${name}: a key frame in a named part (entry 25%) belongs to a view timeline; give the animation animation-timeline: view()`);
+  }
+
+  const composition = keywordItem({
+    ...item,
+    member: COMPOSITION,
+    choices: COMPOSITIONS
+  });
+  const composed = tracks === null || composition === null ? null : composedTracks({
+    input,
+    tracks,
+    composition,
+    reader: readerOf({
+      input,
+      member: COMPOSITION
+    })
+  });
+  const isResolved = composed !== null && easing !== null && durationMs !== null && delayMs !== null;
   const hasKeywords = direction !== null && fill !== null && state !== null;
-  const isPlayed = isResolved && hasKeywords && iterations !== 0 && tracks.length > 0;
+  const isPlayed = isResolved && hasKeywords && iterations !== 0 && composed.length > 0;
   return isPlayed ? {
     name,
     durationMs,
@@ -199,6 +222,6 @@ export function specOf({ input, i, name }: {
     direction,
     fill,
     isPaused: state === PAUSED,
-    tracks
+    tracks: inSpace(composed)
   } satisfies AnimationSpec : null;
 }

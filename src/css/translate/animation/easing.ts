@@ -1,9 +1,10 @@
-import { parseNumber, splitCommas } from "#src/css/parse/math/values.js";
+import { parseNumber, parsePercent, splitCommas, splitWords } from "#src/css/parse/math/values.js";
 
 /** The easing curves. */
 export const EasingCurveKind = {
   BEZIER: "bezier",
-  STEPS: "steps"
+  STEPS: "steps",
+  POINTS: "points"
 } as const;
 
 /** The easing curves. */
@@ -36,11 +37,21 @@ export interface StepsEasing {
   jump: StepJump;
 }
 
+/** A `linear()` timing function: straight lines between points, each a time and how far along the interval is then. */
+export interface PointsEasing {
+  kind: typeof EasingCurveKind.POINTS;
+  points: readonly {
+    readonly input: number;
+    readonly output: number;
+  }[];
+}
+
 /** A CSS timing function, as data. */
-export type Easing = BezierEasing | StepsEasing;
+export type Easing = BezierEasing | StepsEasing | PointsEasing;
 
 const STEPS_PATTERN = /^steps\((.*)\)$/isu;
 const BEZIER_PATTERN = /^cubic-bezier\((.*)\)$/isu;
+const LINEAR_PATTERN = /^linear\((.*)\)$/isu;
 const BEZIER_ARGUMENTS = 4;
 const MAX_STEP_ARGUMENTS = 2;
 const MIN_NONE_STEPS = 2;
@@ -103,7 +114,56 @@ function parseSteps(argumentsText: string) {
   } satisfies StepsEasing : null;
 }
 
-/** A timing function (a keyword, `cubic-bezier()` or `steps()`), or null when it is none of them. */
+interface WrittenPoint {
+  readonly input: number | null;
+  readonly output: number;
+}
+
+// `0.5`, `0.5 25%` or `0.5 25% 75%`: a value and the times it is at.
+function writtenPoints(argument: string) {
+  const words = splitWords(argument);
+  const [output, ...rest] = words.map(parseNumber).filter(value => value !== null);
+  const inputs = words.map(parsePercent).filter(value => value !== null);
+  const isReadable = output !== undefined && rest.length === 0 && inputs.length + 1 === words.length && inputs.length <= 2;
+  if (!isReadable) {
+    return null;
+  }
+
+  return (inputs.length === 0 ? [null] : inputs).map(input => ({
+    input,
+    output
+  } satisfies WrittenPoint));
+}
+
+// The times left out: the first is 0, the last 1, those between spread evenly, and none is before an earlier one.
+function parsePoints(argumentsText: string) {
+  const items = splitCommas(argumentsText).map(writtenPoints);
+  const written = items.filter(item => item !== null).flat();
+  const isReadable = !items.includes(null) && written.length > 1;
+  if (!isReadable) {
+    return null;
+  }
+
+  const inputs = written.map(({ input }, i) => input ?? (i === 0 ? 0 : null));
+  inputs[inputs.length - 1] ??= Math.max(1, ...inputs.filter(input => input !== null));
+  let latest = 0;
+  const points = written.map(({ output }, i) => {
+    const iNext = inputs.findIndex((input, iInput) => iInput >= i && input !== null);
+    const next = inputs[iNext] ?? 1;
+    latest = Math.max(latest, latest + (next - latest) / (iNext - i + 1));
+    inputs[i] = latest;
+    return {
+      input: latest,
+      output
+    };
+  });
+  return {
+    kind: EasingCurveKind.POINTS,
+    points
+  } satisfies PointsEasing;
+}
+
+/** A timing function (a keyword, `cubic-bezier()`, `steps()` or `linear()`), or null when it is none of them. */
 export function parseEasing(text: string) {
   const lower = text.trim().toLowerCase();
   const isLinearKeyword = lower === "linear";
@@ -128,6 +188,12 @@ export function parseEasing(text: string) {
     } satisfies StepsEasing;
   }
 
+  const points = LINEAR_PATTERN.exec(lower)?.[1];
+  const hasPoints = points !== undefined;
+  if (hasPoints) {
+    return parsePoints(points);
+  }
+
   const stepsArguments = STEPS_PATTERN.exec(lower)?.[1];
   return stepsArguments === undefined ? null : parseSteps(stepsArguments);
 }
@@ -147,6 +213,17 @@ export function mirrorEasing(easing: Easing) {
       ...easing,
       jump: STEP_MIRROR.get(easing.jump) ?? easing.jump
     } satisfies StepsEasing;
+  }
+
+  const isPoints = easing.kind === EasingCurveKind.POINTS;
+  if (isPoints) {
+    return {
+      ...easing,
+      points: easing.points.map(({ input, output }) => ({
+        input: 1 - input,
+        output: 1 - output
+      })).toReversed()
+    } satisfies PointsEasing;
   }
 
   return bezier([1 - easing.x2, 1 - easing.y2, 1 - easing.x1, 1 - easing.y1]);

@@ -1,9 +1,9 @@
-import { DEFAULT_EASING, fromToTrack, runTrack, swapLastValue, targetOf, timingTail, writeOf } from "./storyboard-transition.ts";
+import { DerivedMap } from "#src/runtime/derived-map.js";
+import { DEFAULT_EASING, fromToTrack, runTrack, swapLastValue, targetOf, writeOf } from "./storyboard-transition.ts";
+import type { TransitionEntry } from "./transition-list.ts";
 import type { GroupInput, WriteContext } from "#src/css/translate/engine/property-kit.js";
 import { COLLAPSED, DISCRETE_MEMBERS, discretePropertyOf, discreteValueOf, VISIBILITY_PROPERTY, VISIBLE } from "#src/css/translate/animation/discrete-properties.js";
 import { TrackKind } from "#src/css/translate/animation/tracks/track-values.js";
-
-export const ALLOW_DISCRETE = "allow-discrete";
 
 const MIDPOINT = 0.5;
 
@@ -13,7 +13,7 @@ interface DiscreteTransition {
   delayMs: number;
 }
 
-const discreteResolved = new Map<string, DiscreteTransition>();
+const discreteResolved = new DerivedMap<string, DiscreteTransition>();
 
 /** The target of a property that flips rather than animates. */
 export function discreteTargetOf(property: string) {
@@ -39,12 +39,11 @@ function writtenWinuiValue({ input, property }: {
 // `display 200ms allow-discrete`: a hide waits for the duration (and delay), a show is at once; any other keyword
 // property takes its new value at the middle of the duration.
 /** The write that flips a property part way through. */
-export function discreteWrite({ input, member, durationMs, rest }: {
+export function discreteWrite({ input, entry }: {
   input: GroupInput;
-  member: string;
-  durationMs: number;
-  rest: readonly string[];
+  entry: TransitionEntry;
 }) {
+  const { name: member, durationMs, delayMs } = entry;
   const property = discretePropertyOf(member) ?? "";
   const to = writtenWinuiValue({
     input,
@@ -55,12 +54,6 @@ export function discreteWrite({ input, member, durationMs, rest }: {
     return [];
   }
 
-  const { delayMs } = timingTail({
-    reader: input.reading("transition"),
-    rest,
-    accepted: [ALLOW_DISCRETE],
-    takes: `a ${member} transition takes a duration, allow-discrete and a delay`
-  });
   return writeOf({
     registry: discreteResolved,
     target: discreteTargetOf(property),

@@ -90,6 +90,12 @@ function linkedTracksFault({ timeline, points, tracks, name }: {
     return `${RANGE}: a range name (cover, entry, exit...) belongs to a view timeline; scroll() takes a length or a percentage of the scroll range`;
   }
 
+  const hasPart = tracks.some(track => track.frames.some(frame => frame.range !== undefined));
+  const isPartMisplaced = isScroll && hasPart;
+  if (isPartMisplaced) {
+    return `@keyframes ${name}: a key frame in a named part (entry 25%) belongs to a view timeline; give the animation animation-timeline: view()`;
+  }
+
   if (hasKeyframeEasing(tracks)) {
     return `@keyframes ${name}: a scroll-linked animation maps the scroll position straight onto its key frames; remove the animation-timing-function of its key frames`;
   }

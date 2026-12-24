@@ -1,29 +1,22 @@
 import type { Declaration, Rule } from "#src/css/translate/types.js";
+import { withQuery } from "#src/css/parse/conditions/media-compose.js";
+import { conditionsIn } from "#src/css/parse/conditions/media.js";
 import { MOTION_ALWAYS_CLASS } from "#src/motion.js";
 
 const REDUCED_MOTION = "(prefers-reduced-motion: reduce)";
 const HALF_STEP = 0.5;
 
+const TRANSITION = "transition";
+const ANIMATION = "animation";
+
 function isMotion(property: string) {
-  return property === "transition" || property.startsWith("animation");
-}
-
-// The query the added rule applies under: the rule's own, and reduced motion.
-function reducedQuery(rule: Rule) {
-  const own = rule.media?.query;
-  const isUnqueried = own === undefined;
-  if (isUnqueried) {
-    return REDUCED_MOTION;
-  }
-
-  const isList = own.includes(",");
-  return isList ? null : `${own} and ${REDUCED_MOTION}`;
+  return property.startsWith(TRANSITION) || property.startsWith(ANIMATION);
 }
 
 function stopping(source: Declaration) {
   return {
     ...source,
-    property: source.property === "transition" ? "transition" : "animation",
+    property: source.property.startsWith(TRANSITION) ? "transition-property" : "animation-name",
     value: "none"
   } satisfies Declaration;
 }
@@ -43,9 +36,8 @@ export function addReducedMotionRules(rules: Rule[]) {
   for (const rule of rules) {
     const motion = rule.declarations.filter(declaration => isMotion(declaration.property));
     const isUnanimated = motion.length === 0 || rule.startingStyle === true;
-    const query = reducedQuery(rule);
-    const isHandled = rule.media?.container !== undefined || rule.media?.query?.includes("prefers-reduced-motion") === true;
-    const isSkipped = isUnanimated || query === null || isHandled;
+    const isHandled = rule.media !== undefined && conditionsIn(rule.media).some(({ query }) => query?.includes("prefers-reduced-motion") === true);
+    const isSkipped = isUnanimated || isHandled;
     if (isSkipped) {
       continue;
     }
@@ -57,16 +49,15 @@ export function addReducedMotionRules(rules: Rule[]) {
       notClasses: [...rule.notClasses ?? [], MOTION_ALWAYS_CLASS],
       ...rule.layer === undefined ? {} : { layer: rule.layer },
       state: rule.state,
+      ...rule.moreStates === undefined ? {} : { moreStates: rule.moreStates },
+      ...rule.notStates === undefined ? {} : { notStates: rule.notStates },
       specificity: rule.specificity,
       order: rule.order + HALF_STEP,
       declarations: [...stops.values()],
-      media: {
-        minWidth: rule.media?.minWidth ?? null,
-        maxWidth: rule.media?.maxWidth ?? null,
-        minHeight: rule.media?.minHeight ?? null,
-        maxHeight: rule.media?.maxHeight ?? null,
-        query
-      },
+      media: withQuery({
+        media: rule.media,
+        query: REDUCED_MOTION
+      }),
       resourcesXaml: null
     });
   }

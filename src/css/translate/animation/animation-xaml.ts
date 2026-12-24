@@ -42,7 +42,7 @@ export interface AnimationSpec {
   direction: AnimationDirection;
   fill: AnimationFill;
   isPaused: boolean;
-  tracks: Track[];
+  tracks: readonly Track[];
 }
 
 const DISCRETE = "discrete";
@@ -140,6 +140,19 @@ function interval({ from, to, easing }: {
       value: to.value,
       mode: isLinear(easing) ? LINEAR_MODE : easing
     } satisfies Frame];
+  }
+
+  const isPoints = easing.kind === EasingCurveKind.POINTS;
+  if (isPoints) {
+    return easing.points.filter(({ input, output }) => input > 0 || output !== 0).map(({ input, output }) => ({
+      t: from.t + input * (to.t - from.t),
+      value: mix({
+        from: from.value,
+        to: to.value,
+        fraction: output
+      }),
+      mode: LINEAR_MODE
+    } satisfies Frame));
   }
 
   const levels = stepLevels(easing);

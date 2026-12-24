@@ -1,6 +1,8 @@
+import { DerivedMap } from "#src/runtime/derived-map.js";
 import { TrackKind } from "#src/css/translate/animation/tracks/track-values.js";
 import type { GroupInput, WriteContext } from "#src/css/translate/engine/property-kit.js";
-import { fromToTrack, runTrack, timingTail, writeOf } from "./storyboard-transition.ts";
+import { DEFAULT_EASING, fromToTrack, runTrack, writeOf } from "./storyboard-transition.ts";
+import type { TransitionEntry } from "./transition-list.ts";
 
 /** The value of `interpolate-size` that lets a size transition run to and from `auto`. */
 const ALLOW_KEYWORDS = "allow-keywords";
@@ -45,7 +47,7 @@ interface GlideState {
   end: (() => void) | null;
 }
 
-const resolved = new Map<string, Glide>();
+const resolved = new DerivedMap<string, Glide>();
 
 const states = new WeakMap<object, Map<string, GlideState>>();
 
@@ -64,18 +66,11 @@ export function isKeywordSizing(input: GroupInput) {
 
 // `height 260ms cubic-bezier(...)` under `interpolate-size: allow-keywords`
 /** The write that makes an element's size glide. */
-export function glideWrite({ input, member, durationMs, rest }: {
+export function glideWrite({ input, entry }: {
   input: GroupInput;
-  member: string;
-  durationMs: number;
-  rest: readonly string[];
+  entry: TransitionEntry;
 }) {
-  const { easing, delayMs } = timingTail({
-    reader: input.reading("transition"),
-    rest,
-    accepted: [],
-    takes: `a ${member} transition takes a duration, a timing function and a delay`
-  });
+  const { name: member, durationMs, delayMs, easing } = entry;
   return writeOf({
     registry: resolved,
     target: glideTargetOf(member),
@@ -83,7 +78,7 @@ export function glideWrite({ input, member, durationMs, rest }: {
       written: input.computed.get(member)?.value.trim() ?? "auto",
       durationMs,
       delayMs,
-      easing
+      easing: easing ?? DEFAULT_EASING
     }
   });
 }

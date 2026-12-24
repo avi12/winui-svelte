@@ -98,3 +98,38 @@ test("a card flies in, and leaves its panel only once it has flown out", {
     example.kill();
   }
 });
+
+test("a class moves an opacity by its CSS transition each time it comes and goes", {
+  skip: !IS_WINDOWS_APP_SDK_RESTORED,
+  timeout: TIMEOUT_MILLISECONDS
+}, async () => {
+  const example = ExampleProcess.start({ entry: "examples/transitions/main.ts" });
+  try {
+    for (const isOn of [true, false, true, false]) {
+      await example.ask({
+        command: {
+          cmd: "dim",
+          isOn
+        },
+        kind: "dimmed"
+      });
+      await wait(PAST_THE_END_MILLISECONDS);
+      const stats = await example.ask({
+        command: {
+          cmd: "stats"
+        },
+        kind: "stats"
+      });
+      const opacity = reportedNumber({
+        report: stats,
+        field: "titleOpacity"
+      });
+      assert.equal(opacity.toFixed(1), isOn ? "0.4" : "1.0");
+    }
+
+    example.send({ cmd: "close" });
+    assert.equal(await example.exited, 0);
+  } finally {
+    example.kill();
+  }
+});

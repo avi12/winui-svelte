@@ -4,6 +4,7 @@ import {
   ExpressionParameter,
   LinkedProperty,
   LinkProperty,
+  placedTrack,
   progressExpression,
   rangeOffsets,
   RESTING_VALUES,
@@ -166,32 +167,50 @@ export function linkScroll({ target, scroller, links }: {
     progress.setReferenceParameter(ExpressionParameter.SCROLLER, scrollProperties);
     progress.setReferenceParameter(ExpressionParameter.LINK, linkSet);
     linkSet.startAnimation(LinkProperty.PROGRESS, progress);
-    for (const track of link.animation.tracks) {
-      const animation = compositor.createExpressionAnimation(
-        trackExpression({
-          track,
-          underlying: underlying.get(track.property) ?? 0
-        })
-      );
-      animation.setReferenceParameter(ExpressionParameter.LINK, linkSet);
-      visual.startAnimation(track.property, animation);
-    }
-
     return linkSet;
   });
+  // The expression each property runs: a new one starts only where the layout moved a key frame
+  const running = new Map<string, string>();
 
   function refresh() {
     for (const [i, link] of links.entries()) {
+      const geometry = scrollGeometry({
+        scroller,
+        link
+      });
       const range = rangeOffsets({
-        geometry: scrollGeometry({
-          scroller,
-          link
-        }),
+        geometry,
         start: link.animation.start,
         end: link.animation.end
       });
       linkSets[i]?.insertScalar(LinkProperty.START, range.start);
       linkSets[i]?.insertScalar(LinkProperty.END, range.end);
+
+      for (const track of link.animation.tracks) {
+        const expression = trackExpression({
+          track: placedTrack({
+            track,
+            geometry,
+            range,
+            size: {
+              width: target.actualWidth,
+              height: target.actualHeight
+            }
+          }),
+          underlying: underlying.get(track.property) ?? 0
+        });
+        const linkSet = linkSets[i];
+        const key = `${i}.${track.property}`;
+        const isRunning = running.get(key) === expression || linkSet === undefined;
+        if (isRunning) {
+          continue;
+        }
+
+        running.set(key, expression);
+        const animation = compositor.createExpressionAnimation(expression);
+        animation.setReferenceParameter(ExpressionParameter.LINK, linkSet);
+        visual.startAnimation(track.property, animation);
+      }
     }
 
     if (isPivoted) {

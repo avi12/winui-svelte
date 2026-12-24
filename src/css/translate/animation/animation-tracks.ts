@@ -1,6 +1,8 @@
 import { TrackKind } from "#src/css/translate/animation/tracks/track-values.js";
 import type { Declaration, Keyframes, KeyframeStep, SourcePosition } from "#src/css/translate/types.js";
 import { identityOf, NO_POSITION, VALUES } from "#src/css/translate/animation/tracks/track-values.js";
+import { isSolidTarget, solidTargetOf } from "#src/css/translate/animation/tracks/transform-values.js";
+import type { RangeName } from "#src/css/parse/conditions/scroll-timeline.js";
 import { parseEasing } from "./easing.ts";
 import { VISIBILITY_PROPERTY, VISIBLE } from "./discrete-properties.ts";
 
@@ -9,6 +11,12 @@ export interface TrackFrame {
   offset: number;
   /** A number for a Double, `#AARRGGBB` for a Color, a WinUI member name (`Italic`, `False`) for a discrete one. */
   value: number | string;
+  /** What a percentage adds to the value: a share of the element's width (TranslateX) or height (TranslateY). */
+  share?: number;
+  /** The named part of a view timeline the offset is in (`entry 25%`); absent for the whole animation. */
+  range?: RangeName;
+  /** Set for the first or last keyframe CSS fills in where none is written: the element's own value. */
+  isImplicit?: true;
   /** The `animation-timing-function` the keyframe itself set, or null for the animation's. */
   easing: string | null;
 }
@@ -23,6 +31,8 @@ export interface Track {
   brush: string | null;
   /** Whether the path goes through the element's RenderTransform, which must be a CompositeTransform. */
   isTransform: boolean;
+  /** Whether the path goes through the element's Transform3D, a CompositeTransform3D, instead. */
+  isSolid?: true;
 }
 
 /** The value one declaration gives a track. */
@@ -31,6 +41,7 @@ export interface TrackValue {
   target: string;
   kind: TrackKind;
   value: number | string;
+  share?: number;
   brush?: string;
   isTransform?: boolean;
 }
@@ -110,10 +121,12 @@ function addStep({ keyframes, step, tracks, report }: {
         tracks,
         entry
       });
-      track.frames = track.frames.filter(frame => frame.offset !== step.offset);
+      track.frames = track.frames.filter(frame => frame.offset !== step.offset || frame.range !== step.range);
       track.frames.push({
         offset: step.offset,
         value: entry.value,
+        ...entry.share === undefined ? {} : { share: entry.share },
+        ...step.range === undefined ? {} : { range: step.range },
         easing
       });
     }
@@ -151,7 +164,9 @@ function completeEnds(track: Track) {
   const neutral = identityOf(track.target);
   const first = track.frames[0];
   const last = track.frames.at(-1);
-  if (neutral === undefined || first === undefined || last === undefined) {
+  // Where a named part of a timeline lies is known only once the timeline is measured
+  const isRanged = track.frames.some(frame => frame.range !== undefined);
+  if (neutral === undefined || first === undefined || last === undefined || isRanged) {
     return;
   }
 
@@ -159,7 +174,8 @@ function completeEnds(track: Track) {
     track.frames.unshift({
       offset: 0,
       value: neutral,
-      easing: null
+      easing: null,
+      isImplicit: true
     });
   }
 
@@ -167,9 +183,50 @@ function completeEnds(track: Track) {
     track.frames.push({
       offset: 1,
       value: neutral,
-      easing: null
+      easing: null,
+      isImplicit: true
     });
   }
+}
+
+// A CompositeTransform3D has no skew, so an animation has a third dimension or a skew.
+function isSkewedInSpace({ tracks, keyframes, report }: {
+  tracks: readonly Track[];
+  keyframes: Keyframes;
+  report: Report;
+}) {
+  const isSolid = tracks.some(track => isSolidTarget(track.target));
+  const isSkewed = isSolid && tracks.some(track => track.isTransform && solidTargetOf(track.target) === null);
+  if (isSkewed) {
+    report({
+      message: `@keyframes ${keyframes.name}: a skew cannot be animated together with a 3D transform (WinUI's CompositeTransform3D has no skew)`,
+      at: keyframes.steps[0]?.declarations[0]?.at ?? NO_POSITION
+    });
+  }
+
+  return isSkewed;
+}
+
+/**
+ * The tracks as WinUI drives them: an animation with one 3D component drives
+ * its whole transform through a CompositeTransform3D, so that the components
+ * act together and in one order.
+ */
+export function inSpace(tracks: readonly Track[]) {
+  const isSolid = tracks.some(track => isSolidTarget(track.target));
+  return isSolid ? tracks.map(track => {
+    const solid = track.isTransform ? solidTargetOf(track.target) : null;
+    return solid === null ? track : {
+      ...track,
+      target: solid.target,
+      isTransform: false,
+      isSolid: true,
+      frames: track.frames.map(frame => solid.isMirrored ? {
+        ...frame,
+        value: 0 - Number(frame.value)
+      } : frame)
+    } satisfies Track;
+  }) : tracks;
 }
 
 /**
@@ -202,5 +259,11 @@ export function tracksOf({ keyframes, report }: {
     }
   }
 
-  return results.includes(false) ? null : [...tracks.values()];
+  const found = [...tracks.values()];
+  const isRefused = results.includes(false) || isSkewedInSpace({
+    tracks: found,
+    keyframes,
+    report
+  });
+  return isRefused ? null : found;
 }

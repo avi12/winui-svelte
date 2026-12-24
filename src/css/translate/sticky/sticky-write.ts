@@ -1,3 +1,5 @@
+import { DerivedMap } from "#src/runtime/derived-map.js";
+
 // What `position: sticky` lowers to: the one write the position group produces
 // and the sticky group applies, apart from both so the position module carries
 // nothing of how an element is pinned.
@@ -14,7 +16,7 @@ export interface StickyInsets {
 }
 
 // The write is a string, and the runtime that applies it is the one that lowered it.
-const insetsByText = new Map<string, StickyInsets>();
+const insetsByText = new DerivedMap<string, StickyInsets>();
 
 /** The write value for the insets of a sticky element. */
 export function writeSticky(insets: StickyInsets) {

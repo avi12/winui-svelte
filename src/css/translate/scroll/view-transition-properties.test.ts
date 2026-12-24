@@ -57,12 +57,31 @@ test("view-transition-name none names nothing", () => {
   assert.deepEqual(lower("view-transition-name: none").writes, []);
 });
 
-test("auto and match-element are build errors that ask for a name", () => {
-  for (const keyword of ["auto", "match-element"]) {
-    const { writes, errors } = lower(`view-transition-name: ${keyword}`);
-    assert.deepEqual(writes, []);
-    assert.match(errors.join("\n"), /give each element a name of its own/u);
+test("auto and match-element name each element apart, and auto takes the element's own name first", () => {
+  const named: string[] = [];
+  const [group] = viewTransitionGroups({
+    name({ name }) {
+      named.push(name);
+      return () => undefined;
+    }
+  });
+  const handler = group?.writes["view-transition-name"];
+  const first = {};
+  const second = {};
+  for (const [control, value, name] of [[first, "match-element", ""], [first, "match-element", ""], [second, "auto", ""], [second, "auto", "photo"]] as const) {
+    assert.deepEqual(lower(`view-transition-name: ${value}`).writes, [["view-transition-name", value]]);
+    handler?.({
+      control,
+      value,
+      native: Object.assign(Object.create(null), { read: () => name }),
+      refreshText() {}
+    });
   }
+
+  const [one, again, other, own] = named;
+  assert.equal(one, again, "an element keeps its name");
+  assert.notEqual(one, other);
+  assert.equal(own, "photo");
 });
 
 test("a value that is not one name is a build error", () => {

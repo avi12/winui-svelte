@@ -1,3 +1,4 @@
+import { DerivedMap } from "#src/runtime/derived-map.js";
 import { ExpressionKind, numberText, reference, scalar } from "#src/composition/expression.js";
 import { RangeName, ScrollAxis } from "#src/css/parse/conditions/scroll-timeline.js";
 import type {
@@ -39,10 +40,17 @@ export const RESTING_VALUES: ReadonlyMap<LinkedProperty, number> = new Map([
 /** The values one property takes along the animation, at offsets from 0 to 1 of its range. */
 export interface LinkedTrack {
   readonly property: LinkedProperty;
-  readonly frames: readonly {
-    readonly offset: number;
-    readonly value: number;
-  }[];
+  readonly frames: readonly LinkedFrame[];
+}
+
+/** One key frame of a track. */
+interface LinkedFrame {
+  readonly offset: number;
+  readonly value: number;
+  /** What a percentage adds: a share of the element's width or height. */
+  readonly share?: number;
+  /** The named part of the view timeline the offset is in; absent for the whole animation range. */
+  readonly range?: RangeName;
 }
 
 /** What the scroll viewer and the subject measure, in pixels along the timeline's axis. */
@@ -172,6 +180,52 @@ export function rangeOffsets({ geometry, start, end }: {
   };
 }
 
+/**
+ * The track with every key frame at a share of the animation range and at a
+ * plain value: a frame in a named part of the view timeline (`entry 25%`) lies
+ * where that part does now, and a percentage is of the element's size.
+ */
+export function placedTrack({ track, geometry, range, size }: {
+  track: LinkedTrack;
+  geometry: ScrollGeometry;
+  range: ReturnType<typeof rangeOffsets>;
+  size: {
+    readonly width: number;
+    readonly height: number;
+  };
+}) {
+  const whole = track.property === LinkedProperty.TRANSLATION_X ? size.width : size.height;
+  return {
+    property: track.property,
+    frames: track.frames.map(frame => {
+      const value = frame.value + (frame.share ?? 0) * whole;
+      const isInWhole = frame.range === undefined;
+      if (isInWhole) {
+        return {
+          offset: frame.offset,
+          value
+        };
+      }
+
+      const part = rangeOffsets({
+        geometry,
+        start: {
+          name: frame.range,
+          offset: {
+            pixels: 0,
+            fraction: frame.offset
+          }
+        },
+        end: null
+      });
+      return {
+        offset: (part.start - range.start) / (range.end - range.start),
+        value
+      };
+    })
+  } satisfies LinkedTrack;
+}
+
 // The scroll viewer's manipulation property set and the link's own, as
 // expressions read them; the link binds both by name when it starts.
 function scrollerReference() {
@@ -289,8 +343,8 @@ export interface TimelineDefinition {
 
 // What the build lowered, by the text the write carries: the write is a string,
 // and the runtime that applies it is the one that lowered it.
-const linkedByText = new Map<string, readonly LinkedAnimation[]>();
-const definitionByText = new Map<string, TimelineDefinition>();
+const linkedByText = new DerivedMap<string, readonly LinkedAnimation[]>();
+const definitionByText = new DerivedMap<string, TimelineDefinition>();
 
 /** The write value for the animations linked to timelines. */
 export function writeLinked(links: readonly LinkedAnimation[]) {

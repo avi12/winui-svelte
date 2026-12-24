@@ -1,4 +1,4 @@
-import { LinkedProperty, progressExpression, rangeOffsets, trackExpression } from "./scroll-link.ts";
+import { LinkedProperty, placedTrack, progressExpression, rangeOffsets, trackExpression } from "./scroll-link.ts";
 import type { ScrollGeometry } from "./scroll-link.ts";
 import { RangeName, ScrollAxis } from "#src/css/parse/conditions/scroll-timeline.js";
 import assert from "node:assert/strict";
@@ -289,4 +289,38 @@ test("a track that starts late or ends early holds the element's own value there
     }),
     "Lerp(0.8, 0, Clamp((link.Progress - 0) / 0.5, 0, 1)) + Lerp(0, 0.8, Clamp((link.Progress - 0.5) / 0.5, 0, 1))"
   );
+});
+
+test("a key frame in a named part lies where the part does now, and a percentage is of the element", () => {
+  const range = rangeOffsets({
+    geometry: viewing,
+    start: null,
+    end: null
+  });
+  const placed = placedTrack({
+    track: {
+      property: LinkedProperty.TRANSLATION_X,
+      frames: [
+        {
+          offset: 0,
+          value: 0,
+          share: -1,
+          range: RangeName.ENTRY
+        },
+        {
+          offset: 1,
+          value: 10,
+          range: RangeName.ENTRY
+        }
+      ]
+    },
+    geometry: viewing,
+    range,
+    size: {
+      width: 80,
+      height: 50
+    }
+  });
+  // The subject enters over its own 200 px of the 800 px it takes to cross the viewport
+  assert.deepEqual(placed.frames.map(({ offset, value }) => [Number(offset.toFixed(3)), value]), [[0, -80], [0.25, 10]]);
 });

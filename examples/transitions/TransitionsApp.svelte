@@ -23,9 +23,11 @@
     duration: TRANSITION_MILLISECONDS
   };
 
+  let isDimmed = $state(false);
   let isShown = $state(false);
   let panel: StackPanelControl | undefined;
   let card: TextBlockControl | undefined;
+  let title: TextBlockControl | undefined;
 
   function report(kind: string) {
     host.report({
@@ -33,6 +35,7 @@
       // The card stays in the panel while it leaves.
       children: panel?.children.size ?? 0,
       opacity: card?.opacity ?? 1,
+      titleOpacity: title?.opacity ?? 0,
       translationY: card?.translation.y ?? 0
     });
   }
@@ -46,6 +49,10 @@
     ["hide", () => {
       isShown = false;
       report("hidden");
+    }],
+    ["dim", ({ isOn }) => {
+      isDimmed = isOn === true;
+      report("dimmed");
     }],
     ["close", () => exitApplication()]
   ]);
@@ -65,7 +72,12 @@
       panel = native;
     })}
   >
-    <TextBlock>A card flies in and out</TextBlock>
+    <TextBlock
+      class={["title", isDimmed && "is-dimmed"]}
+      {@attach control<TextBlockControl>(native => {
+        title = native;
+      })}
+    >A card flies in and out</TextBlock>
     {#if isShown}
       <!-- Svelte transitions run on raw elements, not on component instances -->
       <text-block
@@ -82,5 +94,13 @@
   .panel {
     gap: 8px;
     padding: 16px;
+  }
+
+  .title {
+    transition: opacity 100ms;
+
+    &.is-dimmed {
+      opacity: 0.4;
+    }
   }
 </style>

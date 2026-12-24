@@ -42,9 +42,11 @@ export function linkedTracksOf(tracks: readonly Track[]) {
 
     linked.push({
       property,
-      frames: track.frames.map(({ offset, value }) => ({
+      frames: track.frames.map(({ offset, value, share, range }) => ({
         offset,
-        value: Number(value)
+        value: Number(value),
+        ...share === undefined ? {} : { share },
+        ...range === undefined ? {} : { range }
       }))
     });
   }

@@ -1,9 +1,12 @@
+import { DerivedMap } from "#src/runtime/derived-map.js";
 import { AnimationDirection, AnimationFill } from "#src/css/translate/animation/animation-xaml.js";
 import type { AnimationSpec } from "#src/css/translate/animation/animation-xaml.js";
-import { parseMilliseconds, parseNumber, splitCommas, splitWords } from "#src/css/parse/math/values.js";
+import { parseNumber, splitCommas, splitWords } from "#src/css/parse/math/values.js";
+import type { Amount } from "#src/css/translate/animation/tracks/transform-values.js";
 import { parseEasing } from "#src/css/translate/animation/easing.js";
 import type { ExpansionInput } from "#src/css/translate/engine/property-kit.js";
 import { longhand } from "#src/css/translate/shorthand/shorthands.js";
+import { signedMilliseconds } from "#src/css/translate/animation/tracks/signed-time.js";
 import { splitRange } from "#src/css/parse/conditions/scroll-timeline.js";
 
 export const ANIMATION = "animation";
@@ -23,6 +26,8 @@ export const DIRECTION = "animation-direction";
 export const FILL = "animation-fill-mode";
 
 export const PLAY_STATE = "animation-play-state";
+
+export const COMPOSITION = "animation-composition";
 
 export const TIMELINE = "animation-timeline";
 
@@ -74,6 +79,7 @@ export const INITIAL = new Map<string, string>([
   [DIRECTION, "normal"],
   [FILL, NONE],
   [PLAY_STATE, "running"],
+  [COMPOSITION, "replace"],
   [TIMELINE, "auto"],
   [RANGE_START, "normal"],
   [RANGE_END, "normal"]
@@ -81,18 +87,20 @@ export const INITIAL = new Map<string, string>([
 
 const DASHED_NAME = /^--[\w-]+$/u;
 
-// The specs the lowering resolved, by the text the write carries: the write is a
-// string, and the runtime that applies it is the one that lowered it.
-export const resolved = new Map<string, AnimationSpec[]>();
-
-// A time with a sign: `parseMilliseconds` reads the magnitude.
-/** A time that may be negative, in milliseconds. */
-export function signedMilliseconds(token: string) {
-  const isNegative = token.startsWith("-");
-  const amount = parseMilliseconds(isNegative ? token.slice(1) : token);
-  const sign = isNegative ? -1 : 1;
-  return amount === null ? null : sign * amount;
+/** The animations of an element and what its transform is while they have it. */
+export interface AnimationPlan {
+  readonly specs: readonly AnimationSpec[];
+  /** The components the element's own `transform` sets, by name. */
+  readonly resting: readonly (readonly [string, Amount])[];
+  /** `transform-origin`, as the `origin` write spells it. */
+  readonly origin: string;
+  /** The path an animated `offset-distance` runs along, as the motion path module wrote it; null for none. */
+  readonly path: string | null;
 }
+
+// The plans the lowering resolved, by the text the write carries: the write is a
+// string, and the runtime that applies it is the one that lowered it.
+export const resolved = new DerivedMap<string, AnimationPlan>();
 
 function isTime(token: string) {
   return signedMilliseconds(token) !== null;
