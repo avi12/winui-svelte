@@ -1,0 +1,46 @@
+[
+  {
+    "name": "Node.js 24",
+    "version": "24.24.0",
+    "missing": [
+      "Iterator.prototype.chunks",
+      "Iterator.prototype.windows",
+      "Iterator.prototype.includes",
+      "Iterator.prototype.join",
+      "Iterator.zip",
+      "Iterator.zipKeyed",
+      "Temporal",
+      "Date.prototype.toTemporalInstant",
+      "Map.prototype.getOrInsert",
+      "Map.prototype.getOrInsertComputed",
+      "WeakMap.prototype.getOrInsert",
+      "WeakMap.prototype.getOrInsertComputed",
+      "Iterator.concat",
+      "Uint8Array.fromBase64",
+      "Uint8Array.fromHex",
+      "Uint8Array.prototype.toBase64",
+      "Uint8Array.prototype.toHex",
+      "Uint8Array.prototype.setFromBase64",
+      "Uint8Array.prototype.setFromHex",
+      "Math.sumPrecise"
+    ]
+  },
+  {
+    "name": "Node.js 26",
+    "version": "26.15.1",
+    "missing": [
+      "Iterator.prototype.chunks",
+      "Iterator.prototype.windows",
+      "Iterator.prototype.includes",
+      "Iterator.prototype.join",
+      "Iterator.zip",
+      "Iterator.zipKeyed",
+      "Math.sumPrecise"
+    ]
+  },
+  {
+    "name": "Bun 1.4",
+    "version": "1.4.5",
+    "missing": []
+  }
+]
