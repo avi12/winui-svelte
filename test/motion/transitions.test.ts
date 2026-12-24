@@ -4,9 +4,9 @@ import { test } from "node:test";
 
 // The transitions example (examples/transitions) in a real WinUI window, off
 // screen and never activated: a card that fades and flies in and out. The card
-// must stay in its panel until the outro has run, and move by WinUI's own
-// Opacity and Translation meanwhile. Skipped where the Windows App SDK was not
-// restored.
+// must stay in its panel until the outro has run, and end the intro on its own
+// opacity. The compositor draws what is between, which no property reports.
+// Skipped where the Windows App SDK was not restored.
 
 const TIMEOUT_MILLISECONDS = 300_000;
 // The example's transitions run 600 milliseconds.
@@ -79,12 +79,6 @@ test("a card flies in, and leaves its panel only once it has flown out", {
         field: "children"
       }), titleOnly + 1, "still in the panel half way through its outro"
     );
-    const opacity = reportedNumber({
-      report: leaving,
-      field: "opacity"
-    });
-    assert.ok(opacity > 0 && opacity < 1, `${opacity} part-way`);
-
     await wait(PAST_THE_END_MILLISECONDS);
     const gone = await example.ask({
       command: {
