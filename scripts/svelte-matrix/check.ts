@@ -18,6 +18,7 @@ const VERIFY_ROOT = path.join(PACKAGE_ROOT, ".verify");
 const TEST_FILES = [
   "src/renderer/**/*.test.ts",
   "src/components/runtime.test.ts",
+  "src/vite/ecmascript/using-syntax.test.ts",
   "src/components/hand-written/navigation/navigator-host.test.ts",
   "scripts/svelte-matrix/anchors.test.ts"
 ];

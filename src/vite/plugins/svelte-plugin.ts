@@ -1,5 +1,7 @@
 import { withAttachedOwners } from "#src/vite/compile/attached-owners.js";
 import { withElementAnimation, withElementStyling } from "#src/vite/compile/compile.js";
+import { refuseInstanceUsing } from "#src/vite/ecmascript/instance-using.js";
+import { acceptUsing } from "#src/vite/ecmascript/using-syntax.js";
 import { isPatchedRuntime, patchSvelteRuntime } from "#src/vite/runtime/runtime-patch.js";
 import { scopedMarkup } from "#src/css/runtime/sheets/sheet-module.js";
 import { winuiDiagnostics } from "#src/css/validate/preprocess.js";
@@ -152,7 +154,12 @@ export function svelteCompiler(options: CompileOptions) {
         return null;
       }
 
+      acceptUsing();
       try {
+        refuseInstanceUsing({
+          source: code,
+          filename
+        });
         const { js, warnings } = compile(
           scopedMarkup({
             source: code,
@@ -210,6 +217,7 @@ export function svelteCompiler(options: CompileOptions) {
         filename,
         ...options.rootDir === undefined ? {} : { rootDir: options.rootDir }
       };
+      acceptUsing();
       try {
         const { js, warnings } = compileModule(code, moduleOptions);
         reportWarnings({
@@ -237,16 +245,20 @@ export function svelteCompiler(options: CompileOptions) {
   // Svelte options from a Vite plugin of this name; without one it reports
   // that the project has no Svelte configuration. It also reads the preprocessor
   // and the warning filter that make WinUI's CSS dialect a language to it.
-  const diagnostics = winuiDiagnostics();
+  // Made when they are read, as the editor's setup loads the compiler it
+  // `require`s, which a dev server or a build never needs.
   const editor = {
     name: EDITOR_PLUGIN_NAME,
     api: {
-      options: {
-        preprocess: [diagnostics.preprocess],
-        compilerOptions: {
-          css: "external",
-          warningFilter: diagnostics.warningFilter
-        }
+      get options() {
+        const diagnostics = winuiDiagnostics();
+        return {
+          preprocess: [diagnostics.preprocess],
+          compilerOptions: {
+            css: "external",
+            warningFilter: diagnostics.warningFilter
+          }
+        };
       }
     }
   } satisfies Plugin;

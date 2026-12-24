@@ -1,5 +1,6 @@
 import { barrelImports } from "./barrel/barrel.ts";
 import { WINUI_COMPILE_OPTIONS } from "#src/vite/compile/compile.js";
+import { ecmascriptSyntax } from "#src/vite/ecmascript/plugins.js";
 import { trayDevelopmentPlugin } from "#src/vite/entrypoints/tray-dev/plugin.js";
 import { hasSideEffects } from "./externals.ts";
 import { hotSwap } from "#src/vite/hot-swap/plugin.js";
@@ -120,6 +121,7 @@ export function winuiSvelte() {
   return [
     environment,
     ...svelteCompiler(compile),
+    ...ecmascriptSyntax(),
     css,
     barrelImports(),
     trayDevelopmentPlugin(),

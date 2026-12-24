@@ -23,20 +23,22 @@ const RUNTIME = path.join(import.meta.dirname, "..", "..", "dev", "runtime", "in
 // package generated (DeviceClass.All is 0); the tag is then read back from a WinRT Uri made
 // by the class of a binding imported dynamically, as a namespace: all are shipped as copies
 // in the runner format. The reply also says how often an unchanged module compiled by
-// Svelte has evaluated, and that a component with a <style> of its own still loads
+// Svelte has evaluated, and that a component with a <style> of its own still loads; what stands
+// between its parts is a text import
 function counter(version: number) {
   return `import { tag } from "fixture-tag";
 import { DeviceClass } from "winui-svelte/devices";
 import { roInitialize } from "@microsoft/dynwinrt";
 import { evaluations } from "@/threads/effects.svelte.ts";
 import Badge from "../../package/Badge.svelte";
+import separator from "./separator.txt" with { type: "text" };
 roInitialize();
 const bindings = await import("winui-svelte/bindings/windows/foundation/Uri");
 const [host] = new bindings.Uri(\`https://\${tag}.example/\`).host.split(".");
 let count = 0;
 export function next() {
   count += 1;
-  return \`\${host}\${${version} + DeviceClass.All}:\${count}:\${evaluations()}:\${typeof Badge}\`;
+  return [\`\${host}\${${version} + DeviceClass.All}\`, count, evaluations(), typeof Badge].join(separator);
 }
 `;
 }
@@ -173,6 +175,7 @@ function appFolder() {
     "threads/ui-thread.ts": threadSource("ui"),
     "threads/counter.ts": counter(1),
     "threads/effects.svelte.ts": EFFECTS,
+    "threads/separator.txt": ":",
     [`../${PACKAGE_FOLDER}/Badge.svelte`]: BADGE,
     "node_modules/fixture-tag/package.json": JSON.stringify({
       name: "fixture-tag",

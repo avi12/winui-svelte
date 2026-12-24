@@ -25,7 +25,8 @@ export function copyDeclarator({ index, assignments }: {
   index: number;
   assignments: readonly string[];
 }) {
-  return `, ${COPY_PREFIX}${index} = (${assignments.join(", ")})`;
+  // `void`, as a `using` would take the copy for a second resource to dispose
+  return `, ${COPY_PREFIX}${index} = void (${assignments.join(", ")})`;
 }
 
 /** `scope.name`, written for an identifier that is a callee so that `this` is not the scope. */

@@ -1,6 +1,7 @@
 import { arrayOf, isMenuComponent, MenuComponent } from "./lower-menu-markup.ts";
 import { spanOf } from "./node-span.ts";
 import { TraySvelteError } from "./tray-svelte-error.ts";
+import { acceptUsing } from "#src/vite/ecmascript/using-syntax.js";
 import { parse } from "svelte/compiler";
 import type { AST } from "svelte/compiler";
 
@@ -276,6 +277,7 @@ export function lowerTraySvelte({ source: text, file }: {
     text,
     file
   };
+  acceptUsing();
   const ast = parse(text, {
     modern: true,
     filename: file

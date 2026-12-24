@@ -1,5 +1,6 @@
 import type { ExternalUse } from "./collect.ts";
 import { EXTERNALS_FOLDER, RUNNER_FOLDER } from "./manifest.ts";
+import { ecmascriptSyntax } from "#src/vite/ecmascript/plugins.js";
 import { ADDON_MODULE, NATIVE_MODULE } from "#src/vite/plugins/externals.js";
 import { COMMON_JS_EXPORTS, ModuleType } from "#src/vite/dev/live/module-type.js";
 import path from "node:path";
@@ -86,7 +87,8 @@ export async function bundleExternals({ root, outDirectory, uses }: {
         name: "winui-svelte:external-facades",
         resolveId: id => facades.has(id) ? id : undefined,
         load: id => facades.get(id)
-      }
+      },
+      ...ecmascriptSyntax()
     ],
     ssr: {
       noExternal: true

@@ -19,17 +19,28 @@ export interface Scenario {
 const HELLO_FOLDER = path.join(import.meta.dirname, "..", "..", "examples", "hello");
 const TITLE_OPENING = "<TextBlock class=\"title\">";
 const SCRIPT_OPENING = "<script lang=\"ts\">";
-// What the title's control really holds, read back from WinUI
+const NOTE_FILE = "note.txt";
+// What the title's control really holds, read back from WinUI, and the syntax and built-ins no engine and no compiler
+// takes by itself: a text import, `using` in a component and what `installBuiltIns` adds
 const PROBE = `
+  import note from "./${NOTE_FILE}" with { type: "text" };
   import { elementRef } from "winui-svelte";
+  import { installBuiltIns } from "winui-svelte/ecmascript";
   import { SettingsCard } from "winui-svelte/settings";
 
+  installBuiltIns();
   const PROBE_MILLISECONDS = 100;
   const title = elementRef();
   const token = Math.random();
+  let closed = 0;
+
+  function latest() {
+    using file = { note, [Symbol.dispose]: () => { closed += 1; } };
+    return [...file.note].values().chunks(2).map(pair => pair.join("")).join("-");
+  }
 
   $effect(() => {
-    const timer = setInterval(() => console.log("title", title.current?.fontSize, title.current?.text, token), PROBE_MILLISECONDS);
+    const timer = setInterval(() => console.log("title", title.current?.fontSize, title.current?.text, token, "latest", latest(), closed > 0), PROBE_MILLISECONDS);
     return () => clearInterval(timer);
   });`;
 
@@ -39,6 +50,10 @@ function helloFile(file: string) {
 
 // The guide's App.svelte, which the documentation tests keep equal to the example, and the probe
 function writeHello(app: ConsumerApp) {
+  app.write({
+    file: NOTE_FILE,
+    text: "note"
+  });
   app.write({
     file: "App.svelte",
     text: helloFile("App.svelte")
@@ -72,7 +87,12 @@ const gettingStarted: Scenario = {
       file: "main.ts"
     });
     try {
-      await window.shows(/title 24 Hello from WinUI/u);
+      await window.shows(/title 24 Hello from WinUI .* latest no-te true/u);
+      app.write({
+        file: NOTE_FILE,
+        text: "saved"
+      });
+      await window.shows(/ latest sa-ve-d true/u);
       app.edit({
         file: "App.svelte",
         from: "font-size: 24px",
@@ -149,7 +169,7 @@ async function showsWhenBuilt({ app, runtime, files }: {
     file: path.join("dist-app", "main.js")
   });
   try {
-    await window.shows(/title 24 Hello from WinUI/u);
+    await window.shows(/title 24 Hello from WinUI .* latest no-te true/u);
   } finally {
     window.stop();
   }

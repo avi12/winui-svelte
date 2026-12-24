@@ -88,6 +88,25 @@ const CASES: Record<string, string> = {
       a.reset();
       return [...out, a.total, make(10).add()];
     }`,
+  "resources that closures read, each disposed once, in order": `
+    export async function run() {
+      const log = [];
+      const open = name => ({ name, [Symbol.dispose]() { log.push("-" + name); }, async [Symbol.asyncDispose]() { log.push("~" + name); } });
+      async function read() {
+        using first = open("a"), second = open("b");
+        await using third = open("c");
+        const names = () => first.name + second.name + third.name;
+        log.push(names());
+      }
+      await read();
+      for (using each of [open("d"), open("e")]) { log.push((() => each.name)()); }
+      for (await using each of [open("f")]) log.push((() => each.name)());
+      for (using held = open("g"), end = null; log.length < 12;) { log.push((() => held.name)()); }
+      switch (1) { case 1: { using cased = open("h"); log.push((() => cased.name)()); } }
+      const later = () => { using held = open("i"); return () => held.name; };
+      log.push(later()());
+      return log;
+    }`,
   "shadowing, in a nested block and a parameter": `
     export function run() {
       const x = "outer";

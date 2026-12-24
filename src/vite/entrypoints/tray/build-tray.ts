@@ -4,6 +4,7 @@ import { ENTRY_BUNDLE_FILE } from "#src/vite/entrypoints/tray-dev/protocol.js";
 import { TRAY_VIRTUAL_ID, trayModule } from "./tray-module.ts";
 import type { TrayDevelopmentBuild } from "./tray-module.ts";
 import { traySourceOf } from "./tray-source.ts";
+import { ecmascriptSyntax } from "#src/vite/ecmascript/plugins.js";
 import { TRAY_BUNDLE_FILE, TRAY_MANIFEST_FILE, trayManifestFileOf } from "#src/tray/icon/tray-manifest.js";
 import { ADDON_MODULE, hasSideEffects, NATIVE_MODULE } from "#src/vite/plugins/externals.js";
 import { copyFileSync, mkdirSync, writeFileSync } from "node:fs";
@@ -70,7 +71,7 @@ export async function buildTray({ root, file, outDirectory, isFirst, isMinified,
         plugins: [trayModule({
           file,
           development
-        })],
+        }), ...ecmascriptSyntax()],
         ssr: {
           noExternal: true
         },

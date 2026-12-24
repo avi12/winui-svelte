@@ -1,11 +1,14 @@
 import { withAttachedOwners } from "./attached-owners.ts";
 import { describeError, errorOf } from "./diagnostics.ts";
+import { templateAst } from "#src/css/parse/syntax/template-ast.js";
 import { compileSheetModule, scopedMarkup, SheetError } from "#src/css/runtime/sheets/sheet-module.js";
 import { loadWinuiCatalogue } from "#src/css/translate/engine/catalogue.js";
 import { stripTypes } from "#src/runtime/strip-types.js";
+import { refuseInstanceUsing } from "#src/vite/ecmascript/instance-using.js";
+import { acceptUsing } from "#src/vite/ecmascript/using-syntax.js";
 import path from "node:path";
 import type { CompileOptions as SvelteCompileOptions } from "svelte/compiler";
-import { compile, compileModule, parse } from "svelte/compiler";
+import { compile, compileModule } from "svelte/compiler";
 import { z } from "zod";
 
 const COMPONENT_EXTENSION = ".svelte";
@@ -105,11 +108,7 @@ export function withElementAnimation({
   effectsRuntime?: string;
 }) {
   const isImported = ELEMENT_ANIMATION_IMPORT.test(source);
-  const isNeeded = isImported || isComponent && DIRECTIVE_TEXT.test(source) && hasDirective(
-    parse(source, {
-      modern: true
-    })
-  );
+  const isNeeded = isImported || isComponent && DIRECTIVE_TEXT.test(source) && hasDirective(templateAst(source));
   if (!isNeeded) {
     return code;
   }
@@ -191,6 +190,8 @@ function compileSource({ filename, source, options }: {
   source: string;
   options: CompileOptions;
 }) {
+  acceptUsing();
+
   if (RUNES_MODULE.test(filename)) {
     const isTypeScript = filename.endsWith(TYPESCRIPT_RUNES_EXTENSION);
     const { js } = compileModule(isTypeScript ? stripTypes(source) : source, {
@@ -213,6 +214,10 @@ function compileSource({ filename, source, options }: {
     });
   }
 
+  refuseInstanceUsing({
+    source,
+    filename
+  });
   const markup = scopedMarkup({
     source,
     file: filename,

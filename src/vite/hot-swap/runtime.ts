@@ -88,6 +88,10 @@ function prototypeOf(version: Callable) {
   return typeof prototype === "object" ? prototype : null;
 }
 
+function isClass(version: Callable) {
+  return Reflect.getOwnPropertyDescriptor(version, "prototype")?.writable === false;
+}
+
 function isInstanceOfAny({ versions, value }: {
   versions: readonly Callable[];
   value: unknown;
@@ -116,11 +120,12 @@ function createSlot(implementation: Callable) {
     forwarder: new Proxy(forwarderTarget, {
       apply: (_target, thisArgument, parameters) => Reflect.apply(slot.implementation, thisArgument, parameters),
       construct(_target, parameters, newTarget) {
-        const isForwarder = newTarget === slot.forwarder;
+        // What `new.target` is compared with: a class's own name is the class, and a function's is the forwarder
+        const isOwnName = newTarget === slot.forwarder && isClass(slot.implementation);
         const instance: object = Reflect.construct(
           slot.implementation,
           parameters,
-          isForwarder ? slot.implementation : newTarget
+          isOwnName ? slot.implementation : newTarget
         );
         return instance;
       },
