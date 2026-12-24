@@ -91,6 +91,13 @@
       "types": "./dist/enums.d.ts",
       "default": "./dist/enums.js"
     },
+    "./ecmascript": {
+      "types": "./dist/ecmascript/index.d.ts",
+      "default": "./dist/ecmascript/index.js"
+    },
+    "./ecmascript/text-imports": {
+      "types": "./dist/ecmascript/text-imports.ambient.d.ts"
+    },
     "./forms": {
       "types": "./dist/forms/index.d.ts",
       "svelte": "./dist/forms/index.js",
@@ -308,6 +315,14 @@
       "types": "./dist/css/decoration/conic-gradient.d.ts",
       "default": "./dist/css/decoration/conic-gradient.js"
     },
+    "./css/background": {
+      "types": "./dist/css/decoration/background/background.d.ts",
+      "default": "./dist/css/decoration/background/background.js"
+    },
+    "./css/background-layers": {
+      "types": "./dist/css/decoration/background/background-layers.d.ts",
+      "default": "./dist/css/decoration/background/background-layers.js"
+    },
     "./css/focus": {
       "types": "./dist/css/controls/focus.d.ts",
       "default": "./dist/css/controls/focus.js"
@@ -319,6 +334,18 @@
     "./css/queries": {
       "types": "./dist/css/layout/queries.d.ts",
       "default": "./dist/css/layout/queries.js"
+    },
+    "./css/web-fonts": {
+      "types": "./dist/css/layout/sheet/web-fonts.d.ts",
+      "default": "./dist/css/layout/sheet/web-fonts.js"
+    },
+    "./css/layers": {
+      "types": "./dist/css/layout/sheet/layers.d.ts",
+      "default": "./dist/css/layout/sheet/layers.js"
+    },
+    "./css/container-states": {
+      "types": "./dist/css/layout/sheet/container-states.d.ts",
+      "default": "./dist/css/layout/sheet/container-states.js"
     },
     "./css/environment": {
       "types": "./dist/css/layout/environment.d.ts",
@@ -339,6 +366,34 @@
     "./css/has": {
       "types": "./dist/css/layout/has.d.ts",
       "default": "./dist/css/layout/has.js"
+    },
+    "./css/states": {
+      "types": "./dist/css/controls/states.d.ts",
+      "default": "./dist/css/controls/states.js"
+    },
+    "./css/parts": {
+      "types": "./dist/css/controls/parts.d.ts",
+      "default": "./dist/css/controls/parts.js"
+    },
+    "./css/anchor-position": {
+      "types": "./dist/css/layout/flow/anchor-position.d.ts",
+      "default": "./dist/css/layout/flow/anchor-position.js"
+    },
+    "./css/grid-flow": {
+      "types": "./dist/css/layout/flow/grid-flow.d.ts",
+      "default": "./dist/css/layout/flow/grid-flow.js"
+    },
+    "./css/sizing": {
+      "types": "./dist/css/layout/boxes/sizing.d.ts",
+      "default": "./dist/css/layout/boxes/sizing.js"
+    },
+    "./css/overflow-clip": {
+      "types": "./dist/css/layout/boxes/overflow-clip.d.ts",
+      "default": "./dist/css/layout/boxes/overflow-clip.js"
+    },
+    "./css/border-sides": {
+      "types": "./dist/css/layout/boxes/border-sides.d.ts",
+      "default": "./dist/css/layout/boxes/border-sides.js"
     },
     "./css/anchor": {
       "types": "./dist/css/layout/anchor.d.ts",
@@ -376,6 +431,10 @@
       "types": "./dist/css/controls/visual-states.d.ts",
       "default": "./dist/css/controls/visual-states.js"
     },
+    "./css/text-lines": {
+      "types": "./dist/css/text/text-lines.d.ts",
+      "default": "./dist/css/text/text-lines.js"
+    },
     "./css/typography": {
       "types": "./dist/css/controls/typography.d.ts",
       "default": "./dist/css/controls/typography.js"
@@ -387,6 +446,18 @@
     "./css/shape": {
       "types": "./dist/css/decoration/shape.d.ts",
       "default": "./dist/css/decoration/shape.js"
+    },
+    "./css/object-fit": {
+      "types": "./dist/css/controls/object-fit.d.ts",
+      "default": "./dist/css/controls/object-fit.js"
+    },
+    "./css/border-image": {
+      "types": "./dist/css/decoration/border-image.d.ts",
+      "default": "./dist/css/decoration/border-image.js"
+    },
+    "./css/svg-geometry": {
+      "types": "./dist/css/decoration/svg-geometry.d.ts",
+      "default": "./dist/css/decoration/svg-geometry.js"
     },
     "./css/cursor": {
       "types": "./dist/css/controls/cursor.d.ts",
@@ -403,6 +474,42 @@
     "./css/surface": {
       "types": "./dist/css/decoration/surface.d.ts",
       "default": "./dist/css/decoration/surface.js"
+    },
+    "./css/scroller": {
+      "types": "./dist/css/motion/scroller.d.ts",
+      "default": "./dist/css/motion/scroller.js"
+    },
+    "./css/into-view": {
+      "types": "./dist/css/motion/into-view.d.ts",
+      "default": "./dist/css/motion/into-view.js"
+    },
+    "./css/scrollbar-color": {
+      "types": "./dist/css/motion/scrollbar-color.d.ts",
+      "default": "./dist/css/motion/scrollbar-color.js"
+    },
+    "./css/touch": {
+      "types": "./dist/css/interaction/touch.d.ts",
+      "default": "./dist/css/interaction/touch.js"
+    },
+    "./css/inert": {
+      "types": "./dist/css/interaction/inert.d.ts",
+      "default": "./dist/css/interaction/inert.js"
+    },
+    "./css/window-drag": {
+      "types": "./dist/css/interaction/window-drag.d.ts",
+      "default": "./dist/css/interaction/window-drag.js"
+    },
+    "./css/motion-path": {
+      "types": "./dist/css/motion/motion-path.d.ts",
+      "default": "./dist/css/motion/motion-path.js"
+    },
+    "./css/transition-easing": {
+      "types": "./dist/css/motion/transition-easing.d.ts",
+      "default": "./dist/css/motion/transition-easing.js"
+    },
+    "./css/transform-3d": {
+      "types": "./dist/css/motion/transform-3d.d.ts",
+      "default": "./dist/css/motion/transform-3d.js"
     },
     "./css/transform": {
       "types": "./dist/css/motion/transform.d.ts",
@@ -969,6 +1076,7 @@
     "gen:accessibility-rules": "node --disable-warning=ExperimentalWarning scripts/accessibility/export-audit-rules.ts",
     "gen:accessibility-rules:check": "node --disable-warning=ExperimentalWarning scripts/accessibility/export-audit-rules.ts --check",
     "gen:css-support": "node --disable-warning=ExperimentalWarning scripts/css/support/export-css-support.ts",
+    "gen:javascript-support": "node --disable-warning=ExperimentalWarning scripts/javascript/support/update.ts",
     "report:css-support": "node --disable-warning=ExperimentalWarning scripts/css/support/report.ts",
     "gen:css-support:check": "node --disable-warning=ExperimentalWarning scripts/css/support/export-css-support.ts --check",
     "gen:css-data:check": "node --disable-warning=ExperimentalWarning scripts/css/export-vscode-css-data.ts --check",

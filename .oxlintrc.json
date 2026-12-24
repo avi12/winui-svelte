@@ -112,6 +112,7 @@
               "Application",
               "ResourceDictionary",
               "Style",
+              "Setter",
               "Storyboard",
               "CompositeTransform",
               "SolidColorBrush",
@@ -276,6 +277,7 @@
       "files": [
         "**/*.d.svelte.ts",
         "src/svelte.d.ts",
+        "src/ecmascript/text-imports.ambient.d.ts",
         "**/*.svelte",
         "examples/**/entrypoints/tray.ts",
         "examples/**/entrypoints/tray/index.ts"
@@ -540,6 +542,9 @@
     {
       "files": [
         "src/vite/hot-swap/runtime.ts",
+        "src/vite/hot-swap/fields.ts",
+        "src/vite/hot-swap/derived-values.ts",
+        "src/vite/hot-swap/table-copy.ts",
         "src/vite/hot-swap/swapping-runner.ts"
       ],
       "rules": {
