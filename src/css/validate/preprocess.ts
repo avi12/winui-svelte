@@ -134,6 +134,30 @@ export function winuiPreprocess(options: WinuiPreprocessOptions = {}) {
   } satisfies PreprocessorGroup;
 }
 
+// Svelte names a file in a warning with forward slashes, and from the folder that was current when its
+// compiler was loaded if the file is in it. Of the components whose path ends that way, the shortest is
+// the one: any other in that folder would have been named with more of its path.
+function messagesOf({ unusedSelectors, filename }: {
+  unusedSelectors: ReadonlyMap<string, readonly string[]>;
+  filename: string;
+}) {
+  const known = unusedSelectors.get(filename);
+  if (known !== undefined) {
+    return known;
+  }
+
+  let nearest: string | undefined;
+  for (const file of unusedSelectors.keys()) {
+    const isMatch = file.replaceAll("\\", "/").endsWith(filename);
+    const isNearer = isMatch && (nearest === undefined || file.length < nearest.length);
+    if (isNearer) {
+      nearest = file;
+    }
+  }
+
+  return nearest === undefined ? undefined : unusedSelectors.get(nearest);
+}
+
 /**
  * The `warningFilter` that drops Svelte's `css_unused_selector` for a rule
  * that matches a component instance (`.title` for `<TextBlock class="title">`),
@@ -144,8 +168,16 @@ export function winuiPreprocess(options: WinuiPreprocessOptions = {}) {
 export function winuiWarningFilter(unusedSelectors: ReadonlyMap<string, readonly string[]>) {
   // Svelte keeps global state while it compiles, so nothing here may compile.
   return ({ code, message, filename }: Warning) => {
-    const messages = filename === undefined ? undefined : unusedSelectors.get(filename);
-    const isUnknown = code !== UNUSED_SELECTOR || messages === undefined;
+    const isOther = code !== UNUSED_SELECTOR || filename === undefined;
+    if (isOther) {
+      return true;
+    }
+
+    const messages = messagesOf({
+      unusedSelectors,
+      filename
+    });
+    const isUnknown = messages === undefined;
     if (isUnknown) {
       return true;
     }
