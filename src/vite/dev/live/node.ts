@@ -1,14 +1,13 @@
 import { DOTNET_REBUILT_HOOK, EXTERNAL_VERSION_QUERY, IMAGE_MADE_HOOK } from "./events.ts";
 import type { MadeImage } from "./events.ts";
-import { copyFileSync, mkdirSync, readdirSync, rmSync } from "node:fs";
+import { loadNativeCopies } from "./native-copies.ts";
+import { realmSlot } from "#src/runtime/realm-slot.js";
 import * as nodeModule from "node:module";
-import { tmpdir } from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
-/** The window thread's half: what lets Node load a changed file a second time. */
+/** A dev thread's half: what lets Node load a changed file a second time. */
 const versionQuery = new RegExp(`[?&]${EXTERNAL_VERSION_QUERY}=\\d+`, "u");
-const INSTALLED = "node_modules";
 
 // An ES module's own imports are cached by URL too: they take their importer's version.
 function propagateVersions() {
@@ -24,44 +23,6 @@ function propagateVersions() {
       };
     }
   });
-}
-
-const COPIES_PREFIX = "winui-svelte-native-";
-
-// An earlier run's copies stayed locked until it ended; a running one's still are.
-function removeOldCopies() {
-  for (const name of readdirSync(tmpdir()).filter(item => item.startsWith(COPIES_PREFIX))) {
-    try {
-      rmSync(path.join(tmpdir(), name), {
-        recursive: true,
-        force: true
-      });
-    } catch {
-      continue;
-    }
-  }
-}
-
-// A loaded .node file is locked and loaded once per path: the app's own are
-// loaded from a copy, so a build can write the original and the next load is new.
-function loadNativeCopies() {
-  const folder = path.join(tmpdir(), `${COPIES_PREFIX}${process.pid}`);
-  removeOldCopies();
-  const load = process.dlopen;
-  let count = 0;
-  process.dlopen = (module, filename, flags) => {
-    const isInstalled = filename.split(path.sep).includes(INSTALLED);
-    if (isInstalled) {
-      load.call(process, module, filename, flags);
-      return;
-    }
-
-    mkdirSync(folder, { recursive: true });
-    count++;
-    const copy = path.join(folder, `${count}-${path.basename(filename)}`);
-    copyFileSync(filename, copy);
-    load.call(process, module, copy, flags);
-  };
 }
 
 /** Drops the CommonJS modules cached from the folder of a versioned URL. */
@@ -107,12 +68,29 @@ function replaceLibrary(builtPath: string) {
   return hooks[DOTNET_REBUILT_HOOK]?.(builtPath) === true;
 }
 
-/** Sets the window thread up for live reloading; returns what re-reads an asset. */
-export function installLiveNode() {
+function install() {
   propagateVersions();
   loadNativeCopies();
   return {
     reloadAsset: followImages(),
     replaceLibrary
   };
+}
+
+type LiveNode = ReturnType<typeof install>;
+
+function isLiveNode(value: unknown): value is LiveNode {
+  return typeof value === "object" && value !== null && "reloadAsset" in value && "replaceLibrary" in value;
+}
+
+/**
+ * Sets a dev thread up for live reloading, a window's or a worker's, once per
+ * thread; returns what re-reads an asset.
+ */
+export function installLiveNode() {
+  return realmSlot({
+    key: Symbol.for("winui-svelte.dev.live-node"),
+    isValue: isLiveNode,
+    create: install
+  });
 }
