@@ -1,3 +1,4 @@
+import { isBun } from "#src/runtime/runtime-engine.js";
 import { existsSync } from "node:fs";
 import * as nodeModule from "node:module";
 import path from "node:path";
@@ -12,6 +13,7 @@ import { fileURLToPath, pathToFileURL } from "node:url";
  */
 const PROJECTION = path.join("node_modules", "@microsoft", "dynwinrt");
 const FILE_SCHEME = "file:";
+const RESOLVE_FILENAME = "_resolveFilename";
 
 function shippedUrlOf({ folder, url }: {
   readonly folder: string;
@@ -29,23 +31,60 @@ function shippedUrlOf({ folder, url }: {
 
 /**
  * Makes every later import and `require` of the projection in this thread load
- * the copy the build wrote beside its bundle, whichever file asks. Bun has no
- * such hook, so there a file the build did not ship still loads its own copy.
+ * the file `pinnedTo` names for it, whichever file asks: `module.registerHooks`
+ * under Node, and `Module._resolveFilename` under Bun, which only a `require`
+ * goes through (an `import` there still loads the copy beside its importer).
+ *
+ * @param pinnedTo - Gives, for a file of a copy of the projection, the file of the one to load; undefined leaves it.
+ */
+function pinProjection(pinnedTo: (file: string) => string | undefined) {
+  if (isBun()) {
+    pinResolvedFilename(pinnedTo);
+    return;
+  }
+
+  nodeModule.registerHooks?.({
+    resolve(specifier, context, nextResolve) {
+      const resolved = nextResolve(specifier, context);
+      const file = resolved.url.startsWith(FILE_SCHEME) ? fileURLToPath(resolved.url) : undefined;
+      const pinned = file === undefined ? undefined : pinnedTo(file);
+      return pinned === undefined ? resolved : {
+        ...resolved,
+        url: pathToFileURL(pinned).href
+      };
+    }
+  });
+}
+
+// Not a documented API, so the test under Bun is the guard
+function pinResolvedFilename(pinnedTo: (file: string) => string | undefined) {
+  const resolveFilename: unknown = Object.getOwnPropertyDescriptor(nodeModule.Module, RESOLVE_FILENAME)?.value;
+  if (typeof resolveFilename !== "function") {
+    return;
+  }
+
+  Object.defineProperty(nodeModule.Module, RESOLVE_FILENAME, {
+    configurable: true,
+    writable: true,
+    value(this: unknown, ...given: unknown[]) {
+      const resolved: unknown = resolveFilename.apply(this, given);
+      return typeof resolved === "string" ? pinnedTo(resolved) ?? resolved : resolved;
+    }
+  });
+}
+
+/**
+ * Makes every later import and `require` of the projection in this thread load
+ * the copy the build wrote beside its bundle, whichever file asks.
  *
  * @param folder - The folder of the bundle.
  */
 export function keepShippedProjection(folder: string) {
-  nodeModule.registerHooks?.({
-    resolve(specifier, context, nextResolve) {
-      const resolved = nextResolve(specifier, context);
-      const url = shippedUrlOf({
-        folder,
-        url: resolved.url
-      });
-      return url === undefined ? resolved : {
-        ...resolved,
-        url
-      };
-    }
+  pinProjection(file => {
+    const shipped = shippedUrlOf({
+      folder,
+      url: pathToFileURL(file).href
+    });
+    return shipped === undefined ? undefined : fileURLToPath(shipped);
   });
 }
