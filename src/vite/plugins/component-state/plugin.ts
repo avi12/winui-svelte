@@ -1,0 +1,92 @@
+import { loadConfig } from "#src/config/load-config.js";
+import { isInsideFolder, PACKAGE_CODE_FOLDER, packageFolders } from "#src/vite/hot-swap/package-folders.js";
+import { rewriteStates } from "./rewrite.ts";
+import { isBuildingRunner } from "./runner-build.ts";
+import path from "node:path";
+import type { Plugin, ResolvedConfig } from "vite";
+
+const SERVE_COMMAND = "serve";
+const COMPONENT_PATTERN = /\.svelte$/u;
+const STATEFUL_PATTERN = /\.svelte(?:\.[jt]s)?$/u;
+// The swap the runtime and compiled components import, compiled to .js in dist; read by absolute path, as the hot swap's runtime is.
+const SWAP_FOLDER = path.join(import.meta.dirname, "..", "..", "..", "dev", "component-swap");
+
+function swapFile(name: string) {
+  return path.join(SWAP_FOLDER, `${name}${path.extname(import.meta.filename)}`).replaceAll(path.sep, "/");
+}
+
+// The package's own components make their state from what they are given (a
+// list row from its item), so theirs starts over with each mount.
+function isPackageFile(file: string) {
+  return [PACKAGE_CODE_FOLDER, ...packageFolders()].some(folder => isInsideFolder({
+    file,
+    folder
+  }));
+}
+
+/**
+ * Whether saved components keep their `$state`: under a dev server, unless
+ * the app's `winui.config.ts` says `dev.componentState: false`, and never in
+ * the serve run of a runner format build (`isBuildingRunner`), whose output an
+ * installed app ships. The config is read once, when the first file asks.
+ *
+ * An effect that guards on a kept flag is cleaned up on a save but not set up
+ * again, as the flag is kept. A `$state` a class field or a helper makes is
+ * kept only when the count of states for its label is equal and its
+ * initialiser reads no parameter; otherwise it starts over and the swap report
+ * says so.
+ */
+export function keptStateSettings() {
+  let root: string | undefined;
+  let isOn: Promise<boolean> | undefined;
+
+  async function readConfig(folder: string) {
+    const { dev } = await loadConfig(folder);
+    return dev?.componentState !== false;
+  }
+
+  async function isKeeping() {
+    if (root === undefined) {
+      return false;
+    }
+
+    isOn ??= readConfig(root);
+    return await isOn;
+  }
+
+  return {
+    /** Takes the settings of the Vite run. */
+    configure({ command, isProduction, root: folder }: Pick<ResolvedConfig, "command" | "isProduction" | "root">) {
+      const isDevelopment = command === SERVE_COMMAND && !isProduction && !isBuildingRunner();
+      root = isDevelopment ? folder : undefined;
+      isOn = undefined;
+    },
+    /** Whether the state made in a file is kept. */
+    async isKeptIn(file: string) {
+      return !isPackageFile(path.resolve(file)) && await isKeeping();
+    },
+    /** How Svelte's runtime imports the component swap; undefined when no state is kept. */
+    async swapModule() {
+      return await isKeeping() ? swapFile("index") : undefined;
+    }
+  };
+}
+
+/** The pass over compiled components and runes modules that makes their `$state`s ones a hot update carries over. */
+export function componentStatePlugin(settings: ReturnType<typeof keptStateSettings>) {
+  const plugin: Plugin = {
+    name: "winui-svelte:component-state",
+    apply: SERVE_COMMAND,
+    async transform(code, id) {
+      const isRewritten = STATEFUL_PATTERN.test(id) && await settings.isKeptIn(id);
+      return isRewritten ? rewriteStates({
+        code,
+        program: this.parse(code),
+        id,
+        runtimeImport: swapFile("keep"),
+        isComponent: COMPONENT_PATTERN.test(id)
+      }) : null;
+    }
+  };
+  return plugin;
+}

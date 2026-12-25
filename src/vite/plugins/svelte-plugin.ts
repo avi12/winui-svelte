@@ -8,6 +8,8 @@ import { winuiDiagnostics } from "#src/css/validate/preprocess.js";
 import type { CompileOptions, ModuleCompileOptions } from "svelte/compiler";
 import { compile, compileModule } from "svelte/compiler";
 import type { Plugin, Rollup } from "vite";
+import { componentStatePlugin, keptStateSettings } from "./component-state/plugin.ts";
+import { withComponentSites } from "./component-sites.ts";
 
 /**
  * Compiles `.svelte` components and `.svelte.js` / `.svelte.ts` runes modules
@@ -133,20 +135,24 @@ function pathOf(id: string) {
 export function svelteCompiler(options: CompileOptions) {
   let isDevelopment = false;
   let isServing = false;
+  const settings = keptStateSettings();
   const components = {
     name: SVELTE_PLUGIN_NAME,
     enforce: "pre",
     configResolved(config) {
       isDevelopment = !config.isProduction;
       isServing = config.command === SERVE_COMMAND;
+      settings.configure(config);
     },
-    transform(code, id) {
+    async transform(code, id) {
       const filename = pathOf(id);
       if (isPatchedRuntime(filename)) {
-        return patchSvelteRuntime({
+        const patched = patchSvelteRuntime({
           filename,
-          source: code
+          source: code,
+          swapModule: await settings.swapModule()
         });
+        return patched === code ? null : patched;
       }
 
       const isComponent = COMPONENT_PATTERN.test(filename) && id === filename;
@@ -160,38 +166,41 @@ export function svelteCompiler(options: CompileOptions) {
           source: code,
           filename
         });
-        const { js, warnings } = compile(
-          scopedMarkup({
-            source: code,
-            file: filename,
-            filename,
-            rootDir: options.rootDir
-          }), {
-            ...options,
-            dev: isDevelopment,
-            hmr: isDevelopment && isServing,
-            css: "external",
-            filename
-          }
-        );
+        const markup = scopedMarkup({
+          source: code,
+          file: filename,
+          filename,
+          rootDir: options.rootDir
+        });
+        const { js, warnings } = compile(markup, {
+          ...options,
+          dev: isDevelopment,
+          hmr: isDevelopment && isServing,
+          css: "external",
+          filename
+        });
         reportWarnings({
           context: this,
           warnings,
           filename
         });
-        return {
-          code: withAttachedOwners({
+        const compiled = withAttachedOwners({
+          source: code,
+          code: withElementStyling({
+            filename,
             source: code,
-            code: withElementStyling({
-              filename,
+            code: withElementAnimation({
               source: code,
-              code: withElementAnimation({
-                source: code,
-                code: js.code,
-                isComponent: true
-              })
+              code: js.code,
+              isComponent: true
             })
-          }),
+          })
+        });
+        return {
+          code: await settings.isKeptIn(filename) ? withComponentSites({
+            markup,
+            code: compiled
+          }) : compiled,
           map: plainSourceMap(js.map)
         };
       } catch (error) {
@@ -262,5 +271,5 @@ export function svelteCompiler(options: CompileOptions) {
       }
     }
   } satisfies Plugin;
-  return [components, modules, editor];
+  return [components, modules, componentStatePlugin(settings), editor];
 }
