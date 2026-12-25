@@ -120,6 +120,20 @@ export interface DevConfig {
    * serve the threads with, so the build and a later run answer the same modules.
    */
   readonly configFile?: string;
+
+  /**
+   * Whether a saved component keeps its `$state` (the default); `false` makes
+   * each save start the component's state over. A runner-format build carries
+   * none of the state keeping, whatever this says.
+   *
+   * What a save does not carry over: what the old version's teardown
+   * (`onDestroy`, an effect's cleanup) writes to a `$state` is put back, except
+   * a mutation of a deep proxy, which stays; an effect that guards on a kept
+   * flag is cleaned up but not set up again, as the flag is kept; a `$state` a
+   * class field or a helper makes is kept only when the count of states for
+   * its label is equal and its initialiser reads no parameter.
+   */
+  readonly componentState?: boolean;
 }
 
 /** What a hook is given: the app's folder and where the build wrote. */
@@ -157,6 +171,7 @@ const KEYS = z.strictObject({
       ui: z.string().optional()
     }).optional(),
     configFile: z.string().optional(),
+    componentState: z.boolean().optional(),
     builds: z.array(
       z.union([
         z.strictObject({
