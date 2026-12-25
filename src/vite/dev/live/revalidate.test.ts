@@ -75,7 +75,7 @@ test("equal code is skipped (timestamps and source maps aside), changed code is 
      code: "export const a = 2;" 
   })
   );
-  assert.deepEqual(await staleModules(runner), ["/edited.ts"]);
+  assert.deepEqual((await staleModules(runner)).urls, ["/edited.ts"]);
 });
 
 test("a changed external marks its importers stale; an unchanged one does not", async () => {
@@ -86,7 +86,7 @@ test("a changed external marks its importers stale; an unchanged one does not", 
     }]
   ]);
   const runner = await runnerOver(served);
-  assert.deepEqual(await staleModules(runner), []);
+  assert.deepEqual((await staleModules(runner)).urls, []);
 });
 
 test("a 2000 module graph compares in one pass", async () => {
@@ -107,5 +107,5 @@ test("a 2000 module graph compares in one pass", async () => {
      code: "export const v = -1;" 
   })
   );
-  assert.deepEqual(await staleModules(runner), ["/m7.ts"]);
+  assert.deepEqual((await staleModules(runner)).urls, ["/m7.ts"]);
 });

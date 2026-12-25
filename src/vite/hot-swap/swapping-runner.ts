@@ -1,13 +1,15 @@
 import { takeClosureReports } from "./closures/report.ts";
 import type { ClosureSwapReport } from "./closures/report.ts";
 import { removedExports, stillBound } from "./removed-exports.ts";
-import { COMMON_JS_EXPORTS } from "#src/vite/dev/live/module-type.js";
+import { withCommonJsNames } from "./common-js-names.ts";
+import { isModuleExports, repoint, SwappingModules } from "./swapping-modules.ts";
+import type { ModuleNode } from "./swapping-modules.ts";
+import { disposeModules, undoChange } from "./undo-change.ts";
 import { forgetCommonJs } from "#src/vite/dev/live/node.js";
 import path from "node:path";
 import type { ModuleRunnerContext } from "vite/module-runner";
 import {
   ESModulesEvaluator,
-  EvaluatedModules,
   ModuleRunner,
   ssrDynamicImportKey,
   ssrExportAllKey,
@@ -25,7 +27,13 @@ import {
  * evaluation's bindings, so an importer reads the module's newest values.
  * A Svelte component is left out: its HMR keeps its own identity.
  */
-type ModuleNode = Parameters<EvaluatedModules["invalidateModule"]>[0];
+/** What the server answers differently for the modules a runner has loaded (`live/revalidate.ts`). */
+interface IncomingChanges {
+  /** The new code of each changed module, by module id. */
+  readonly codes: ReadonlyMap<string, string>;
+  /** The ids of the changed modules that Node loads itself. */
+  readonly externals: readonly string[];
+}
 
 /** What the runner is told of each re-evaluation, applied or not. */
 export interface SwapListener {
@@ -39,8 +47,6 @@ export interface SwapListener {
 }
 
 const COMPONENT_EXTENSION = ".svelte";
-// The stack frame of the module's own code: `file:line:column`.
-const framePosition = /:(\d+):(\d+)\)?$/u;
 
 type ModuleBody = (...context: unknown[]) => Promise<void>;
 type ModuleBodyConstructor = new (...source: string[]) => ModuleBody;
@@ -58,43 +64,6 @@ const CONTEXT_KEYS = [
   ssrExportAllKey,
   ssrExportNameKey
 ] as const;
-
-function isExportsObject(value: unknown): value is object {
-  return typeof value === "function" || typeof value === "object" && value !== null;
-}
-
-/**
- * A CommonJS module's namespace with every name of its exports object: Node
- * lists only the names it finds by reading the source, and a runner-format
- * build's copy (`runner-format/externals.ts`) none, so a name imported, or
- * read from a dynamic `import()`'s namespace, would be missing. A name reads
- * the exports object at each access, as a CommonJS importer would.
- */
-function withCommonJsNames(namespace: unknown) {
-  if (!isExportsObject(namespace)) {
-    return namespace;
-  }
-
-  const exports: unknown = Reflect.get(namespace, COMMON_JS_EXPORTS);
-  if (!isExportsObject(exports)) {
-    return namespace;
-  }
-
-  const missing = Object.keys(exports).filter(name => !(name in namespace));
-  if (missing.length === 0) {
-    return namespace;
-  }
-
-  const complete: Record<string, unknown> = { ...namespace };
-  for (const name of missing) {
-    Object.defineProperty(complete, name, {
-      enumerable: true,
-      get: () => Reflect.get(exports, name)
-    });
-  }
-
-  return complete;
-}
 
 /**
  * Vite's own evaluator, without the `Object.seal` it ends with: a sealed
@@ -123,91 +92,16 @@ export class SwappableEvaluator extends ESModulesEvaluator {
   }
 }
 
-// What a module had before it was invalidated, to give it back when the
-// evaluation that replaces it fails.
-interface Evaluation {
-  readonly evaluated: boolean;
-  readonly meta: ModuleNode["meta"];
-  readonly map: ModuleNode["map"];
-  readonly promise: ModuleNode["promise"];
-  readonly exports: object;
-  readonly imports: readonly string[];
-}
-
-class SwappingModules extends EvaluatedModules {
-  // Every exports object a module had, by module id: importers of each
-  // evaluation hold their own.
-  readonly history = new Map<string, object[]>();
-
-  // The evaluation each module had when it was last invalidated, by module id.
-  private readonly previous = new Map<string, Evaluation>();
-
-  override invalidateModule(node: ModuleNode) {
-    const exports: unknown = node.exports;
-    const hasExports = typeof exports === "object" && exports !== null;
-    if (hasExports) {
-      const previous = this.history.get(node.id) ?? [];
-      previous.push(exports);
-      this.history.set(node.id, previous);
-      this.previous.set(node.id, {
-        evaluated: node.evaluated,
-        meta: node.meta,
-        map: node.map,
-        promise: node.promise,
-        exports,
-        imports: [...node.imports]
-      });
-    }
-
-    super.invalidateModule(node);
-  }
-
-  /** The module's new evaluation is live: what it had before is no longer needed. */
-  commit(id: string) {
-    this.previous.delete(id);
-  }
-
-  /**
-   * Gives a module back the evaluation it had before it was invalidated, after
-   * the one that was to replace it failed: its importers and later imports get
-   * its exports again, never the failure (a rejected evaluation the runner
-   * would otherwise hand every later importer). A module with nothing kept is
-   * left as it is.
-   */
-  restore(node: ModuleNode) {
-    const evaluation = this.previous.get(node.id);
-    if (evaluation === undefined) {
-      return;
-    }
-
-    this.previous.delete(node.id);
-    this.history.get(node.id)?.pop();
-    const { imports, ...state } = evaluation;
-    Object.assign(node, state);
-    for (const id of imports) {
-      node.imports.add(id);
-    }
-  }
-}
-
-function repoint({ stale, current }: {
-  stale: object;
-  current: object;
+// A Svelte component is left out: its HMR keeps its own identity
+function repointableExports({ mod, exports }: {
+  mod: ModuleNode;
+  exports: unknown;
 }) {
-  for (const key of Reflect.ownKeys(stale)) {
-    const isGone = key !== Symbol.toStringTag && !Reflect.has(current, key);
-    if (isGone) {
-      Reflect.deleteProperty(stale, key);
-    }
+  if (mod.file.endsWith(COMPONENT_EXTENSION)) {
+    return null;
   }
 
-  for (const key of Reflect.ownKeys(current)) {
-    const descriptor = Reflect.getOwnPropertyDescriptor(current, key);
-    const isExport = key !== Symbol.toStringTag && descriptor !== undefined;
-    if (isExport) {
-      Reflect.defineProperty(stale, key, descriptor);
-    }
-  }
+  return isModuleExports(exports) ? exports : null;
 }
 
 /** A swap refused because the new code dropped an export its importers still read. */
@@ -215,26 +109,20 @@ class RemovedExportError extends Error {
   override readonly name = "RemovedExportError";
 }
 
-/** Where in `file` an error was thrown, as `file:line:column`, from its stack. */
-export function locationOf({ file, error }: {
-  file: string;
-  error: unknown;
-}) {
-  const stack = error instanceof Error ? error.stack ?? "" : "";
-  const name = path.basename(file);
-  const frame = stack.split("\n").find(line => line.includes(name) && framePosition.test(line));
-  const position = frame === undefined ? null : framePosition.exec(frame);
-  if (position === null) {
-    return file;
-  }
-
-  return `${path.normalize(file)}:${position[1]}:${position[2]}`;
-}
-
 /** A module runner whose modules swap in place (see the top of this file). */
 export class SwappingModuleRunner extends ModuleRunner {
   private readonly listener: SwapListener;
   private readonly swappingModules: SwappingModules;
+
+  // The new code of each module of the change being applied, by module id
+  private incoming: ReadonlyMap<string, string> | null = null;
+
+  // The modules evaluating as one (`evaluateAllOrNone`), which one failure ends
+  private swapSet: {
+    readonly ids: ReadonlySet<string>;
+    isFailed: boolean;
+  } | null = null;
+  private isUndoing = false;
 
   constructor({ options, evaluator, listener }: {
     options: Omit<ConstructorParameters<typeof ModuleRunner>[0], "evaluatedModules">;
@@ -256,14 +144,25 @@ export class SwappingModuleRunner extends ModuleRunner {
    * evaluation of the module once it has evaluated here (`recovery.ts`).
    */
   inherit(previous: SwappingModuleRunner) {
+    this.swappingModules.inheritHeld(previous.swappingModules);
     for (const node of previous.swappingModules.idToModuleMap.values()) {
       const exports: unknown = node.exports;
       const older = previous.swappingModules.history.get(node.id) ?? [];
-      const held = typeof exports === "object" && exports !== null ? [...older, exports] : [...older];
+      const held = isModuleExports(exports) ? [...older, exports] : [...older];
       if (held.length > 0) {
         this.swappingModules.history.set(node.id, held);
       }
     }
+  }
+
+  /** Whether a loaded module belongs to a package that never swaps in a running thread (`held-packages.ts`). */
+  isHeld(node: ModuleNode) {
+    return this.swappingModules.isHeld(node);
+  }
+
+  /** The versions of those packages this thread runs, by name, where its manifest could be read. */
+  get heldVersions() {
+    return this.swappingModules.heldVersions;
   }
 
   /**
@@ -292,35 +191,82 @@ export class SwappingModuleRunner extends ModuleRunner {
   }
 
   /**
-   * Evaluates loaded modules again as one change: none keeps what it had while
-   * another evaluates, so each reads the new code of the others. One that fails
-   * keeps the evaluation it had, as with `evaluateAgain`.
+   * Evaluates loaded modules again as one change: each reads the new code of
+   * the others, and either all of them take their new code or all go on with
+   * the code they had. The change stays open afterwards, for what else belongs
+   * to it (the updates of components): `undo` takes back every module of
+   * `changes` that has run new code since, and `commit` ends it.
    *
-   * @param urls - The modules' urls, as the runner knows them.
-   * @returns What each failed one failed with, by url.
+   * @param options - The urls to evaluate, and what the server answers differently.
    */
-  async evaluateTogether(urls: readonly string[]) {
-    const nodes = urls.flatMap(url => this.swappingModules.getModuleByUrl(url) ?? []);
-    for (const node of nodes) {
-      const dispose = this.hmrClient?.disposeMap.get(node.url);
-      await dispose?.(this.hmrClient?.dataMap.get(node.url));
-    }
-
-    for (const node of nodes) {
-      this.swappingModules.invalidateModule(node);
-    }
-
-    const failures = new Map<string, unknown>();
-    for (const node of nodes) {
+  async evaluateAllOrNone({ urls, changes }: {
+    urls: readonly string[];
+    changes: IncomingChanges;
+  }) {
+    const modules = this.swappingModules;
+    const nodes = urls.flatMap(url => modules.getModuleByUrl(url) ?? []);
+    const snapshot = this.swappingModules.snapshot([...nodes.map(node => node.id), ...changes.codes.keys(), ...changes.externals]);
+    const disposers = new Map(this.hmrClient?.disposeMap);
+    const ids = new Set(nodes.map(node => node.id));
+    const undo = async (accepted: readonly string[]) => {
+      this.incoming = null;
+      this.isUndoing = true;
       try {
-        await this.import(node.url);
-      } catch (error) {
-        this.swappingModules.restore(node);
-        failures.set(node.url, error);
+        await undoChange({
+          runner: this,
+          modules,
+          snapshot,
+          disposers,
+          always: ids,
+          accepted
+        });
+      } finally {
+        this.isUndoing = false;
+      }
+    };
+    for (const id of changes.externals) {
+      const node = modules.getModuleById(id);
+      if (node !== undefined) {
+        modules.invalidateModule(node);
       }
     }
 
-    return failures;
+    this.incoming = changes.codes;
+    this.swapSet = {
+      ids,
+      isFailed: false
+    };
+    let failure: unknown;
+    try {
+      await disposeModules({
+        runner: this,
+        nodes
+      });
+      for (const node of nodes) {
+        modules.invalidateModule(node);
+      }
+
+      for (const node of nodes) {
+        await this.import(node.url);
+      }
+    } catch (error) {
+      failure = error ?? new Error("a module threw nothing");
+    } finally {
+      this.swapSet = null;
+    }
+
+    if (failure !== undefined) {
+      await undo([]);
+    }
+
+    return {
+      /** What the first module that failed threw; the change is undone then. */
+      failure,
+      undo,
+      commit: () => {
+        this.incoming = null;
+      }
+    };
   }
 
   // The exports the new code dropped or renamed that an importer still reads:
@@ -342,7 +288,8 @@ export class SwappingModuleRunner extends ModuleRunner {
 
     return [...mod.importers].flatMap(importerId => {
       const meta = this.swappingModules.getModuleById(importerId)?.meta;
-      const code = meta !== undefined && "code" in meta ? meta.code : undefined;
+      // An importer that changes in the same swap is judged by its new code
+      const code = this.incoming?.get(importerId) ?? (meta !== undefined && "code" in meta ? meta.code : undefined);
       const bound = code === undefined ? [] : stillBound({
         code,
         source: mod.url,
@@ -353,6 +300,42 @@ export class SwappingModuleRunner extends ModuleRunner {
   }
 
   protected override async directRequest(url: string, mod: ModuleNode, callstack: string[]) {
+    const exports: unknown = await this.requestSwapping({
+      url,
+      mod,
+      callstack
+    });
+    this.swappingModules.holdEvaluated(mod);
+    return exports;
+  }
+
+  // Said once for a set, by the module that failed first: those importing it fail with it.
+  private failSwap({ mod, error }: {
+    mod: ModuleNode;
+    error: unknown;
+  }) {
+    const set = this.swapSet?.ids.has(mod.id) === true ? this.swapSet : null;
+    const isSaid = this.isUndoing || set?.isFailed === true;
+    if (!isSaid) {
+      this.listener.onFailed({
+        file: path.normalize(mod.file),
+        error
+      });
+    }
+
+    if (set === null) {
+      this.swappingModules.restore(mod);
+      return;
+    }
+
+    set.isFailed = true;
+  }
+
+  private async requestSwapping({ url, mod, callstack }: {
+    url: string;
+    mod: ModuleNode;
+    callstack: string[];
+  }) {
     const previous = this.swappingModules.history.get(mod.id) ?? [];
     const isSwap = previous.length > 0 && mod.meta !== undefined && !("externalize" in mod.meta);
     if (!isSwap) {
@@ -365,29 +348,29 @@ export class SwappingModuleRunner extends ModuleRunner {
       exports = await super.directRequest(url, mod, callstack);
     } catch (error) {
       // Said first, while the source map is still the failed code's.
-      this.listener.onFailed({
-        file,
+      this.failSwap({
+        mod,
         error
       });
-      this.swappingModules.restore(mod);
       throw error;
     }
 
-    const isComponent = mod.file.endsWith(COMPONENT_EXTENSION);
-    // A Svelte component is left out: its HMR keeps its own identity
-    const plain = typeof exports === "object" && exports !== null && !isComponent ? exports : null;
-    const stillRead = plain === null ? [] : this.stillReadRemovedExports({
+    const plain = repointableExports({
+      mod,
+      exports
+    });
+    const isUnchecked = plain === null || this.isUndoing;
+    const stillRead = isUnchecked ? [] : this.stillReadRemovedExports({
       mod,
       stale: previous,
       current: plain
     });
     if (stillRead.length > 0) {
       const error = new RemovedExportError(`the new code no longer exports ${stillRead.join("; ")}: the module keeps the code it had`);
-      this.listener.onFailed({
-        file,
+      this.failSwap({
+        mod,
         error
       });
-      this.swappingModules.restore(mod);
       throw error;
     }
 
@@ -402,11 +385,13 @@ export class SwappingModuleRunner extends ModuleRunner {
       }
     }
 
-    const { onClosures } = this.listener;
-    if (onClosures !== undefined) {
-      for (const report of takeClosureReports(file)) {
-        onClosures(report);
-      }
+    const closures = takeClosureReports(file);
+    if (this.isUndoing) {
+      return exports;
+    }
+
+    for (const report of closures) {
+      this.listener.onClosures?.(report);
     }
 
     this.listener.onSwapped(file);

@@ -2,7 +2,26 @@ import { errorOf } from "#src/vite/compile/diagnostics.js";
 import type { DevSwapReport } from "#src/dev/runtime/swap-report.js";
 import { noteUnswappable, rollBackSwap } from "#src/dev/runtime/swap-report.js";
 import type { SwapListener } from "#src/vite/hot-swap/swapping-runner.js";
-import { locationOf } from "#src/vite/hot-swap/swapping-runner.js";
+import path from "node:path";
+
+// The stack frame of the module's own code: `file:line:column`.
+const framePosition = /:(\d+):(\d+)\)?$/u;
+
+/** Where in `file` an error was thrown, as `file:line:column`, from its stack. */
+function locationOf({ file, error }: {
+  file: string;
+  error: unknown;
+}) {
+  const stack = error instanceof Error ? error.stack ?? "" : "";
+  const name = path.basename(file);
+  const frame = stack.split("\n").find(line => line.includes(name) && framePosition.test(line));
+  const position = frame === undefined ? null : framePosition.exec(frame);
+  if (position === null) {
+    return file;
+  }
+
+  return `${path.normalize(file)}:${position[1]}:${position[2]}`;
+}
 
 /**
  * What a module runner gathers while a hot update applies: the files that

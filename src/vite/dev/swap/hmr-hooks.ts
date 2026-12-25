@@ -3,8 +3,11 @@ import { holdOrphans } from "#src/window/host/orphan-hold.js";
 import { SwappableEvaluator, SwappingModuleRunner } from "#src/vite/hot-swap/swapping-runner.js";
 import type { SwapListener } from "#src/vite/hot-swap/swapping-runner.js";
 import { duplicateModules, isInconsistentFailure, rebuildGraph } from "#src/vite/dev/swap/recovery.js";
-import { inOneGo } from "#src/vite/dev/swap/one-go.js";
-import { guardFailedSwaps } from "#src/vite/dev/failed-swap-guard.js";
+import { applyChange } from "#src/vite/dev/swap/change/apply-change.js";
+import type { ChangeOptions } from "#src/vite/dev/swap/change/apply-change.js";
+import { holdPackages } from "#src/vite/dev/swap/change/hold-packages.js";
+import { createOpenChange } from "#src/vite/dev/swap/change/open-change.js";
+import { applyUpdate, hookSwaps, swapLogger } from "#src/vite/dev/swap/client-hooks.js";
 import { takeCurrentCode } from "#src/vite/dev/swap/current-code.js";
 import { forgetPrunedModules } from "#src/vite/dev/swap/pruned-modules.js";
 import { createFailedUpdates } from "#src/vite/dev/swap/failed-updates.js";
@@ -12,13 +15,10 @@ import type { createSwapCollector } from "#src/vite/dev/swap/collector.js";
 import type { SwapResult } from "#src/vite/dev/swap/state/swap-result.js";
 import { format } from "node:util";
 import type { HotPayload } from "vite";
-import type { HMRLogger, ModuleRunner, ModuleRunnerTransport } from "vite/module-runner";
+import type { ModuleRunnerTransport } from "vite/module-runner";
 import { createNodeImportMeta } from "vite/module-runner";
 
-const AFTER_UPDATE_EVENT = "vite:afterUpdate";
 const INVOKE_EVENT = "vite:invoke";
-
-type HmrClient = NonNullable<ModuleRunner["hmrClient"]>;
 
 /** What a runner logs: an error is described by where it is (a compile error's file and line), not dumped with everything it carries. */
 export type SwapLog = ReturnType<typeof swapLog>;
@@ -40,47 +40,6 @@ export function swapLog(send: (line: string) => void) {
   };
 }
 
-/** Vite's HMR logger over `log`; an error the collector already reported is left out. */
-function swapLogger({ log, reported }: {
-  readonly log: SwapLog;
-  readonly reported: WeakSet<Error>;
-}) {
-  const logger: HMRLogger = {
-    debug: log,
-    error(message) {
-      const isReported = message instanceof Error && reported.has(message);
-      if (!isReported) {
-        log(message);
-      }
-    }
-  };
-  return logger;
-}
-
-function hookSwaps({ hmrClient, log, reported, onResult, onApplied }: {
-  readonly hmrClient: HmrClient;
-  readonly log: SwapLog;
-  readonly reported: WeakSet<Error>;
-  readonly onResult: (result: SwapResult) => void;
-  readonly onApplied: () => void;
-}) {
-  Object.assign(hmrClient, {
-    warnFailedUpdate(error: Error, failedPath: string | string[]) {
-      if (!reported.has(error)) {
-        log(`${String(failedPath)} could not be swapped:`, error);
-      }
-    }
-  });
-  guardFailedSwaps({
-    hmrClient,
-    onResult
-  });
-  hmrClient.customListenersMap.set(AFTER_UPDATE_EVENT, [
-    ...hmrClient.customListenersMap.get(AFTER_UPDATE_EVENT) ?? [],
-    onApplied
-  ]);
-}
-
 const NO_TIMEOUT = 0;
 
 /** The line a runner talks to the dev module server over: a window's port, or a dev worker's line to its owner. */
@@ -98,6 +57,9 @@ export interface RecoveryReport {
   /** What the rebuild failed with: the thread then keeps the modules it had. */
   readonly error?: Error;
 }
+
+/** What `createSwapRunner` returns. */
+export type SwapRunner = ReturnType<typeof createSwapRunner>;
 
 /**
  * The module runner of a window or a dev worker: modules swap in place, the
@@ -138,6 +100,8 @@ export function createSwapRunner({ line, deliver, log, collector, onResult, onAp
   // A runner a failed rebuild dropped may still finish what it had begun
   // (a dynamic import); it no longer speaks for the thread.
   const discarded = new WeakSet<SwappingModuleRunner>();
+  const change = createOpenChange();
+  const loggedOnce = new Set<string>();
 
   function listenerOf(owner: () => SwappingModuleRunner) {
     function isHeard() {
@@ -161,8 +125,14 @@ export function createSwapRunner({ line, deliver, log, collector, onResult, onAp
         }
 
         collector.listener.onFailed(failure);
+        change.fail({
+          file: failure.file,
+          error: errorOf(failure.error)
+        });
 
-        if (isInconsistentFailure(failure)) {
+        // A change that fails is taken back whole, which leaves the thread as it was
+        const isInconsistent = !change.isOpen && isInconsistentFailure(failure);
+        if (isInconsistent) {
           schedule(`${failure.file} failed while it swapped: ${errorOf(failure.error).message}`);
         }
       }
@@ -197,6 +167,7 @@ export function createSwapRunner({ line, deliver, log, collector, onResult, onAp
       listener: listenerOf(() => created)
     });
     takeCurrentCode(created);
+    holdPackages(created);
     const { hmrClient } = created;
     if (hmrClient !== undefined) {
       forgetPrunedModules({
@@ -207,8 +178,16 @@ export function createSwapRunner({ line, deliver, log, collector, onResult, onAp
         hmrClient,
         log,
         reported,
-        onResult,
+        onResult(result) {
+          if (!change.takeResult(result)) {
+            onResult(result);
+          }
+        },
         onApplied() {
+          if (change.isOpen) {
+            return;
+          }
+
           onApplied();
           checkDuplicates();
         }
@@ -319,6 +298,34 @@ export function createSwapRunner({ line, deliver, log, collector, onResult, onAp
     }
   }
 
+  async function applyAsOne(options: Pick<ChangeOptions, "changes" | "onKept">) {
+    change.open();
+    try {
+      return await applyChange({
+        ...options,
+        runner,
+        open: change,
+        async update(payload) {
+          await applyUpdate({
+            hmrClient: runner.hmrClient,
+            payload
+          }).catch((error: unknown) => {
+            const failure = errorOf(error);
+            log("the hot update failed:", failure);
+            change.fail({ error: failure });
+          });
+          const retry = failedUpdates.retryAfter(payload);
+          if (retry !== null) {
+            held.push(retry);
+          }
+        }
+      });
+    } finally {
+      change.close();
+      replayHeld();
+    }
+  }
+
   // After the update in flight, never inside it, and one rebuild at a time.
   function schedule(reason: string) {
     if (isRecovering) {
@@ -351,14 +358,29 @@ export function createSwapRunner({ line, deliver, log, collector, onResult, onAp
     get runner() {
       return runner;
     },
-    /** Evaluates a loaded module again, or keeps the evaluation it had (`SwappingModuleRunner.evaluateAgain`). */
-    evaluateAgain: (url: string) => runner.evaluateAgain(url),
-    /** Evaluates loaded modules again as one change, with nothing running in between (`SwappingModuleRunner.evaluateTogether`). */
-    evaluateTogether: (urls: readonly string[]) => inOneGo({
-      runner,
-      targets: urls,
-      run: () => runner.evaluateTogether(urls)
-    }),
+    /** Notes an error that reached no update (a mount that failed): a change being applied is then taken back. */
+    noteFailure(error: Error) {
+      change.fail({ error });
+    },
+    /** The version of a held package (`change/held-packages.ts`) this thread runs, where it is known. */
+    heldVersion: (name: string) => runner.heldVersions.get(name),
+    /** Logs a line that would say the same again at each update. */
+    logOnce(text: string) {
+      if (!loggedOnce.has(text)) {
+        loggedOnce.add(text);
+        log(text);
+      }
+    },
+    /**
+     * Applies what the server answers differently as one change
+     * (`change/apply-change.ts`), after any rebuild already under way; the
+     * updates that arrive meanwhile wait for it.
+     */
+    applyChange(options: Pick<ChangeOptions, "changes" | "onKept">) {
+      const applied = recoveries.then(() => applyAsOne(options));
+      recoveries = applied.then(() => undefined, () => undefined);
+      return applied;
+    },
     /** Rebuilds the module graph in place (`recovery.ts`), after any rebuild already under way; resolves whether it applied. */
     recover(reason: string) {
       const rebuilt = recoveries.then(() => rebuild(reason));
@@ -372,7 +394,10 @@ export function createSwapRunner({ line, deliver, log, collector, onResult, onAp
           handler: rebuilding,
           payload
         });
-      } else if (rebuilding !== null) {
+      }
+
+      const isWaiting = !isAnswer && (rebuilding !== null || change.isOpen);
+      if (isWaiting) {
         held.push(payload);
         return;
       }

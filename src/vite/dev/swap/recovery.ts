@@ -103,7 +103,8 @@ export function isRuntimeFile(file: string) {
   }));
 }
 
-function isInPackage(node: ModuleNode) {
+/** Whether a module sits in the package's own code, components included. */
+export function isInPackage(node: ModuleNode) {
   return packageFolders().some(folder => isInsideFolder({
     file: path.normalize(node.file),
     folder
@@ -139,7 +140,8 @@ function keepDependencies({ previous, fresh }: {
 }) {
   const kept = new Set<string>();
   for (const node of previous.evaluatedModules.idToModuleMap.values()) {
-    if (!isDependency(node)) {
+    const isKept = previous.isHeld(node) || isDependency(node);
+    if (!isKept) {
       continue;
     }
 

@@ -4,12 +4,10 @@ import type { SwappingModuleRunner } from "#src/vite/hot-swap/swapping-runner.js
 import { commitSwap, formatSwapReport, rollBackSwap } from "#src/dev/runtime/swap-report.js";
 import { reportRecovery, reportSwapFailure } from "#src/dev/attach/dev-log.js";
 import type { MessagePort } from "node:worker_threads";
-import type { HotPayload } from "vite";
-import { LiveEvent } from "./live/events.ts";
+import { createDelivery } from "./live/deliver.ts";
 import { installLiveNode } from "./live/node.ts";
 import { createSwapCollector } from "./swap/collector.ts";
 import { createSwapRunner, swapLog } from "./swap/hmr-hooks.ts";
-import { duplicateModules, isPackageCode, isRuntimeFile } from "./swap/recovery.ts";
 import type { RunnerLine } from "./swap/hmr-hooks.ts";
 import type { SwapResult } from "./swap/state/swap-result.ts";
 import { SWAP_RESULT_EVENT, SwapResultKind } from "./swap/state/swap-result.ts";
@@ -63,12 +61,6 @@ declare module "vite/types/customEvent.d.ts" {
   }
 }
 
-const FULL_RELOAD = "full-reload";
-
-function isHotPayload(value: unknown): value is HotPayload {
-  return typeof value === "object" && value !== null && "type" in value;
-}
-
 function posixPath(file: string) {
   return file.replaceAll("\\", "/");
 }
@@ -98,8 +90,6 @@ export function createWindowModuleRunner(port: MessagePort) {
 
 /** `createWindowModuleRunner` over any line to the server. */
 export function createLineModuleRunner({ line, mapExternal }: LineModuleRunnerOptions) {
-  let reloads = Promise.resolve();
-
   // The dev server folds each result into its reload state (`reloadState`).
   function reportResult(result: SwapResult) {
     line.send({
@@ -166,6 +156,12 @@ export function createLineModuleRunner({ line, mapExternal }: LineModuleRunnerOp
     }
 
     const nodes = [...swap.runner.evaluatedModules.getModulesByFile(posixPath(triggeredBy)) ?? []];
+    const isHeld = nodes.some(node => swap.runner.isHeld(node));
+    if (isHeld) {
+      swap.logOnce(`${triggeredBy} changed: its package cannot change in a running thread, so it goes on as it is until the app's next start`);
+      return;
+    }
+
     const isUnloaded = nodes.length === 0;
     if (isUnloaded) {
       log(`${triggeredBy} changed: Vite asked for a full reload, but the window has not loaded this file; nothing reloads, and each module takes new settings at its next change`);
@@ -206,23 +202,10 @@ export function createLineModuleRunner({ line, mapExternal }: LineModuleRunnerOp
   const { reported } = collector;
   const live = installLiveNode();
   // The comparison code loads on the first revalidation, which a plain edit never needs.
-  const loadRevalidation = lazy(() => import("./live/revalidate.ts"));
+  const loadChanges = lazy(() => import("./swap/change/take-changes.ts"));
 
-  // A module that could not be evaluated again keeps its code (`evaluateAgain`),
-  // and says why in the run's output and to the app's `onDevLog` listeners.
-  async function evaluateAgainKeeping(url: string) {
-    const failure = await swap.evaluateAgain(url);
-    if (failure === undefined) {
-      return true;
-    }
-
-    reportKept({
-      url,
-      failure
-    });
-    return false;
-  }
-
+  // A module that could not be evaluated again keeps its code, and says why in
+  // the run's output and to the app's `onDevLog` listeners.
   function reportKept({ url, failure }: {
     url: string;
     failure: unknown;
@@ -239,127 +222,44 @@ export function createLineModuleRunner({ line, mapExternal }: LineModuleRunnerOp
     });
   }
 
-  function nodeOf(url: string) {
-    return swap.runner.evaluatedModules.getModuleByUrl(url);
-  }
-
-  // The modules the server now answers differently, swapped as one: the
-  // package's own code first, all at once, then those that evaluate again in
-  // place, then those that accept themselves (a component keeps its HMR),
-  // whose update commits the whole swap once; a module that fails keeps its
-  // code and the rest still swap. Nothing changed, nothing evaluates again.
+  // The modules the server now answers differently, swapped as one change (`swap/change`).
   async function revalidate() {
-    const { staleModules } = await loadRevalidation();
-    const stale = await staleModules(swap.runner);
-    if (stale.length === 0) {
+    const { takeChanges } = await loadChanges();
+    const outcome = await takeChanges({
+      swap,
+      log,
+      onKept: reportKept
+    });
+    if (outcome === null) {
       return;
     }
 
-    // A changed hot swap runtime runs every module: the graph is made again on it, with everything else that changed
-    const isRuntimeChanged = stale.some(url => isRuntimeFile(nodeOf(url)?.file ?? url));
-    const isRebuilt = isRuntimeChanged && await swap.recover("the package's hot swap runtime changed");
-    if (isRebuilt) {
-      reportResult({ kind: SwapResultKind.RESET });
+    const { result, undoneBy } = outcome;
+    if (undoneBy === undefined) {
+      reportResult(result);
       notifySwapped();
       return;
     }
 
-    const packageCode = stale.filter(url => {
-      const node = nodeOf(url);
-      return node !== undefined && isPackageCode(node);
-    });
-    const failures = await swap.evaluateTogether(packageCode);
-    for (const [url, failure] of failures) {
-      reportKept({
-        url,
-        failure
-      });
+    const isReported = reported.has(undoneBy);
+    if (isReported) {
+      reportResult(result);
+    } else {
+      reportFailure(undoneBy);
     }
 
-    const remaining = stale.filter(url => !packageCode.includes(url));
-    const accepting = remaining.filter(url => swap.runner.hmrClient?.hotModulesMap.has(url) === true);
-    const outcomes = packageCode.map(url => !failures.has(url));
-    for (const url of remaining.filter(item => !accepting.includes(item))) {
-      outcomes.push(await evaluateAgainKeeping(url));
-    }
-
-    // A file loaded as two modules rebuilds the graph so that every module runs on one consistent build.
-    const copies = duplicateModules(swap.runner);
-    if (copies.length > 0) {
-      await swap.recover(`a file is loaded as two modules (${copies.join(", ")})`);
-    }
-
-    if (accepting.length === 0) {
-      const failed = outcomes.filter(isApplied => !isApplied).length;
-      reportResult(
-        failed === 0 ? { kind: SwapResultKind.RESET } : {
-          kind: SwapResultKind.FAILED,
-          reason: `${failed} module(s) kept the code they had`
-        }
-      );
-      notifySwapped();
-      return;
-    }
-
-    // No file changed in the server's eyes, so it asks for no new evaluation by itself.
-    for (const url of accepting) {
-      const node = nodeOf(url);
-      if (node !== undefined) {
-        swap.runner.evaluatedModules.invalidateModule(node);
-      }
-    }
-
-    swap.handleSafely({
-      type: "update",
-      updates: accepting.map(url => ({
-        type: "js-update",
-        path: url,
-        acceptedPath: url,
-        timestamp: Date.now()
-      }))
-    });
+    collector.take();
   }
 
-  function deliver(message: unknown) {
-    if (!isHotPayload(message)) {
-      return;
-    }
-
-    const isRevalidation = message.type === "custom" && message.event === LiveEvent.REVALIDATE;
-    if (isRevalidation) {
-      reloads = reloads.then(revalidate).catch((error: unknown) => reportFailure(errorOf(error)));
-      return;
-    }
-
-    const isAsset = message.type === "custom" && message.event === LiveEvent.ASSET;
-    if (isAsset) {
-      const count = live.reloadAsset(String(message.data));
-      log(`${String(message.data)} changed: ${count} image(s) read it again`);
-      reportResult({ kind: SwapResultKind.APPLIED });
-      return;
-    }
-
-    const isRebuilt = message.type === "custom" && message.event === LiveEvent.DOTNET;
-    if (isRebuilt) {
-      try {
-        const isReplaced = live.replaceLibrary(String(message.data));
-        log(`${String(message.data)} was rebuilt: ${isReplaced ? "its controls are made again" : "no loaded library has that name, so nothing changes until the app is restarted"}`);
-        reportResult({ kind: SwapResultKind.APPLIED });
-      } catch (error) {
-        reportFailure(errorOf(error));
-      }
-
-      return;
-    }
-
-    const isFullReload = message.type === FULL_RELOAD;
-    if (isFullReload) {
-      reloads = reloads.then(() => reloadInPlace(message.triggeredBy)).catch((error: unknown) => reportFailure(errorOf(error)));
-      return;
-    }
-
-    swap.handleSafely(message);
-  }
+  const deliver = createDelivery({
+    log,
+    live,
+    revalidate,
+    reloadInPlace,
+    reportResult,
+    reportFailure,
+    handle: payload => swap.handleSafely(payload)
+  });
 
   // Under the dev server, an error nothing caught (thrown in a microtask or a
   // timer during a swap) is reported like a failed swap: left uncaught, it
@@ -368,6 +268,7 @@ export function createLineModuleRunner({ line, mapExternal }: LineModuleRunnerOp
   function reportThrown(thrown: unknown) {
     const error = errorOf(thrown);
     swap.noteThrown(error);
+    swap.noteFailure(error);
     reportFailure(error);
   }
 
@@ -376,7 +277,11 @@ export function createLineModuleRunner({ line, mapExternal }: LineModuleRunnerOp
   // A component whose new version could not mount (`runtime-patch.ts`): the
   // one on screen stays, and the report says where the new one threw.
   Object.assign(globalThis, {
-    [Symbol.for(HOT_UPDATE_FAILED)]: (report: unknown) => log(errorOf(report))
+    [Symbol.for(HOT_UPDATE_FAILED)](report: unknown) {
+      const error = errorOf(report);
+      log(error);
+      swap.noteFailure(error);
+    }
   });
   const swap = createSwapRunner({
     line,

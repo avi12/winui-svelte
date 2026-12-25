@@ -33,11 +33,15 @@ function wantsCached(options: unknown) {
  * Fetches `targets` and whatever they import that is not loaded, then calls
  * `run`, whose imports are answered with it. A module that could not be fetched
  * is left for the evaluation to ask for, which reports it.
+ *
+ * @throws What a target failed to be fetched with, when `isWhole`; nothing has run then.
  */
-export async function inOneGo<TResult>({ runner, targets, run }: {
+export async function inOneGo<TResult>({ runner, targets, isWhole = false, run }: {
   runner: ModuleRunner;
   /** The urls or ids that `run` imports. */
   targets: readonly string[];
+  /** Whether `run` needs every target: one that cannot be fetched ends it before it starts. */
+  isWhole?: boolean;
   run: () => Promise<TResult>;
 }) {
   const connected: unknown = runner;
@@ -70,7 +74,14 @@ export async function inOneGo<TResult>({ runner, targets, run }: {
     const answer = await invoke(FETCH_MODULE, [url, importer, {
       cached: false,
       startOffset
-    }]).catch(() => null);
+    }]).catch((error: unknown) => {
+      const isNeeded = isWhole && wanted.has(url);
+      if (isNeeded) {
+        throw error;
+      }
+
+      return null;
+    });
     if (answer === null) {
       return;
     }

@@ -1,9 +1,10 @@
-import { reportRecovery } from "#src/dev/attach/dev-log.js";
+import { reportRecovery, reportSwapFailure } from "#src/dev/attach/dev-log.js";
 import { hasEntryStarted } from "#src/dev/workers/entry-started.js";
 import { commitSwap, rollBackSwap } from "#src/dev/runtime/swap-report.js";
+import { isHotPayload } from "#src/vite/dev/live/deliver.js";
 import { LiveEvent } from "#src/vite/dev/live/events.js";
+import { installLiveNode } from "#src/vite/dev/live/node.js";
 import { errorOf } from "#src/vite/compile/diagnostics.js";
-import type { HotPayload } from "vite";
 import { LOG_EVENT } from "#src/vite/dev/runner.js";
 import type { SwapResult } from "#src/vite/dev/swap/state/swap-result.js";
 import { SwapResultKind } from "#src/vite/dev/swap/state/swap-result.js";
@@ -12,10 +13,6 @@ import { createSwapRunner, swapLog } from "#src/vite/dev/swap/hmr-hooks.js";
 import type { Peer } from "./link.ts";
 import { rolledBackMessage, swappedMessage } from "./reports.ts";
 
-
-function isHotPayload(value: unknown): value is HotPayload {
-  return typeof value === "object" && value !== null && "type" in value;
-}
 
 const INVOKE_EVENT = "vite:invoke";
 const REQUEST_PREFIX = "send:";
@@ -47,6 +44,7 @@ function posixPath(file: string) {
  * @returns What loads the worker's entry.
  */
 export function createWorkerModuleRunner(peer: Peer) {
+  installLiveNode();
   let reloads = Promise.resolve();
   // The files of the update being applied, for a failure that names none (a module that no longer compiles)
   let updating: string[] = [];
@@ -128,7 +126,7 @@ export function createWorkerModuleRunner(peer: Peer) {
   // file this worker never loaded is none of its business.
   async function reloadInPlace(triggeredBy: string | undefined) {
     const nodes = triggeredBy === undefined ? [] : [...swap.runner.evaluatedModules.getModulesByFile(posixPath(triggeredBy)) ?? []];
-    for (const node of nodes) {
+    for (const node of nodes.filter(item => !swap.runner.isHeld(item))) {
       swap.runner.evaluatedModules.invalidateModule(node);
       await swap.runner.import(node.url);
     }
@@ -136,14 +134,28 @@ export function createWorkerModuleRunner(peer: Peer) {
     notifySwapped();
   }
 
-  // A worker takes a rebuilt package, or a server that restarted, by rebuilding its module graph from it
-  // (`recovery.ts`): every module then runs on the one finished build.
+  // A rebuilt package, or a server that restarted, reaches a worker as it
+  // reaches a window (`swap/change`): what differs swaps as one change, and
+  // an app module that did not change never runs again.
   async function takeRebuild() {
-    const { staleModules } = await import("#src/vite/dev/live/revalidate.js");
-    const stale = await staleModules(swap.runner);
-    if (stale.length > 0) {
-      await swap.recover(`the dev server now answers ${stale.length} module(s) differently`);
+    const { takeChanges } = await import("#src/vite/dev/swap/change/take-changes.js");
+    const outcome = await takeChanges({
+      swap,
+      log,
+      onKept({ url, failure }) {
+        reportSwapFailure({
+          file: swap.runner.evaluatedModules.getModuleByUrl(url)?.file ?? url,
+          detail: errorOf(failure).message
+        });
+      }
+    });
+    if (outcome?.undoneBy === undefined) {
+      notifySwapped();
+      return;
     }
+
+    reportFailure(outcome.undoneBy);
+    collector.take();
   }
 
   function deliver(message: unknown) {
@@ -230,7 +242,9 @@ export function createWorkerModuleRunner(peer: Peer) {
   function onUncaught(error: unknown) {
     const isGuarded = isLoaded || hasSwapped || hasEntryStarted();
     if (isGuarded) {
-      reportFailure(errorOf(error));
+      const thrown = errorOf(error);
+      swap.noteFailure(thrown);
+      reportFailure(thrown);
       return;
     }
 
