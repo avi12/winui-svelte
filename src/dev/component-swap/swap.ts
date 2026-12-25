@@ -1,4 +1,5 @@
 import { noteComponentState } from "#src/dev/runtime/swap-report.js";
+import { holdNativeSyncs } from "#src/renderer/host/host.js";
 import type { StateSource, SvelteInternals } from "./internals.ts";
 import { claimPrevious, createRecord, forgetPrevious, joinOwner, locate } from "./records.ts";
 import type { ComponentRecord, StateEntry } from "./records.ts";
@@ -32,6 +33,9 @@ interface HandedSource {
 interface Session {
   readonly records: ComponentRecord[];
   handed: HandedSource[];
+
+  /** Lets the controls be brought in line with the tree: they are held until the swap ends. */
+  readonly releaseSyncs: () => void;
 }
 
 function isSites(value: unknown): value is readonly ComponentSite[] {
@@ -237,6 +241,7 @@ export function createComponentSwap(svelte: SvelteInternals) {
       forgetPrevious(record);
     }
 
+    session?.releaseSyncs();
     session = undefined;
   }
 
@@ -253,8 +258,12 @@ export function createComponentSwap(svelte: SvelteInternals) {
     if (isOutermost) {
       session = {
         records: [],
-        handed: []
+        handed: [],
+        releaseSyncs: holdNativeSyncs()
       };
+      // A swap is one task: should its end never come, the controls must not stay as they were
+      const held = session;
+      queueMicrotask(() => held.releaseSyncs());
     }
 
     const iHanded = session?.handed.length ?? 0;
