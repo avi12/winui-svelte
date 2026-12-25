@@ -118,14 +118,16 @@ export function winuiSvelte() {
     compilerOptions: compile,
     onError: "report-when-serving"
   });
+  const { plugins: svelte, stateKeeping } = svelteCompiler(compile);
   return [
     environment,
-    ...svelteCompiler(compile),
+    ...svelte,
     ...ecmascriptSyntax(),
     css,
     barrelImports(),
     trayDevelopmentPlugin(),
     ...hotSwap(WINDOW_ENVIRONMENT),
-    ...hotSwap(WORKER_ENVIRONMENT)
+    ...hotSwap(WORKER_ENVIRONMENT),
+    stateKeeping
   ];
 }

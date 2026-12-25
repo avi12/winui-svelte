@@ -3,6 +3,7 @@ import { childrenOf, fingerprint, nodesOf } from "#src/vite/hot-swap/syntax.js";
 import type { SyntaxNode } from "#src/vite/hot-swap/syntax.js";
 import { componentFunction, hasParameters, isFunction, isOwnStatement, readsLocal } from "./scopes.ts";
 import type { Ancestors } from "./scopes.ts";
+import { KEEPER_END, keeperImport, keeperStart } from "./marks.ts";
 import { initialiserSignature, moduleDeclarations } from "./signature.ts";
 import type { Declarations } from "./signature.ts";
 import type { ESTree } from "vite";
@@ -95,11 +96,14 @@ function applyWrap({ buffer, node, keeper, site }: Wrap & { readonly buffer: Edi
   const fields = JSON.stringify(site).slice(1, -1);
   buffer.appendLeft({
     position: node.start,
-    text: `${keeper}({ runtime: $.push, ${fields}, create: () => (`
+    text: keeperStart({
+      keeper,
+      fields
+    })
   });
   buffer.appendLeft({
     position: node.end,
-    text: ") })"
+    text: KEEPER_END
   });
 }
 
@@ -310,6 +314,11 @@ export function rewriteStates({ code, program, id, runtimeImport, isComponent }:
     });
   }
 
-  buffer.append(`\nimport { keepMade as ${KEEP_MADE}, keepState as ${KEEP_STATE} } from ${JSON.stringify(runtimeImport)};\n`);
+  buffer.append(
+    keeperImport({
+      names: `keepMade as ${KEEP_MADE}, keepState as ${KEEP_STATE}`,
+      runtimeImport
+    })
+  );
   return buffer.result(id);
 }

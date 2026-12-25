@@ -35,6 +35,11 @@ function isPackageFile(file: string) {
  * kept only when the count of states for its label is equal and its
  * initialiser reads no parameter; otherwise it starts over and the swap report
  * says so.
+ *
+ * A mutation of a deep proxy (`items.length = 0`) in a teardown, whether an
+ * `onDestroy` or an effect's cleanup, cannot be told from one a timer makes,
+ * so it stays: the kept array is emptied by the old version's cleanup. A
+ * primitive or a reassigned variable a teardown writes is put back.
  */
 export function keptStateSettings() {
   let root: string | undefined;
@@ -77,6 +82,8 @@ export function componentStatePlugin(settings: ReturnType<typeof keptStateSettin
   const plugin: Plugin = {
     name: "winui-svelte:component-state",
     apply: SERVE_COMMAND,
+    // After the hot swap's plugins, whose closures must be the app's own
+    enforce: "post",
     async transform(code, id) {
       const isRewritten = STATEFUL_PATTERN.test(id) && await settings.isKeptIn(id);
       return isRewritten ? rewriteStates({

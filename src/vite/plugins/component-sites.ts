@@ -1,7 +1,7 @@
 import { templateAst } from "#src/css/parse/syntax/template-ast.js";
 import type { ComponentSite } from "#src/dev/component-swap/site-map.js";
-import { COMPONENT_SITES } from "#src/dev/component-swap/slot.js";
 import { fingerprint, isSyntaxNode, nodesOf } from "#src/vite/hot-swap/syntax.js";
+import { sitesLine } from "./component-state/marks.ts";
 
 // The tags Svelte mounts a component for.
 const COMPONENT_NODES = new Set(["Component", "SvelteComponent", "SvelteSelf"]);
@@ -55,5 +55,8 @@ export function withComponentSites({ markup, code }: {
 
   // The wrapper stays through every version; what it wraps is this one
   const component = `(${name}[$.HMR]?.fn ?? ${name})`;
-  return `${code}\n${component}[Symbol.for(${JSON.stringify(COMPONENT_SITES)})] = ${JSON.stringify(componentSites(markup))};\n`;
+  return `${code}${sitesLine({
+    component,
+    sites: JSON.stringify(componentSites(markup))
+  })}`;
 }

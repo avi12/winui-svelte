@@ -130,7 +130,9 @@ function pathOf(id: string) {
  *
  * @param options - What every component is compiled with.
  * @returns The plugins, hot-reloading in `serve` and compiled for production
- * in `build`; the third tells editors the project's Svelte options.
+ * in `build`, the last of them telling editors the project's Svelte options;
+ * and the plugin that keeps component state, which goes after the hot swap's,
+ * so the hot swap reads the code the compiler wrote, not the keepers' wrapping.
  */
 export function svelteCompiler(options: CompileOptions) {
   let isDevelopment = false;
@@ -271,5 +273,8 @@ export function svelteCompiler(options: CompileOptions) {
       }
     }
   } satisfies Plugin;
-  return [components, modules, componentStatePlugin(settings), editor];
+  return {
+    plugins: [components, modules, editor],
+    stateKeeping: componentStatePlugin(settings)
+  };
 }
