@@ -1,14 +1,19 @@
 import { WINDOW_ENVIRONMENT, winuiSvelte, WORKER_ENVIRONMENT } from "#src/vite/plugins/plugin.js";
 import { packageCompiler } from "./compiler/package-compiler.ts";
 import { runnerChannel, runnerClients } from "./hot-channel.ts";
+import { createInstallTransaction } from "./live/dependencies/install-transaction.ts";
+import { noteDeclared, settleInstall } from "./live/dependencies/install-wait.ts";
+import { manifestFolderAbove } from "./live/dependencies/package-identity.ts";
+import { scheduleHeldCopies } from "./live/dependencies/held-copies.ts";
 import { isPackageBinding } from "./live/dependencies/package-bindings.ts";
 import { nativeFile } from "./live/dependencies/served-packages.ts";
-import { LiveEvent } from "./live/events.ts";
 import { missedWritesPlugin } from "./live/missed-writes.ts";
 import { movedDependenciesPlugin } from "./live/moved-dependencies.ts";
 import { packageBuildPlugin, packageBuilt } from "./live/package-build.ts";
-import { externalVersions, liveFilesPlugin } from "./live/server.ts";
+import { externalVersions } from "./live/external-versions.ts";
+import { liveFilesPlugin } from "./live/server.ts";
 import { settledReadPlugin } from "./live/settled-read.ts";
+import { coalesce } from "./swap/timing/coalesce.ts";
 import { missingImportsPlugin } from "./swap/missing-imports.ts";
 import { moduleEnvironment } from "./module-environment.ts";
 import { createReloadTracker } from "./swap/state/reload-tracker.ts";
@@ -68,6 +73,8 @@ const UNWATCHED_FOLDERS = [
   "dist", "target", ".cache", "coverage", ".winapp", ".worktrees", ".claude", ".verify", ".fallow", ".idea"
 ];
 const FILE_URL_SCHEME = "file:";
+const REBUILT = "rebuilt";
+const REBUILT_SETTLE_MILLISECONDS = 100;
 
 // The watcher's ignore patterns for a root: each unwatched folder at any depth
 // under it. Anchored to the root, so a root that itself sits in one of these
@@ -114,11 +121,17 @@ function reloadCause() {
   };
 }
 
+// The folder of the app's manifest, which the dependencies it declares are installed beside
+function manifestFolderOf(root: string) {
+  return manifestFolderAbove(root) ?? root;
+}
+
 /**
  * Starts the dev server for a window's modules; the window thread's module runner loads from it.
  * The handle carries `reloadState` (phase, `lastError`, pending restart reasons) and `awaitSwap()` for tests and editors.
  */
 export async function startModuleServer(options: ModuleServerOptions) {
+  noteDeclared(manifestFolderOf(options.root));
   function isNative(file: string) {
     return isPackageBinding(file) || options.isNative?.(file) === true;
   }
@@ -130,29 +143,53 @@ export async function startModuleServer(options: ModuleServerOptions) {
   const clients = runnerClients(options.port);
   // Every worker thread and child process the app started, on the port its owner relays
   const workers = runnerClients();
-  function revalidate() {
-    clients.post({
-      type: "custom",
-      event: LiveEvent.REVALIDATE
+  // Every thread takes a change of the package, or none does: a worker that cannot takes the window back too
+  const transaction = createInstallTransaction({
+    post(message) {
+      clients.post(message);
+      workers.post(message);
+    },
+    expected: () => clients.ports.size + workers.ports.size
+  });
+  function applyEverywhere() {
+    transaction.apply().then(({ isCommitted, failures }) => {
+      if (!isCommitted) {
+        process.stderr.write(`[vite] the change was not applied, so every thread goes on with the code it had: ${failures.join("; ")}\n`);
+      }
+    }, (error: unknown) => {
+      process.stderr.write(`[vite] ${String(error)}\n`);
     });
   }
 
-  function revalidateWorkers() {
-    workers.post({
-      type: "custom",
-      event: LiveEvent.REVALIDATE
-    });
+  // The window's and the workers' builds are one rebuild of the package: one change for every thread
+  const rebuilt = coalesce<string>({
+    delay: REBUILT_SETTLE_MILLISECONDS,
+    flush: applyEverywhere
+  });
+  function takeRebuilt() {
+    rebuilt.add(REBUILT);
   }
 
   function onListen() {
     if (hasListened) {
       // Vite gave the server the new one's `close` in place of the one below
       closeAll();
-      revalidate();
-      revalidateWorkers();
+      applyEverywhere();
     }
 
     hasListened = true;
+  }
+
+  // A change of the dependencies starts the server again, once the install that made it is whole;
+  // every change waits meanwhile, so that threads never read a package half written
+  async function requestServer() {
+    const release = transaction.hold();
+    try {
+      await settleInstall(manifestFolderOf(options.root));
+      await server.restart();
+    } finally {
+      release();
+    }
   }
 
   const tracker = createReloadTracker();
@@ -173,20 +210,20 @@ export async function startModuleServer(options: ModuleServerOptions) {
         `[vite] the package was rebuilt (${files.length} file(s)): the window takes it as one swap
 `
       );
-      void compiler.refresh().then(revalidate);
+      void compiler.refresh().then(takeRebuilt);
     },
     onAbandoned
   });
   const workersBuild = packageBuildPlugin({
     environment: WORKER_ENVIRONMENT,
     onBuilt() {
-      void compiler.refresh().then(revalidateWorkers);
+      void compiler.refresh().then(takeRebuilt);
     },
     onAbandoned
   });
   // A changed external of a package build under way is taken once it has finished.
   const externals = externalVersions(() => {
-    packageBuilt().then(revalidate, revalidate);
+    packageBuilt().then(takeRebuilt, takeRebuilt);
   });
   // The app's own native modules are named by the ids first served, and may be another version elsewhere since
   function versioned(url: string) {
@@ -217,7 +254,10 @@ export async function startModuleServer(options: ModuleServerOptions) {
       movedDependenciesPlugin(),
       missingImportsPlugin(),
       cause.plugin,
-      liveFilesPlugin(tracker.dispatch),
+      liveFilesPlugin({
+        dispatch: tracker.dispatch,
+        requestServer
+      }),
       compiler.plugin,
       windowBuild,
       workersBuild,
@@ -238,7 +278,8 @@ export async function startModuleServer(options: ModuleServerOptions) {
             }),
             isNative,
             versioned,
-            dispatch: tracker.dispatch
+            dispatch: tracker.dispatch,
+            onInstallResult: transaction.take
           })
         }
       },
@@ -254,7 +295,8 @@ export async function startModuleServer(options: ModuleServerOptions) {
               onListen() {}
             }),
             isNative,
-            versioned
+            versioned,
+            onInstallResult: transaction.take
           })
         }
       }
@@ -282,7 +324,9 @@ export async function startModuleServer(options: ModuleServerOptions) {
     name: options.pipe,
     open: environment => environment === ModuleEnvironmentName.WINDOW ? openWindowLink() : openWorkerLink()
   });
+  const stopHeldCopies = scheduleHeldCopies();
   options.port?.once("close", () => {
+    stopHeldCopies();
     withdrawLink();
     externals.close();
   });
@@ -290,6 +334,7 @@ export async function startModuleServer(options: ModuleServerOptions) {
   function closeAll() {
     const close = server.close.bind(server);
     server.close = async () => {
+      stopHeldCopies();
       withdrawLink();
       externals.close();
       await closePipe?.();

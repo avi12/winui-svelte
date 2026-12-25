@@ -1,5 +1,6 @@
 import { outcomeOf } from "./apply-change.ts";
 import type { ChangeOptions, ChangeOutcome } from "./apply-change.ts";
+import type { UncompiledModule } from "#src/vite/dev/live/revalidate.js";
 import { staleModules } from "#src/vite/dev/live/revalidate.js";
 import type { SwapLog, SwapRunner } from "#src/vite/dev/swap/hmr-hooks.js";
 import { duplicateModules, isRuntimeFile } from "#src/vite/dev/swap/recovery.js";
@@ -15,6 +16,24 @@ function heldLine({ name, running, installed }: {
   return `${name} ${running} goes on running, though ${name} ${installed} is served now: it cannot change in a running thread, so it waits for the app's next start`;
 }
 
+// A module the server cannot compile makes the whole rebuild wait: the others would swap onto code that depends on it
+function refusal({ uncompiled, count, log }: {
+  readonly uncompiled: UncompiledModule;
+  readonly count: number;
+  readonly log: SwapLog;
+}) {
+  const others = count > 1 ? ` (and ${count - 1} more)` : "";
+  const error = new Error(`${uncompiled.file} cannot be compiled${others}: ${uncompiled.error.message}`);
+  log(`the rebuild was not applied, so every module goes on with the code it had: ${error.message}`);
+  return {
+    result: {
+      kind: SwapResultKind.FAILED,
+      reason: error.message
+    },
+    undoneBy: error
+  } satisfies ChangeOutcome;
+}
+
 /**
  * Has a thread take what the server now answers differently, after a rebuild
  * of the package or a restart of the server, as one change
@@ -23,10 +42,12 @@ function heldLine({ name, running, installed }: {
  *
  * @returns How it ended, or null when nothing differs.
  */
-export async function takeChanges({ swap, log, onKept }: {
+export async function takeChanges({ swap, log, onKept, isDeferred = false }: {
   readonly swap: SwapRunner;
   readonly log: SwapLog;
   readonly onKept: ChangeOptions["onKept"];
+  /** Leaves what applied undoable (`ChangeOutcome.settle`), for a change that every thread keeps or none does. */
+  readonly isDeferred?: boolean;
 }) {
   const changes = await staleModules(swap.runner);
   for (const [name, installed] of changes.held) {
@@ -37,6 +58,15 @@ export async function takeChanges({ swap, log, onKept }: {
       installed: installed ?? UNKNOWN_VERSION
     })
          );
+  }
+
+  const [uncompiled] = changes.uncompiled;
+  if (uncompiled !== undefined) {
+    return refusal({
+      uncompiled,
+      count: changes.uncompiled.length,
+      log
+    });
   }
 
   if (changes.urls.length === 0) {
@@ -52,7 +82,8 @@ export async function takeChanges({ swap, log, onKept }: {
 
   const outcome: ChangeOutcome = await swap.applyChange({
     changes,
-    onKept
+    onKept,
+    isDeferred
   });
   if (outcome.undoneBy !== undefined) {
     log(`the change was taken back, so its ${changes.urls.length} module(s) go on with the code they had`);

@@ -1,6 +1,7 @@
 import { reportRecovery, reportSwapFailure } from "#src/dev/attach/dev-log.js";
 import { hasEntryStarted } from "#src/dev/workers/entry-started.js";
 import { commitSwap, rollBackSwap } from "#src/dev/runtime/swap-report.js";
+import { finishOf, resultMessage, transactionOf } from "#src/vite/dev/live/dependencies/install-messages.js";
 import { isHotPayload } from "#src/vite/dev/live/deliver.js";
 import { LiveEvent } from "#src/vite/dev/live/events.js";
 import { installLiveNode } from "#src/vite/dev/live/node.js";
@@ -9,7 +10,9 @@ import { LOG_EVENT } from "#src/vite/dev/runner.js";
 import type { SwapResult } from "#src/vite/dev/swap/state/swap-result.js";
 import { SwapResultKind } from "#src/vite/dev/swap/state/swap-result.js";
 import { createSwapCollector } from "#src/vite/dev/swap/collector.js";
+import { createInstallSwap } from "#src/vite/dev/swap/install-swap.js";
 import { createSwapRunner, swapLog } from "#src/vite/dev/swap/hmr-hooks.js";
+import type { HotPayload } from "vite";
 import type { Peer } from "./link.ts";
 import { rolledBackMessage, swappedMessage } from "./reports.ts";
 
@@ -17,6 +20,7 @@ import { rolledBackMessage, swappedMessage } from "./reports.ts";
 const INVOKE_EVENT = "vite:invoke";
 const REQUEST_PREFIX = "send:";
 const RESPONSE_PREFIX = "response:";
+const PRELOAD_MILLISECONDS = 5000;
 
 function invokeIdOf(message: unknown) {
   const isInvoke = typeof message === "object" && message !== null && "event" in message && message.event === INVOKE_EVENT && "data" in message;
@@ -44,7 +48,7 @@ function posixPath(file: string) {
  * @returns What loads the worker's entry.
  */
 export function createWorkerModuleRunner(peer: Peer) {
-  installLiveNode();
+  const live = installLiveNode();
   let reloads = Promise.resolve();
   // The files of the update being applied, for a failure that names none (a module that no longer compiles)
   let updating: string[] = [];
@@ -72,6 +76,7 @@ export function createWorkerModuleRunner(peer: Peer) {
     }
   });
   const { reported } = collector;
+  const install = createInstallSwap({ send: result => peer.send(resultMessage(result)) });
 
   // A failure the collector did not see (a change that threw outside an evaluation)
   function reportFailure(error: Error) {
@@ -137,11 +142,16 @@ export function createWorkerModuleRunner(peer: Peer) {
   // A rebuilt package, or a server that restarted, reaches a worker as it
   // reaches a window (`swap/change`): what differs swaps as one change, and
   // an app module that did not change never runs again.
-  async function takeRebuild() {
+  // Loaded when the thread is idle, so that an install that replaced the package never hands this thread the dev code of another version
+  setTimeout(() => {
+    import("#src/vite/dev/swap/change/take-changes.js").catch(() => undefined);
+  }, PRELOAD_MILLISECONDS).unref();
+  async function takeRebuild(transaction?: number) {
     const { takeChanges } = await import("#src/vite/dev/swap/change/take-changes.js");
-    const outcome = await takeChanges({
+    const taken = await takeChanges({
       swap,
       log,
+      isDeferred: transaction !== undefined,
       onKept({ url, failure }) {
         reportSwapFailure({
           file: swap.runner.evaluatedModules.getModuleByUrl(url)?.file ?? url,
@@ -149,6 +159,17 @@ export function createWorkerModuleRunner(peer: Peer) {
         });
       }
     });
+    const isKept = transaction === undefined || await install.settle({
+      transaction,
+      outcome: taken
+    });
+    if (!isKept) {
+      log("another thread could not take the change, so the worker went back to the code it had");
+      collector.take();
+      return;
+    }
+
+    const outcome = taken;
     if (outcome?.undoneBy === undefined) {
       notifySwapped();
       return;
@@ -156,6 +177,29 @@ export function createWorkerModuleRunner(peer: Peer) {
 
     reportFailure(outcome.undoneBy);
     collector.take();
+  }
+
+  // The window's images and C# libraries are the process's: this thread's copies read again as the window's do
+  function deliverLive(message: HotPayload) {
+    const isAsset = message.type === "custom" && message.event === LiveEvent.ASSET;
+    if (isAsset) {
+      log(`${String(message.data)} changed: ${live.reloadAsset(String(message.data))} image(s) read it again`);
+      return true;
+    }
+
+    const isRebuilt = message.type === "custom" && message.event === LiveEvent.DOTNET;
+    if (!isRebuilt) {
+      return false;
+    }
+
+    try {
+      const isReplaced = live.replaceLibrary(String(message.data));
+      log(`${String(message.data)} was rebuilt: ${isReplaced ? "its controls are made again" : "no loaded library has that name, so nothing changes until the app is restarted"}`);
+    } catch (error) {
+      reportFailure(errorOf(error));
+    }
+
+    return true;
   }
 
   function deliver(message: unknown) {
@@ -171,7 +215,19 @@ export function createWorkerModuleRunner(peer: Peer) {
     // A finished rebuild of the package (`live/package-build.ts`), taken as one batch.
     const isRevalidation = message.type === "custom" && message.event === LiveEvent.REVALIDATE;
     if (isRevalidation) {
-      reloads = reloads.then(takeRebuild).catch((error: unknown) => reportFailure(errorOf(error)));
+      const transaction = transactionOf(message.data);
+      reloads = reloads.then(() => takeRebuild(transaction)).catch((error: unknown) => reportFailure(errorOf(error)));
+      return;
+    }
+
+    const isDecision = message.type === "custom" && message.event === LiveEvent.INSTALL_FINISH;
+    const finish = isDecision ? finishOf(message.data) : undefined;
+    if (finish !== undefined) {
+      install.finish(finish);
+      return;
+    }
+
+    if (deliverLive(message)) {
       return;
     }
 

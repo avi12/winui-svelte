@@ -1,3 +1,4 @@
+import { finishOf, transactionOf } from "./dependencies/install-messages.ts";
 import { LiveEvent } from "./events.ts";
 import type { installLiveNode } from "./node.ts";
 import { errorOf } from "#src/vite/compile/diagnostics.js";
@@ -14,10 +15,13 @@ export function isHotPayload(value: unknown): value is HotPayload {
 }
 
 /** What a window does with each message of the dev server; revalidations and reloads run one after another. */
-export function createDelivery({ log, live, revalidate, reloadInPlace, reportResult, reportFailure, handle }: {
+export function createDelivery({ log, live, revalidate, finishInstall, reloadInPlace, reportResult, reportFailure, handle }: {
   readonly log: SwapLog;
   readonly live: ReturnType<typeof installLiveNode>;
-  readonly revalidate: () => Promise<void>;
+  /** Takes what the server answers differently; with a transaction (`install-messages.ts`), as part of a change that every thread keeps or none does. */
+  readonly revalidate: (transaction: number | undefined) => Promise<void>;
+  /** Takes the server's decision on a transaction. */
+  readonly finishInstall: (finish: NonNullable<ReturnType<typeof finishOf>>) => void;
   readonly reloadInPlace: (triggeredBy: string | undefined) => Promise<void>;
   readonly reportResult: (result: SwapResult) => void;
   readonly reportFailure: (error: Error) => void;
@@ -47,7 +51,15 @@ export function createDelivery({ log, live, revalidate, reloadInPlace, reportRes
 
     const isRevalidation = message.type === "custom" && message.event === LiveEvent.REVALIDATE;
     if (isRevalidation) {
-      queue(revalidate);
+      const transaction = transactionOf(message.type === "custom" ? message.data : undefined);
+      queue(() => revalidate(transaction));
+      return;
+    }
+
+    const isDecision = message.type === "custom" && message.event === LiveEvent.INSTALL_FINISH;
+    const finish = isDecision ? finishOf(message.data) : undefined;
+    if (finish !== undefined) {
+      finishInstall(finish);
       return;
     }
 

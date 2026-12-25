@@ -9,7 +9,8 @@ import { test } from "node:test";
 const root = path.resolve("app");
 const graph = {
   manifestFolder: root,
-  isModule: (file: string) => file.endsWith(".svelte") || file.endsWith(".ts")
+  isModule: (file: string) => file.endsWith(".svelte") || file.endsWith(".ts"),
+  isOwnContract: (file: string) => file.includes(`${path.sep}protocol${path.sep}`)
 };
 const inRoot = (name: string) => path.join(root, name);
 
@@ -21,7 +22,8 @@ const table: readonly (readonly [string, string, Partial<ReturnType<typeof planS
   ["a lockfile", "bun.lock", { restart: [SwapRestartReason.DEPENDENCY] }],
   ["a native addon", "native.node", { restart: [SwapRestartReason.NATIVE_ADDON] }],
   ["a WinUI resource", "Theme.xaml", { restart: [SwapRestartReason.WINUI_RESOURCE] }],
-  ["the host schema", "contract.json", { restart: [SwapRestartReason.HOST_SCHEMA] }]
+  ["the package's host schema", path.join("protocol", "contract.json"), { restart: [SwapRestartReason.HOST_SCHEMA] }],
+  ["a file of the app that is named like the host schema", "contract.json", {}]
 ];
 
 for (const [name, file, expected] of table) {
@@ -51,7 +53,7 @@ test("planSwap: a package.json in a subfolder is no dependency change", () => {
 function shellOf(calls: string[]) {
   const shell: SwapShell = {
     report: () => calls.push("report"),
-    restartServer: () => calls.push("restartServer"),
+    requestServer: reason => calls.push(`requestServer:${reason}`),
     sendAsset: file => calls.push(`asset:${path.basename(file)}`),
     noteRestart: reason => calls.push(`note:${reason}`),
     loadRebuilder() {
@@ -89,7 +91,7 @@ test("applyPlan: a dependency restarts only the module server, in place", async 
     },
     shell: shellOf(calls)
   });
-  assert.deepEqual(calls, ["report", "note:dependency", "restartServer", "asset:a.png"]);
+  assert.deepEqual(calls, ["report", "note:dependency", "requestServer:dependency", "asset:a.png"]);
 });
 
 test("applyPlan: the C# rebuild code loads only when a .cs file changed", async () => {

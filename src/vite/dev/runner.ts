@@ -6,7 +6,9 @@ import { reportRecovery, reportSwapFailure } from "#src/dev/attach/dev-log.js";
 import type { MessagePort } from "node:worker_threads";
 import { createDelivery } from "./live/deliver.ts";
 import { installLiveNode } from "./live/node.ts";
+import { resultMessage } from "./live/dependencies/install-messages.ts";
 import { createSwapCollector } from "./swap/collector.ts";
+import { createInstallSwap } from "./swap/install-swap.ts";
 import { createSwapRunner, swapLog } from "./swap/hmr-hooks.ts";
 import type { RunnerLine } from "./swap/hmr-hooks.ts";
 import type { SwapResult } from "./swap/state/swap-result.ts";
@@ -54,6 +56,8 @@ export const LOG_EVENT = "winui:log";
  * closures still hold the older code.
  */
 export const SWAPPED_EVENT = "winui:swapped";
+
+const PRELOAD_MILLISECONDS = 5000;
 
 declare module "vite/types/customEvent.d.ts" {
   interface CustomEventMap {
@@ -203,6 +207,10 @@ export function createLineModuleRunner({ line, mapExternal }: LineModuleRunnerOp
   const live = installLiveNode();
   // The comparison code loads on the first revalidation, which a plain edit never needs.
   const loadChanges = lazy(() => import("./swap/change/take-changes.ts"));
+  // Loaded when the thread is idle, so that an install that replaced the package never hands this thread the dev code of another version
+  setTimeout(() => {
+    loadChanges().catch(() => undefined);
+  }, PRELOAD_MILLISECONDS).unref();
 
   // A module that could not be evaluated again keeps its code, and says why in
   // the run's output and to the app's `onDevLog` listeners.
@@ -222,14 +230,33 @@ export function createLineModuleRunner({ line, mapExternal }: LineModuleRunnerOp
     });
   }
 
-  // The modules the server now answers differently, swapped as one change (`swap/change`).
-  async function revalidate() {
+  const install = createInstallSwap({ send: result => line.send(resultMessage(result)) });
+
+  // The modules the server now answers differently, swapped as one change (`swap/change`); with a
+  // transaction, kept only when every thread took its part
+  async function revalidate(transaction?: number) {
     const { takeChanges } = await loadChanges();
-    const outcome = await takeChanges({
+    const taken = await takeChanges({
       swap,
       log,
-      onKept: reportKept
+      onKept: reportKept,
+      isDeferred: transaction !== undefined
     });
+    const isKept = transaction === undefined || await install.settle({
+      transaction,
+      outcome: taken
+    });
+    if (!isKept) {
+      log("another thread could not take the change, so the window went back to the code it had");
+      reportResult({
+        kind: SwapResultKind.FAILED,
+        reason: "another thread could not take the change, so the window went back to the code it had"
+      });
+      collector.take();
+      return;
+    }
+
+    const outcome = taken;
     if (outcome === null) {
       return;
     }
@@ -255,6 +282,7 @@ export function createLineModuleRunner({ line, mapExternal }: LineModuleRunnerOp
     log,
     live,
     revalidate,
+    finishInstall: install.finish,
     reloadInPlace,
     reportResult,
     reportFailure,

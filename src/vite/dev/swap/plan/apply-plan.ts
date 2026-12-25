@@ -4,7 +4,8 @@ import { SwapRestartReason } from "#src/vite/dev/swap/state/swap-result.js";
 /** The side of a plan that touches the world: the server, the window and the C# build. */
 export interface SwapShell {
   report(line: string): void;
-  restartServer(): void;
+  /** Has the module server start again in place, once whatever caused `reason` is whole. */
+  requestServer(reason: SwapRestartReason): void;
   sendAsset(file: string): void;
   noteRestart(reason: SwapRestartReason): void;
   /** Loads the C# rebuild code; called only when a `.cs` file changed. */
@@ -22,7 +23,7 @@ export async function applyPlan({ plan, shell }: {
     shell.noteRestart(reason);
 
     if (isDependency) {
-      shell.restartServer();
+      shell.requestServer(reason);
     }
   }
 

@@ -24,6 +24,8 @@ export interface SwapGraph {
   /** The folder of the app's `package.json`. */
   readonly manifestFolder: string;
   isModule(file: string): boolean;
+  /** Whether a file named `contract.json` is the package's own host schema, not a file of the app that happens to be named so. */
+  isOwnContract(file: string): boolean;
 }
 
 const DEPENDENCY_FILES = new Set(["package.json", "bun.lock", "bun.lockb", "pnpm-lock.yaml", "package-lock.json", "yarn.lock"]);
@@ -50,7 +52,8 @@ function restartReasonOf({ file, graph }: {
     return SwapRestartReason.WINUI_RESOURCE;
   }
 
-  return path.basename(file) === HOST_SCHEMA_FILE ? SwapRestartReason.HOST_SCHEMA : undefined;
+  const isHostSchema = path.basename(file) === HOST_SCHEMA_FILE && graph.isOwnContract(file);
+  return isHostSchema ? SwapRestartReason.HOST_SCHEMA : undefined;
 }
 
 /** Sorts a burst of changed files into the actions they need; pure, so it needs no window. */

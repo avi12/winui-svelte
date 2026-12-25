@@ -1,7 +1,13 @@
 import { LIVE_EVENT } from "./protocol.generated.ts";
 
 /** What the dev server and the window thread say to each other beyond Vite's own protocol. */
-export const LiveEvent = LIVE_EVENT;
+export const LiveEvent = {
+  ...LIVE_EVENT,
+  /** A runner tells the server how a change ended, and waits for its decision (`dependencies/install-messages.ts`). */
+  INSTALL_RESULT: "winui:install-result",
+  /** The server tells the runners whether every thread took the change, so each keeps it or takes it back. */
+  INSTALL_FINISH: "winui:install-finish"
+} as const;
 
 /** The query a changed external module's URL carries, so Node loads it again. */
 export const EXTERNAL_VERSION_QUERY = "winui";
