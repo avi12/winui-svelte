@@ -1,8 +1,10 @@
-import type { NativeHost } from "#src/renderer/tree/tree.js";
+import type { FragmentNode, NativeHost } from "#src/renderer/tree/tree.js";
 import type { WinuiNative } from "#src/renderer/host/core/host-types.js";
 import { applyPropertyNamedOn, createNative, eventMethod, placeHost, release } from "#src/renderer/host/core/lifecycle.js";
 import { HOST_ATTRIBUTE, isPropertyElement, LINK_ATTRIBUTE } from "#src/renderer/host/core/registry.js";
 import { holdUntilLinked } from "#src/renderer/host/core/link-hold.js";
+import { removeUnwanted } from "#src/renderer/host/core/content.js";
+import { holdFragment, holdRemoval, holdSyncs } from "#src/renderer/host/core/sync-hold.js";
 import { sync, syncParent } from "#src/renderer/host/core/sync.js";
 import { applyAttribute, elementAttributes } from "#src/renderer/host/core/apply-attribute.js";
 import { firstControl, rootWatchers } from "#src/renderer/host/core/swap.js";
@@ -16,6 +18,10 @@ import { createTreeRenderer } from "#src/renderer/tree/tree.js";
 export { type ClassHandler } from "#src/renderer/host/core/host-types.js";
 export { classNameOf, registerControls, setClassHandler } from "#src/renderer/host/core/registry.js";
 export { releaseFragment, rootControl, swapControl, unwatchRoot, watchRoot } from "#src/renderer/host/core/swap.js";
+
+function tellWatcher(fragment: FragmentNode<WinuiNative>) {
+  rootWatchers.get(fragment)?.(firstControl(fragment));
+}
 
 const winuiHost: NativeHost<WinuiNative> = {
   create: createNative,
@@ -58,9 +64,15 @@ const winuiHost: NativeHost<WinuiNative> = {
   },
   childrenChanged: sync,
   fragmentChanged(fragment) {
-    rootWatchers.get(fragment)?.(firstControl(fragment));
+    if (!holdFragment(fragment)) {
+      tellWatcher(fragment);
+    }
   },
-  removed: release,
+  removed(node) {
+    if (!holdRemoval(node)) {
+      release(node);
+    }
+  },
   listen(element, type, handler) {
     const control = element.native.control;
     return control === null ? null : subscribe({
@@ -107,6 +119,21 @@ function subscribe({ control, type, handler }: {
     }), handler
   );
   return typeof unsubscribe === "function" ? () => unsubscribe() : null;
+}
+
+/**
+ * Holds the native syncs of the renderer (`sync-hold.ts`): the tree changes as
+ * it does, and the controls are brought in line when the hold is released.
+ *
+ * @returns The release.
+ */
+export function holdNativeSyncs() {
+  return holdSyncs({
+    sync,
+    removeUnwanted,
+    changeFragment: tellWatcher,
+    release
+  });
 }
 
 /** The renderer WinUI controls are built through, which `mountControl` makes active. */

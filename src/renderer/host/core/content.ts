@@ -207,6 +207,72 @@ export const childSlots: [string, ChildSlotHandler][] = [
   })]
 ];
 
+// What a control's collection slot holds, and the controls it should: the
+// first of the slots a control has says where its children go.
+function collectionSlotOf({ element, control }: Omit<ElementAttributeTarget, "value">) {
+  const slot = childSlots.find(([property]) => property in control)?.[0];
+  if (slot === "children") {
+    return {
+      collection: read(control, "children"),
+      wanted: elementsOf(element)
+    };
+  }
+
+  const isItems = slot === "items";
+  const isCollection = slot === "insertAt";
+  if (isItems || isCollection) {
+    return {
+      collection: isItems ? read(control, "items") : control,
+      wanted: element.children.flatMap(controlsOf)
+    };
+  }
+
+  return undefined;
+}
+
+/**
+ * Takes out of an element's collection the controls it should no longer hold,
+ * and nothing else: the first half of a sync that moves a control from one
+ * container to another, which must be out of the first before the second
+ * takes it.
+ *
+ * @param element - The element whose control's collection is looked at.
+ */
+export function removeUnwanted(element: WinuiElement) {
+  const { control } = element.native;
+  if (!control) {
+    return;
+  }
+
+  const slot = collectionSlotOf({
+    element,
+    control
+  });
+  if (slot === undefined) {
+    return;
+  }
+
+  const items = placedItems({
+    element,
+    collection: slot.collection
+  });
+  const wanted = new Set(slot.wanted.map(keyOf));
+  let isRemoved = false;
+  duringStructureSync(() => {
+    for (let i = items.size - 1; i >= 0; i--) {
+      const isUnwanted = !wanted.has(keyOf(items.getAt(i)));
+      if (isUnwanted) {
+        items.removeAt(i);
+        isRemoved = true;
+      }
+    }
+  });
+
+  if (isRemoved) {
+    childrenChanged(control);
+  }
+}
+
 // The Run each text child of an inline collection is shown as.
 const textRuns = new WeakMap<TreeNode<WinuiNative>, Run>();
 

@@ -9,6 +9,7 @@ import type { UIElement } from "#src/winui.js";
 import { controlsOf, INLINES_PROPERTY, isAttachedName, isFrameworkElement, isLooseChild, isPropertyElement, propertyName } from "./registry.ts";
 
 import { childrenChanged } from "./panel-watch.ts";
+import { holdSync } from "./sync-hold.ts";
 import { childSlots, contentOf, elementProperties, elementsOf, inlinesOf, makeCollection, syncCollection, textOf } from "./content.ts";
 import { call, read, vectorOf, write } from "#src/renderer/host/values/reflect.js";
 import { parentElement } from "#src/renderer/tree/tree.js";
@@ -132,6 +133,10 @@ function syncProperties({ element, control }: Omit<ElementAttributeTarget, "valu
 // property the app set is never emptied for want of children).
 /** Makes a control match its node. */
 export function sync(element: WinuiElement) {
+  if (holdSync(element)) {
+    return;
+  }
+
   if (isPropertyElement(element)) {
     syncParent(element);
     return;
