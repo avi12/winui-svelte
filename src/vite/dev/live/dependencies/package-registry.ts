@@ -1,6 +1,8 @@
 import { briefAnswers } from "#src/vite/dev/live/brief-answers.js";
 import type { HandedPackage } from "./handed-packages.ts";
-import { hasManifest, installedRootOf, isSameFolder, manifestAt, manifestFolderAbove, namedFolderAbove } from "./package-identity.ts";
+import { hasManifest, installedRootOf, isSameFolder, manifestAt, manifestFolderAbove, modulesFolderOf, namedFolderAbove } from "./package-identity.ts";
+import { heldFolder, isHeldWhole } from "./held-package.ts";
+import { isHeldName } from "./swap-policy.ts";
 import path from "node:path";
 
 /**
@@ -28,10 +30,6 @@ interface Importer {
   readonly file: string;
 }
 
-// A version of Svelte's runtime cannot take over the live signals of another
-// (even a patch release): its files are read where they were first, for as
-// long as they are there.
-const HELD_PACKAGES = new Set(["svelte", "esm-env"]);
 /** What is known of the packages, as plain data that another thread can be given (`snapshot`). */
 interface PackageRegistry {
   /** The folders of the apps served, whose own files are never those of a package. */
@@ -59,6 +57,7 @@ export function forgetFolders() {
   installed.forget();
   namedFolders.forget();
   manifestFolders.forget();
+  versions.forget();
 }
 
 /** Names the app a server serves, whose own files are never those of a package. */
@@ -115,12 +114,35 @@ export function packageOfId(id: string) {
   return isOfApp ? undefined : nearest;
 }
 
+const versions = briefAnswers(root => manifestAt(root)?.version);
+
+// Where a held package's files are read once an install replaced it: a whole copy of the version it was served in
+function replacedCopy(served: ServedPackage) {
+  const modulesFolder = modulesFolderOf(served.root);
+  const isReplaced = isHeldName(served.name) && versions.answer(served.now) !== served.version;
+  if (!isReplaced || modulesFolder === undefined) {
+    return undefined;
+  }
+
+  const folder = heldFolder({
+    modulesFolder,
+    name: served.name,
+    version: served.version
+  });
+  return isHeldWhole(folder) ? folder : undefined;
+}
+
 function isHeld(served: ServedPackage) {
-  return HELD_PACKAGES.has(served.name) && manifestAt(served.root)?.version === served.version;
+  return isHeldName(served.name) && versions.answer(served.root) === served.version;
 }
 
 /** The folder a package's files are read from. */
 export function readRoot(served: ServedPackage) {
+  const copy = replacedCopy(served);
+  if (copy !== undefined) {
+    return copy;
+  }
+
   const isInPlace = isSameFolder({
     folder: served.root,
     other: served.now

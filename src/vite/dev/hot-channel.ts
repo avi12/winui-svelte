@@ -97,13 +97,12 @@ export type RunnerClients = ReturnType<typeof runnerClients>;
  * file it never loaded.
  *
  * @param options - The runners, what a payload goes through on its way out,
- *   what takes a message that is not the runner's own, and what to do on a (re)listen.
+ *   and what to do on a (re)listen.
  * @returns The channel, for one environment of one server.
  */
-export function runnerChannel({ clients, send = clients.post, isTaken = () => false, onListen }: {
+export function runnerChannel({ clients, send = clients.post, onListen }: {
   readonly clients: RunnerClients;
   readonly send?: (payload: HotPayload) => void;
-  readonly isTaken?: (message: unknown) => boolean;
   readonly onListen: () => void;
 }) {
   const listeners = runnerListeners();
@@ -113,12 +112,10 @@ export function runnerChannel({ clients, send = clients.post, isTaken = () => fa
       send: payload => port.postMessage(payload)
     };
     function receive(message: unknown) {
-      if (!isTaken(message)) {
-        listeners.receive({
-          message,
-          client
-        });
-      }
+      listeners.receive({
+        message,
+        client
+      });
     }
 
     receivers.set(port, receive);

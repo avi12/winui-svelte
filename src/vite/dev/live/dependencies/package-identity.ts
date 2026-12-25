@@ -139,3 +139,19 @@ export function ownPackageName() {
   ownName ??= manifestAt(OWN_PACKAGE_ROOT)?.name;
   return ownName;
 }
+
+const PROTOCOL_FOLDER = "protocol";
+
+/** Whether `file` is the `protocol` folder's file of this package (not of an app that has one named alike). */
+export function isOwnContract(file: string) {
+  const protocol = path.dirname(path.resolve(file));
+  const root = path.dirname(protocol);
+  return path.basename(protocol) === PROTOCOL_FOLDER && manifestAt(root)?.name === ownPackageName();
+}
+
+/** The `node_modules` folder an installed package is in; undefined for a package that is not installed. */
+export function modulesFolderOf(root: string) {
+  const parts = path.normalize(root).split(path.sep);
+  const modulesAt = parts.lastIndexOf(NODE_MODULES);
+  return modulesAt < 0 ? undefined : parts.slice(0, modulesAt + 1).join(path.sep);
+}
