@@ -1,3 +1,4 @@
+import { mainOnce } from "./background.ts";
 import { productionBuild, swappableBuild } from "./build.ts";
 import { gettingStarted } from "./getting-started.ts";
 import { scaffoldedApp } from "./scaffold.ts";
@@ -10,5 +11,6 @@ export const SCENARIOS: readonly Scenario[] = [
   everyModule,
   productionBuild,
   swappableBuild,
-  scaffoldedApp
+  scaffoldedApp,
+  mainOnce
 ];
