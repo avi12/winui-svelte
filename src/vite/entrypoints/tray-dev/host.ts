@@ -6,28 +6,33 @@ import { createServer } from "node:net";
 import { fileURLToPath } from "node:url";
 
 /**
- * The tray process's side of the dev server: it keeps running, and on request
- * loads the entrypoint's bundle again and makes its icons anew from it. Bundled
- * into the dev build of `tray.js` only.
+ * The tray process's side of the dev server, the kernel: it keeps running, holds
+ * the pipe and the guid, and on request loads the generation's bundle again and
+ * makes its icons anew from it. Bundled into the dev build of `tray.js` only.
  */
 const TAKEN = "another tray holds this guid; quit it, then save again";
 const NO_TRAY = "the entrypoint exports no tray";
 
-/** What `serveLiveTray` makes the trays with. */
-export interface LiveTrayOptions<TTray extends { readonly guid: string }> {
-  /** The entrypoint's default export, as it is on disk now. */
-  readonly load: () => Promise<TTray | readonly TTray[]>;
-  /** Claims the right to be the one tray of a guid. */
-  readonly claim: (options: { guid: string }) => boolean;
+/** One tray generation: the trays the entrypoint defines and how to show one. */
+export interface TrayGeneration<TTray extends { readonly guid: string }> {
+  readonly trays: readonly TTray[];
   /** Shows one tray. */
   readonly create: (tray: TTray) => { remove(): void };
 }
 
+/** What `serveLiveTray` makes the trays with. */
+export interface LiveTrayOptions<TTray extends { readonly guid: string }> {
+  /** The generation, as it is on disk now. */
+  readonly load: () => Promise<TrayGeneration<TTray>>;
+  /** Claims the right to be the one tray of a guid. */
+  readonly claim: (options: { guid: string }) => boolean;
+}
+
 // The trays on screen, replaced as a whole. Whatever fails, the previous ones
 // stay or come back.
-function liveTrays<TTray extends { readonly guid: string }>({ load, claim, create }: LiveTrayOptions<TTray>) {
+function liveTrays<TTray extends { readonly guid: string }>({ load, claim }: LiveTrayOptions<TTray>) {
   const claimed = new Set<string>();
-  let trays: readonly TTray[] = [];
+  let current: TrayGeneration<TTray> | undefined;
   let handles: readonly { remove(): void }[] = [];
 
   function removeAll(shown: readonly { remove(): void }[]) {
@@ -36,10 +41,10 @@ function liveTrays<TTray extends { readonly guid: string }>({ load, claim, creat
     }
   }
 
-  function show(wanted: readonly TTray[]) {
+  function show({ trays, create }: TrayGeneration<TTray>) {
     const shown: { remove(): void }[] = [];
     try {
-      for (const tray of wanted) {
+      for (const tray of trays) {
         shown.push(create(tray));
       }
     } catch (error) {
@@ -48,12 +53,6 @@ function liveTrays<TTray extends { readonly guid: string }>({ load, claim, creat
     }
 
     return shown;
-  }
-
-  async function entrypoint() {
-    const loaded = await load();
-    const wanted: TTray[] = [];
-    return wanted.concat(loaded);
   }
 
   return {
@@ -65,8 +64,8 @@ function liveTrays<TTray extends { readonly guid: string }>({ load, claim, creat
      * @returns False when another process holds the guid.
      */
     async apply() {
-      const wanted = await entrypoint();
-      const guid = wanted[0]?.guid;
+      const generation = await load();
+      const guid = generation.trays[0]?.guid;
       if (guid === undefined) {
         throw new Error(NO_TRAY);
       }
@@ -81,10 +80,10 @@ function liveTrays<TTray extends { readonly guid: string }>({ load, claim, creat
 
       removeAll(handles);
       try {
-        handles = show(wanted);
-        trays = wanted;
+        handles = show(generation);
+        current = generation;
       } catch (error) {
-        handles = show(trays);
+        handles = current === undefined ? [] : show(current);
         throw error;
       }
 
@@ -94,12 +93,12 @@ function liveTrays<TTray extends { readonly guid: string }>({ load, claim, creat
 }
 
 /**
- * Loads an entrypoint's bundle afresh on each call. Node keeps a module per
+ * Loads a generation's bundle afresh on each call. Node keeps a module per
  * URL, so each load has its own; Bun ignores the URL's query and keeps a module
  * per file, so the file is dropped from its cache.
  * @param url The bundle's URL.
  */
-export function entryLoader<TTray>(url: URL) {
+export function generationLoader<TTray extends { readonly guid: string }>(url: URL) {
   let version = 0;
   return async () => {
     version++;
@@ -108,8 +107,8 @@ export function entryLoader<TTray>(url: URL) {
       delete createRequire(import.meta.url).cache[fileURLToPath(url)];
     }
 
-    const module: { default: TTray | readonly TTray[] } = await import(/* @vite-ignore */ `${url.href}?v=${version}`);
-    return module.default;
+    const module: TrayGeneration<TTray> = await import(/* @vite-ignore */ `${url.href}?v=${version}`);
+    return module;
   };
 }
 

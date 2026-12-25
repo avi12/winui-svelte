@@ -12,5 +12,9 @@ export type TrayReply = {
   readonly error: string;
 };
 
-/** The bundle of the entrypoint itself, which the running tray loads again on each update. */
-export const ENTRY_BUNDLE_FILE = "tray-entry.js";
+/**
+ * The tray generation: the entrypoint and the code that makes its icons, in a
+ * bundle the running tray loads again on each update. `tray.js` beside it is
+ * the kernel, which holds the pipe and the guid and is never replaced.
+ */
+export const GENERATION_BUNDLE_FILE = "tray-generation.js";
