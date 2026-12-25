@@ -6,6 +6,7 @@ import type { DevThreadsConfig } from "#src/config/define-config.js";
 import { moduleServerConfig, threadFiles } from "#src/dev/workers/publish-config.js";
 import { startModuleServer } from "#src/vite/dev/server.js";
 import { SwappableEvaluator } from "#src/vite/hot-swap/swapping-runner.js";
+import { RUNNER_BUILD_ENVIRONMENT } from "#src/vite/plugins/component-state/runner-build.js";
 import { WINDOW_ENVIRONMENT } from "#src/vite/plugins/plugin.js";
 import { mkdirSync, writeFileSync } from "node:fs";
 import path from "node:path";
@@ -31,6 +32,7 @@ function serializedBuiltins(builtins: readonly (string | RegExp)[]) {
 
 const NODE_ENVIRONMENT = "NODE_ENV";
 const DEVELOPMENT = "development";
+const RUNNER_BUILD = "1";
 
 // Vite reads the mode from NODE_ENV, which the app's build left at production:
 // the module server would compile Svelte without its dev checks, and a dev run
@@ -39,12 +41,15 @@ const DEVELOPMENT = "development";
 async function startDevelopmentServer(root: string) {
   const previous = process.env[NODE_ENVIRONMENT];
   process.env[NODE_ENVIRONMENT] = DEVELOPMENT;
+  process.env[RUNNER_BUILD_ENVIRONMENT] = RUNNER_BUILD;
   try {
     return await startModuleServer({
       root,
       ...await moduleServerConfig({ root })
     });
   } finally {
+    delete process.env[RUNNER_BUILD_ENVIRONMENT];
+
     if (previous === undefined) {
       delete process.env[NODE_ENVIRONMENT];
     } else {
