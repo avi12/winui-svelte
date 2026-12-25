@@ -1,9 +1,10 @@
+import { componentSwap } from "#src/dev/component-swap/index.js";
 import { outline, probeRenderer } from "#src/renderer/testing/tree-probe.js";
 import { registerSvelte } from "#src/vite/runtime/loader.js";
 import { HOT_UPDATE_FAILED, patchSvelteRuntime } from "#src/vite/runtime/runtime-patch.js";
 import path from "node:path";
 import assert from "node:assert/strict";
-import { test } from "node:test";
+import { mock, test } from "node:test";
 import type { Component } from "svelte";
 import { z } from "zod";
 
@@ -47,6 +48,27 @@ test("an hmr.js of a shape the package does not know runs unedited, with a warni
     source
   });
   assert.equal(patched, source);
+
+  const swapping = patchSvelteRuntime({
+    filename,
+    source,
+    swapModule: "component-swap"
+  });
+  assert.equal(swapping, source);
+});
+
+test("a Svelte runtime of a shape the package does not know swaps without keeping state, and says so once", () => {
+  const warnings: string[] = [];
+  const emitWarning = mock.method(process, "emitWarning", (warning: string) => warnings.push(warning));
+  const runtime = {
+    push() {},
+    isMarkingItems: false
+  };
+  assert.equal(componentSwap(runtime), undefined);
+  assert.equal(componentSwap(runtime), undefined);
+  emitWarning.mock.restore();
+  assert.equal(warnings.length, 1);
+  assert.match(String(warnings[0]), /starts its state over/u);
 });
 
 test("a component that fails to mount on a hot update keeps the one on screen, and the next save applies", async () => {

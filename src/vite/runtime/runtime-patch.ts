@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { z } from "zod";
+import { componentSwapEdits, componentSwapFiles } from "./component-swap-edits.ts";
 
 // Svelte's client runtime assumes a browser's events: one argument per
 // handler, and a root listener that routes the delegated ones (here every
@@ -47,7 +48,8 @@ const GUARDED_MOUNT = [
   "for (var k in instance) delete instance[k];"
 ].join("\n\t\t\t\t");
 
-interface FilePatch {
+/** The edits of one file of Svelte's runtime. */
+export interface FilePatch {
   readonly file: string;
   readonly edits: readonly Edit[];
   /**
@@ -242,9 +244,12 @@ function versionOf(filename: string) {
   }
 }
 
-function patchOf(filename: string) {
+function isRuntimeFile({ filename, file }: {
+  filename: string;
+  file: string;
+}) {
   const normalized = filename.replaceAll(path.sep, "/").replace(/[?#].*$/u, "");
-  return patches.find(({ file }) => normalized.endsWith(`/${RUNTIME_FOLDER}/${file}`));
+  return normalized.endsWith(`/${RUNTIME_FOLDER}/${file}`);
 }
 
 /**
@@ -252,42 +257,35 @@ function patchOf(filename: string) {
  * with edits.
  */
 export function isPatchedRuntime(filename: string) {
-  return patchOf(filename) !== undefined;
+  return patchedRuntimeFiles().some(file => isRuntimeFile({
+    filename,
+    file
+  }));
 }
 
-/**
- * The runtime file's source with the package's edits applied.
- *
- * @param options - The file's path, and its source as Svelte ships it.
- * @returns The edited source.
- * @throws {Error} When an edit's anchor is not in the source.
- */
-export function patchSvelteRuntime({ filename, source }: {
+function applyPatch({ filename, source, patch, lost }: {
   filename: string;
   source: string;
+  patch: FilePatch;
+
+  /** What a release whose file has another shape goes without. */
+  lost: string;
 }) {
-  const patch = patchOf(filename);
-  if (!patch) {
-    return source;
-  }
-
-  const isUnknownShape = patch.edits.some(edit => shapeIn({
-    edit,
-    source
-  }) === undefined);
-  if (patch.isBestEffort === true && isUnknownShape) {
-    process.emitWarning(`winui-svelte: Svelte ${versionOf(filename)}'s src/${patch.file} has a shape the package does not know; a component whose hot update fails to mount is not kept on screen`);
-    return source;
-  }
-
   let patched = source;
   for (const edit of patch.edits) {
     const shape = shapeIn({
       edit,
       source: patched
     });
-    if (shape === undefined && edit.isOptional === true) {
+    const isSkipped = shape === undefined && edit.isOptional === true;
+    if (isSkipped) {
       continue;
+    }
+
+    const isUnknownShape = shape === undefined && patch.isBestEffort === true;
+    if (isUnknownShape) {
+      process.emitWarning(`winui-svelte: Svelte ${versionOf(filename)}'s src/${patch.file} has a shape the package does not know; ${lost}`);
+      return source;
     }
 
     if (shape === undefined) {
@@ -300,7 +298,44 @@ export function patchSvelteRuntime({ filename, source }: {
   return patched;
 }
 
+/**
+ * The runtime file's source with the package's edits applied.
+ *
+ * @param options - The file's path, its source as Svelte ships it, and, under a dev server whose components keep their state, how the runtime imports `src/dev/component-swap/index`.
+ * @returns The edited source.
+ * @throws {Error} When an edit's anchor is not in the source.
+ */
+export function patchSvelteRuntime({ filename, source, swapModule }: {
+  filename: string;
+  source: string;
+  swapModule?: string | undefined;
+}) {
+  function isPatchOfFile({ file }: FilePatch) {
+    return isRuntimeFile({
+      filename,
+      file
+    });
+  }
+
+  const patch = patches.find(isPatchOfFile);
+  const patched = patch === undefined ? source : applyPatch({
+    filename,
+    source,
+    patch,
+    lost: "a component whose hot update fails to mount is not kept on screen"
+  });
+  const swapPatch = swapModule === undefined ? undefined : componentSwapEdits(swapModule).find(isPatchOfFile);
+  // Edits on top of the first ones, so a file those left alone stays as it is
+  const isSwappable = swapPatch !== undefined && (patch === undefined || patched !== source);
+  return isSwappable ? applyPatch({
+    filename,
+    source: patched,
+    patch: swapPatch,
+    lost: "a saved component starts its state over"
+  }) : patched;
+}
+
 /** The files of Svelte's runtime (relative to its `src` folder) the package reads with edits. */
 export function patchedRuntimeFiles() {
-  return patches.map(({ file }) => file);
+  return [...new Set([...patches.map(({ file }) => file), ...componentSwapFiles()])];
 }

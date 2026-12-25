@@ -8,6 +8,14 @@ import type { RegisterHooksOptions } from "node:module";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
+/** What the hooks read Svelte's runtime for. */
+interface RuntimeOptions {
+  /** Whether a hot update keeps a component's state, as under a dev server (for a test). */
+  readonly isKeepingState?: boolean;
+}
+
+const COMPONENT_SWAP_MODULE = new URL(`../../dev/component-swap/index${path.extname(import.meta.filename)}`, import.meta.url).href;
+
 /**
  * Node module hooks that run `.svelte` files from source: Svelte resolves to
  * its browser build, the one that mounts components, and a `.svelte` file is
@@ -15,9 +23,9 @@ import { fileURLToPath } from "node:url";
  * with edits are edited (`runtime-patch.ts`). The window itself runs from
  * source through the Vite dev server instead (`server.ts`).
  *
- * @param options - What each component is compiled with (for a test, the module that turns on transitions).
+ * @param options - What each component is compiled with (for a test, the module that turns on transitions), and how Svelte's runtime is read.
  */
-export function svelteHooks(options: CompileOptions = {}) {
+export function svelteHooks({ isKeepingState = false, ...options }: CompileOptions & RuntimeOptions = {}) {
   const hooks: RegisterHooksOptions = {
     resolve: resolveSvelte,
     load(url, context, nextLoad) {
@@ -28,7 +36,8 @@ export function svelteHooks(options: CompileOptions = {}) {
           ...loaded,
           source: patchSvelteRuntime({
             filename: url,
-            source: String(loaded.source)
+            source: String(loaded.source),
+            swapModule: isKeepingState ? COMPONENT_SWAP_MODULE : undefined
           })
         } : loaded;
       }
@@ -48,7 +57,7 @@ export function svelteHooks(options: CompileOptions = {}) {
   return hooks;
 }
 
-function registerBunPlugin(options: CompileOptions) {
+function registerBunPlugin({ isKeepingState = false, ...options }: CompileOptions & RuntimeOptions) {
   Bun.plugin({
     name: "winui-svelte",
     setup(build) {
@@ -64,7 +73,8 @@ function registerBunPlugin(options: CompileOptions) {
         const source = readFileSync(filename, "utf8");
         const contents = isPatchedRuntime(filename) ? patchSvelteRuntime({
           filename,
-          source
+          source,
+          swapModule: isKeepingState ? fileURLToPath(COMPONENT_SWAP_MODULE) : undefined
         }) : source;
         return {
           contents,
@@ -81,9 +91,9 @@ function registerBunPlugin(options: CompileOptions) {
  * same. Call it before the first component is imported. Bun resolves Svelte to
  * its browser build only when started with `--conditions=browser`.
  *
- * @param options - What each component is compiled with (for a test, the module that turns on transitions).
+ * @param options - What each component is compiled with (for a test, the module that turns on transitions), and how Svelte's runtime is read.
  */
-export function registerSvelte(options: CompileOptions = {}) {
+export function registerSvelte(options: CompileOptions & RuntimeOptions = {}) {
   // The styling module of this same tree (source or built), so it installs into the renderer the process runs
   const withStyling = {
     stylingRuntime: new URL(`../../css/element-styling${path.extname(import.meta.filename)}`, import.meta.url).href,
