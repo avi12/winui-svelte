@@ -6,6 +6,7 @@ import { missedWritesPlugin } from "./live/missed-writes.ts";
 import { movedDependenciesPlugin } from "./live/moved-dependencies.ts";
 import { packageBuildPlugin, packageBuilt } from "./live/package-build.ts";
 import { externalVersions, liveFilesPlugin } from "./live/server.ts";
+import { settledReadPlugin } from "./live/settled-read.ts";
 import { missingImportsPlugin } from "./swap/missing-imports.ts";
 import { moduleEnvironment } from "./module-environment.ts";
 import { createReloadTracker } from "./swap/state/reload-tracker.ts";
@@ -17,25 +18,6 @@ import type { MessagePort } from "node:worker_threads";
 import { MessageChannel } from "node:worker_threads";
 import type { HotPayload, InlineConfig, Plugin } from "vite";
 import { createServer, mergeConfig } from "vite";
-
-// A save that empties the file before it writes it (an editor, an agent's
-// write) is seen first as an empty file: Vite's read of a changed file waits
-// for it to be written out, so the update goes on once it has been
-function settledReadPlugin() {
-  const plugin: Plugin = {
-    name: "winui:settled-read",
-    hotUpdate: {
-      order: "pre",
-      async handler({ type, read }) {
-        const isWritten = type !== "delete";
-        if (isWritten) {
-          await read();
-        }
-      }
-    }
-  };
-  return plugin;
-}
 
 /**
  * The development side of Svelte on WinUI: a Vite dev server, in-process and
