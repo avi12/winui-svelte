@@ -19,6 +19,19 @@ export function packageFolders() {
   return isBuilt ? [PACKAGE_CODE_FOLDER, ...named] : named;
 }
 
+/**
+ * Adds a folder of the package's own code: the package was installed elsewhere
+ * while the dev server runs. Named by the variable, which every copy of this
+ * package in the thread reads, and every thread and process started from now on.
+ */
+export function namePackageFolder(folder: string) {
+  const isNamed = packageFolders().some(known => path.relative(known, folder) === "");
+  if (!isNamed) {
+    const named = process.env[PACKAGE_FOLDERS_VARIABLE] ?? "";
+    process.env[PACKAGE_FOLDERS_VARIABLE] = named === "" ? folder : `${named}${path.delimiter}${folder}`;
+  }
+}
+
 /** Whether `file` is inside `folder` (not `folder` itself). */
 export function isInsideFolder({ file, folder }: {
   file: string;

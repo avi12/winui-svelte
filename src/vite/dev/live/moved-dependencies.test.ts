@@ -263,3 +263,107 @@ test("a styled component of an installed package brings its sheet, also once the
     });
   }
 });
+
+const REPLACED_FILES = ["index.js", "first.js", "second.js"];
+
+function replacedFiles({ name, version }: {
+  name: string;
+  version: string;
+}) {
+  return {
+    "package.json": `{ "name": "${name}", "version": "${version}", "type": "module", "exports": { ".": "./index.js", "./*": "./*" } }\n`,
+    "index.js": `export { first } from "./first.js";\nexport { second } from "./second.js";\nexport const own = "${version}";\n`,
+    "first.js": `export const first = "${version}";\n`,
+    "second.js": `export const second = "${version}";\n`
+  };
+}
+
+// 0.2.4 knew no package outside `node_modules` and took another version for another package: the window got second
+// ids for the new version's modules, or the old content by the first ones.
+for (const [order, files] of [["first", REPLACED_FILES], ["last", REPLACED_FILES.toReversed()]] as const) {
+  test(`a linked package replaced by a real folder of another version answers by its first ids, its entry asked ${order}`, async () => {
+    const parent = realpathSync.native(mkdtempSync(path.join(tmpdir(), "winui-replaced-")));
+    const name = `replaced-${order}`;
+    const installed = path.join(parent, "app", "node_modules", name);
+    function writePackage({ folder, version }: {
+      folder: string;
+      version: string;
+    }) {
+      writeAll({
+        parent: folder,
+        files: replacedFiles({
+          name,
+          version
+        })
+      });
+    }
+
+    writeAll({
+      parent,
+      files: {
+        "app/package.json": "{ \"name\": \"replacing-app\", \"version\": \"1.0.0\", \"type\": \"module\" }\n",
+        "app/entry.ts": files.map(file => `import "${name}/${file}";\n`).join("")
+      }
+    });
+    writePackage({
+      folder: path.join(parent, "checkout"),
+      version: "1.0.0"
+    });
+    mkdirSync(path.dirname(installed), { recursive: true });
+    symlinkSync(path.join(parent, "checkout"), installed, "junction");
+    const server = await startModuleServer({
+      root: path.join(parent, "app"),
+      config: {
+        environments: {
+          [WINDOW_ENVIRONMENT]: {
+            resolve: {
+              noExternal: [name]
+            }
+          }
+        }
+      }
+    });
+    async function fetch(url: string) {
+      const environment = server.environments[WINDOW_ENVIRONMENT];
+      assert.ok(environment !== undefined);
+      return await environment.fetchModule(url, undefined, { cached: false });
+    }
+
+    async function entryImports() {
+      return [...codeOf(await fetch("/entry.ts")).matchAll(SSR_IMPORT)].map(match => match.groups?.["url"] ?? "").filter(url => files.some(file => url.endsWith(`/${file}`)));
+    }
+
+    try {
+      const held = new Map<string, string>();
+      for (const url of await entryImports()) {
+        const fetched = await fetch(url);
+        assert.match(codeOf(fetched), /1\.0\.0/u);
+        held.set(url, idOf(fetched));
+      }
+
+      assert.equal(held.size, files.length);
+      // Unlinked, not removed: the checkout stays where it is
+      unlinkSync(installed);
+      writePackage({
+        folder: installed,
+        version: "2.0.0"
+      });
+      await server.restart();
+
+      for (const [url, id] of held) {
+        assert.match(id, /checkout/u);
+        const fetched = await fetch(url);
+        assert.equal(idOf(fetched), id);
+        assert.match(codeOf(fetched), /2\.0\.0/u);
+      }
+
+      assert.deepEqual(await entryImports(), [...held.keys()]);
+    } finally {
+      await server.close();
+      rmSync(parent, {
+        recursive: true,
+        force: true
+      });
+    }
+  });
+}

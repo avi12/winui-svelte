@@ -1,0 +1,135 @@
+import { briefAnswers } from "#src/vite/dev/live/brief-answers.js";
+import type { HandedPackage } from "./handed-packages.ts";
+import { hasManifest, installedRootOf, isSameFolder, manifestAt, manifestFolderAbove, namedFolderAbove } from "./package-identity.ts";
+import path from "node:path";
+
+/**
+ * The packages whose modules the threads hold. A package is known by its name
+ * and by who imports it, never by its folder: the ids it was first served by
+ * stand for it for the whole run, and an install only changes the folder
+ * those ids are read from. Two versions that are installed side by side, each
+ * found by importers of its own, stay two packages.
+ */
+export interface ServedPackage {
+  /** The folder its ids are in, for the whole run. */
+  readonly root: string;
+  readonly name: string;
+  /** The version it was first served in. */
+  readonly version: string;
+  /** The folder it is installed in now. */
+  now: string;
+  importers: readonly Importer[];
+}
+
+/** Who imports a package, and so finds it again by Node's lookup. */
+interface Importer {
+  /** The folder of the importer's own manifest: one file stands for all of its package. */
+  readonly owner: string;
+  readonly file: string;
+}
+
+// A version of Svelte's runtime cannot take over the live signals of another
+// (even a patch release): its files are read where they were first, for as
+// long as they are there.
+const HELD_PACKAGES = new Set(["svelte", "esm-env"]);
+/** What is known of the packages, as plain data that another thread can be given (`snapshot`). */
+interface PackageRegistry {
+  /** The folders of the apps served, whose own files are never those of a package. */
+  apps: string[];
+  packages: ServedPackage[];
+  handed: HandedPackage[];
+}
+
+/**
+ * Module wide, so a server restarted in place (a changed config) still knows
+ * what the threads hold; a server in another thread is given it (`restore`).
+ */
+export const registry: PackageRegistry = {
+  apps: [],
+  packages: [],
+  handed: []
+};
+
+/** Whether a folder holds a package now, or did a moment ago. */
+export const installed = briefAnswers(root => hasManifest(root) || undefined);
+const namedFolders = briefAnswers(namedFolderAbove);
+const manifestFolders = briefAnswers(manifestFolderAbove);
+/** Drops what is remembered of the folders on disk. */
+export function forgetFolders() {
+  installed.forget();
+  namedFolders.forget();
+  manifestFolders.forget();
+}
+
+/** Names the app a server serves, whose own files are never those of a package. */
+export function nameApp(root: string) {
+  const folder = manifestFolderAbove(root) ?? path.normalize(root);
+  const isKnown = registry.apps.some(app => isSameFolder({
+    folder: app,
+    other: folder
+  }));
+  if (!isKnown) {
+    registry.apps.push(folder);
+  }
+}
+
+// Whether a normalized file is in a folder, without the cost of `path.relative`: asked of every package for every import
+function isWithin({ file, folder }: {
+  file: string;
+  folder: string;
+}) {
+  const isDeeper = file.length > folder.length && file[folder.length] === path.sep;
+  return isDeeper && file.slice(0, folder.length).toLowerCase() === folder.toLowerCase();
+}
+
+/** The package folder a file is in now, on disk; null for the app's own files. */
+export function rootOf(file: string) {
+  const root = installedRootOf(file) ?? namedFolders.answer(path.dirname(path.normalize(file))) ?? null;
+  const isApp = root !== null && registry.apps.some(app => isSameFolder({
+    folder: app,
+    other: root
+  }));
+  return isApp ? null : root;
+}
+
+/** The served package an id is of, told by the id alone: its folder may be gone. */
+export function packageOfId(id: string) {
+  const root = installedRootOf(id);
+  if (root !== null) {
+    return registry.packages.find(served => isSameFolder({
+      folder: served.root,
+      other: root
+    }));
+  }
+
+  const file = path.normalize(id);
+  const [nearest] = registry.packages.filter(served => isWithin({
+    file,
+    folder: served.root
+  })).toSorted((one, other) => other.root.length - one.root.length);
+  // An app that sits in a linked checkout (its examples) is not a part of it
+  const isOfApp = nearest !== undefined && registry.apps.some(app => app.length > nearest.root.length && isWithin({
+    file,
+    folder: app
+  }));
+  return isOfApp ? undefined : nearest;
+}
+
+function isHeld(served: ServedPackage) {
+  return HELD_PACKAGES.has(served.name) && manifestAt(served.root)?.version === served.version;
+}
+
+/** The folder a package's files are read from. */
+export function readRoot(served: ServedPackage) {
+  const isInPlace = isSameFolder({
+    folder: served.root,
+    other: served.now
+  });
+  const isFirst = isInPlace || isHeld(served);
+  return isFirst ? served.root : served.now;
+}
+
+/** The folder of the manifest a file is under: one importer of a package stands for all of that folder. */
+export function ownerOf(file: string) {
+  return manifestFolders.answer(path.dirname(path.normalize(file))) ?? "";
+}
