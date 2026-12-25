@@ -1,4 +1,5 @@
 import { briefAnswers } from "#src/vite/dev/live/brief-answers.js";
+import { heldFile, isHeldCopy } from "./held-package.ts";
 import { handedFile } from "./handed-packages.ts";
 import type { HandedPackage } from "./handed-packages.ts";
 import { hasManifest, installedRootOf, isInNodeModules, isLinkTo, isSameFolder, lookUp, manifestAt, ownPackageName } from "./package-identity.ts";
@@ -162,6 +163,14 @@ export function fileNow(file: string) {
   }
 
   const root = readRoot(served);
+  if (isHeldCopy(root)) {
+    // A late file of a held package, from the copy of the version that runs, if the copy still has it as it was made
+    return heldFile({
+      folder: root,
+      name: relative
+    }) ?? path.join(served.now, relative);
+  }
+
   const isInPlace = isSameFolder({
     folder: root,
     other: served.root

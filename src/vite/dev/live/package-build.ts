@@ -1,3 +1,5 @@
+import { hasBuildManifest, incompleteFile } from "./dependencies/build-manifest.ts";
+import { INSTALL_QUIET_MILLISECONDS } from "./dependencies/install-settled.ts";
 import { isInsideFolder, packageFolders } from "#src/vite/hot-swap/package-folders.js";
 import { existsSync } from "node:fs";
 import path from "node:path";
@@ -29,12 +31,42 @@ export const BUILD_SETTLE_MILLISECONDS = 400;
 // window keeps the code it had until a later build finishes.
 const BUILD_WAIT_LIMIT_MILLISECONDS = 600_000;
 
+// How many writes of the package's files were held, and by how many batches that wait: an installed
+// package is checked against its build manifest only while a write is pending, and once per write
+let writeCount = 0;
+let waitingBatches = 0;
+const wholeAt = new Map<string, number>();
+
+function isStamped(folder: string) {
+  return existsSync(path.join(path.dirname(folder), path.dirname(BUILD_STAMP)));
+}
+
+// A copy that ships a build manifest is whole when every file has its size; the check stats every file,
+// so it is made while an install is under way, not for each module a save fetches
+function isInstallWhole(folder: string) {
+  const isChecked = waitingBatches === 0 || wholeAt.get(folder) === writeCount;
+  if (isChecked) {
+    return true;
+  }
+
+  const isWhole = incompleteFile(folder) === undefined;
+  if (isWhole) {
+    wholeAt.set(folder, writeCount);
+  }
+
+  return isWhole;
+}
+
 // A checkout builds with a stamp beside its build folder; an installed package
-// has none, and only the settle delay applies.
+// has none, and is whole by its build manifest, or, with none, by the quiet that follows its last write.
 function isBuildFinished(folder: string) {
-  const root = path.dirname(folder);
-  const isStamped = existsSync(path.join(root, path.dirname(BUILD_STAMP)));
-  return !isStamped || existsSync(path.join(root, BUILD_STAMP));
+  return isStamped(folder) ? existsSync(path.join(path.dirname(folder), BUILD_STAMP)) : isInstallWhole(folder);
+}
+
+// How long after its last write a folder counts as settled
+function settleOf(folder: string) {
+  const isQuick = isStamped(folder) || hasBuildManifest(folder);
+  return isQuick ? BUILD_SETTLE_MILLISECONDS : INSTALL_QUIET_MILLISECONDS;
 }
 
 /** Whether `file` is one of the package's built files. */
@@ -95,21 +127,25 @@ export function packageBuildBatch({ onBuilt, onAbandoned, folders = packageFolde
     }));
   }
 
+  function release() {
+    pending.clear();
+    waiting.clear();
+    waitingBatches -= 1;
+  }
+
   function check() {
     timer = undefined;
     const files = [...pending];
     const isFinished = [...waiting].every(isBuildFinished);
     if (isFinished) {
-      pending.clear();
-      waiting.clear();
+      release();
       onBuilt(files);
       return;
     }
 
     const isAbandoned = Date.now() - firstWrite > BUILD_WAIT_LIMIT_MILLISECONDS;
     if (isAbandoned) {
-      pending.clear();
-      waiting.clear();
+      release();
       onAbandoned(files);
       return;
     }
@@ -125,12 +161,14 @@ export function packageBuildBatch({ onBuilt, onAbandoned, folders = packageFolde
 
     if (pending.size === 0) {
       firstWrite = Date.now();
+      waitingBatches += 1;
     }
 
+    writeCount += 1;
     pending.add(file);
     waiting.add(folder);
     clearTimeout(timer);
-    timer = setTimeout(check, BUILD_SETTLE_MILLISECONDS).unref();
+    timer = setTimeout(check, Math.max(...[...waiting].map(settleOf))).unref();
     return true;
   }
 
@@ -139,6 +177,10 @@ export function packageBuildBatch({ onBuilt, onAbandoned, folders = packageFolde
     /** Drops what is held, as the server closes. */
     close() {
       clearTimeout(timer);
+
+      if (pending.size > 0) {
+        release();
+      }
     }
   };
 }

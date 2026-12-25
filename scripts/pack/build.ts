@@ -1,6 +1,8 @@
 import { SystemErrorCode } from "#src/runtime/system-error-code.js";
 import { extraPackages } from "#scripts/codegen/tables.ts";
 import { filesIn } from "#scripts/files-in.ts";
+import { writeBuildManifest } from "#scripts/pack/build-manifest.ts";
+import { BUILD_MANIFEST_FILE } from "#src/vite/dev/live/dependencies/build-manifest.js";
 import {
   copyShippedFile,
   isAliasedFile,
@@ -301,6 +303,8 @@ if (IS_UP_TO_DATE) {
 // true while dist/ is as it left it, so a rebuild from nothing drops it.
 const IS_FROM_NOTHING = IS_FORCED || !HAS_OUTPUT;
 rmSync(STAMP_FILE, { force: true });
+// A manifest of the build before is no truth about the files while they are written
+rmSync(path.join(OUTPUT_FOLDER, BUILD_MANIFEST_FILE), { force: true });
 
 if (IS_FROM_NOTHING) {
   rmSync(BUILD_INFO, { force: true });
@@ -313,6 +317,10 @@ copyShipped();
 copyBootstrappers();
 resolveSourceAliases();
 removeStale();
+writeBuildManifest({
+  packageRoot: PACKAGE_ROOT,
+  distFolder: OUTPUT_FOLDER
+});
 mkdirSync(path.dirname(STAMP_FILE), { recursive: true });
 writeFileSync(STAMP_FILE, STAMP);
 process.stdout.write(`dist: ${filesIn(OUTPUT_FOLDER).length} files\n`);
