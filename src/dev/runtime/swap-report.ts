@@ -119,6 +119,39 @@ export function noteMigrated({ subject, how }: {
 }
 
 /**
+ * Notes what a component's hot update did with its `$state`, for the next
+ * report to name.
+ *
+ * @param outcome - The component's file name, how many states it kept, and those that started over with the reason.
+ */
+export function noteComponentState({ component, kept, startedOver }: {
+  readonly component: string;
+  readonly kept: number;
+  readonly startedOver: readonly {
+    readonly name: string;
+    readonly reason: string;
+  }[];
+}) {
+  if (kept > 0) {
+    noteMigrated({
+      subject: component,
+      how: countOf({
+        count: kept,
+        noun: "state"
+      })
+    });
+  }
+
+  devRegistry().keptOutcomes.push(
+    ...startedOver.map(({ name, reason }) => ({
+    name: `${name} of ${component}`,
+    isRecreated: true,
+    how: reason
+  }))
+  );
+}
+
+/**
  * Builds the report of a swap that committed, from the files it evaluated and
  * what the registry gathered meanwhile, and calls the listeners.
  *
@@ -173,6 +206,87 @@ function countOf({ count, noun }: { readonly count: number; readonly noun: strin
   return `${count} ${noun}${count === 1 ? "" : "s"}`;
 }
 
+function keptNotes({ report, isRecreated }: { readonly report: DevSwapReport; readonly isRecreated: boolean }) {
+  const items = report.kept.filter(item => item.isRecreated === isRecreated);
+  return {
+    plain: items.filter(item => item.how === undefined).map(item => item.name),
+    carried: items.filter(item => item.how !== undefined).map(item => `${item.name}: ${item.how}`)
+  };
+}
+
+function keptSections(report: DevSwapReport) {
+  const reused = keptNotes({
+     report,
+     isRecreated: false 
+  });
+  const recreated = keptNotes({
+     report,
+     isRecreated: true 
+  });
+  const sections = [
+    {
+       notes: reused.plain,
+       text: (list: string) => `${countOf({
+       count: reused.plain.length,
+       noun: "kept object" 
+    })} reused (${list})` 
+    },
+    {
+       notes: reused.carried,
+       text: (list: string) => `kept state carried over (${list})` 
+    },
+    {
+       notes: recreated.plain,
+       text: (list: string) => `${countOf({
+       count: recreated.plain.length,
+       noun: "kept object" 
+    })} made again (${list})` 
+    },
+    {
+       notes: recreated.carried,
+       text: (list: string) => `state started over (${list})` 
+    }
+  ];
+  return sections.filter(section => section.notes.length > 0).map(section => section.text(section.notes.join(", ")));
+}
+
+function closuresSection(closures: DevSwapReport["closures"]) {
+  if (closures === undefined) {
+    return [];
+  }
+
+  const repointed = countOf({
+     count: closures.repointed,
+     noun: "closure" 
+  });
+  const sites = countOf({
+     count: closures.total,
+     noun: "site" 
+  });
+  return [`${repointed} re-pointed across ${sites}`];
+}
+
+function pageScriptSections(pageScripts: DevSwapReport["pageScripts"]) {
+  return (pageScripts ?? []).map(({ name, rebuilt }) => {
+    const rebuiltNote = rebuilt.length === 0 ? "" : `, rebuilt ${rebuilt.join(", ")}`;
+    return `page script ${name} swapped${rebuiltNote}`;
+  });
+}
+
+function extensionSection(extension: DevSwapReport["extension"]) {
+  if (extension === undefined) {
+    return [];
+  }
+
+  const removedNote = extension.removed === 0 ? "" : `, ${extension.removed} removed`;
+  const verb = extension.isReloaded === false ? "swapped live" : "reloaded";
+  return [`extension ${verb} (${extension.copied} copied${removedNote})`];
+}
+
+function workersSection(workers: DevSwapReport["workers"]) {
+  return workers.length > 0 ? [`workers swapped in place (${workers.join(", ")})`] : [];
+}
+
 /**
  * The one dev log line of a swap: what swapped, what was re-pointed, which
  * workers swapped in place and what could not swap.
@@ -181,65 +295,16 @@ function countOf({ count, noun }: { readonly count: number; readonly noun: strin
  * @returns The line, without a line break.
  */
 export function formatSwapReport(report: DevSwapReport) {
-  const parts = [`swapped ${countOf({
-    count: report.modules.length,
-    noun: "module"
-  })}`];
-  const reused = report.kept.filter(item => !item.isRecreated && item.how === undefined).map(item => item.name);
-  const migrated = report.kept.filter(item => item.how !== undefined).map(item => `${item.name}: ${item.how}`);
-  const recreated = report.kept.filter(item => item.isRecreated).map(item => item.name);
-  if (reused.length > 0) {
-    parts.push(
-      `${countOf({
-      count: reused.length,
-      noun: "kept object"
-    })} reused (${reused.join(", ")})`
-    );
-  }
-
-  if (migrated.length > 0) {
-    parts.push(`kept state carried over (${migrated.join(", ")})`);
-  }
-
-  if (recreated.length > 0) {
-    parts.push(
-      `${countOf({
-      count: recreated.length,
-      noun: "kept object"
-    })} made again (${recreated.join(", ")})`
-    );
-  }
-
-  if (report.closures !== undefined) {
-    const closures = countOf({
-      count: report.closures.repointed,
-      noun: "closure"
-    });
-    const sites = countOf({
-      count: report.closures.total,
-      noun: "site"
-    });
-    parts.push(`${closures} re-pointed across ${sites}`);
-  }
-
-  for (const { name, rebuilt } of report.pageScripts ?? []) {
-    const rebuiltNote = rebuilt.length === 0 ? "" : `, rebuilt ${rebuilt.join(", ")}`;
-    parts.push(`page script ${name} swapped${rebuiltNote}`);
-  }
-
-  if (report.extension !== undefined) {
-    const removedNote = report.extension.removed === 0 ? "" : `, ${report.extension.removed} removed`;
-    const verb = report.extension.isReloaded === false ? "swapped live" : "reloaded";
-    parts.push(`extension ${verb} (${report.extension.copied} copied${removedNote})`);
-  }
-
-  if (report.workers.length > 0) {
-    parts.push(`workers swapped in place (${report.workers.join(", ")})`);
-  }
-
-  for (const { subject, reason } of report.unswappable) {
-    parts.push(`not swapped: ${subject} (${reason})`);
-  }
-
-  return parts.join("; ");
+  return [
+    `swapped ${countOf({
+       count: report.modules.length,
+       noun: "module" 
+    })}`,
+    ...keptSections(report),
+    ...closuresSection(report.closures),
+    ...pageScriptSections(report.pageScripts),
+    ...extensionSection(report.extension),
+    ...workersSection(report.workers),
+    ...report.unswappable.map(({ subject, reason }) => `not swapped: ${subject} (${reason})`)
+  ].join("; ");
 }
