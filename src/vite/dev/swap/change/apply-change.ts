@@ -1,4 +1,4 @@
-import type { createOpenChange } from "./open-change.ts";
+import type { ChangeFailure, createOpenChange } from "./open-change.ts";
 import { errorOf } from "#src/vite/compile/diagnostics.js";
 import type { ModuleChanges } from "#src/vite/dev/live/revalidate.js";
 import { inOneGo } from "#src/vite/dev/swap/one-go.js";
@@ -12,6 +12,14 @@ import type { UpdatePayload } from "vite";
 export interface ChangeOutcome {
   readonly result: SwapResult;
   readonly undoneBy?: Error;
+  /** Present when the change was applied but left undoable (`isDeferred`): the caller keeps it or takes it back. */
+  readonly settle?: ChangeSettle;
+}
+
+/** What a change that was left undoable ends with. */
+export interface ChangeSettle {
+  commit(): void;
+  undo(): Promise<void>;
 }
 
 /** What `applyChange` takes. */
@@ -22,6 +30,8 @@ export interface ChangeOptions {
   readonly open: ReturnType<typeof createOpenChange>;
   /** Applies a hot update, and resolves once every handler ran. */
   readonly update: (payload: UpdatePayload) => Promise<void>;
+  /** Leaves the change undoable once it applied, for the caller to keep (`settle.commit`) or take back (`settle.undo`) with the other threads' changes. */
+  readonly isDeferred?: boolean;
   /** Told of each app module that could not evaluate again and keeps its code. */
   readonly onKept: (kept: {
     readonly url: string;
@@ -57,6 +67,31 @@ export function outcomeOf(kind: typeof SwapResultKind.APPLIED | typeof SwapResul
   return outcome;
 }
 
+function withSettle({ result, settle }: {
+  readonly result: SwapResult;
+  readonly settle: ChangeSettle | undefined;
+}) {
+  const outcome: ChangeOutcome = settle === undefined ? { result } : {
+    result,
+    settle
+  };
+  return outcome;
+}
+
+// An app module that did not evaluate keeps its code; a mount that failed may be the package's doing, unless a save in flight may be the cause
+function blockingFailure({ failures, modules }: {
+  readonly failures: readonly ChangeFailure[];
+  readonly modules: SwappingModuleRunner["evaluatedModules"];
+}) {
+  return failures.find(({ file, isAmbiguous }) => {
+    if (file === undefined) {
+      return isAmbiguous !== true;
+    }
+
+    return [...modules.getModulesByFile(file.replaceAll("\\", "/")) ?? []].some(isInPackage);
+  });
+}
+
 function undone(error: Error) {
   return {
     result: {
@@ -76,7 +111,7 @@ function undone(error: Error) {
  * no new component runs on the older runtime or the reverse. An app module
  * that fails keeps its own code, and the rest go on.
  */
-export async function applyChange({ runner, changes, open, update, onKept }: ChangeOptions) {
+export async function applyChange({ runner, changes, open, update, onKept, isDeferred = false }: ChangeOptions) {
   const modules = runner.evaluatedModules;
   const nodes = changes.urls.flatMap(url => modules.getModuleByUrl(url) ?? []);
   const packageCode = nodes.filter(isPackageCode).map(node => node.url);
@@ -119,28 +154,32 @@ export async function applyChange({ runner, changes, open, update, onKept }: Cha
     await settled();
   }
 
-  // An app module that did not evaluate keeps its code; a mount that failed may be the package's doing
-  function isBlocking({ file }: { readonly file?: string }) {
-    return file === undefined || [...modules.getModulesByFile(file.replaceAll("\\", "/")) ?? []].some(isInPackage);
-  }
-
   const failures = open.failures();
-  const blocking = hasPackage ? failures.find(isBlocking) : undefined;
+  const blocking = hasPackage ? blockingFailure({
+    failures,
+    modules
+  }) : undefined;
   if (blocking !== undefined) {
     await set.undo(accepted);
     return undone(blocking.error);
   }
 
-  set.commit();
-  const reason = keptCount > 0 ? `${keptCount} module(s) kept the code they had` : failures[0]?.error.message;
-  if (reason !== undefined) {
-    return {
-      result: {
-        kind: SwapResultKind.FAILED,
-        reason
-      }
-    } satisfies ChangeOutcome;
+  const settle = isDeferred ? {
+    commit: () => set.commit(),
+    undo: () => set.undo(accepted)
+  } satisfies ChangeSettle : undefined;
+  if (settle === undefined) {
+    set.commit();
   }
 
-  return outcomeOf(accepted.length > 0 ? SwapResultKind.APPLIED : SwapResultKind.RESET);
+  const reason = keptCount > 0 ? `${keptCount} module(s) kept the code they had` : failures[0]?.error.message;
+  const isFailed = reason !== undefined;
+  const result = isFailed ? {
+    kind: SwapResultKind.FAILED,
+    reason
+  } satisfies SwapResult : outcomeOf(accepted.length > 0 ? SwapResultKind.APPLIED : SwapResultKind.RESET).result;
+  return withSettle({
+    result,
+    settle
+  });
 }

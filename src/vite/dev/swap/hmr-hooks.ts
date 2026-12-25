@@ -4,8 +4,10 @@ import { SwappableEvaluator, SwappingModuleRunner } from "#src/vite/hot-swap/swa
 import type { SwapListener } from "#src/vite/hot-swap/swapping-runner.js";
 import { duplicateModules, isInconsistentFailure, rebuildGraph } from "#src/vite/dev/swap/recovery.js";
 import { applyChange } from "#src/vite/dev/swap/change/apply-change.js";
-import type { ChangeOptions } from "#src/vite/dev/swap/change/apply-change.js";
+import type { ChangeOptions, ChangeOutcome } from "#src/vite/dev/swap/change/apply-change.js";
 import { holdPackages } from "#src/vite/dev/swap/change/hold-packages.js";
+import { endOnSettle } from "#src/vite/dev/swap/change/end-on-settle.js";
+import { createSaveTracker } from "#src/vite/dev/swap/change/save-tracker.js";
 import { createOpenChange } from "#src/vite/dev/swap/change/open-change.js";
 import { applyUpdate, hookSwaps, swapLogger } from "#src/vite/dev/swap/client-hooks.js";
 import { takeCurrentCode } from "#src/vite/dev/swap/current-code.js";
@@ -100,7 +102,8 @@ export function createSwapRunner({ line, deliver, log, collector, onResult, onAp
   // A runner a failed rebuild dropped may still finish what it had begun
   // (a dynamic import); it no longer speaks for the thread.
   const discarded = new WeakSet<SwappingModuleRunner>();
-  const change = createOpenChange();
+  const saves = createSaveTracker();
+  const change = createOpenChange({ isSaveInFlight: () => saves.isInFlight });
   const loggedOnce = new Set<string>();
 
   function listenerOf(owner: () => SwappingModuleRunner) {
@@ -269,13 +272,16 @@ export function createSwapRunner({ line, deliver, log, collector, onResult, onAp
     handler: Handler | null;
     payload: HotPayload;
   }) {
+    const endSave = payload.type === "update" ? saves.begin() : undefined;
     function failed(error: unknown) {
+      endSave?.();
       failedUpdates.note(payload);
       onFailure(errorOf(error));
     }
 
     try {
       Promise.resolve(handler?.(payload)).then(() => {
+        endSave?.();
         const retry = failedUpdates.retryAfter(payload);
         if (retry !== null) {
           deliverTo({
@@ -298,10 +304,11 @@ export function createSwapRunner({ line, deliver, log, collector, onResult, onAp
     }
   }
 
-  async function applyAsOne(options: Pick<ChangeOptions, "changes" | "onKept">) {
+  async function applyAsOne(options: Pick<ChangeOptions, "changes" | "onKept" | "isDeferred">) {
     change.open();
+    let isSettling = false;
     try {
-      return await applyChange({
+      const outcome: ChangeOutcome = await applyChange({
         ...options,
         runner,
         open: change,
@@ -320,9 +327,19 @@ export function createSwapRunner({ line, deliver, log, collector, onResult, onAp
           }
         }
       });
+      isSettling = outcome.settle !== undefined;
+      return endOnSettle({
+        outcome,
+        end() {
+          change.close();
+          replayHeld();
+        }
+      });
     } finally {
-      change.close();
-      replayHeld();
+      if (!isSettling) {
+        change.close();
+        replayHeld();
+      }
     }
   }
 
@@ -376,7 +393,7 @@ export function createSwapRunner({ line, deliver, log, collector, onResult, onAp
      * (`change/apply-change.ts`), after any rebuild already under way; the
      * updates that arrive meanwhile wait for it.
      */
-    applyChange(options: Pick<ChangeOptions, "changes" | "onKept">) {
+    applyChange(options: Pick<ChangeOptions, "changes" | "onKept" | "isDeferred">) {
       const applied = recoveries.then(() => applyAsOne(options));
       recoveries = applied.then(() => undefined, () => undefined);
       return applied;
