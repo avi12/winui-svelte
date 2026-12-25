@@ -1,7 +1,7 @@
 import { isInsideFolder } from "#src/vite/entrypoints/discover.js";
 import { extractTrayManifests } from "./extract-tray.ts";
-import { ENTRY_BUNDLE_FILE } from "#src/vite/entrypoints/tray-dev/protocol.js";
-import { TRAY_VIRTUAL_ID, trayModule } from "./tray-module.ts";
+import { GENERATION_BUNDLE_FILE } from "#src/vite/entrypoints/tray-dev/protocol.js";
+import { TRAY_GENERATION_VIRTUAL_ID, TRAY_VIRTUAL_ID, trayModule } from "./tray-module.ts";
 import type { TrayDevelopmentBuild } from "./tray-module.ts";
 import { traySourceOf } from "./tray-source.ts";
 import { ecmascriptSyntax } from "#src/vite/ecmascript/plugins.js";
@@ -10,7 +10,7 @@ import { ADDON_MODULE, hasSideEffects, NATIVE_MODULE } from "#src/vite/plugins/e
 import { copyFileSync, mkdirSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import type { InlineConfig } from "vite";
-import { build, mergeConfig } from "vite";
+import { build, mergeConfig, normalizePath } from "vite";
 
 /** What `buildTray` needs. */
 export interface BuildTrayOptions {
@@ -26,10 +26,26 @@ export interface BuildTrayOptions {
   /** Vite settings merged over these. */
   config?: InlineConfig | undefined;
   /**
-   * The dev server's build: the entrypoint is a bundle of its own
-   * (`tray-entry.js`), which the running `tray.js` loads again on each update.
+   * The dev server's build: the entrypoint and the icon code are a bundle of
+   * their own (`tray-generation.js`), which the running `tray.js`, the kernel,
+   * loads again on each update.
    */
   development?: TrayDevelopmentBuild | undefined;
+  /**
+   * Told, after the generation bundle is built, which module files it holds
+   * (Rollup's `moduleIds`), so the dev server knows which changes count.
+   */
+  onModules?: ((files: readonly string[]) => void) | undefined;
+}
+
+function isModuleFile(id: string) {
+  return !id.startsWith("\0") && path.isAbsolute(id);
+}
+
+function moduleFilesOf(output: Awaited<ReturnType<typeof build>>) {
+  const chunks = [output].flat().flatMap(result => "output" in result ? result.output : []);
+  const ids = chunks.flatMap(chunk => chunk.type === "chunk" ? chunk.moduleIds : []);
+  return [...new Set(ids.filter(isModuleFile).map(id => normalizePath(id)))];
 }
 
 /**
@@ -44,7 +60,7 @@ export interface BuildTrayOptions {
  * @returns The names of the files written, relative to `outDirectory`.
  * @throws {Error} When the file is not a readable `defineTray`, or an icon leaves its folder.
  */
-export async function buildTray({ root, file, outDirectory, isFirst, isMinified, config = {}, development }: BuildTrayOptions) {
+export async function buildTray({ root, file, outDirectory, isFirst, isMinified, config = {}, development, onModules }: BuildTrayOptions) {
   const manifests = extractTrayManifests(traySourceOf(file));
   const icons = [...new Set(manifests.map(manifest => manifest.icon))];
   for (const icon of icons) {
@@ -62,7 +78,7 @@ export async function buildTray({ root, file, outDirectory, isFirst, isMinified,
     input: string;
     isEmptied: boolean;
   }) {
-    const isEntry = input === file;
+    const isEntry = input === file || input === TRAY_GENERATION_VIRTUAL_ID;
     return build(
       mergeConfig({
         configFile: false,
@@ -103,11 +119,12 @@ export async function buildTray({ root, file, outDirectory, isFirst, isMinified,
 
   const isLive = development !== undefined;
   if (isLive) {
-    await bundle({
-      name: path.parse(ENTRY_BUNDLE_FILE).name,
-      input: file,
+    const output = await bundle({
+      name: path.parse(GENERATION_BUNDLE_FILE).name,
+      input: TRAY_GENERATION_VIRTUAL_ID,
       isEmptied: isFirst
     });
+    onModules?.(moduleFilesOf(output));
   }
 
   await bundle({
