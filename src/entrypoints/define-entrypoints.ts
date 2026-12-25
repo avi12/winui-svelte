@@ -1,3 +1,6 @@
+import type { Part } from "./parts/define-part.ts";
+import { runParts } from "./parts/run-parts.ts";
+import { BACKGROUND_PARTS, trackBackground } from "./parts/track-background.ts";
 import type { WindowConfig } from "#src/config/define-config.js";
 
 declare global {
@@ -29,19 +32,41 @@ export interface WindowEntrypoint extends WindowConfig {
   main?(): void | Promise<void>;
 }
 
+/** What `defineBackground` takes. */
+export interface BackgroundOptions {
+  /** The pieces of the app built once at start; they start in order, and a save restarts only the ones it changed. */
+  readonly parts?: readonly Part[];
+  /** Runs once, after the parts started. A save that changes it does not run it again. */
+  main?(context: BackgroundContext): void | Promise<void>;
+}
+
 /**
  * Declares the host process: the default export of `entrypoints/background.ts`.
  *
  * @example
- * export default defineBackground({ main({ isDev }) { startServices(isDev); } });
- * @param options - `main`, called once when the process starts.
+ * export default defineBackground({ parts: [storage, tray], main({ isDev }) { log(isDev); } });
+ * @param options - The `parts` the process runs, and `main`, called once when it has started.
  * @returns The declaration the CLI reads.
  */
-export function defineBackground(options: Omit<BackgroundEntrypoint, "kind">) {
+export function defineBackground({ parts = [], main }: BackgroundOptions) {
+  if (__WINUI_DEV__) {
+    trackBackground({
+      parts,
+      main
+    });
+  }
+
   return {
-     ...options,
-     kind: "background" 
-  };
+    kind: "background",
+    async main(context: BackgroundContext) {
+      await runParts({
+        name: BACKGROUND_PARTS,
+        parts: () => parts,
+        ...context
+      });
+      await main?.(context);
+    }
+  } satisfies BackgroundEntrypoint;
 }
 
 /**
