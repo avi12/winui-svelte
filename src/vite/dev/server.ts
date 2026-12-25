@@ -1,6 +1,8 @@
 import { WINDOW_ENVIRONMENT, winuiSvelte, WORKER_ENVIRONMENT } from "#src/vite/plugins/plugin.js";
 import { packageCompiler } from "./compiler/package-compiler.ts";
 import { runnerChannel, runnerClients } from "./hot-channel.ts";
+import { isPackageBinding } from "./live/dependencies/package-bindings.ts";
+import { nativeFile } from "./live/dependencies/served-packages.ts";
 import { LiveEvent } from "./live/events.ts";
 import { missedWritesPlugin } from "./live/missed-writes.ts";
 import { movedDependenciesPlugin } from "./live/moved-dependencies.ts";
@@ -14,6 +16,7 @@ import { windowChannel } from "./window-channel.ts";
 import { publishWorkerLink } from "./workers/link.ts";
 import { ModuleEnvironmentName, serveModulePipe } from "./workers/module-pipe.ts";
 import path from "node:path";
+import { fileURLToPath, pathToFileURL } from "node:url";
 import type { MessagePort } from "node:worker_threads";
 import { MessageChannel } from "node:worker_threads";
 import type { HotPayload, InlineConfig, Plugin } from "vite";
@@ -54,17 +57,6 @@ export interface ModuleServerOptions {
   first?: string;
 }
 
-// The package's import sites of the bindings (its own, and the generated
-// components'), which Node must load itself. Without an extension: from
-// source they are .ts, from the published package .js.
-const packageBindingsSites = [
-  path.join(import.meta.dirname, "..", "..", "winui"),
-  path.join(import.meta.dirname, "..", "..", "components", "generated", "bindings")
-];
-// The bindings the package ships (copied there by the build), which are
-// CommonJS that Node loads itself. From source and from the published package
-// alike, dist/bindings sits three folders above this file.
-const BUNDLED_BINDINGS_FOLDER = path.join(import.meta.dirname, "..", "..", "..", "dist", "bindings");
 // Folders that hold no source the window loads, at any depth under the root
 // (build output, cargo's target of a Tauri app's src-tauri, caches and
 // coverage, the restored Windows App SDK, git worktrees of other branches,
@@ -75,8 +67,7 @@ const BUNDLED_BINDINGS_FOLDER = path.join(import.meta.dirname, "..", "..", "..",
 const UNWATCHED_FOLDERS = [
   "dist", "target", ".cache", "coverage", ".winapp", ".worktrees", ".claude", ".verify", ".fallow", ".idea"
 ];
-const queryOrHash = /[?#].*$/u;
-const scriptExtension = /\.[cm]?[jt]s$/u;
+const FILE_URL_SCHEME = "file:";
 
 // The watcher's ignore patterns for a root: each unwatched folder at any depth
 // under it. Anchored to the root, so a root that itself sits in one of these
@@ -84,26 +75,6 @@ const scriptExtension = /\.[cm]?[jt]s$/u;
 function unwatchedPatterns(root: string) {
   const base = root.replaceAll(path.sep, "/");
   return UNWATCHED_FOLDERS.flatMap(folder => [`${base}/${folder}/**`, `${base}/**/${folder}/**`]);
-}
-
-function isSameFile({ file, other }: {
-  file: string;
-  other: string;
-}) {
-  return path.relative(file, other) === "";
-}
-
-function isBundledBinding(file: string) {
-  const relative = path.relative(BUNDLED_BINDINGS_FOLDER, file);
-  return !relative.startsWith("..") && !path.isAbsolute(relative);
-}
-
-function isPackageBindingsSite(file: string) {
-  const withoutExtension = file.replace(queryOrHash, "").replace(scriptExtension, "");
-  return packageBindingsSites.some(site => isSameFile({
-    file: withoutExtension,
-    other: site
-  }));
 }
 
 // Vite asks for some full reloads without naming a file (a changed
@@ -149,7 +120,7 @@ function reloadCause() {
  */
 export async function startModuleServer(options: ModuleServerOptions) {
   function isNative(file: string) {
-    return isBundledBinding(file) || isPackageBindingsSite(file) || options.isNative?.(file) === true;
+    return isPackageBinding(file) || options.isNative?.(file) === true;
   }
 
   const hasConfigFile = options.configFile !== undefined;
@@ -217,6 +188,15 @@ export async function startModuleServer(options: ModuleServerOptions) {
   const externals = externalVersions(() => {
     packageBuilt().then(revalidate, revalidate);
   });
+  // The app's own native modules are named by the ids first served, and may be another version elsewhere since
+  function versioned(url: string) {
+    const file = url.startsWith(FILE_URL_SCHEME) ? fileURLToPath(url) : undefined;
+    const isAppNative = file !== undefined && !isPackageBinding(file) && options.isNative?.(file) === true;
+    const now = isAppNative ? nativeFile(file) : file;
+    const hasMoved = now !== undefined && now !== file;
+    return externals.versioned(hasMoved ? pathToFileURL(now).href : url);
+  }
+
   const server = await createServer(
                          mergeConfig(options.config ?? {}, {
     configFile: options.configFile ?? false,
@@ -257,7 +237,7 @@ export async function startModuleServer(options: ModuleServerOptions) {
               dispatch: tracker.dispatch
             }),
             isNative,
-            versioned: externals.versioned,
+            versioned,
             dispatch: tracker.dispatch
           })
         }
@@ -274,7 +254,7 @@ export async function startModuleServer(options: ModuleServerOptions) {
               onListen() {}
             }),
             isNative,
-            versioned: externals.versioned
+            versioned
           })
         }
       }
@@ -311,6 +291,7 @@ export async function startModuleServer(options: ModuleServerOptions) {
     const close = server.close.bind(server);
     server.close = async () => {
       withdrawLink();
+      externals.close();
       await closePipe?.();
       for (const port of workers.ports) {
         port.close();
