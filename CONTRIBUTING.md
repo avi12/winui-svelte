@@ -757,7 +757,7 @@ never reaches npm
 
 `bun run check:consumer` is that last check: it installs the tarball in an app
 outside the repository and opens real windows with it, under the dev server and
-from a build, under Node.js and Bun (`scripts/consumer/scenarios.ts`)
+from a build, under Node.js and Bun (`scripts/consumer/scenarios/`)
 It refuses code that is in no commit, since such code makes every check here
 pass and is in no release; a bug that reached a published version gets its
 scenario there

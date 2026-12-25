@@ -1,6 +1,6 @@
 import { ConsumerApp, Runtime } from "./consumer-app.ts";
-import type { Scenario } from "./scenarios.ts";
-import { SCENARIOS } from "./scenarios.ts";
+import { SCENARIOS } from "./scenarios/index.ts";
+import type { Scenario } from "./scenarios/scenario.ts";
 import { uncommittedFiles } from "#scripts/release/uncommitted.ts";
 import { packageManagerInvocation } from "#scripts/package-manager.ts";
 import { removeFolder } from "#test/support/remove-folder.ts";
@@ -10,11 +10,12 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { parseArgs } from "node:util";
 
-// Runs the package as its users do (scenarios.ts), from its tarball in an app
+// Runs the package as its users do (scenarios/), from its tarball in an app
 // of its own, under Node.js and Bun:
 //
 //   bun run check:consumer
 //   bun run check:consumer --tarball=winui-svelte-0.2.1.tgz --runtime=node
+//   bun run check:consumer --only=background
 //
 // With no tarball it builds and packs this checkout, and only as committed:
 // code that is here and in no commit makes every local check pass and is in
@@ -29,6 +30,9 @@ const { values } = parseArgs({
       type: "string"
     },
     runtime: {
+      type: "string"
+    },
+    only: {
       type: "string"
     },
     "working-tree": {
@@ -98,10 +102,16 @@ async function checkTarball({ tarball, runtimes }: {
 }) {
   const app = new ConsumerApp(tarball);
   process.stdout.write(`winui-svelte ${app.version()} in ${app.folder}\n`);
+  const { only = "" } = values;
+  const scenarios = SCENARIOS.filter(({ name }) => name.includes(only));
+  if (scenarios.length === 0) {
+    throw new Error(`no scenario has ${JSON.stringify(only)} in its name`);
+  }
+
   const outcomes: boolean[] = [];
   try {
     for (const runtime of runtimes) {
-      for (const scenario of SCENARIOS) {
+      for (const scenario of scenarios.filter(({ runtimes: supported = Object.values(Runtime) }) => supported.includes(runtime))) {
         const hasPassed = await runScenario({
           app,
           runtime,

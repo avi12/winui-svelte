@@ -1,7 +1,7 @@
 import { packageManagerInvocation } from "#scripts/package-manager.ts";
 import { removeFolder } from "#test/support/remove-folder.ts";
 import { execFileSync, spawn, spawnSync } from "node:child_process";
-import { mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, renameSync, symlinkSync, unlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
@@ -18,6 +18,7 @@ const STEP_TIMEOUT_MILLISECONDS = 90_000;
 const POLL_MILLISECONDS = 50;
 const SHOWN_LINES = 25;
 const DEPENDENCIES_FOLDER = "node_modules";
+const MOVE_TIMEOUT_MILLISECONDS = 30_000;
 const APP_MANIFEST = {
   name: "consumer",
   private: true,
@@ -51,6 +52,25 @@ function appEnvironment() {
   };
 }
 
+// Windows lets go of the files of a program some time after it was stopped
+async function moveFolder({ from, to }: {
+  readonly from: string;
+  readonly to: string;
+}) {
+  const deadline = Date.now() + MOVE_TIMEOUT_MILLISECONDS;
+  while (existsSync(from)) {
+    try {
+      renameSync(from, to);
+    } catch (error) {
+      if (Date.now() > deadline) {
+        throw error;
+      }
+
+      await sleep(POLL_MILLISECONDS);
+    }
+  }
+}
+
 /** A program of the app that is running, and what it has written. */
 class AppProcess {
   private readonly child;
@@ -74,6 +94,11 @@ class AppProcess {
     }
   }
 
+  /** What each match of `pattern` in the output so far names, in order. */
+  matches(pattern: RegExp) {
+    return [...this.output.matchAll(pattern)].map(match => match[0]);
+  }
+
   /** Waits until the output matches, and fails with it when the program ends or says nothing in time. */
   async shows(expected: RegExp) {
     const deadline = Date.now() + STEP_TIMEOUT_MILLISECONDS;
@@ -90,6 +115,21 @@ class AppProcess {
 
       await sleep(POLL_MILLISECONDS);
     }
+  }
+
+  /** Waits until the program has ended by itself with exit code 0, and returns what it wrote. */
+  async ends() {
+    const deadline = Date.now() + STEP_TIMEOUT_MILLISECONDS;
+    while (this.child.exitCode === null && Date.now() < deadline) {
+      await sleep(POLL_MILLISECONDS);
+    }
+
+    const { exitCode } = this.child;
+    if (exitCode !== 0) {
+      throw new Error(`expected exit code 0, not ${exitCode ?? "a program that runs on"}:\n${this.output}`);
+    }
+
+    return this.output;
   }
 
   /** Ends the program and what it started. */
@@ -153,9 +193,9 @@ export class ConsumerApp {
       .map(([name]) => name);
   }
 
-  /** Where the app's `file` is. */
+  /** Where the app's `file` is; an absolute one stays as it is. */
   pathOf(file: string) {
-    return path.join(this.folder, file);
+    return path.resolve(this.folder, file);
   }
 
   read(file: string) {
@@ -204,6 +244,39 @@ export class ConsumerApp {
       stdio: ["ignore", "pipe", "pipe"],
       timeout: INSTALL_TIMEOUT_MILLISECONDS
     });
+  }
+
+  /**
+   * Moves the installed package out of the app and links it into `node_modules`, as an app that is developed beside
+   * a checkout has it: its rebuilds then reach a running app. Outside the app, whose own `dist` nobody watches.
+   *
+   * @returns The package's folder, and what puts it back.
+   */
+  async linkPackage() {
+    const installed = this.packageFolder();
+    const beside = `${this.folder} linked`;
+    const linked = path.join(beside, "winui-svelte");
+    const dependencies = path.join(beside, DEPENDENCIES_FOLDER);
+    mkdirSync(beside);
+    await moveFolder({
+      from: installed,
+      to: linked
+    });
+    symlinkSync(linked, installed, "junction");
+    // What the package itself imports
+    symlinkSync(this.pathOf(DEPENDENCIES_FOLDER), dependencies, "junction");
+    return {
+      folder: linked,
+      async restore() {
+        unlinkSync(installed);
+        unlinkSync(dependencies);
+        await moveFolder({
+          from: linked,
+          to: installed
+        });
+        await removeFolder(beside);
+      }
+    };
   }
 
   /** Empties the app but for what is installed, for the next scenario. */
