@@ -1,3 +1,4 @@
+import { errorOf } from "#src/vite/compile/diagnostics.js";
 import { bareCode } from "./compiled-code.ts";
 import { heldPackageOf, installedVersion } from "#src/vite/dev/swap/change/held-packages.js";
 import { createHash } from "node:crypto";
@@ -9,6 +10,13 @@ import { z } from "zod";
  * it restarted (a changed config, env file or dependency) or after a file
  * Node loads itself changed.
  */
+
+const GONE_FILE_CODES = new Set<unknown>(["ENOENT", "ERR_LOAD_URL", "ERR_MODULE_NOT_FOUND"]);
+
+/** Whether a failed fetch only says that the module's file is gone, which a window that asks again for everything it ever loaded expects. */
+export function isGoneError(error: unknown) {
+  return error instanceof Error && "code" in error && GONE_FILE_CODES.has(error.code);
+}
 
 /** How a window asks for a module again. */
 export interface RevalidationOptions extends FetchFunctionOptions {
@@ -42,6 +50,14 @@ export interface ModuleChanges {
   readonly codes: ReadonlyMap<string, string>;
   /** The packages that changed but never swap in a running thread (`held-packages.ts`), with the version installed now. */
   readonly held: ReadonlyMap<string, string | undefined>;
+  /** The modules the server cannot compile now: while there is one, nothing of the rebuild swaps. */
+  readonly uncompiled: readonly UncompiledModule[];
+}
+
+/** A loaded module that the server fails to answer for, and why. */
+export interface UncompiledModule {
+  readonly file: string;
+  readonly error: Error;
 }
 
 /** The version of a held package that the modules importing it would load now. */
@@ -83,6 +99,7 @@ export async function staleModules(runner: ModuleRunner) {
   // The importers of a changed external, whose own code is what it was
   const dependents = new Map<string, string>();
   const heldNames = new Set<string>();
+  const uncompiled: UncompiledModule[] = [];
   const loaded = [...modules.values()].filter(node => node.meta !== undefined);
   await Promise.all(
           loaded.map(async node => {
@@ -94,7 +111,16 @@ export async function staleModules(runner: ModuleRunner) {
       cached: false,
       isRevalidation: true
     };
-    const answer = await transport.invoke("fetchModule", [node.url, importer, options]).catch(() => null);
+    const answer = await transport.invoke("fetchModule", [node.url, importer, options]).catch((error: unknown) => {
+      if (!isGoneError(error)) {
+        uncompiled.push({
+          file: node.file ?? node.url,
+          error: errorOf(error)
+        });
+      }
+
+      return null;
+    });
     const now = fetchedSchema.safeParse(answer);
     if (!now.success) {
       return;
@@ -135,6 +161,7 @@ export async function staleModules(runner: ModuleRunner) {
     urls: [...stale],
     externals,
     codes: new Map([...dependents, ...codes]),
+    uncompiled,
     held: new Map([...heldNames].map(name => [name, versionNow({
       name,
       runner

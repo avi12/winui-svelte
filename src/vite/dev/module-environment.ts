@@ -1,7 +1,9 @@
 import { describeError, errorOf } from "#src/vite/compile/diagnostics.js";
+import { LiveEvent } from "./live/events.ts";
 import { moduleTypeOf } from "./live/module-type.ts";
 import { fileNow, forgetInstalledPackages, servedFile, withFile } from "./live/moved-dependencies.ts";
 import { isPackageBuildFile, packageBuilt } from "./live/package-build.ts";
+import { isGoneError } from "./live/revalidate.ts";
 import type { RevalidationOptions } from "./live/revalidate.ts";
 import { LOG_EVENT } from "./runner.ts";
 import { noteFailedImport } from "./swap/missing-imports.ts";
@@ -16,7 +18,6 @@ import type { FetchFunctionOptions } from "vite/module-runner";
 const queryOrHash = /[?#].*$/u;
 const FILE_URL_SCHEME = "file:";
 const MODULE_NOT_FOUND = "ERR_MODULE_NOT_FOUND";
-const GONE_FILE_CODES = new Set<unknown>(["ENOENT", "ERR_LOAD_URL"]);
 
 // A module that is not a file on disk (a component's sheet, `X.svelte-winui-css.js`)
 // has its id, a drive path, for its url. Asked for again by that url (a
@@ -53,8 +54,7 @@ function isGoneSince({ error, options }: {
   error: unknown;
   options: RevalidationOptions | undefined;
 }) {
-  const isGone = error instanceof Error && "code" in error && GONE_FILE_CODES.has(error.code);
-  return isGone && options?.isRevalidation === true;
+  return isGoneError(error) && options?.isRevalidation === true;
 }
 
 function isNotFound(error: unknown) {
@@ -72,6 +72,8 @@ export interface ModuleEnvironmentOptions {
   versioned: (url: string) => string;
   /** The window reports each swap's result here; the workers' environment has none. */
   dispatch?: (event: SwapEvent) => void;
+  /** Takes how a thread's part of a change ended (`live/dependencies/install-messages.ts`). */
+  onInstallResult?: (data: unknown) => void;
 }
 
 class ModuleEnvironment extends DevEnvironment {
@@ -79,7 +81,7 @@ class ModuleEnvironment extends DevEnvironment {
 
   private readonly versioned: (url: string) => string;
 
-  constructor({ name, config, channel, isNative, versioned, dispatch }: ModuleEnvironmentOptions) {
+  constructor({ name, config, channel, isNative, versioned, dispatch, onInstallResult }: ModuleEnvironmentOptions) {
     super(name, config, {
       hot: true,
       transport: channel
@@ -88,6 +90,9 @@ class ModuleEnvironment extends DevEnvironment {
     this.versioned = versioned;
     this.hot.on(LOG_EVENT, (line: string) => {
       process.stderr.write(`[vite] ${line}\n`);
+    });
+    this.hot.on(LiveEvent.INSTALL_RESULT, (data: unknown) => {
+      onInstallResult?.(data);
     });
     this.hot.on(SWAP_RESULT_EVENT, (data: string) => {
       const result = parseSwapResult(data);

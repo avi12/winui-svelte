@@ -163,3 +163,63 @@ test("a revalidation swaps what changed once, keeps a failing module's code and 
   assert.deepEqual({ ...Object(again) }, { value: "kept" });
   await runner.close();
 });
+
+test("a module the server cannot compile makes the whole rebuild wait, and says which module", async () => {
+  const local = localLine(manifest);
+  const lines: string[] = [];
+  let deliver: ((message: unknown) => void) | undefined;
+  const line: RunnerLine = {
+    send(payload) {
+      const isLog = typeof payload === "object" && payload !== null && "event" in payload && payload.event === LOG_EVENT && "data" in payload;
+      if (isLog) {
+        lines.push(String(payload.data));
+      }
+
+      local.send(payload);
+    },
+    listen(listener) {
+      deliver = listener;
+      local.listen(listener);
+    }
+  };
+  const stop = onDevLog(() => undefined);
+  for (const id of [CHANGED, BROKEN]) {
+    manifest.modules[id] = moduleOf({
+      id,
+      code: counted({
+        id,
+        value: "again"
+      })
+    });
+  }
+
+  const { runner } = createLineModuleRunner({ line });
+  const entry: unknown = await runner.import(ENTRY);
+  assert.ok(isEntry(entry));
+  const before = evaluations(CHANGED);
+
+  const requestKeys = Object.keys(manifest.requests);
+  const missing = requestKeys.find(key => key.includes(BROKEN));
+  assert.ok(missing !== undefined);
+  const request = manifest.requests[missing];
+  delete manifest.requests[missing];
+  manifest.modules[CHANGED] = moduleOf({
+    id: CHANGED,
+    code: counted({
+      id: CHANGED,
+      value: "newer"
+    })
+  });
+  deliver?.({
+    type: "custom",
+    event: LiveEvent.REVALIDATE
+  });
+  await until(() => lines.some(text => text.includes("was not applied")));
+  stop();
+  manifest.requests[missing] = request ?? "";
+
+  assert.match(lines.find(text => text.includes("was not applied")) ?? "", new RegExp(BROKEN, "u"));
+  assert.equal(evaluations(CHANGED), before);
+  assert.equal(lines.some(text => text.startsWith("swapped")), false);
+  await runner.close();
+});
