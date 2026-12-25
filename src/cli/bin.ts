@@ -1,19 +1,22 @@
 #!/usr/bin/env node
-import { run, Verb } from "./run.ts";
+import { askedUsage, usageOf, verbOf } from "./usage.ts";
 
-const [verb, ...args] = process.argv.slice(2);
-function isVerb(word: string | undefined) {
-  return Object.values<string>(Verb).includes(word ?? "");
+const words = process.argv.slice(2);
+const usage = askedUsage(words);
+const [word, ...args] = words;
+const verb = verbOf(word);
+if (usage !== undefined) {
+  process.stdout.write(`${usage}\n`);
+} else if (verb === undefined) {
+  process.stderr.write(`${usageOf()}\n`);
+  process.exitCode = 1;
+} else {
+  // Loaded only now: it brings Vite, which help does not need
+  const { run } = await import("./run.ts");
+  const message = await run({
+    verb,
+    root: process.cwd(),
+    args
+  });
+  process.stdout.write(`${message}\n`);
 }
-
-if (!isVerb(verb)) {
-  process.stderr.write(`usage: winui <${Object.values(Verb).join("|")}>\n`);
-  process.exit(1);
-}
-
-const message = await run({
-  verb: Object.values(Verb).find(candidate => candidate === verb) ?? Verb.CHECK,
-  root: process.cwd(),
-  args
-});
-process.stdout.write(`${message}\n`);

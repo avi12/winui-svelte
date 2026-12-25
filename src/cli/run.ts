@@ -9,18 +9,9 @@ import { packageApp } from "#src/vite/msix/package.js";
 import { spawn } from "node:child_process";
 import { cpSync, existsSync } from "node:fs";
 import path from "node:path";
+import { ATTACH_FLAG, splitAppArguments, TEMPLATE_FLAG, Verb } from "./usage.ts";
 
-/** The verbs of the `winui` command. */
-export const Verb = {
-  INIT: "init",
-  DEV: "dev",
-  BUILD: "build",
-  ZIP: "zip",
-  SUBMIT: "submit",
-  CHECK: "check"
-} as const;
-/** One of `Verb`. */
-export type Verb = (typeof Verb)[keyof typeof Verb];
+export { Verb } from "./usage.ts";
 
 const RUNNER = path.join(import.meta.dirname, `run-background${path.extname(import.meta.filename)}`);
 const DEFAULT_OUTPUT = "dist-app";
@@ -35,7 +26,7 @@ export interface RunOptions {
 }
 
 function templateOf(args: readonly string[]) {
-  const iFlag = args.indexOf("--template");
+  const iFlag = args.indexOf(TEMPLATE_FLAG);
   return iFlag === -1 ? "minimal" : args[iFlag + 1] ?? "minimal";
 }
 
@@ -114,9 +105,6 @@ function submit() {
   return Promise.reject(new Error("submit is a release step and is not run without being asked"));
 }
 
-// `winui dev --attach`: no app is started; the one the OS starts loads its threads from this run
-const ATTACH_FLAG = "--attach";
-
 async function attachDev(root: string) {
   const { startAttachedDev } = await import("#src/dev/attach/attach-dev.js");
   const code = await startAttachedDev({
@@ -127,7 +115,8 @@ async function attachDev(root: string) {
 }
 
 async function dev({ root, args }: RunOptions) {
-  if (args.includes(ATTACH_FLAG)) {
+  const { own, forwarded } = splitAppArguments(args);
+  if (own.includes(ATTACH_FLAG)) {
     return attachDev(root);
   }
 
@@ -151,7 +140,7 @@ async function dev({ root, args }: RunOptions) {
     root,
     ...await moduleServerConfig({ root })
   });
-  const runnerArgs = [main, "--dev", ...args];
+  const runnerArgs = [main, "--dev", ...own, ...forwarded];
   function startBackground() {
     const line = openWorkerLink();
     return line === undefined ? spawn(process.execPath, ["--disable-warning=ExperimentalWarning", RUNNER, ...runnerArgs], {

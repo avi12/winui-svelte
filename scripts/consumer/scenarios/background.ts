@@ -30,6 +30,44 @@ export default defineBackground({
 const PACKAGE_MODULE = path.join("dist", "dev", "workers", "dev-entries.js");
 const IS_DEV_RUN_RESULT = "return environment[DEV_ENTRIES_ENV] !== undefined;";
 
+/** The help of the command, and an app that takes a `-h` of its own. */
+export const helpAsked: Scenario = {
+  name: "winui dev -h in the background's folder prints the help and starts nothing, and winui dev -- -h hands -h to the app",
+  async run({ app, runtime }) {
+    app.write({
+      file: LABEL_FILE,
+      text: labelModule("one")
+    });
+    app.write({
+      file: BACKGROUND_FILE,
+      text: PRINTING_BACKGROUND
+    });
+    const help = app.start({
+      runtime,
+      command: ["dev", "-h"]
+    });
+    try {
+      await help.shows(/usage: winui dev/u);
+      const text = await help.ends();
+      if (text.includes("main started")) {
+        throw new Error(`winui dev -h started the app:\n${text}`);
+      }
+    } finally {
+      help.stop();
+    }
+
+    const background = app.start({
+      runtime,
+      command: ["dev", "--", "-h"]
+    });
+    try {
+      await background.shows(/main started \d+ arguments \["-h"\]/u);
+    } finally {
+      background.stop();
+    }
+  }
+};
+
 /** 0.2.4 ran the app's `main` again in the same process at each rebuild. */
 export const mainOnce: Scenario = {
   name: "a background whose main returned runs it once over two rebuilds of the package",
