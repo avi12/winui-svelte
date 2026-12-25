@@ -3,6 +3,7 @@ import { CONFIG_FILE, loadConfig } from "#src/config/load-config.js";
 import { moduleServerConfig, publishDevConfig } from "#src/dev/workers/publish-config.js";
 import { spawnLinkedProcess } from "#src/dev/workers/spawn.js";
 import { buildApp } from "#src/vite/build.js";
+import { modulePipeName } from "#src/vite/dev/workers/module-pipe.js";
 import { discoverEntrypoints } from "#src/vite/entrypoints/discover.js";
 import { packageSchema } from "#src/vite/msix/options.js";
 import { packageApp } from "#src/vite/msix/package.js";
@@ -125,9 +126,12 @@ async function dev({ root, args }: RunOptions) {
     throw new Error(`No background entrypoint in ${path.join(root, "entrypoints")}`);
   }
 
+  // Where the threads and workers the background starts reach the module server below
+  const pipe = modulePipeName();
   await publishDevConfig({
     root,
-    environment: process.env
+    environment: process.env,
+    childModuleServer: pipe
   });
   // The background runs through a module runner served from here, so a saved
   // file it imports swaps in place and the process (its tray, its database,
@@ -138,7 +142,8 @@ async function dev({ root, args }: RunOptions) {
   ]);
   const server = await startModuleServer({
     root,
-    ...await moduleServerConfig({ root })
+    ...await moduleServerConfig({ root }),
+    pipe
   });
   const runnerArgs = [main, "--dev", ...own, ...forwarded];
   function startBackground() {

@@ -2,7 +2,7 @@ import { loadConfig } from "#src/config/load-config.js";
 import type { DevThreadsConfig } from "#src/config/define-config.js";
 import { discoverEntrypoints, Entrypoint } from "#src/vite/entrypoints/discover.js";
 import path from "node:path";
-import { devRunVariables } from "#src/dev/attach/dev-variables.js";
+import { DEV_MODULE_SERVER_ENV, DEV_THREADS_ENV, devRunVariables } from "#src/dev/attach/dev-variables.js";
 import type { DevRunConfig } from "./dev-run-file.ts";
 import { DevThread } from "./dev-run-file.ts";
 import { writeDevRunFile } from "./dev-run-file.ts";
@@ -64,12 +64,14 @@ export async function moduleServerConfig({ root, configFile }: { readonly root: 
  * @param root - The app's folder.
  * @param environment - Where to publish; this process's by default.
  * @param moduleServer - The named pipe on which the dev module server serves threads and dev workers.
+ * @param childModuleServer - The named pipe on which the dev module server serves the processes this run starts: their dev workers and their UI thread. Never in the dev run file, since an installed app would load its threads from it.
  * @returns The app's config, as loaded, and a function that removes the dev run file now.
  */
-export async function publishDevConfig({ root, environment = process.env, moduleServer }: {
+export async function publishDevConfig({ root, environment = process.env, moduleServer, childModuleServer }: {
   readonly root: string;
   readonly environment?: NodeJS.ProcessEnv;
   readonly moduleServer?: string;
+  readonly childModuleServer?: string;
 }) {
   const loaded = await loadConfig(root);
   const { build, dev, manifest } = loaded;
@@ -95,8 +97,15 @@ export async function publishDevConfig({ root, environment = process.env, module
       }
     }
   };
-  // The processes this run starts reach the module server through their owner, never the pipe
   Object.assign(environment, devRunVariables(config));
+
+  if (childModuleServer !== undefined) {
+    environment[DEV_MODULE_SERVER_ENV] = childModuleServer;
+    // Not the main thread: the background already runs through a module runner,
+    // and a second one beside it would hold a second copy of the app's modules
+    environment[DEV_THREADS_ENV] = JSON.stringify(Object.fromEntries(Object.entries(config.threads ?? {}).filter(([name]) => name !== DevThread.MAIN)));
+  }
+
   const appId = manifest?.id;
   const unpublish = appId === undefined ? undefined : writeDevRunFile({
       appId,

@@ -254,8 +254,7 @@ export async function startModuleServer(options: ModuleServerOptions) {
               clients,
               named: cause.named,
               onListen,
-              dispatch: tracker.dispatch,
-              attachWorker: workers.attach
+              dispatch: tracker.dispatch
             }),
             isNative,
             versioned: externals.versioned,

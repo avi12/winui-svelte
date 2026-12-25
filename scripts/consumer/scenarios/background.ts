@@ -1,5 +1,7 @@
 import { Runtime } from "#scripts/consumer/consumer-app.ts";
 import { BACKGROUND_FILE, LABEL_FILE, labelModule } from "./label.ts";
+import { startDev } from "./dev-run.ts";
+import { writeHello } from "./hello.ts";
 import type { Scenario } from "./scenario.ts";
 import path from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
@@ -8,6 +10,7 @@ import { setTimeout as sleep } from "node:timers/promises";
 // package's modules are not rewritten for the hot swap, so what a rebuild of
 // the package does to a running app shows only here.
 
+const CONFIG_FILE = "winui.config.ts";
 // For the watcher to see the files the app loaded
 const SETTLE_MILLISECONDS = 2000;
 const STARTED = /main started \d+/gu;
@@ -112,6 +115,80 @@ export const mainOnce: Scenario = {
         text: packageModule
       });
       await linked.restore();
+    }
+  }
+};
+
+const THREAD_FILES = {
+  [CONFIG_FILE]: `import { defineConfig } from "winui-svelte/config";
+
+export default defineConfig({
+  build: { entries: { host: "host.ts", ui: "ui.ts" } },
+  dev: { threads: { ui: "ui-thread.ts" } }
+});
+`,
+  [BACKGROUND_FILE]: `import { defineBackground } from "winui-svelte/entrypoints";
+import { spawnEntryProcess } from "winui-svelte/dev/runtime";
+
+export default defineBackground({
+  main() {
+    spawnEntryProcess({ entry: "host", url: new URL("./host.js", import.meta.url), stdio: "inherit" });
+  }
+});
+`,
+  "host.ts": `import { initWindowsAppSdk } from "winui-svelte/bootstrap";
+import { spawnWorker } from "winui-svelte/dev/runtime";
+
+initWindowsAppSdk();
+spawnWorker({ entry: "ui", url: new URL("./ui.js", import.meta.url) });
+`,
+  "ui.ts": `import { loadThreadModule } from "winui-svelte/dev/runtime";
+import { runOnUiThread } from "winui-svelte/thread";
+
+await runOnUiThread(async () => {
+  const thread = await loadThreadModule({
+    thread: "ui",
+    bundled: () => import("./ui-thread.ts")
+  });
+  await thread.open();
+});
+`,
+  "ui-thread.ts": `import { createWindow, runWindow } from "winui-svelte/window";
+import component from "./App.svelte";
+
+export function open() {
+  return runWindow({
+    onStart() {
+      createWindow({ component, title: "Consumer", isBackground: true });
+    }
+  });
+}
+`
+};
+
+/** 0.2.4 had Node load such a thread, which knows no `.svelte` file. */
+export const threadModule: Scenario = {
+  name: "a window process of the background that uses loadThreadModule opens its window, which follows a save",
+  // Under Bun the entries run their bundles, which this app has not built
+  runtimes: [Runtime.NODE],
+  async run({ app, runtime }) {
+    writeHello(app);
+    const background = startDev({
+      app,
+      runtime,
+      files: THREAD_FILES
+    });
+    try {
+      await background.shows(/title 24 Hello from WinUI .* latest no-te true/u);
+      await sleep(SETTLE_MILLISECONDS);
+      app.edit({
+        file: "App.svelte",
+        from: "Hello from WinUI",
+        to: "Hello again"
+      });
+      await background.shows(/title 24 Hello again/u);
+    } finally {
+      background.stop();
     }
   }
 };

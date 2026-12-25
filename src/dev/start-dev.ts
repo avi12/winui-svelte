@@ -130,7 +130,8 @@ async function openSession(options: DevOptions) {
   // After the server, so the pipe the dev run file names is listening
   await publishDevConfig({
     root: options.root,
-    moduleServer: pipe
+    moduleServer: pipe,
+    childModuleServer: pipe
   });
   const inspection = isInspected ? await openInspector(serverOptions.root) : null;
   const data: DevWindowData = {

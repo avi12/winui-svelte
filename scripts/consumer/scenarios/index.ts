@@ -1,9 +1,10 @@
-import { helpAsked, mainOnce } from "./background.ts";
+import { helpAsked, mainOnce, threadModule } from "./background.ts";
 import { productionBuild, swappableBuild } from "./build.ts";
 import { gettingStarted } from "./getting-started.ts";
 import { scaffoldedApp } from "./scaffold.ts";
 import type { Scenario } from "./scenario.ts";
 import { everyModule } from "./serve-modules.ts";
+import { windowWorkerSwap, workerSwap } from "./workers.ts";
 
 /** Every scenario, in the order they run; each area has its file here. */
 export const SCENARIOS: readonly Scenario[] = [
@@ -13,5 +14,8 @@ export const SCENARIOS: readonly Scenario[] = [
   swappableBuild,
   scaffoldedApp,
   helpAsked,
-  mainOnce
+  mainOnce,
+  workerSwap,
+  windowWorkerSwap,
+  threadModule
 ];

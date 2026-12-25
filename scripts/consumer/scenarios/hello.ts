@@ -5,7 +5,7 @@ import path from "node:path";
 const HELLO_FOLDER = path.join(import.meta.dirname, "..", "..", "..", "examples", "hello");
 const TITLE_OPENING = "<TextBlock class=\"title\">";
 /** Where a scenario adds to the example's script. */
-const SCRIPT_OPENING = "<script lang=\"ts\">";
+export const SCRIPT_OPENING = "<script lang=\"ts\">";
 /** The text file the probe imports. */
 export const NOTE_FILE = "note.txt";
 // What the title's control really holds, read back from WinUI, and the syntax and built-ins no engine and no compiler

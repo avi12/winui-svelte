@@ -104,9 +104,11 @@ const BUN_LIMIT = "Bun has no module hooks to load the entry through the dev mod
  * why to `onDevLog` and the dev run's output and runs its bundle instead.
  *
  * Where a thread cannot be swapped it says so, once, and never restarts: Bun
- * runs the bundle, and a thread that cannot reach the dev module server (one
- * a dev worker started itself) runs the entry's source as Node loads it, so a
- * saved file takes effect when the worker is started again.
+ * runs the bundle, and a thread that cannot reach the dev module server (in a
+ * process whose environment lacks the dev run's variables) runs the entry's
+ * source as Node loads it, so a saved file takes effect when the worker is
+ * started again. A thread or process the dev run started reaches it, and so
+ * does a dev worker that starts another.
  *
  * ```ts
  * const worker = spawnWorker({
