@@ -3,16 +3,15 @@ import { PartRerun } from "./define-part.ts";
 
 // The hot swap numbers what it makes up per module, so adding an import, a
 // sibling part or a closure above a part renumbers these and must not count as an edit
-const MADE_UP_NAMES = [
-  [/__vite_ssr_import_\d+__/gu, "__import__"],
-  [/__winuiScope\d+/gu, "__scope__"],
-  [/__winuiCopy\d+/gu, "__copy__"],
-  [/site: "(?:[^"\\]|\\.)*"/gu, "site: \"\""]
-] as const;
+const MADE_UP_NAMES = /__vite_ssr_import_\d+__|__winuiScope\d+|__winuiCopy\d+/gu;
+const CLOSURE_SITE = /site: "(?:[^"\\]|\\.)*"/gu;
+const NUMBER = /\d+/u;
 
 /**
- * The text of a function with the names the hot swap makes up taken out, so
- * that two evaluations of the same source give the same text.
+ * The text of a function with the names the hot swap makes up numbered in the
+ * order the function reads them, so that two evaluations of the same source
+ * give the same text. What it cannot tell is one import traded for another of
+ * the same exported name (`default` for `default`).
  *
  * @param source - The function whose text is signed.
  * @returns The text, or an empty string when there is no function.
@@ -22,12 +21,12 @@ export function functionSignature(source: ((...args: never[]) => unknown) | unde
     return "";
   }
 
-  let text = source.toString();
-  for (const [pattern, replacement] of MADE_UP_NAMES) {
-    text = text.replace(pattern, replacement);
-  }
-
-  return text;
+  const numbers = new Map<string, string>();
+  return source.toString().replace(CLOSURE_SITE, "site: \"\"").replace(MADE_UP_NAMES, name => {
+    const numbered = numbers.get(name) ?? name.replace(NUMBER, String(numbers.size));
+    numbers.set(name, numbered);
+    return numbered;
+  });
 }
 
 /**

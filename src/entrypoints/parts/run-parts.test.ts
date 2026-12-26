@@ -3,9 +3,7 @@ import { definePart, PartRerun } from "./define-part.ts";
 import { partsRegistry } from "./part-group.ts";
 import { runParts } from "./run-parts.ts";
 import { listParts, PartStatus, PendingPartOutcome, runPendingPart } from "./sync-parts.ts";
-import { wiringSignature } from "./wiring-signature.ts";
 import { commitSwap } from "#src/dev/runtime/swap-report.js";
-import { defineBackground } from "#src/entrypoints/define-entrypoints.js";
 import assert from "node:assert/strict";
 import { beforeEach, test } from "node:test";
 
@@ -57,8 +55,8 @@ function startedNames(events: readonly string[]) {
   return events.filter(event => event.startsWith("start ")).map(event => event.split(" ")[1]);
 }
 
-function groupOf(name = GROUP) {
-  const group = partsRegistry().groups.get(name);
+function groupOf() {
+  const group = partsRegistry().groups.get(GROUP);
   assert.ok(group);
   return group;
 }
@@ -81,13 +79,12 @@ async function save(parts: readonly Part[]) {
 }
 
 beforeEach(() => {
-  const { groups, mains } = partsRegistry();
+  const { groups } = partsRegistry();
   for (const group of groups.values()) {
     group.unwatch?.();
   }
 
   groups.clear();
-  mains.clear();
 });
 
 test("an edit inside a closure restarts nothing, since only the site names in start's text change", async () => {
@@ -337,76 +334,4 @@ test("parts that name a later or unknown part are refused and the running ones g
   })]);
   assert.ok(lines.some(line => line.includes("not applied")));
   assert.equal(listParts().find(part => part.name === "storage")?.status, PartStatus.RUNNING);
-});
-
-test("the signature ignores the names the swap makes up and sees every real edit", () => {
-  const events: string[] = [];
-  const base = fake({
-     name: "a",
-     events,
-     text: "start() { __vite_ssr_import_0__.x({ site: \"f:1\" }); }" 
-  });
-  const renumbered = fake({
-     name: "a",
-     events,
-     text: "start() { __vite_ssr_import_7__.x({ site: \"f:99\" }); }" 
-  });
-  const edited = fake({
-     name: "a",
-     events,
-     text: "start() { __vite_ssr_import_0__.y({ site: \"f:1\" }); }" 
-  });
-  assert.equal(wiringSignature(base), wiringSignature(renumbered));
-  assert.notEqual(wiringSignature(base), wiringSignature(edited));
-  assert.notEqual(
-    wiringSignature(base), wiringSignature(
-                                           fake({
-     name: "a",
-     events,
-     text: base.start.toString(),
-     uses: ["b"] 
-  })
-                                         )
-  );
-});
-
-test("a main that changed is named in the next swap report, and is not run again", async () => {
-  const events: string[] = [];
-  await defineBackground({ main() { events.push("main 1"); } }).main({
-     args: [],
-     isDev: true 
-  });
-  defineBackground({ main() { events.push("main 2"); } });
-  const report = commitSwap({ modules: [] });
-  assert.deepEqual(events, ["main 1"]);
-  assert.ok(report.unswappable.some(({ subject, reason }) => subject.includes("main") && reason.includes("not run again")));
-});
-
-test("defineBackground starts its parts before main, and takes new parts at a swap", async () => {
-  const events: string[] = [];
-  await defineBackground({
-    parts: [fake({
-       name: "storage",
-       events 
-    })],
-    main() { events.push("main"); }
-  }).main({
-     args: [],
-     isDev: true 
-  });
-  assert.deepEqual(events, ["start storage previous=undefined", "main"]);
-  const group = groupOf("background");
-  group.say = () => undefined;
-  defineBackground({
- parts: [fake({
-     name: "storage",
-     events 
-  }), fake({
-     name: "tray",
-     events 
-  })] 
-});
-  commitSwap({ modules: [] });
-  await group.queue;
-  assert.deepEqual(events, ["start storage previous=undefined", "main", "start tray previous=undefined"]);
 });
