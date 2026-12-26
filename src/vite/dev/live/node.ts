@@ -7,6 +7,7 @@ import { stampOfVersion, versionQuery } from "./external-query.ts";
 import { renewedSource } from "./renewed-common-js.ts";
 import { createModulePlaces } from "./module-places.ts";
 import { loadNativeCopies } from "./native-copies.ts";
+import { createBindingFollower } from "./bindings/follow-bindings.ts";
 import { realmSlot } from "#src/runtime/realm-slot.js";
 import * as nodeModule from "node:module";
 import path from "node:path";
@@ -68,7 +69,10 @@ function stampFor({ specifier, file, parent, query }: {
 }
 
 // An ES module's own imports are cached by URL too: they take their importer's version.
-function placeModules(places: ReturnType<typeof createModulePlaces>) {
+function placeModules({ places, bindings }: {
+  places: ReturnType<typeof createModulePlaces>;
+  bindings: ReturnType<typeof createBindingFollower>;
+}) {
   nodeModule.registerHooks?.({
     resolve(specifier, context, nextResolve) {
       function resolveNow() {
@@ -100,6 +104,7 @@ function placeModules(places: ReturnType<typeof createModulePlaces>) {
         ...found,
         url: pathToFileURL(copy).href
       };
+      bindings.watch(copy);
       const root = installedRootOf(copy);
       if (root !== null) {
         noteVersion(root);
@@ -205,9 +210,14 @@ function replaceLibrary(builtPath: string) {
 
 function install() {
   const places = createModulePlaces(() => Object.keys(commonJsCache()));
-  placeModules(places);
+  const bindings = createBindingFollower();
+  placeModules({
+    places,
+    bindings
+  });
   loadNativeCopies();
   return {
+    bindings,
     followMoves: places.follow,
     reloadAsset: followImages(),
     replaceLibrary
@@ -217,7 +227,7 @@ function install() {
 type LiveNode = ReturnType<typeof install>;
 
 function isLiveNode(value: unknown): value is LiveNode {
-  return typeof value === "object" && value !== null && "reloadAsset" in value && "followMoves" in value && "replaceLibrary" in value;
+  return typeof value === "object" && value !== null && "reloadAsset" in value && "followMoves" in value && "bindings" in value && "replaceLibrary" in value;
 }
 
 /**

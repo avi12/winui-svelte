@@ -64,6 +64,11 @@ export function createWorkerModuleRunner(peer: Peer) {
     event: LOG_EVENT,
     data: line
   }));
+  live.bindings.connect({
+    log,
+    reportResult: () => undefined,
+    reportFailure
+  });
 
   const collector = createSwapCollector({
     log,

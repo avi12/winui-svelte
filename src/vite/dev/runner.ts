@@ -207,6 +207,11 @@ export function createLineModuleRunner({ line, mapExternal }: LineModuleRunnerOp
   });
   const { reported } = collector;
   const live = installLiveNode();
+  live.bindings.connect({
+    log,
+    reportResult,
+    reportFailure
+  });
   // The comparison code loads on the first revalidation, which a plain edit never needs.
   const loadChanges = lazy(() => import("./swap/change/take-changes.ts"));
   // Loaded when the thread is idle, so that an install that replaced the package never hands this thread the dev code of another version

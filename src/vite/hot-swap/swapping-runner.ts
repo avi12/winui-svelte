@@ -3,7 +3,7 @@ import type { ClosureSwapReport } from "./closures/report.ts";
 import { loadExternals, repointExternals, swappableNamespace } from "./external-modules.ts";
 import type { ExternalAnswer, IncomingExternal } from "./external-modules.ts";
 import { RemovedExportError, stillReadRemovedExports } from "./removed-exports.ts";
-import { withCommonJsNames } from "./common-js-names.ts";
+import { followCommonJsNames, withCommonJsNames } from "./common-js-names.ts";
 import { isModuleExports, repoint, SwappingModules } from "./swapping-modules.ts";
 import type { ModuleNode } from "./swapping-modules.ts";
 import { disposeModules, undoChange } from "./undo-change.ts";
@@ -86,9 +86,12 @@ export class SwappableEvaluator extends ESModulesEvaluator {
     const mapped = this.mapExternal(filepath);
     forgetCommonJs(mapped);
     const namespace: unknown = await super.runExternalModule(mapped);
-    return swappableNamespace({
-      namespace: withCommonJsNames(namespace),
-      url: mapped
+    return followCommonJsNames({
+      namespace: swappableNamespace({
+        namespace: withCommonJsNames(namespace),
+        url: mapped
+      }),
+      source: namespace
     });
   }
 
