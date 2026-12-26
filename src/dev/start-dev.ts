@@ -2,7 +2,8 @@ import type { AttachDevOptions } from "./attach/attach-dev.ts";
 import type { DevWindowChrome, DevWindowData, DevWindowUpdate } from "./dev-window.ts";
 import { applyAllocatorDefaults } from "./allocator-defaults.ts";
 import { swapHostEntry } from "./host-entry.ts";
-import { moduleServerConfig, publishDevConfig } from "./workers/publish-config.ts";
+import { isServerThreaded } from "./workers/publish-config.ts";
+import { ClientKind } from "./kernel/protocol.ts";
 import type { Json } from "#src/messaging/json.js";
 import type { Transport } from "#src/state/host.js";
 import { createStdioTransport, reserveStdout } from "#src/state/host.js";
@@ -103,36 +104,36 @@ async function openSession(options: DevOptions) {
   const { component, props = {}, window = {}, host, inspector: isInspected = false, ...serverOptions } = options;
   const link = host === undefined ? null : linkTo(host);
   initWindowsAppSdk();
-  // Where an app the OS started reaches this run's module server; the same pipe across server restarts
+  // Where an app the OS started reaches this run's module server; the same pipe across server replacements
   const pipe = modulePipeName();
   const modules = new MessageChannel();
   const control = new MessageChannel();
   let current = options;
-  // Read through the latest options, so a swapped host's test applies.
+  applyAllocatorDefaults(process.env);
+  // The kernel serves the pipe and publishes the dev run before any thread starts: each takes a copy of the environment,
+  // and its workers find their entries there
   async function serve({ root, configFile, component: first }: DevOptions) {
-    applyAllocatorDefaults(process.env);
-    const { startModuleServer } = await import("#src/vite/dev/server.js");
-    return startModuleServer({
+    const { startHostKernel } = await import("./kernel/host-kernel.ts");
+    const kernel = await startHostKernel({
       root,
-      ...await moduleServerConfig({
-        root,
-        configFile
-      }),
-      isNative: file => current.isNative?.(file) === true,
-      port: modules.port1,
+      configFile,
+      first,
       pipe,
-      first
+      isInThread: !await isServerThreaded({ root }),
+      isStdoutReserved: host === "stdio",
+      ...options.isNative !== undefined && {
+        // Read through the latest options, so a swapped host's test applies.
+        isNative: file => current.isNative?.(file) === true
+      }
     });
+    kernel.addClient({
+      port: modules.port1,
+      environment: ClientKind.WINDOW
+    });
+    return kernel;
   }
 
   let server = await serve(options);
-  // Before any thread starts: each takes a copy of the environment, and its workers find their entries there.
-  // After the server, so the pipe the dev run file names is listening
-  await publishDevConfig({
-    root: options.root,
-    moduleServer: pipe,
-    childModuleServer: pipe
-  });
   const inspection = isInspected ? await openInspector(serverOptions.root) : null;
   const data: DevWindowData = {
     modules: modules.port2,

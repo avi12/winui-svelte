@@ -3,6 +3,7 @@ import { productionBuild, swappableBuild } from "./build.ts";
 import { configFilesKeepTheApp, importedXamlSwaps } from "./config.ts";
 import { gettingStarted } from "./getting-started.ts";
 import { installs } from "./install.ts";
+import { serverFileTakenLive } from "./server.ts";
 import { overlayStaysOpen } from "./overlay.ts";
 import { partsSwap } from "./parts.ts";
 import { scaffoldedApp } from "./scaffold.ts";
@@ -26,5 +27,6 @@ export const SCENARIOS: readonly Scenario[] = [
   configFilesKeepTheApp,
   importedXamlSwaps,
   threadModule,
+  serverFileTakenLive,
   ...installs
 ];

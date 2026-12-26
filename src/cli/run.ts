@@ -1,6 +1,6 @@
 import type { ManifestConfig } from "#src/config/define-config.js";
 import { CONFIG_FILE, loadConfig } from "#src/config/load-config.js";
-import { moduleServerConfig, publishDevConfig } from "#src/dev/workers/publish-config.js";
+import { isServerThreaded } from "#src/dev/workers/publish-config.js";
 import { spawnLinkedProcess } from "#src/dev/workers/spawn.js";
 import { buildApp } from "#src/vite/build.js";
 import { modulePipeName } from "#src/vite/dev/workers/module-pipe.js";
@@ -129,22 +129,18 @@ async function dev({ root, args }: RunOptions) {
 
   // Where the threads and workers the background starts reach the module server below
   const pipe = modulePipeName();
-  await publishDevConfig({
-    root,
-    environment: process.env,
-    childModuleServer: pipe
-  });
-  // The background runs through a module runner served from here, so a saved
+  // The background runs through a module runner served by the kernel's server, so a saved
   // file it imports swaps in place and the process (its tray, its database,
   // its window) keeps running, as the window's code does.
-  const [{ startModuleServer }, { openWorkerLink }] = await Promise.all([
-    import("#src/vite/dev/server.js"),
+  const [{ startHostKernel }, { openWorkerLink }] = await Promise.all([
+    import("#src/dev/kernel/host-kernel.js"),
     import("#src/vite/dev/workers/link.js")
   ]);
-  const server = await startModuleServer({
+  const server = await startHostKernel({
     root,
-    ...await moduleServerConfig({ root }),
-    pipe
+    pipe,
+    publishesRunFile: false,
+    isInThread: !await isServerThreaded({ root })
   });
   const runnerArgs = [main, "--dev", ...own, ...forwarded];
   function startBackground() {
@@ -179,7 +175,10 @@ async function dev({ root, args }: RunOptions) {
         }
 
         console.error(`[winui] the background exited with ${code}; it starts again when a file is saved`);
-        server.watcher.once("all", () => watch(startBackground()));
+        const stopWaiting = server.onSaved(() => {
+          stopWaiting();
+          watch(startBackground());
+        });
       });
     }
 

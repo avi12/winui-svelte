@@ -70,8 +70,8 @@ export interface ModuleEnvironmentOptions {
   name: string;
   config: ResolvedConfig;
   channel: HotChannel;
-  /** Whether Node loads the file itself rather than Vite. */
-  isNative: (file: string) => boolean;
+  /** Whether Node loads the file itself rather than Vite; a kernel that holds the app's own answer is asked, hence a promise. */
+  isNative: (file: string) => boolean | Promise<boolean>;
   /** The url of a file Node loads, with its version once it changed. */
   versioned: (url: string) => string;
   /** The window reports each swap's result here; the workers' environment has none. */
@@ -81,7 +81,7 @@ export interface ModuleEnvironmentOptions {
 }
 
 class ModuleEnvironment extends DevEnvironment {
-  private readonly isNative: (file: string) => boolean;
+  private readonly isNative: (file: string) => boolean | Promise<boolean>;
 
   private readonly versioned: (url: string) => string;
 
@@ -137,7 +137,7 @@ class ModuleEnvironment extends DevEnvironment {
   // it, and a file Node loads itself is not Vite's to compile.
   override async warmupRequest(url: string) {
     const file = this.moduleGraph.urlToModuleMap.get(url)?.file ?? undefined;
-    const isNativeFile = file !== undefined && this.isNative(file);
+    const isNativeFile = file !== undefined && await this.isNative(file);
     if (isNativeFile) {
       return;
     }
@@ -176,7 +176,7 @@ class ModuleEnvironment extends DevEnvironment {
       await packageBuilt();
     }
 
-    const isNativeFile = file !== undefined && this.isNative(file);
+    const isNativeFile = file !== undefined && await this.isNative(file);
     if (isNativeFile) {
       return {
         externalize: this.versioned(pathToFileURL(file).href),

@@ -3,6 +3,7 @@ import { atomicFile } from "#src/web-apis/files/atomic-file.js";
 import { readFileSync, rmSync } from "node:fs";
 import { homedir } from "node:os";
 import path from "node:path";
+import { isMainThread } from "node:worker_threads";
 import { z } from "zod";
 
 /** The format of the dev run file; a runtime ignores a file of another version. */
@@ -69,7 +70,8 @@ const devRunSchema = z.object({
     [DevThread.MAIN]: z.string().optional(),
     [DevThread.UI]: z.string().optional()
   }).optional(),
-  moduleServer: z.string().optional()
+  moduleServer: z.string().optional(),
+  control: z.string().optional()
 });
 
 const fileSchema = devRunSchema.extend({
@@ -105,6 +107,9 @@ export interface DevRunConfig {
 
   /** The named pipe on which the dev module server serves threads (`loadThreadModule`) and dev workers (`spawnWorker`, `spawnEntryProcess`). */
   readonly moduleServer?: string | undefined;
+
+  /** The start of the names of the pipes on which `winui part` reaches the processes of this run that have parts. */
+  readonly control?: string | undefined;
 }
 
 // A loose dev run config, checked; `undefined` when it does not fit
@@ -326,10 +331,16 @@ export function findDevRun(options: {
   return readLiveDevRun(options)?.config;
 }
 
+// The listener that removes each published file at exit, by file: a dev run that publishes again (a new server generation's config) replaces it
+const exitListeners = new Map<string, () => void>();
+
 /**
  * Publishes a dev run for apps the OS starts: writes the dev run file
  * atomically, with this process's id, and removes it when this process exits
- * (unless a later dev run replaced it).
+ * (unless a later dev run replaced it). Only the main thread removes it at
+ * exit: a worker thread has this process's id too, and its own exit (a server
+ * generation that was replaced) must never take the file from the apps that
+ * follow the run. A second write of the same file replaces the first.
  *
  * @param appId - The app's id.
  * @param config - What the dev run declares.
@@ -352,14 +363,24 @@ export function writeDevRunFile({ appId, config, environment = process.env }: {
       ...config
     })
   );
+  const previous = exitListeners.get(file);
+  if (previous !== undefined) {
+    process.off("exit", previous);
+  }
+
   function remove() {
     process.off("exit", remove);
+    exitListeners.delete(file);
     const isOwn = readFile(file)?.pid === process.pid;
     if (isOwn) {
       rmSync(file, { force: true });
     }
   }
 
-  process.once("exit", remove);
+  if (isMainThread) {
+    exitListeners.set(file, remove);
+    process.once("exit", remove);
+  }
+
   return remove;
 }

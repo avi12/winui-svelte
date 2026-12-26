@@ -31,10 +31,10 @@ function stampOf(folder: string) {
 }
 
 /** What `externalVersions` knows, as plain data that a server in another thread is given (`restore`). */
-type ExternalVersionsSnapshot = readonly (readonly [string, FirstServed])[];
+export type ExternalVersionsSnapshot = readonly (readonly [string, FirstServed])[];
 
 /** A file as it was when its url was first served. */
-interface FirstServed {
+export interface FirstServed {
   readonly stamp: number;
   /** The version of the installed package it is in. */
   readonly version: string | undefined;

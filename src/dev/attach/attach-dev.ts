@@ -1,7 +1,8 @@
 import { modulePipeName } from "#src/vite/dev/workers/module-pipe.js";
 import { once } from "node:events";
 import { applyAllocatorDefaults } from "#src/dev/allocator-defaults.js";
-import { moduleServerConfig, publishDevConfig } from "#src/dev/workers/publish-config.js";
+import { loadConfig } from "#src/config/load-config.js";
+import { isServerThreaded } from "#src/dev/workers/publish-config.js";
 import { startBuilds } from "./builds.ts";
 
 /** What `startDev({ attach: true })` serves: an app's modules for the app the OS starts, with no window of its own. */
@@ -60,20 +61,15 @@ function stopped(signal: AbortSignal | undefined) {
 export async function startAttachedDev({ root, configFile, isNative, signal }: AttachDevOptions) {
   const pipe = modulePipeName();
   applyAllocatorDefaults(process.env);
-  const { startModuleServer } = await import("#src/vite/dev/server.js");
-  const server = await startModuleServer({
+  const { startHostKernel } = await import("#src/dev/kernel/host-kernel.js");
+  const kernel = await startHostKernel({
     root,
-    ...await moduleServerConfig({
-      root,
-      configFile
-    }),
-    ...isNative === undefined ? {} : { isNative },
-    pipe
+    configFile,
+    pipe,
+    isInThread: !await isServerThreaded({ root }),
+    ...isNative === undefined ? {} : { isNative }
   });
-  const { config: { dev }, unpublish } = await publishDevConfig({
-    root,
-    moduleServer: pipe
-  });
+  const { dev } = await loadConfig(root);
   const stopBuilds = await startBuilds({
     root,
     builds: dev?.builds ?? []
@@ -81,7 +77,6 @@ export async function startAttachedDev({ root, configFile, isNative, signal }: A
   log(`dev: attached to ${root}; the app the OS starts loads its threads from ${pipe}`);
   await stopped(signal);
   await stopBuilds();
-  await server.close();
-  unpublish();
+  await kernel.close();
   return 0;
 }

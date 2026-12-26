@@ -1,10 +1,12 @@
 import { WINDOW_ENVIRONMENT, winuiSvelte, WORKER_ENVIRONMENT } from "#src/vite/plugins/plugin.js";
-import { packageCompiler } from "./compiler/package-compiler.ts";
 import { runnerChannel, runnerClients } from "./hot-channel.ts";
 import { createInstallTransaction } from "./live/dependencies/install-transaction.ts";
+import { ClientKind } from "#src/dev/kernel/protocol.js";
+import type { ServerSnapshot } from "#src/dev/server/snapshot.js";
+import { restoreServerState, serverState } from "#src/dev/server/snapshot.js";
 import { createInstallGate } from "./live/dependencies/install-gate.ts";
 import { noteDeclared, settleInstall } from "./live/dependencies/install-wait.ts";
-import { installedRootOf, manifestFolderAbove, OWN_PACKAGE_ROOT, ownPackageName } from "./live/dependencies/package-identity.ts";
+import { installedRootOf, OWN_PACKAGE_ROOT, ownPackageName } from "./live/dependencies/package-identity.ts";
 import { scheduleHeldCopies } from "./live/dependencies/held-copies.ts";
 import { isPackageBinding } from "./live/dependencies/package-bindings.ts";
 import { changedBindingsLine, holdUnfit } from "./live/dependencies/own-package-fit.ts";
@@ -23,13 +25,13 @@ import { coalesce } from "./swap/timing/coalesce.ts";
 import { missingImportsPlugin } from "./swap/missing-imports.ts";
 import { moduleEnvironment } from "./module-environment.ts";
 import { createReloadTracker } from "./swap/state/reload-tracker.ts";
+import { manifestFolderOf, onAbandoned, reloadCause, reportError, unwatchedPatterns } from "./server-support.ts";
 import { windowChannel } from "./window-channel.ts";
 import { publishWorkerLink } from "./workers/link.ts";
 import { ModuleEnvironmentName, serveModulePipe } from "./workers/module-pipe.ts";
-import path from "node:path";
 import type { MessagePort } from "node:worker_threads";
 import { MessageChannel } from "node:worker_threads";
-import type { HotPayload, InlineConfig, Plugin } from "vite";
+import type { InlineConfig } from "vite";
 import { createServer, mergeConfig } from "vite";
 
 /**
@@ -65,74 +67,26 @@ export interface ModuleServerOptions {
   pipe?: string;
   /** The module the window loads first, as a path under `root`: compiled at once, while the window's thread starts its runtime. */
   first?: string;
+  /**
+   * Whether Node loads the file itself; may ask another thread (the app's own `isNative` lives in the kernel's).
+   * An answer is remembered, so the synchronous lookups that follow a fetch see it.
+   */
+  isNativeLater?: (file: string) => Promise<boolean>;
+  /** What the server before this one handed over (`snapshot()`): the urls it served keep their versions. */
+  inherited?: ServerSnapshot;
+  /**
+   * Has a new server take over, once whatever caused it is whole (a changed dependency, Vite's own config). Without it
+   * the server restarts itself in place, as a server started on its own does.
+   */
+  replace?: (reason: string) => Promise<void>;
+  /** Whether a finished build of the package changed code this server runs; it is then replaced instead of told to revalidate. */
+  hasOwnCodeChanged?: (files: readonly string[]) => boolean;
+  /** Whether the server publishes the link its dev workers' owner opens (the kernel's thread does, once a generation serves from a thread of its own). */
+  isLinkPublished?: boolean;
 }
 
-// Folders that hold no source the window loads, at any depth under the root
-// (build output, cargo's target of a Tauri app's src-tauri, caches and
-// coverage, the restored Windows App SDK, git worktrees of other branches,
-// whether in .worktrees or in the .claude folder an agent session makes). The
-// watcher opens a handle per file it finds: a Tauri app's target alone is
-// tens of thousands of handles and hundreds of megabytes, and on a root with
-// worktrees it is minutes of the server thread, in which no module is served.
-const UNWATCHED_FOLDERS = [
-  "dist", "target", ".cache", "coverage", ".winapp", ".worktrees", ".claude", ".verify", ".fallow", ".idea"
-];
 const REBUILT = "rebuilt";
 const REBUILT_SETTLE_MILLISECONDS = 100;
-
-// The watcher's ignore patterns for a root: each unwatched folder at any depth
-// under it. Anchored to the root, so a root that itself sits in one of these
-// folders (a git worktree) is still watched.
-function unwatchedPatterns(root: string) {
-  const base = root.replaceAll(path.sep, "/");
-  return UNWATCHED_FOLDERS.flatMap(folder => [`${base}/${folder}/**`, `${base}/**/${folder}/**`]);
-}
-
-// Vite asks for some full reloads without naming a file (a changed
-// tsconfig.json); it does so while its watcher is still reporting the change.
-function reloadCause() {
-  let changed: string | undefined;
-  function record(file: string) {
-    changed = file;
-    queueMicrotask(() => {
-      changed = undefined;
-    });
-  }
-
-  return {
-    plugin: {
-      name: "winui-svelte:reload-cause",
-      configureServer({ watcher }) {
-        // Ahead of Vite's own listeners, which send the reload at once
-        for (const event of ["add", "change", "unlink"] as const) {
-          watcher.prependListener(event, record);
-        }
-      }
-    } satisfies Plugin,
-    named(payload: HotPayload) {
-      const file = changed;
-      const isUnnamed = payload.type === "full-reload" && payload.triggeredBy === undefined;
-      const isKept = !isUnnamed || file === undefined;
-      if (isKept) {
-        return payload;
-      }
-
-      return {
-        ...payload,
-        triggeredBy: file
-      };
-    }
-  };
-}
-
-function reportError(error: unknown) {
-  process.stderr.write(`[vite] ${String(error)}\n`);
-}
-
-// The folder of the app's manifest, which the dependencies it declares are installed beside
-function manifestFolderOf(root: string) {
-  return manifestFolderAbove(root) ?? root;
-}
 
 /**
  * Starts the dev server for a window's modules; the window thread's module runner loads from it.
@@ -140,8 +94,19 @@ function manifestFolderOf(root: string) {
  */
 export async function startModuleServer(options: ModuleServerOptions) {
   noteDeclared(manifestFolderOf(options.root));
+  // What the thread that answers `isNativeLater` said of each file: the lookups after a fetch are synchronous
+  const nativeAnswers = new Map<string, boolean>();
   function isNative(file: string) {
-    return isPackageBinding(file) || options.isNative?.(file) === true;
+    return isPackageBinding(file) || options.isNative?.(file) === true || nativeAnswers.get(file) === true;
+  }
+
+  async function isNativeAsk(file: string) {
+    const isAnswered = nativeAnswers.has(file) || options.isNativeLater === undefined;
+    if (!isAnswered) {
+      nativeAnswers.set(file, await options.isNativeLater?.(file) === true);
+    }
+
+    return isNative(file);
   }
 
   const hasConfigFile = options.configFile !== undefined;
@@ -185,7 +150,7 @@ export async function startModuleServer(options: ModuleServerOptions) {
   }
 
   function applyEverywhere() {
-    transaction.apply().then(({ isCommitted, failures }) => {
+    return transaction.apply().then(({ isCommitted, failures }) => {
       reportHeld();
 
       if (!isCommitted) {
@@ -207,7 +172,7 @@ export async function startModuleServer(options: ModuleServerOptions) {
     if (hasListened) {
       // Vite gave the server the new one's `close` in place of the one below
       closeAll();
-      applyEverywhere();
+      applyEverywhere().catch(reportError);
     }
 
     hasListened = true;
@@ -217,7 +182,8 @@ export async function startModuleServer(options: ModuleServerOptions) {
   // every change waits meanwhile, so that threads never read a package half written
   const closing = new AbortController();
   let isInstallUnderway = false;
-  const requestServer = createInstallGate({
+  let restartReason = "the dependencies changed";
+  const gate = createInstallGate({
     hold: transaction.hold,
     settle: () => settleInstall({
       manifestFolder: manifestFolderOf(options.root),
@@ -226,22 +192,30 @@ export async function startModuleServer(options: ModuleServerOptions) {
     }),
     restart() {
       isInstallUnderway = false;
-      return server.restart();
+      return options.replace === undefined ? server.restart() : options.replace(restartReason);
     },
     signal: closing.signal
   });
+  function requestServer(reason: string) {
+    restartReason = reason;
+    return gate();
+  }
 
   const tracker = createReloadTracker();
   // A rebuild of the package is taken once it has finished, as one batch, by
   // the window and by the dev workers alike.
-  function onAbandoned(files: readonly string[]) {
-    process.stderr.write(
-      `[vite] the package build that wrote ${files.length} file(s) never finished: the threads keep the code they had until a build finishes
-`
-    );
+  // A build that changed code this server runs is taken by a new server, which compiles with it
+  function takeBuilt(files: readonly string[]) {
+    const isOwnCodeChanged = options.hasOwnCodeChanged?.(files) === true;
+    if (isOwnCodeChanged && options.replace !== undefined) {
+      // No install is waited for: the package was rebuilt whole, which `packageBuilt` has seen
+      options.replace("the package's own server code was rebuilt").catch(reportError);
+      return;
+    }
+
+    takeRebuilt();
   }
 
-  const compiler = packageCompiler();
   const windowBuild = packageBuildPlugin({
     environment: WINDOW_ENVIRONMENT,
     onBuilt(files) {
@@ -249,15 +223,13 @@ export async function startModuleServer(options: ModuleServerOptions) {
         `[vite] the package was rebuilt (${files.length} file(s)): the window takes it as one swap
 `
       );
-      void compiler.refresh().then(takeRebuilt);
+      takeBuilt(files);
     },
     onAbandoned
   });
   const workersBuild = packageBuildPlugin({
     environment: WORKER_ENVIRONMENT,
-    onBuilt() {
-      void compiler.refresh().then(takeRebuilt);
-    },
+    onBuilt: takeBuilt,
     onAbandoned
   });
   // A changed external of a package build under way is taken once it has finished, and one of an installed package once its install has
@@ -265,12 +237,19 @@ export async function startModuleServer(options: ModuleServerOptions) {
     const isInstall = [...folders].some(folder => installedRootOf(folder) !== null);
     if (isInstall) {
       isInstallUnderway = true;
-      requestServer().catch(reportError);
+      requestServer("an installed package changed").catch(reportError);
       return;
     }
 
     packageBuilt().then(takeRebuilt, takeRebuilt);
   });
+  if (options.inherited !== undefined) {
+    restoreServerState({
+      snapshot: options.inherited,
+      externals
+    });
+  }
+
   const versioned = urlVersions({
     externals,
     isNative
@@ -300,7 +279,6 @@ export async function startModuleServer(options: ModuleServerOptions) {
         dispatch: tracker.dispatch,
         requestServer
       }),
-      compiler.plugin,
       windowBuild,
       workersBuild,
       ...hasConfigFile ? [] : winuiSvelte()
@@ -318,7 +296,7 @@ export async function startModuleServer(options: ModuleServerOptions) {
               onListen,
               dispatch: tracker.dispatch
             }),
-            isNative,
+            isNative: isNativeAsk,
             versioned,
             dispatch: tracker.dispatch,
             onInstallResult: transaction.take
@@ -341,7 +319,7 @@ export async function startModuleServer(options: ModuleServerOptions) {
               clients: workers,
               onListen() {}
             }),
-            isNative,
+            isNative: isNativeAsk,
             versioned,
             onInstallResult: transaction.take
           })
@@ -360,7 +338,11 @@ export async function startModuleServer(options: ModuleServerOptions) {
     return link.port2;
   }
 
-  const withdrawLink = publishWorkerLink(openWorkerLink);
+  function withdrawLinkIfPublished() {
+    return options.isLinkPublished === false ? () => {} : publishWorkerLink(openWorkerLink);
+  }
+
+  const withdrawLink = withdrawLinkIfPublished();
   function openWindowLink() {
     const link = new MessageChannel();
     clients.attach(link.port1);
@@ -399,6 +381,18 @@ export async function startModuleServer(options: ModuleServerOptions) {
   // Read only: `reloadState` follows the swaps, and `awaitSwap()` resolves once none is in flight.
   return Object.assign(server, {
     reloadState: tracker.reloadState,
-    awaitSwap: tracker.awaitSwap
+    awaitSwap: tracker.awaitSwap,
+    /** Serves one more runner on `port` (the kernel's line to it), until the port closes. */
+    attachClient({ environment, port }: {
+      readonly environment: ClientKind;
+      readonly port: MessagePort;
+    }) {
+      const isWindow = environment === ClientKind.WINDOW;
+      (isWindow ? clients : workers).attach(port);
+    },
+    /** Has every thread take what this server answers (a replaced server's first act), all or none. */
+    revalidate: applyEverywhere,
+    /** What the next server needs to go on from this one. */
+    snapshot: () => serverState({ externals })
   });
 }

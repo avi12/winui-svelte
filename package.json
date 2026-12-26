@@ -552,6 +552,10 @@
       "types": "./dist/dev/extension/shell/index.d.ts",
       "default": "./dist/dev/extension/shell/index.js"
     },
+    "./dev/server-generation": {
+      "types": "./dist/dev/server/generation.d.ts",
+      "default": "./dist/dev/server/generation.js"
+    },
     "./dev/inspector": {
       "types": "./dist/dev/inspector/index.d.ts",
       "default": "./dist/dev/inspector/index.js"

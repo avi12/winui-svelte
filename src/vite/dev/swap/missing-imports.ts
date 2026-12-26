@@ -18,6 +18,22 @@ export function noteFailedImport({ environment, importer }: {
   importers.add(importer);
 }
 
+/** The importers waiting for a file to be created, by environment, as plain data that the next server is given (`restoreFailedImports`). */
+export function failedImportsSnapshot() {
+  return [...failedImporters].map(([environment, importers]) => [environment, [...importers]] satisfies [string, string[]]);
+}
+
+/** Takes over what the server before this one was waiting for. */
+export function restoreFailedImports(snapshot: ReturnType<typeof failedImportsSnapshot>) {
+  for (const [environment, importers] of snapshot) {
+    const waiting = failedImporters.get(environment) ?? new Set<string>();
+    failedImporters.set(environment, waiting);
+    for (const importer of importers) {
+      waiting.add(importer);
+    }
+  }
+}
+
 /** The plugin that swaps the importers of a failed fetch again when a file is created. */
 export function missingImportsPlugin() {
   const plugin: Plugin = {
