@@ -56,17 +56,16 @@ function pinProjection(pinnedTo: (file: string) => string | undefined) {
   });
 }
 
-// Not a documented API, so the test under Bun is the guard
+// Not a documented API, so the test under Bun is the guard. Bun has it as an accessor, whose setter is
+// what a `require` reads: it is read and assigned, never looked up or defined as a data property
 function pinResolvedFilename(pinnedTo: (file: string) => string | undefined) {
-  const resolveFilename: unknown = Object.getOwnPropertyDescriptor(nodeModule.Module, RESOLVE_FILENAME)?.value;
+  const resolveFilename: unknown = Object(nodeModule.Module)[RESOLVE_FILENAME];
   if (typeof resolveFilename !== "function") {
     return;
   }
 
-  Object.defineProperty(nodeModule.Module, RESOLVE_FILENAME, {
-    configurable: true,
-    writable: true,
-    value(this: unknown, ...given: unknown[]) {
+  Object.assign(nodeModule.Module, {
+    [RESOLVE_FILENAME](this: unknown, ...given: unknown[]) {
       const resolved: unknown = resolveFilename.apply(this, given);
       return typeof resolved === "string" ? pinnedTo(resolved) ?? resolved : resolved;
     }
