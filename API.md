@@ -15,7 +15,7 @@ monorepo needs no build step (the repository is a Bun workspace, see
 | `winui-svelte` | `src/index.ts` | `control`, `withControl`, `elementRef`, `elementSize`, `elementTheme`, `focusElement`, `glideHeight`, `mountControl`, `registerControls`, `setClassHandler`, `dispatch` / `flush` / `onFlush`, the value helpers |
 | `winui-svelte/components` | `src/components/generated/index.ts` | every WinUI 3 control as a component (`StackPanel`, `ToggleSwitch`, ...) and its props type (`ToggleSwitchComponentProps`); `xamlOf`, `goToState`, `installXaml`, `resourceDictionaryOf`; importing it registers the generated bindings with the renderer |
 | `winui-svelte/state` | `src/state/index.ts` | `createHostChannel()` (its `messaging` is the typed link), `hostState()`, `StateProtocol`, the transports (stdio, MessagePort, in-memory), `diff` / `applyOps` (see `src/state/README.md`) |
-| `winui-svelte/host` | `src/renderer/host/host.ts` | `renderer`, the renderer WinUI controls are built through (`mountControl` makes it the active one), and the mount-target plumbing below; not for app code |
+| `winui-svelte/host` | `src/renderer/host/host.ts` | `renderer`, the renderer WinUI controls are built through (`mountControl` makes it the active one), `holdNativeSyncs()` (the tree changes, the controls follow when the function it returns is called; the component swap uses it), and the mount-target plumbing below; not for app code |
 | `winui-svelte/scroll-timeline` | `src/web-apis/animation/scroll-timeline.ts` | `installScrollTimeline()`: `ScrollTimeline`, `ViewTimeline` and `element.animate(keyframes, { timeline })` over Composition (the CSS side is `winui-svelte/css/scroll-timeline`, which a sheet that uses `animation-timeline` imports) |
 | `winui-svelte/view-transitions` | `src/web-apis/animation/view-transitions.ts` | `installViewTransitions()`: `document.startViewTransition` and `ViewTransition` over WinUI's connected animations (the CSS side is `winui-svelte/css/view-transition`, which a sheet or style attribute that sets `view-transition-name` imports) |
 | `winui-svelte/dialogs` | `src/web-apis/dialogs/dialogs.ts` | `installDialogs()`, `showDialog()`, `useDialogWindow()`, `DialogResult`, `DialogButton`: `alert`, `confirm` and `prompt` over `ContentDialog`, as promises (opt-in; see Dialogs) |
@@ -1437,6 +1437,18 @@ restart while you work
   import, a class WinUI cannot apply) is taken down and the version on screen
   stays; the failure is reported with its file and line, and the next good
   save swaps as usual, so a run of broken saves never blanks the window
+  - the saved component keeps its `$state`, and the components it renders go on
+    as they are under its new version: an open flyout, popup or dialog stays
+    open, and focus, typed text and scroll offset stay
+  - a component is made again, with its `$state`, when a context it read is
+    another one or it takes legacy `<slot>` content; one put inside `{#await}`
+    by the save starts over
+  - an open overlay closes when the save puts a container around it or takes
+    one away, changes the kind of overlay, or edits the initialiser of the
+    `$state` its `open` is bound to
+  - `dev: { componentMoves: false }` in winui.config.ts makes the rendered
+    components again at each save, with their `$state`;
+    `dev: { componentState: false }` starts their state over too
 - Every other JavaScript or TypeScript module of the app (not `node_modules`;
   `.svelte.ts` runes modules included), and of this package, is rewritten by the
   `winui-svelte:hot-swap` plugin (serve only, the `winui` environment only) to
@@ -1497,6 +1509,12 @@ restart while you work
 - A changed `vite.config`, `.env` file or `package.json` (and lockfile)
   restarts the Vite server inside the same process, and only the modules it
   would now answer differently swap
+  An install is one change: it is taken once the package manager has written
+  every file, and all threads swap or none does
+  A package with a native addon, and a `winui-svelte` that needs another
+  `dynwinrt` or does not take the running Svelte, are held: the run goes on
+  with the version it began with, one line names both versions, and the new one
+  is read when the app next starts
 - A file Node loads itself (generated bindings, a linked package, a module
   `isNative` names, a dependency) is loaded again when it changes, and its
   importers swap
@@ -1569,8 +1587,10 @@ for tools; `compileSvelte()` throws an `Error` with that message
 
 The handle `startModuleServer()` returns is read only for tests and editors:
 
-- `reloadState` holds `phase` (`idle`, `settling`, `applying`, `applied` or
-  `failed`), `lastError` and the pending restart reasons
+- `reloadState` holds `phase` (`idle`, `settling`, `applying`, `applied`,
+  `failed` or `held`), `lastError`, the pending restart reasons and `held`, the
+  packages an install replaced that the run goes on with (`name`, and the
+  `running` and `installed` versions)
 - `awaitSwap()` resolves once no swap is in flight; use it in place of a sleep
 - Each swap ends in a result the window thread reports: `applied` (the new code
   is live), `reset` (a module evaluated again in place), `restart` (it cannot
