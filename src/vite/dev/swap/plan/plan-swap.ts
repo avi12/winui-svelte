@@ -7,6 +7,8 @@ export interface SwapPlan {
   readonly modules: readonly string[];
   readonly assets: readonly string[];
   readonly dotnet: readonly string[];
+  /** The `.pri` files, which every reader that opened one reads again. */
+  readonly resources: readonly string[];
   readonly restart: readonly SwapRestartReason[];
 }
 
@@ -18,6 +20,11 @@ export function isAssetFile(file: string) {
 /** Whether a changed file is C# source. */
 export function isDotnetSource(file: string) {
   return DOTNET_SOURCE.test(file);
+}
+
+// A compiled resource file (`makepri`'s output), which a running thread can open again
+function isResourceIndex(file: string) {
+  return RESOURCE_INDEX.test(file);
 }
 
 /** What the plan needs to know of the server. */
@@ -32,7 +39,9 @@ export interface SwapGraph {
 const DEPENDENCY_FILES = new Set<string>(["package.json", ...LOCKFILES]);
 const ASSET = /\.(?:png|jpe?g|gif|bmp|ico|tiff?|webp|svg)$/iu;
 const NATIVE_ADDON = /\.node$/u;
-const WINUI_RESOURCE = /\.(?:xaml|pri|resw)$/iu;
+const RESOURCE_INDEX = /\.pri$/iu;
+const RESOURCE_SOURCE = /\.resw$/iu;
+const XAML_FILE = /\.xaml$/iu;
 const DOTNET_SOURCE = /\.cs$/u;
 const HOST_SCHEMA_FILE = "contract.json";
 
@@ -49,8 +58,14 @@ function restartReasonOf({ file, graph }: {
     return SwapRestartReason.NATIVE_ADDON;
   }
 
-  if (WINUI_RESOURCE.test(file)) {
-    return SwapRestartReason.WINUI_RESOURCE;
+  if (RESOURCE_SOURCE.test(file)) {
+    return SwapRestartReason.RESOURCE_SOURCE;
+  }
+
+  // One that code imports (`?raw`) is a module, which the module graph swaps
+  const isUntrackedXaml = XAML_FILE.test(file) && !graph.isModule(file);
+  if (isUntrackedXaml) {
+    return SwapRestartReason.UNTRACKED_XAML;
   }
 
   const isHostSchema = path.basename(file) === HOST_SCHEMA_FILE && graph.isOwnContract(file);
@@ -65,6 +80,7 @@ export function planSwap({ changes, graph }: {
   const modules: string[] = [];
   const assets: string[] = [];
   const dotnet: string[] = [];
+  const resources: string[] = [];
   const restart = new Set<SwapRestartReason>();
   for (const file of changes) {
     const reason = restartReasonOf({
@@ -83,6 +99,10 @@ export function planSwap({ changes, graph }: {
       dotnet.push(path.resolve(file));
     }
 
+    if (isResourceIndex(file)) {
+      resources.push(path.resolve(file));
+    }
+
     if (graph.isModule(file)) {
       modules.push(file);
     }
@@ -92,6 +112,7 @@ export function planSwap({ changes, graph }: {
     modules,
     assets,
     dotnet,
+    resources,
     restart: [...restart]
   } satisfies SwapPlan;
 }

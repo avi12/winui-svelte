@@ -6,7 +6,8 @@ export const SwapRestartReason = {
   NATIVE_ADDON: "native-addon",
   DEPENDENCY: "dependency",
   HOST_SCHEMA: "host-schema",
-  WINUI_RESOURCE: "winui-resource"
+  RESOURCE_SOURCE: "resource-source",
+  UNTRACKED_XAML: "untracked-xaml"
 } as const;
 /** One of the `SwapRestartReason` values. */
 export type SwapRestartReason = typeof SwapRestartReason[keyof typeof SwapRestartReason];

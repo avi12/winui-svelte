@@ -1,6 +1,7 @@
 import { finishOf, startOf } from "./dependencies/install-messages.ts";
 import type { InstallStart } from "./dependencies/install-messages.ts";
 import { LiveEvent } from "./events.ts";
+import { resourceLine } from "./resources/pri-follow.ts";
 import type { installLiveNode } from "./node.ts";
 import { errorOf } from "#src/vite/compile/diagnostics.js";
 import type { SwapLog } from "#src/vite/dev/swap/swap-log.js";
@@ -68,6 +69,13 @@ export function createDelivery({ log, live, revalidate, finishInstall, reloadInP
     if (isAsset) {
       const count = live.reloadAsset(String(message.data));
       log(`${String(message.data)} changed: ${count} image(s) read it again`);
+      reportResult({ kind: SwapResultKind.APPLIED });
+      return;
+    }
+
+    const isResource = message.type === "custom" && message.event === LiveEvent.RESOURCE;
+    if (isResource) {
+      log(resourceLine(String(message.data)));
       reportResult({ kind: SwapResultKind.APPLIED });
       return;
     }

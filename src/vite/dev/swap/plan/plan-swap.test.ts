@@ -1,5 +1,5 @@
 import { SwapRestartReason } from "#src/vite/dev/swap/state/swap-result.js";
-import { applyPlan } from "./apply-plan.ts";
+import { applyPlan, pendingLine } from "./apply-plan.ts";
 import type { SwapShell } from "./apply-plan.ts";
 import { planSwap } from "./plan-swap.ts";
 import assert from "node:assert/strict";
@@ -9,7 +9,7 @@ import { test } from "node:test";
 const root = path.resolve("app");
 const graph = {
   manifestFolder: root,
-  isModule: (file: string) => file.endsWith(".svelte") || file.endsWith(".ts"),
+  isModule: (file: string) => file.endsWith(".svelte") || file.endsWith(".ts") || file.endsWith("Imported.xaml"),
   isOwnContract: (file: string) => file.includes(`${path.sep}protocol${path.sep}`)
 };
 const inRoot = (name: string) => path.join(root, name);
@@ -21,7 +21,10 @@ const table: readonly (readonly [string, string, Partial<ReturnType<typeof planS
   ["the manifest", "package.json", { restart: [SwapRestartReason.DEPENDENCY] }],
   ["a lockfile", "bun.lock", { restart: [SwapRestartReason.DEPENDENCY] }],
   ["a native addon", "native.node", { restart: [SwapRestartReason.NATIVE_ADDON] }],
-  ["a WinUI resource", "Theme.xaml", { restart: [SwapRestartReason.WINUI_RESOURCE] }],
+  ["a XAML file no module imports", "Theme.xaml", { restart: [SwapRestartReason.UNTRACKED_XAML] }],
+  ["a XAML file a module imports", "Imported.xaml", { modules: [inRoot("Imported.xaml")] }],
+  ["a resource source", "Resources.resw", { restart: [SwapRestartReason.RESOURCE_SOURCE] }],
+  ["a compiled resource file", "app.pri", { resources: [inRoot("app.pri")] }],
   ["the package's host schema", path.join("protocol", "contract.json"), { restart: [SwapRestartReason.HOST_SCHEMA] }],
   ["a file of the app that is named like the host schema", "contract.json", {}]
 ];
@@ -36,6 +39,7 @@ for (const [name, file, expected] of table) {
       modules: [],
       assets: [],
       dotnet: [],
+      resources: [],
       restart: [],
       ...expected
     });
@@ -53,6 +57,7 @@ test("planSwap: a package.json in a subfolder is no dependency change", () => {
 function shellOf(calls: string[]) {
   const shell: SwapShell = {
     report: () => calls.push("report"),
+    sendResource: file => calls.push(`resource:${path.basename(file)}`),
     requestServer: reason => calls.push(`requestServer:${reason}`),
     sendAsset: file => calls.push(`asset:${path.basename(file)}`),
     noteRestart: reason => calls.push(`note:${reason}`),
@@ -65,13 +70,14 @@ function shellOf(calls: string[]) {
 }
 
 test("applyPlan: a reason that cannot swap is noted and nothing restarts", async () => {
-  for (const reason of [SwapRestartReason.NATIVE_ADDON, SwapRestartReason.HOST_SCHEMA, SwapRestartReason.WINUI_RESOURCE]) {
+  for (const reason of [SwapRestartReason.NATIVE_ADDON, SwapRestartReason.HOST_SCHEMA, SwapRestartReason.RESOURCE_SOURCE, SwapRestartReason.UNTRACKED_XAML]) {
     const calls: string[] = [];
     await applyPlan({
       plan: {
         modules: [],
         assets: [],
         dotnet: [],
+        resources: [],
         restart: [reason]
       },
       shell: shellOf(calls)
@@ -87,6 +93,7 @@ test("applyPlan: a dependency restarts only the module server, in place", async 
       modules: [],
       assets: [inRoot("a.png")],
       dotnet: [],
+      resources: [],
       restart: [SwapRestartReason.DEPENDENCY]
     },
     shell: shellOf(calls)
@@ -100,6 +107,7 @@ test("applyPlan: the C# rebuild code loads only when a .cs file changed", async 
     modules: [],
     assets: [],
     dotnet: [],
+    resources: [],
     restart: []
   };
   await applyPlan({
@@ -115,4 +123,33 @@ test("applyPlan: the C# rebuild code loads only when a .cs file changed", async 
     shell: shellOf(calls)
   });
   assert.deepEqual(calls, ["load", "rebuild:2"]);
+});
+
+test("applyPlan: a saved .pri goes to the readers that opened it, and no restart is noted", async () => {
+  const calls: string[] = [];
+  await applyPlan({
+    plan: {
+      modules: [],
+      assets: [],
+      dotnet: [],
+      resources: [inRoot("app.pri")],
+      restart: []
+    },
+    shell: shellOf(calls)
+  });
+  assert.deepEqual(calls, ["report", "resource:app.pri"]);
+});
+
+test("pendingLine: each pending change says what waits and why, never to reload the app", () => {
+  const expectations = [
+    [SwapRestartReason.NATIVE_ADDON, /locked and in use.*loads when the app starts again/u],
+    [SwapRestartReason.HOST_SCHEMA, /agree on one schema when they start.*old one until the app starts again/u],
+    [SwapRestartReason.RESOURCE_SOURCE, /only from the \.pri that makepri builds.*build the \.pri again/u],
+    [SwapRestartReason.UNTRACKED_XAML, /no module imports.*import it with \?raw/u]
+  ] as const;
+  for (const [reason, pattern] of expectations) {
+    const line = pendingLine(reason);
+    assert.match(line, pattern);
+    assert.doesNotMatch(line, /reloaded/u);
+  }
 });

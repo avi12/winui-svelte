@@ -1,5 +1,6 @@
 import { helpAsked, mainOnce, threadModule } from "./background.ts";
 import { productionBuild, swappableBuild } from "./build.ts";
+import { configFilesKeepTheApp, importedXamlSwaps } from "./config.ts";
 import { gettingStarted } from "./getting-started.ts";
 import { installs } from "./install.ts";
 import { overlayStaysOpen } from "./overlay.ts";
@@ -22,6 +23,8 @@ export const SCENARIOS: readonly Scenario[] = [
   overlayStaysOpen,
   workerSwap,
   windowWorkerSwap,
+  configFilesKeepTheApp,
+  importedXamlSwaps,
   threadModule,
   ...installs
 ];

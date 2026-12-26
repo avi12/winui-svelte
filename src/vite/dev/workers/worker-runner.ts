@@ -5,6 +5,7 @@ import { finishOf, resultMessage, startOf } from "#src/vite/dev/live/dependencie
 import type { InstallStart } from "#src/vite/dev/live/dependencies/install-messages.js";
 import { isHotPayload } from "#src/vite/dev/live/deliver.js";
 import { LiveEvent } from "#src/vite/dev/live/events.js";
+import { resourceLine } from "#src/vite/dev/live/resources/pri-follow.js";
 import { installLiveNode } from "#src/vite/dev/live/node.js";
 import { errorOf } from "#src/vite/compile/diagnostics.js";
 import { LOG_EVENT } from "#src/vite/dev/runner.js";
@@ -198,6 +199,12 @@ export function createWorkerModuleRunner(peer: Peer) {
     const isAsset = message.type === "custom" && message.event === LiveEvent.ASSET;
     if (isAsset) {
       log(`${String(message.data)} changed: ${live.reloadAsset(String(message.data))} image(s) read it again`);
+      return true;
+    }
+
+    const isResource = message.type === "custom" && message.event === LiveEvent.RESOURCE;
+    if (isResource) {
+      log(resourceLine(String(message.data)));
       return true;
     }
 

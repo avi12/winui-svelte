@@ -6,7 +6,9 @@ export const LiveEvent = {
   /** A runner tells the server how a change ended, and waits for its decision (`dependencies/install-messages.ts`). */
   INSTALL_RESULT: "winui:install-result",
   /** The server tells the runners whether every thread took the change, so each keeps it or takes it back. */
-  INSTALL_FINISH: "winui:install-finish"
+  INSTALL_FINISH: "winui:install-finish",
+  /** The server tells the runners a `.pri` file was rebuilt, so each reader of it opens the new file. */
+  RESOURCE: "winui:resource"
 } as const;
 
 /** The query a changed external module's URL carries, so Node loads it again. */

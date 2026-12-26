@@ -86,6 +86,10 @@ export function liveFilesPlugin({ dispatch, requestServer }: {
                 event: LiveEvent.ASSET,
                 data: file
               }),
+              sendResource: file => sendToThreads({
+                event: LiveEvent.RESOURCE,
+                data: file
+              }),
               loadRebuilder
             }
           }).catch((error: unknown) => server.config.logger.error(String(error)));
