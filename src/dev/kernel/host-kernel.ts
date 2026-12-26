@@ -18,6 +18,7 @@ import { pathToFileURL } from "node:url";
 const SERVER_MODULE = "winui-svelte/dev/server-generation";
 const GENERATION_FILE = path.join(import.meta.dirname, "..", "server", `generation${path.extname(import.meta.filename)}`);
 const SNAPSHOT_LIMIT_MILLISECONDS = 10_000;
+const BUILT_EXTENSION = ".js";
 
 /** What `startHostKernel` takes. */
 export interface HostKernelOptions {
@@ -47,13 +48,20 @@ function say(line: string) {
   process.stderr.write(`[winui] ${line}\n`);
 }
 
-// The generation as the app's own install has it (a reinstalled package is found), else the one beside this file
+// The generation as the app's own install has it (a reinstalled package is found), else the one beside this file;
+// a kernel that runs from source (a checkout's tests) keeps to its own, since an install's built generation would
+// serve the app's modules by other rules than the kernel's code (the package folders it swaps are built ones)
 function generationUrl({ root, generationFile }: {
   readonly root: string;
   readonly generationFile: string | undefined;
 }) {
   if (generationFile !== undefined) {
     return pathToFileURL(generationFile).href;
+  }
+
+  const isBuilt = path.extname(import.meta.filename) === BUILT_EXTENSION;
+  if (!isBuilt) {
+    return pathToFileURL(GENERATION_FILE).href;
   }
 
   try {
