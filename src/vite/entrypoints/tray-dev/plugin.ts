@@ -1,16 +1,37 @@
-import { parseTrayReply, requestTrayUpdate, trayPipeName } from "./client.ts";
+import { parseTrayReply, requestTrayRemoval, requestTrayUpdate, trayPipeName } from "./client.ts";
+import { trayFiles } from "./files.ts";
 import type { TrayReply } from "./protocol.ts";
-import { trayDevelopment, trayFiles, trayLifecycle, updateTray } from "./updates.ts";
+import { trayDevelopment, updateTray } from "./updates.ts";
 import type { TrayLink } from "./updates.ts";
 import { TRAY_BUNDLE_FILE } from "#src/tray/icon/tray-manifest.js";
 import { buildTray } from "#src/vite/entrypoints/tray/build-tray.js";
-import { discoverEntrypoints, Entrypoint } from "#src/vite/entrypoints/discover.js";
+import { discoverEntrypoints, Entrypoint, entrypointCandidates } from "#src/vite/entrypoints/discover.js";
+import { isInsideFolder, packageFolders } from "#src/vite/hot-swap/package-folders.js";
 import { spawn } from "node:child_process";
 import path from "node:path";
+import { setTimeout as sleep } from "node:timers/promises";
 import type { Plugin } from "vite";
 
 const DEV_FOLDER = ".winui";
 const TRAY_FOLDER = "tray";
+const DEPENDENCIES_FOLDER = "node_modules";
+// Between the two events of a file that moves
+const MOVE_MILLISECONDS = 200;
+
+// The app's own files outside its folder, which the server watches only when asked to
+function outsideFiles({ root, files }: {
+  readonly root: string;
+  readonly files: readonly string[];
+}) {
+  const known = [root, ...packageFolders()];
+  return files.filter(file => {
+    const isDependency = file.split("/").includes(DEPENDENCIES_FOLDER);
+    return !isDependency && !known.some(folder => isInsideFolder({
+      folder,
+      file
+    }));
+  });
+}
 
 function startTrayProcess(outDirectory: string) {
   const child = spawn(process.execPath, [path.join(outDirectory, TRAY_BUNDLE_FILE)], {
@@ -31,11 +52,12 @@ function startTrayProcess(outDirectory: string) {
 }
 
 /**
- * Under the dev server, builds `entrypoints/tray.ts` into `.winui/tray` and
- * runs it as a process of its own; a change to any module the entrypoint
- * imports rebuilds it and the running process loads it again, over a named
- * pipe. An entrypoint added while the server runs starts the tray. A build that
- * fails leaves the running tray as it is. Does nothing when the app has no tray
+ * Under the dev server, builds the tray entrypoint into `.winui/tray` and runs
+ * it as a process of its own; a change to any module the entrypoint imports
+ * rebuilds it and the running process loads it again, over a named pipe. An
+ * entrypoint added while the server runs starts the tray, one that moves is
+ * followed, and one that is deleted takes the tray away. A build that fails
+ * leaves the running tray as it is. Does nothing while the app has no tray
  * entrypoint, and nothing in a production build.
  */
 export function trayDevelopmentPlugin() {
@@ -46,49 +68,60 @@ export function trayDevelopmentPlugin() {
       const { root, logger } = server.config;
       const outDirectory = path.join(root, DEV_FOLDER, TRAY_FOLDER);
       const pipeName = trayPipeName(outDirectory);
+      const candidates = entrypointCandidates({
+        root,
+        name: Entrypoint.TRAY
+      });
+      const files = trayFiles(candidates);
       const link: TrayLink = {
         request: () => requestTrayUpdate(pipeName),
         start: () => startTrayProcess(outDirectory)
       };
-      const lifecycle = trayLifecycle({
-        discover: () => discoverEntrypoints(root)[Entrypoint.TRAY],
-        develop(file) {
-          const files = trayFiles(file);
-          return trayDevelopment({
-            build: () => buildTray({
-              root,
-              file,
-              outDirectory,
-              // The running tray reads its icons from here: never emptied under it.
-              isFirst: false,
-              isMinified: false,
-              development: {
-                pipeName
-              },
-              onModules: files.replace
-            }),
-            async apply() {
-              const reply = await updateTray(link);
-              if (!reply.ok) {
-                logger.error(`tray entrypoint: ${reply.error}; the change is pending`);
-              }
-            },
-            isTrayFile: files.has
-          });
+
+      function said(reply: TrayReply | null) {
+        if (reply?.ok === false) {
+          logger.error(`tray entrypoint: ${reply.error}; the change is pending`);
         }
+      }
+
+      const development = trayDevelopment({
+        discover: () => discoverEntrypoints(root)[Entrypoint.TRAY],
+        settle: () => sleep(MOVE_MILLISECONDS),
+        build: file => buildTray({
+          root,
+          file,
+          outDirectory,
+          // The running tray reads its icons from here: never emptied under it.
+          isFirst: false,
+          isMinified: false,
+          development: {
+            pipeName
+          },
+          onFiles(read) {
+            files.update(read);
+            const outside = outsideFiles({
+              root,
+              files: read.files
+            });
+            server.watcher.add(outside);
+          }
+        }),
+        apply: async () => said(await updateTray(link)),
+        remove: async () => said(await requestTrayRemoval(pipeName)),
+        isTrayFile: files.has
       });
+
       function report(error: unknown) {
         logger.error(`tray entrypoint: ${String(error)}`);
       }
 
-      function onEvent(changed: string) {
-        lifecycle.changed(path.normalize(changed)).catch(report);
+      for (const event of ["change", "add", "unlink"] as const) {
+        server.watcher.on(event, file => {
+          development.changed(file).catch(report);
+        });
       }
 
-      server.watcher.on("change", onEvent);
-      server.watcher.on("add", onEvent);
-      server.watcher.on("unlink", onEvent);
-      lifecycle.begin().catch(report);
+      development.start().catch(report);
     }
   };
   return plugin;

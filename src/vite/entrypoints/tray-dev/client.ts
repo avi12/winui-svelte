@@ -1,5 +1,5 @@
 import { SystemErrorCode } from "#src/runtime/system-error-code.js";
-import { UPDATE_REQUEST } from "./protocol.ts";
+import { REMOVE_REQUEST, UPDATE_REQUEST } from "./protocol.ts";
 import { createHash } from "node:crypto";
 import { once } from "node:events";
 import { connect } from "node:net";
@@ -38,12 +38,10 @@ function isAbsent(error: unknown) {
   return error instanceof Error && "code" in error && ABSENT_CODES.has(String(error.code));
 }
 
-/**
- * Asks the running dev tray to load its entrypoint again.
- * @param pipeName The tray's pipe.
- * @returns Its reply, or null when no tray listens.
- */
-export async function requestTrayUpdate(pipeName: string) {
+async function ask({ pipeName, request }: {
+  readonly pipeName: string;
+  readonly request: string;
+}) {
   const socket = connect(pipeName);
   try {
     await once(socket, "connect");
@@ -55,6 +53,30 @@ export async function requestTrayUpdate(pipeName: string) {
     throw error;
   }
 
-  socket.write(UPDATE_REQUEST);
+  socket.write(request);
   return parseTrayReply(JSON.parse(await text(socket)));
+}
+
+/**
+ * Asks the running dev tray to load its entrypoint again.
+ * @param pipeName The tray's pipe.
+ * @returns Its reply, or null when no tray listens.
+ */
+export function requestTrayUpdate(pipeName: string) {
+  return ask({
+    pipeName,
+    request: UPDATE_REQUEST
+  });
+}
+
+/**
+ * Asks the running dev tray to take its icons away and end.
+ * @param pipeName The tray's pipe.
+ * @returns Its reply, or null when no tray listens.
+ */
+export function requestTrayRemoval(pipeName: string) {
+  return ask({
+    pipeName,
+    request: REMOVE_REQUEST
+  });
 }

@@ -1,12 +1,13 @@
-import { requestTrayUpdate, trayPipeName } from "./client.ts";
+import { requestTrayRemoval, requestTrayUpdate, trayPipeName } from "./client.ts";
 import { serveLiveTray } from "./host.ts";
-import { trayDevelopment, trayFiles, trayLifecycle, updateTray } from "./updates.ts";
+import { trayFiles } from "./files.ts";
+import { trayDevelopment, updateTray } from "./updates.ts";
 import type { TrayLink } from "./updates.ts";
 import { buildTray } from "#src/vite/entrypoints/tray/build-tray.js";
 import assert from "node:assert/strict";
 import { fork } from "node:child_process";
 import { once } from "node:events";
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { test } from "node:test";
@@ -49,94 +50,153 @@ test("a running tray is updated and not started again; one is started when none 
   assert.deepEqual(absent.calls, ["request", "start"]);
 });
 
-test("a change to the tray rebuilds and updates, another file does nothing, and changes during a build fold into one more", async () => {
+const TRAY = path.resolve("app", "entrypoints", "tray.ts");
+const MOVED_TRAY = path.resolve("app", "entrypoints", "tray", "index.ts");
+
+// A tray whose build, update and removal are recorded; `placed` is where its entrypoint is
+function fakeDevelopment(options: {
+  readonly build?: () => Promise<void>;
+  readonly settle?: () => Promise<void>;
+} = {}) {
   const calls: string[] = [];
-  const releases: (() => void)[] = [];
+  const placed: { files: string[] } = { files: [TRAY] };
   const development = trayDevelopment({
-    build() {
-      calls.push("build");
-      return new Promise<void>(resolve => {
-        releases.push(resolve);
-      });
+    discover() {
+      calls.push("discover");
+
+      if (placed.files.length > 1) {
+        throw new Error("declared twice");
+      }
+
+      return placed.files[0];
+    },
+    settle: options.settle ?? (() => Promise.resolve()),
+    build(file) {
+      calls.push(`build ${path.basename(file)}`);
+      return options.build?.() ?? Promise.resolve();
     },
     apply() {
       calls.push("apply");
       return Promise.resolve();
     },
-    isTrayFile: file => file === "tray.ts"
+    remove() {
+      calls.push("remove");
+      return Promise.resolve();
+    },
+    isTrayFile: file => file === TRAY || file === MOVED_TRAY
+  });
+  return {
+    development,
+    placed,
+    /** What was called since the last time, without the looks for the entrypoint. */
+    done() {
+      return calls.splice(0).filter(call => call !== "discover");
+    },
+    calls
+  };
+}
+
+test("a change to the tray rebuilds and updates, another file does nothing, and changes during a build fold into one more", async () => {
+  const releases: (() => void)[] = [];
+  const { development, calls, done } = fakeDevelopment({
+    build: () => new Promise<void>(resolve => {
+      releases.push(resolve);
+    })
   });
   await development.changed("other.ts");
   assert.deepEqual(calls, []);
-  const first = development.changed("tray.ts");
-  void development.changed("tray.ts");
-  void development.changed("tray.ts");
+  const first = development.changed(TRAY);
+  void development.changed(TRAY);
+  void development.changed(TRAY);
+  await new Promise(resolve => setImmediate(resolve));
   releases.shift()?.();
   await new Promise(resolve => setImmediate(resolve));
   releases.shift()?.();
   await first;
-  assert.deepEqual(calls, ["build", "apply", "build", "apply"]);
+  assert.deepEqual(done(), ["build tray.ts", "apply", "build tray.ts", "apply"]);
 });
 
-test("the files that count are the modules of the last good build, from any folder", () => {
-  const files = trayFiles(path.resolve("app", "entrypoints", "tray.ts"));
-  assert.equal(files.has(path.resolve("app", "entrypoints", "tray.ts")), true);
-  assert.equal(files.has(path.resolve("app", "shared", "menu.ts")), false);
-  files.replace([path.resolve("app", "shared", "menu.ts").replaceAll("\\", "/")]);
-  assert.equal(files.has(path.resolve("app", "shared", "menu.ts")), true);
-  assert.equal(files.has(path.resolve("app", "entrypoints", "tray.ts")), true);
-  assert.equal(files.has(path.resolve("app", "shared", "other.ts")), false);
+test("a change that arrives during a build that fails is built", async () => {
+  const outcomes: ((error?: Error) => void)[] = [];
+  const { development, done } = fakeDevelopment({
+    build: () => new Promise<void>((resolve, reject) => {
+      outcomes.push(error => error ? reject(error) : resolve());
+    })
+  });
+  const first = development.changed(TRAY);
+  await development.changed(TRAY);
+  outcomes.shift()?.(new Error("broken"));
+  await new Promise(resolve => setImmediate(resolve));
+  outcomes.shift()?.();
+  await assert.rejects(first, /broken/u);
+  assert.deepEqual(done(), ["build tray.ts", "build tray.ts", "apply"]);
 });
 
-test("an entrypoint added while running starts the tray, once", async () => {
-  const calls: string[] = [];
-  const found: { file?: string } = {};
-  const lifecycle = trayLifecycle({
-    discover: () => found.file,
-    develop(file) {
-      return trayDevelopment({
-        build() {
-          calls.push(`build ${file}`);
-          return Promise.resolve();
-        },
-        apply() {
-          calls.push("apply");
-          return Promise.resolve();
-        },
-        isTrayFile: changed => changed === file
-      });
+test("an app without a tray looks for one only when a file appears where a tray may be", async () => {
+  const { development, placed, calls, done } = fakeDevelopment();
+  placed.files = [];
+  await development.start();
+  calls.length = 0;
+  for (const file of ["a.ts", "b.svelte", path.resolve("app", "entrypoints", "window.ts")]) {
+    await development.changed(file);
+  }
+
+  assert.deepEqual(calls, []);
+  placed.files = [TRAY];
+  await development.changed(TRAY);
+  assert.deepEqual(done(), ["build tray.ts", "apply"]);
+});
+
+test("an entrypoint that moves is followed, with its two events in either order, and one that is deleted takes the tray away", async () => {
+  const { development, placed, done } = fakeDevelopment({
+    settle() {
+      placed.files = placed.files.length > 1 ? [MOVED_TRAY] : placed.files;
+      return Promise.resolve();
     }
   });
-  await lifecycle.begin();
-  await lifecycle.changed("a.ts");
-  assert.deepEqual(calls, []);
+  await development.start();
+  done();
+  // Added first: for a moment there are two
+  placed.files = [TRAY, MOVED_TRAY];
+  await development.changed(MOVED_TRAY);
+  assert.deepEqual(done(), ["build index.ts", "apply"]);
 
-  found.file = "tray.ts";
-  await lifecycle.changed("tray.ts");
-  assert.deepEqual(calls, ["build tray.ts", "apply"]);
+  placed.files = [];
+  await development.changed(MOVED_TRAY);
+  assert.deepEqual(done(), ["remove"]);
 
-  await lifecycle.changed("other.ts");
-  await lifecycle.changed("tray.ts");
-  assert.deepEqual(calls, ["build tray.ts", "apply", "build tray.ts", "apply"]);
+  placed.files = [TRAY];
+  await development.changed(TRAY);
+  assert.deepEqual(done(), ["build tray.ts", "apply"]);
 });
 
-test("a build that fails does not apply, and the next change builds again", async () => {
-  const calls: string[] = [];
-  let isBroken = true;
-  const development = trayDevelopment({
-    build() {
-      calls.push("build");
-      return isBroken ? Promise.reject(new Error("broken")) : Promise.resolve();
-    },
-    apply() {
-      calls.push("apply");
-      return Promise.resolve();
-    },
-    isTrayFile: () => true
+test("the files that count are the places of the entrypoint and what the last good build read; a failed one adds to them", () => {
+  const menu = path.resolve("app", "shared", "menu.ts");
+  const label = path.resolve("app", "shared", "label.ts");
+  const added = path.resolve("app", "shared", "added", "index.ts");
+  const files = trayFiles([TRAY, MOVED_TRAY]);
+  assert.deepEqual([TRAY, MOVED_TRAY, menu].map(files.has), [true, true, false]);
+
+  files.update({
+    isBuilt: true,
+    files: [menu.replaceAll("\\", "/")],
+    missing: []
   });
-  await assert.rejects(development.changed("x"), /broken/);
-  isBroken = false;
-  await development.changed("x");
-  assert.deepEqual(calls, ["build", "build", "apply"]);
+  assert.deepEqual([TRAY, menu, label].map(files.has), [true, true, false]);
+
+  files.update({
+    isBuilt: false,
+    files: [label],
+    missing: ["@/shared/added.js"]
+  });
+  assert.deepEqual([menu, label, added].map(files.has), [true, true, true]);
+
+  files.update({
+    isBuilt: true,
+    files: [label],
+    missing: []
+  });
+  assert.deepEqual([menu, label, added].map(files.has), [false, true, false]);
 });
 
 test("the live tray replaces its icons on request, and keeps them when the new entrypoint fails", async () => {
@@ -160,7 +220,8 @@ test("the live tray replaces its icons on request, and keeps them when the new e
         return { remove: () => calls.push(`remove ${label}`) };
       }
     })),
-    claim: () => true
+    claim: () => true,
+    end: () => calls.push("end")
   });
   await once(server, "listening");
 
@@ -187,7 +248,11 @@ test("the live tray replaces its icons on request, and keeps them when the new e
     error: "bad icon"
   });
   assert.deepEqual(calls, ["show one", "remove one", "show two", "remove two", "show two"]);
-  server.close();
+
+  calls.length = 0;
+  assert.deepEqual(await requestTrayRemoval(pipeName), { ok: true });
+  assert.deepEqual(calls, ["remove two", "end"]);
+  assert.equal(await requestTrayUpdate(pipeName), null);
 });
 
 const FAKE_PACKAGE = `import { appendFileSync } from "node:fs";
@@ -210,59 +275,6 @@ function entrypointSource(tooltip: string) {
 export default defineTray({ icon: "tray.ico", tooltip: "${tooltip}", guid: "g" });
 `;
 }
-
-test("the build reports every module of the generation, also from another folder", {
-  timeout: BUILD_TIMEOUT_MILLISECONDS
-}, async () => {
-  const root = mkdtempSync(path.join(tmpdir(), "live-tray-modules-"));
-  const outDirectory = path.join(root, "out");
-  const file = path.join(root, "entrypoints", "tray.ts");
-  const helper = path.join(root, "shared", "label.ts");
-  const fake = path.join(root, "fake.js");
-  mkdirSync(path.dirname(file));
-  mkdirSync(path.dirname(helper));
-  writeFileSync(fake, FAKE_PACKAGE);
-  writeFileSync(helper, `export const label = "one";\n`);
-  writeFileSync(path.join(root, "entrypoints", "tray.ico"), "");
-  const source = `import { defineTray } from "winui-svelte/tray/standalone";
-import { label } from "../shared/label.ts";
-export default defineTray({ icon: "tray.ico", tooltip: label, guid: "g" });
-`;
-  writeFileSync(file, source);
-  let modules: readonly string[] = [];
-  try {
-    await buildTray({
-      root,
-      file,
-      outDirectory,
-      isFirst: false,
-      isMinified: false,
-      development: {
-        pipeName: trayPipeName(outDirectory)
-      },
-      onModules(files) {
-        modules = files;
-      },
-      config: {
-        resolve: {
-          alias: {
-            "winui-svelte/app": fake,
-            "winui-svelte/tray/standalone": fake
-          }
-        }
-      }
-    });
-    const tracked = trayFiles(file);
-    tracked.replace(modules);
-    assert.equal(tracked.has(helper), true);
-    assert.equal(modules.some(module => module.includes("\0")), false);
-  } finally {
-    rmSync(root, {
-      recursive: true,
-      force: true
-    });
-  }
-});
 
 test("the built dev tray.js stays the same process and loads the rebuilt entrypoint", {
   timeout: BUILD_TIMEOUT_MILLISECONDS

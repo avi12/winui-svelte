@@ -1,4 +1,4 @@
-import { UPDATE_REQUEST } from "./protocol.ts";
+import { REMOVE_REQUEST, UPDATE_REQUEST } from "./protocol.ts";
 import type { TrayReply } from "./protocol.ts";
 import { isBun } from "#src/runtime/runtime-engine.js";
 import { createRequire } from "node:module";
@@ -59,6 +59,11 @@ function liveTrays<TTray extends { readonly guid: string }>({ load, claim }: Liv
     get isShowing() {
       return handles.length > 0;
     },
+    /** Takes every tray away. */
+    clear() {
+      removeAll(handles);
+      handles = [];
+    },
     /**
      * Loads the entrypoint and shows its trays.
      * @returns False when another process holds the guid.
@@ -116,10 +121,12 @@ export function generationLoader<TTray extends { readonly guid: string }>(url: U
  * Shows the trays and listens on `pipeName` for the dev server's requests to
  * load them again. The process that started this one, if it listens, is told
  * how the first load went.
- * @param options The pipe and what the trays are made with.
+ * @param options The pipe, what the trays are made with, and `end`, which ends
+ * the process once the dev server asked for the trays to go away.
  */
-export function serveLiveTray<TTray extends { readonly guid: string }>({ pipeName, ...options }: LiveTrayOptions<TTray> & {
+export function serveLiveTray<TTray extends { readonly guid: string }>({ pipeName, end, ...options }: LiveTrayOptions<TTray> & {
   readonly pipeName: string;
+  readonly end: () => void;
 }) {
   const live = liveTrays(options);
   let queue: Promise<unknown> = Promise.resolve();
@@ -148,15 +155,28 @@ export function serveLiveTray<TTray extends { readonly guid: string }>({ pipeNam
     return reply;
   }
 
+  async function removed() {
+    await queue;
+    live.clear();
+    // No longer listening: a tray that is asked for from now on starts anew
+    server.close();
+    const reply: TrayReply = { ok: true };
+    return reply;
+  }
+
   const server = createServer(socket => {
     socket.on("error", () => {});
     socket.once("data", async request => {
-      if (String(request) !== UPDATE_REQUEST) {
-        socket.destroy();
-        return;
+      switch (String(request)) {
+        case UPDATE_REQUEST:
+          socket.end(JSON.stringify(await next()));
+          return;
+        case REMOVE_REQUEST:
+          socket.end(JSON.stringify(await removed()), end);
+          return;
+        default:
+          socket.destroy();
       }
-
-      socket.end(JSON.stringify(await next()));
     });
   });
   // Another dev tray listens already: with nothing else to do, this process ends.

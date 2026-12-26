@@ -1,6 +1,4 @@
 import type { TrayReply } from "./protocol.ts";
-import path from "node:path";
-import { normalizePath } from "vite";
 
 /** How the dev server reaches the tray; a test stands in for it. */
 export interface TrayLink {
@@ -21,100 +19,78 @@ export async function updateTray(link: TrayLink) {
   return await link.request() ?? link.start();
 }
 
-/**
- * The files the tray is made of: the entrypoint at first, then every module of
- * the last good build (Rollup's `moduleIds`), wherever it sits. A failed build
- * leaves the set as it was.
- *
- * @param entrypoint - The entrypoint's file.
- * @returns `has` for a changed file and `replace` for a build's modules.
- */
-export function trayFiles(entrypoint: string) {
-  let files = new Set([normalizePath(path.resolve(entrypoint))]);
-  return {
-    has: (file: string) => files.has(normalizePath(path.resolve(file))),
-    replace(modules: readonly string[]) {
-      files = new Set([...modules, entrypoint].map(module => normalizePath(path.resolve(module))));
-    }
-  };
-}
-
-/** What `trayLifecycle` needs. */
-export interface TrayLifecycleOptions {
-  /** The tray entrypoint's file now, or undefined when the app has none. */
-  readonly discover: () => string | undefined;
-  /** Makes the development of one entrypoint. */
-  readonly develop: (file: string) => ReturnType<typeof trayDevelopment>;
-}
-
-/**
- * Follows the tray entrypoint through the run: with none at the start, the
- * tray starts when one appears; once there is one, file events go to it.
- *
- * @param options - Where the entrypoint is and what develops it.
- * @returns `begin` for the first look and `changed` for a file event of any kind.
- */
-export function trayLifecycle({ discover, develop }: TrayLifecycleOptions) {
-  let running: ReturnType<typeof trayDevelopment> | undefined;
-
-  async function begin() {
-    const file = discover();
-    const isAbsent = running !== undefined || file === undefined;
-    if (isAbsent) {
-      return;
-    }
-
-    running = develop(file);
-    await running.start();
-  }
-
-  return {
-    begin,
-    async changed(file: string) {
-      if (running === undefined) {
-        await begin();
-        return;
-      }
-
-      await running.changed(file);
-    }
-  };
-}
-
-/** The dev server's side of the tray, with the build and the update as seams. */
+/** The dev server's side of the tray, with everything it does as seams. */
 export interface TrayDevelopmentOptions {
-  readonly build: () => Promise<unknown>;
+  /** The tray entrypoint's file now, or undefined when the app has none; throws when it is declared twice. */
+  readonly discover: () => string | undefined;
+  /** Waits for a move of the entrypoint to have written all of it. */
+  readonly settle: () => Promise<unknown>;
+  readonly build: (file: string) => Promise<unknown>;
+  /** Brings the running tray up to the build. */
   readonly apply: () => Promise<unknown>;
-  /** Whether a changed file belongs to the tray entrypoint. */
+  /** Takes the running tray away, if one runs. */
+  readonly remove: () => Promise<unknown>;
+  /** Whether a changed file belongs to the tray: its entrypoint, wherever that may be, or what the build read. */
   readonly isTrayFile: (file: string) => boolean;
 }
 
 /**
  * Builds and starts the tray, and rebuilds and updates it when one of its
  * files changes; changes that arrive during a build are folded into one more.
+ * The entrypoint is looked for at each build and at no other time, so one that
+ * appears starts the tray, one that moved is followed, and one that is gone
+ * takes the tray with it.
  *
- * @param options - The build, the update and which files count.
+ * @param options - The entrypoint, the build, the update and which files count.
  * @returns `start` for the first run and `changed` for a file event.
  */
-export function trayDevelopment({ build, apply, isTrayFile }: TrayDevelopmentOptions) {
-  let isBuilding = false;
+export function trayDevelopment({ discover, settle, build, apply, remove, isTrayFile }: TrayDevelopmentOptions) {
+  let isRunning = false;
   let isAgain = false;
 
+  // A move is two events, between which the entrypoint is nowhere or twice
+  async function entrypoint() {
+    try {
+      const file = discover();
+      if (file !== undefined) {
+        return file;
+      }
+    } catch {
+      // Said below, if it is still so
+    }
+
+    await settle();
+    return discover();
+  }
+
+  async function bringUp() {
+    const file = await entrypoint();
+    if (file === undefined) {
+      await remove();
+      return;
+    }
+
+    await build(file);
+    await apply();
+  }
+
   async function run() {
-    if (isBuilding) {
+    if (isRunning) {
       isAgain = true;
       return;
     }
 
-    isBuilding = true;
+    isRunning = true;
     try {
-      do {
-        isAgain = false;
-        await build();
-        await apply();
-      } while (isAgain);
+      await bringUp();
     } finally {
-      isBuilding = false;
+      isRunning = false;
+
+      // Also after a failure: the change that came during it may repair it
+      if (isAgain) {
+        isAgain = false;
+        await run();
+      }
     }
   }
 

@@ -26,15 +26,29 @@ const FILE_NAMES = {
   [Entrypoint.TRAY]: ["tray"]
 } as const;
 
-function fileOf({ folder, name }: {
-  folder: string;
+/**
+ * Every path an entry may be declared at, whether or not a file is there.
+ *
+ * @param options - The app's folder and the entry's name.
+ * @returns The absolute paths.
+ */
+export function entrypointCandidates({ root, name }: {
+  root: string;
   name: Entrypoint;
 }) {
-  const candidates = FILE_NAMES[name].flatMap(fileName => [...EXTENSIONS, ...MARKUP_EXTENSIONS[name]].flatMap(extension => [
+  const folder = path.join(root, ENTRYPOINTS_FOLDER);
+  return FILE_NAMES[name].flatMap(fileName => [...EXTENSIONS, ...MARKUP_EXTENSIONS[name]].flatMap(extension => [
     path.join(folder, `${fileName}${extension}`),
     path.join(folder, fileName, `index${extension}`)
-  ])).filter(candidate => existsSync(candidate));
-  const [first, second] = candidates;
+  ]));
+}
+
+function fileOf(options: {
+  root: string;
+  name: Entrypoint;
+}) {
+  const { name } = options;
+  const [first, second] = entrypointCandidates(options).filter(candidate => existsSync(candidate));
   if (second) {
     throw new Error(`the ${name} entrypoint is declared twice: ${first} and ${second}`);
   }
@@ -51,11 +65,10 @@ function fileOf({ folder, name }: {
  * @returns The absolute path of each entry that exists.
  */
 export function discoverEntrypoints(root: string) {
-  const folder = path.join(root, ENTRYPOINTS_FOLDER);
   const found: Partial<Record<Entrypoint, string>> = {};
   for (const name of Object.values(Entrypoint)) {
     const file = fileOf({
-      folder,
+      root,
       name
     });
     const isFound = file !== undefined;

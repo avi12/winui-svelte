@@ -38,7 +38,9 @@ function liveWrapperSource({ pipeName }: TrayDevelopmentBuild) {
     `serveLiveTray({`,
     `  pipeName: ${JSON.stringify(pipeName)},`,
     `  load: generationLoader(new URL(${JSON.stringify(GENERATION_BUNDLE_FILE)}, import.meta.url)),`,
-    `  claim: claimTrayInstance`,
+    `  claim: claimTrayInstance,`,
+    // The entrypoint may hold timers or handles of its own
+    `  end: () => process.exit()`,
     `});`,
     ``
   ].join("\n");

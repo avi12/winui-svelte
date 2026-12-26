@@ -4,6 +4,9 @@
  */
 export const UPDATE_REQUEST = "update";
 
+/** Asks the tray to take its icons away and end: the app has no tray entrypoint any more. */
+export const REMOVE_REQUEST = "remove";
+
 /** The tray's answer: whether it now runs the entrypoint on disk, and why not. */
 export type TrayReply = {
   readonly ok: true;
