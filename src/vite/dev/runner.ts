@@ -301,6 +301,7 @@ export function createLineModuleRunner({ line, mapExternal }: LineModuleRunnerOp
     log,
     live,
     revalidate,
+    supersedeInstall: install.supersede,
     finishInstall: install.finish,
     reloadInPlace,
     reportResult,

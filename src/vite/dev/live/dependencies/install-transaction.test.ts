@@ -59,7 +59,7 @@ test("every thread took the change: it is kept", async () => {
   });
   const last = posted.at(-1);
   assert.deepEqual(finishOf(last?.data), {
-    transaction: 1,
+    transaction: startOf(posted[0]?.data)?.transaction,
     isCommitted: true
   });
 });
@@ -73,7 +73,7 @@ test("a worker that failed returns every thread, the window too, to the old vers
   assert.equal(outcome.isCommitted, false);
   assert.deepEqual(outcome.failures, ["the worker could not evaluate part.ts"]);
   assert.deepEqual(finishOf(posted.at(-1)?.data), {
-    transaction: 1,
+    transaction: startOf(posted[0]?.data)?.transaction,
     isCommitted: false
   });
 });
@@ -111,4 +111,24 @@ test("with no thread connected there is nothing to apply", async () => {
   });
   assert.equal((await transaction.apply()).isCommitted, true);
   assert.equal(posted.length, 0);
+});
+
+test("a server that takes over from another numbers its changes apart from the first one's", async () => {
+  const first = threads({
+    count: 1,
+    answers: [undefined]
+  });
+  await first.transaction.apply();
+  const [firstStart] = first.posted;
+  // A moment later in the clock, as a generation that replaces one a few milliseconds old
+  await new Promise(resolve => setTimeout(resolve, 5));
+  const second = threads({
+    count: 1,
+    answers: [undefined]
+  });
+  await second.transaction.apply();
+  const [secondStart] = second.posted;
+  const numbers = [startOf(firstStart?.data)?.transaction, startOf(secondStart?.data)?.transaction];
+  assert.equal(numbers.every(number => number !== undefined && number > 1), true);
+  assert.notEqual(numbers[0], numbers[1]);
 });

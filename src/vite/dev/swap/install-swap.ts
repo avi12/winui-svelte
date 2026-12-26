@@ -96,6 +96,19 @@ export function createInstallSwap({ send, decisionLimitMilliseconds = DECISION_L
 
       return isCommitted;
     },
+    /**
+     * Keeps every change still waiting for a decision except `transaction`'s.
+     * A server answers one change at a time, so a decision still awaited when
+     * another change starts belongs to a server that is gone (a generation the
+     * kernel replaced), and would hold every later change back until the limit.
+     */
+    supersede({ transaction }: { readonly transaction: number }) {
+      for (const [other, decide] of waiting) {
+        if (other !== transaction) {
+          decide(true);
+        }
+      }
+    },
     /** Takes the server's decision. */
     finish({ transaction, isCommitted }: {
       readonly transaction: number;

@@ -17,11 +17,13 @@ export function isHotPayload(value: unknown): value is HotPayload {
 }
 
 /** What a window does with each message of the dev server; revalidations and reloads run one after another. */
-export function createDelivery({ log, live, revalidate, finishInstall, reloadInPlace, reportResult, reportFailure, handle }: {
+export function createDelivery({ log, live, revalidate, supersedeInstall, finishInstall, reloadInPlace, reportResult, reportFailure, handle }: {
   readonly log: SwapLog;
   readonly live: ReturnType<typeof installLiveNode>;
   /** Takes what the server answers differently; with a start (`install-messages.ts`), as part of a change that every thread keeps or none does. */
   readonly revalidate: (start: InstallStart | undefined) => Promise<void>;
+  /** Ends the wait for a decision of any transaction but this one's: the server that would have decided it is gone. */
+  readonly supersedeInstall: (start: InstallStart) => void;
   /** Takes the server's decision on a transaction. */
   readonly finishInstall: (finish: NonNullable<ReturnType<typeof finishOf>>) => void;
   readonly reloadInPlace: (triggeredBy: string | undefined) => Promise<void>;
@@ -34,6 +36,16 @@ export function createDelivery({ log, live, revalidate, finishInstall, reloadInP
 
   function queue(task: () => Promise<void>) {
     reloads = reloads.then(task).catch((error: unknown) => reportFailure(errorOf(error)));
+  }
+
+  function revalidateOn(data: unknown) {
+    const start = startOf(data);
+    // At once, not in the queue: the revalidation that waits for that decision is what the queue waits for
+    if (start !== undefined) {
+      supersedeInstall(start);
+    }
+
+    queue(() => revalidate(start));
   }
 
   function replaceLibrary(file: string) {
@@ -53,8 +65,7 @@ export function createDelivery({ log, live, revalidate, finishInstall, reloadInP
 
     const isRevalidation = message.type === "custom" && message.event === LiveEvent.REVALIDATE;
     if (isRevalidation) {
-      const start = startOf(message.type === "custom" ? message.data : undefined);
-      queue(() => revalidate(start));
+      revalidateOn(message.type === "custom" ? message.data : undefined);
       return;
     }
 

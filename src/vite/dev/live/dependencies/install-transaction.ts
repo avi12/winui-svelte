@@ -10,6 +10,11 @@ import type { InstallResult, InstallStart } from "./install-messages.ts";
  */
 const ANSWER_LIMIT_MILLISECONDS = 30_000;
 
+// A transaction's number is the thread's key to the decision on it. A server that replaces another (a generation the kernel
+// started) must not number from 1 again, or a thread would take its decision for one of the server before it: the numbers
+// start at the clock, which leaves each millisecond room for this many transactions
+const NUMBERS_PER_MILLISECOND = 1000;
+
 /** What a transaction ended with. */
 interface InstallOutcome {
   readonly isCommitted: boolean;
@@ -35,7 +40,7 @@ export function createInstallTransaction({
   held: []
 }), answerLimitMilliseconds = ANSWER_LIMIT_MILLISECONDS 
 }: InstallTransactionOptions) {
-  let counter = 0;
+  let counter = Date.now() * NUMBERS_PER_MILLISECOND;
   let queue: Promise<unknown> = Promise.resolve();
   let holds = 0;
   let released: (() => void)[] = [];

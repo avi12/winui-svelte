@@ -138,3 +138,28 @@ test("a part that throws tells the server at once, and the error goes on to the 
         );
   assert.equal(sent.length, 1);
 });
+
+test("a change that starts ends the wait for the decision of one that never finishes, and keeps that one", async () => {
+  const install = createInstallSwap({ send: () => undefined });
+  const abandoned = applied();
+  const waiting = install.settle({
+    transaction: 7,
+    outcome: abandoned.outcome
+  });
+  install.supersede({ transaction: 8 });
+  assert.equal(await waiting, true);
+  assert.deepEqual(abandoned.calls, ["commit"]);
+
+  const current = applied();
+  const deciding = install.settle({
+    transaction: 9,
+    outcome: current.outcome
+  });
+  install.supersede({ transaction: 9 });
+  install.finish({
+    transaction: 9,
+    isCommitted: false
+  });
+  assert.equal(await deciding, false);
+  assert.deepEqual(current.calls, ["undo"]);
+});
