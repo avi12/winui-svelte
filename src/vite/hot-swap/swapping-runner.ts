@@ -1,13 +1,16 @@
 import { takeClosureReports } from "./closures/report.ts";
 import type { ClosureSwapReport } from "./closures/report.ts";
-import { removedExports, stillBound } from "./removed-exports.ts";
+import { loadExternals, repointExternals, swappableNamespace } from "./external-modules.ts";
+import type { ExternalAnswer, IncomingExternal } from "./external-modules.ts";
+import { RemovedExportError, stillReadRemovedExports } from "./removed-exports.ts";
 import { withCommonJsNames } from "./common-js-names.ts";
 import { isModuleExports, repoint, SwappingModules } from "./swapping-modules.ts";
 import type { ModuleNode } from "./swapping-modules.ts";
 import { disposeModules, undoChange } from "./undo-change.ts";
 import { forgetCommonJs } from "#src/vite/dev/live/node.js";
 import path from "node:path";
-import type { ModuleRunnerContext } from "vite/module-runner";
+import { fileURLToPath } from "node:url";
+import type { ModuleEvaluator, ModuleRunnerContext } from "vite/module-runner";
 import {
   ESModulesEvaluator,
   ModuleRunner,
@@ -31,8 +34,8 @@ import {
 interface IncomingChanges {
   /** The new code of each changed module, by module id. */
   readonly codes: ReadonlyMap<string, string>;
-  /** The ids of the changed modules that Node loads itself. */
-  readonly externals: readonly string[];
+  /** What the server answers for each changed module that Node loads itself, by the id it was loaded by. */
+  readonly externals: ReadonlyMap<string, ExternalAnswer>;
 }
 
 /** What the runner is told of each re-evaluation, applied or not. */
@@ -83,7 +86,10 @@ export class SwappableEvaluator extends ESModulesEvaluator {
     const mapped = this.mapExternal(filepath);
     forgetCommonJs(mapped);
     const namespace: unknown = await super.runExternalModule(mapped);
-    return withCommonJsNames(namespace);
+    return swappableNamespace({
+      namespace: withCommonJsNames(namespace),
+      url: mapped
+    });
   }
 
   override async runInlinedModule(context: ModuleRunnerContext, code: string) {
@@ -104,15 +110,11 @@ function repointableExports({ mod, exports }: {
   return isModuleExports(exports) ? exports : null;
 }
 
-/** A swap refused because the new code dropped an export its importers still read. */
-class RemovedExportError extends Error {
-  override readonly name = "RemovedExportError";
-}
-
 /** A module runner whose modules swap in place (see the top of this file). */
 export class SwappingModuleRunner extends ModuleRunner {
   private readonly listener: SwapListener;
   private readonly swappingModules: SwappingModules;
+  private readonly externalEvaluator: ModuleEvaluator;
 
   // The new code of each module of the change being applied, by module id
   private incoming: ReadonlyMap<string, string> | null = null;
@@ -134,6 +136,7 @@ export class SwappingModuleRunner extends ModuleRunner {
       ...options,
       evaluatedModules
     }, evaluator);
+    this.externalEvaluator = evaluator ?? new SwappableEvaluator();
     this.listener = listener;
     this.swappingModules = evaluatedModules;
   }
@@ -158,6 +161,11 @@ export class SwappingModuleRunner extends ModuleRunner {
   /** Whether a loaded module belongs to a package that never swaps in a running thread (`held-packages.ts`). */
   isHeld(node: ModuleNode) {
     return this.swappingModules.isHeld(node);
+  }
+
+  /** Looks again at which loaded modules are held (`holdNamed`). */
+  holdLoaded() {
+    this.swappingModules.holdLoaded();
   }
 
   /** The versions of those packages this thread runs, by name, where its manifest could be read. */
@@ -205,10 +213,12 @@ export class SwappingModuleRunner extends ModuleRunner {
   }) {
     const modules = this.swappingModules;
     const nodes = urls.flatMap(url => modules.getModuleByUrl(url) ?? []);
-    const snapshot = this.swappingModules.snapshot([...nodes.map(node => node.id), ...changes.codes.keys(), ...changes.externals]);
+    const snapshot = this.swappingModules.snapshot([...nodes.map(node => node.id), ...changes.codes.keys()]);
     const disposers = new Map(this.hmrClient?.disposeMap);
     const ids = new Set(nodes.map(node => node.id));
+    let giveBackExternals: (() => void) | undefined;
     const undo = async (accepted: readonly string[]) => {
+      giveBackExternals?.();
       this.incoming = null;
       this.isUndoing = true;
       try {
@@ -224,13 +234,6 @@ export class SwappingModuleRunner extends ModuleRunner {
         this.isUndoing = false;
       }
     };
-    for (const id of changes.externals) {
-      const node = modules.getModuleById(id);
-      if (node !== undefined) {
-        modules.invalidateModule(node);
-      }
-    }
-
     this.incoming = changes.codes;
     this.swapSet = {
       ids,
@@ -238,6 +241,14 @@ export class SwappingModuleRunner extends ModuleRunner {
     };
     let failure: unknown;
     try {
+      // Their importers read the new version through what they hold, and never run again for it
+      const incoming = await loadExternals({
+        answers: changes.externals,
+        modules,
+        evaluator: this.externalEvaluator
+      });
+      this.checkExternals(incoming);
+      giveBackExternals = repointExternals(incoming);
       await disposeModules({
         runner: this,
         nodes
@@ -248,6 +259,10 @@ export class SwappingModuleRunner extends ModuleRunner {
 
       for (const node of nodes) {
         await this.import(node.url);
+      }
+
+      for (const { answer } of incoming) {
+        this.listener.onSwapped(fileURLToPath(answer.externalize));
       }
     } catch (error) {
       failure = error ?? new Error("a module threw nothing");
@@ -269,33 +284,32 @@ export class SwappingModuleRunner extends ModuleRunner {
     };
   }
 
-  // The exports the new code dropped or renamed that an importer still reads:
-  // what it made before the swap would read them as undefined, so such a swap
-  // is refused and the module keeps the code it had (a save that is read before
-  // it is written out looks the same: every export gone).
-  private stillReadRemovedExports({ mod, stale, current }: {
-    mod: ModuleNode;
-    stale: readonly object[];
-    current: object;
-  }) {
-    const names = new Set(stale.flatMap(older => removedExports({
-      stale: older,
-      current
-    })));
-    if (names.size === 0) {
-      return [];
-    }
-
-    return [...mod.importers].flatMap(importerId => {
-      const meta = this.swappingModules.getModuleById(importerId)?.meta;
-      // An importer that changes in the same swap is judged by its new code
-      const code = this.incoming?.get(importerId) ?? (meta !== undefined && "code" in meta ? meta.code : undefined);
-      const bound = code === undefined ? [] : stillBound({
-        code,
-        source: mod.url,
-        names: [...names]
+  private checkExternals(incoming: readonly IncomingExternal[]) {
+    for (const { node, answer, held, current } of incoming) {
+      const stillRead = this.stillReadRemovedExports({
+        mod: node,
+        stale: [held],
+        current
       });
-      return bound.map(name => `${name}, which ${importerId} still reads`);
+      if (stillRead.length > 0) {
+        const error = new RemovedExportError(`the new version of ${node.url} no longer exports ${stillRead.join("; ")}`);
+        this.listener.onFailed({
+          file: fileURLToPath(answer.externalize),
+          error
+        });
+        throw error;
+      }
+    }
+  }
+
+  private stillReadRemovedExports(options: Omit<Parameters<typeof stillReadRemovedExports>[0], "codeOf">) {
+    return stillReadRemovedExports({
+      ...options,
+      codeOf: importerId => {
+        const meta = this.swappingModules.getModuleById(importerId)?.meta;
+        // An importer that changes in the same swap is judged by its new code
+        return this.incoming?.get(importerId) ?? (meta !== undefined && "code" in meta ? meta.code : undefined);
+      }
     });
   }
 

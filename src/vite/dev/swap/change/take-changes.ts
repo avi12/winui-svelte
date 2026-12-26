@@ -1,5 +1,6 @@
 import { outcomeOf } from "./apply-change.ts";
 import type { ChangeOptions, ChangeOutcome } from "./apply-change.ts";
+import { heldLine } from "#src/vite/dev/live/dependencies/swap-policy.js";
 import type { UncompiledModule } from "#src/vite/dev/live/revalidate.js";
 import { staleModules } from "#src/vite/dev/live/revalidate.js";
 import type { SwapRunner } from "#src/vite/dev/swap/hmr-hooks.js";
@@ -8,14 +9,6 @@ import { duplicateModules, isRuntimeFile } from "#src/vite/dev/swap/recovery.js"
 import { SwapResultKind } from "#src/vite/dev/swap/state/swap-result.js";
 
 const UNKNOWN_VERSION = "of an unknown version";
-
-function heldLine({ name, running, installed }: {
-  readonly name: string;
-  readonly running: string;
-  readonly installed: string;
-}) {
-  return `${name} ${running} goes on running, though ${name} ${installed} is served now: it cannot change in a running thread, so it waits for the app's next start`;
-}
 
 // A module the server cannot compile makes the whole rebuild wait: the others would swap onto code that depends on it
 function refusal({ uncompiled, count, log }: {
@@ -43,22 +36,29 @@ function refusal({ uncompiled, count, log }: {
  *
  * @returns How it ended, or null when nothing differs.
  */
-export async function takeChanges({ swap, log, onKept, isDeferred = false }: {
+export async function takeChanges({ swap, log, onKept, isDeferred = false, saidHeld = new Set() }: {
   readonly swap: SwapRunner;
   readonly log: SwapLog;
   readonly onKept: ChangeOptions["onKept"];
   /** Leaves what applied undoable (`ChangeOutcome.settle`), for a change that every thread keeps or none does. */
   readonly isDeferred?: boolean;
+  /** The held packages the server has already told of. */
+  readonly saidHeld?: ReadonlySet<string>;
 }) {
   const changes = await staleModules(swap.runner);
   for (const [name, installed] of changes.held) {
-    swap.logOnce(
-           heldLine({
-      name,
-      running: swap.heldVersion(name) ?? UNKNOWN_VERSION,
-      installed: installed ?? UNKNOWN_VERSION
-    })
-         );
+    const running = swap.heldVersion(name) ?? UNKNOWN_VERSION;
+    // The same version with other edits (a build compares with a dev run's patched one) is no news, and the server says what it knows of itself
+    const isNews = running !== installed && !saidHeld.has(name);
+    if (isNews) {
+      swap.logOnce(
+        heldLine({
+          name,
+          running,
+          installed: installed ?? UNKNOWN_VERSION
+        })
+      );
+    }
   }
 
   const [uncompiled] = changes.uncompiled;
@@ -70,7 +70,8 @@ export async function takeChanges({ swap, log, onKept, isDeferred = false }: {
     });
   }
 
-  if (changes.urls.length === 0) {
+  const isUnchanged = changes.urls.length === 0 && changes.externals.size === 0;
+  if (isUnchanged) {
     return null;
   }
 
@@ -87,7 +88,7 @@ export async function takeChanges({ swap, log, onKept, isDeferred = false }: {
     isDeferred
   });
   if (outcome.undoneBy !== undefined) {
-    log(`the change was taken back, so its ${changes.urls.length} module(s) go on with the code they had`);
+    log(`the change was taken back, so its ${changes.urls.length + changes.externals.size} module(s) go on with the code they had`);
     return outcome;
   }
 

@@ -14,3 +14,15 @@ export const HELD_PACKAGE_NAMES = ["svelte", "esm-env", "@microsoft/dynwinrt"] a
 export function isHeldName(name: string) {
   return HELD_PACKAGE_NAMES.some(held => held === name);
 }
+
+/** A package that goes on in the version the run began with, though an install replaced it. */
+export interface HeldPackage {
+  readonly name: string;
+  readonly running: string;
+  readonly installed: string;
+}
+
+/** The one line that names both versions of a held package. */
+export function heldLine({ name, running, installed }: HeldPackage) {
+  return `${name} ${running} goes on running, though ${name} ${installed} is served now: it cannot change in a running thread, so it waits for the app's next start`;
+}

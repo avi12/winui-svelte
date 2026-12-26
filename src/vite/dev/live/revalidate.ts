@@ -1,5 +1,6 @@
 import { errorOf } from "#src/vite/compile/diagnostics.js";
 import { bareCode } from "./compiled-code.ts";
+import type { ExternalAnswer } from "#src/vite/hot-swap/external-modules.js";
 import { heldPackageOf, installedVersion } from "#src/vite/dev/swap/change/held-packages.js";
 import { createHash } from "node:crypto";
 import type { FetchFunctionOptions, ModuleRunner } from "vite/module-runner";
@@ -32,7 +33,8 @@ const runnerSchema = z.object({
 
 const fetchedSchema = z.object({
   code: z.string().optional(),
-  externalize: z.string().optional()
+  externalize: z.string().optional(),
+  type: z.enum(["module", "commonjs", "builtin", "network"]).optional()
 });
 
 /** A digest of a module's code without its timestamps and source map, so two copies compare without both being kept. */
@@ -42,10 +44,10 @@ function digestOf(code: string) {
 
 /** What the server answers differently for the modules a runner has loaded. */
 export interface ModuleChanges {
-  /** The urls of the modules to evaluate again: each changed one, and the importers of a changed external. */
+  /** The urls of the modules to evaluate again. The importers of a changed external are none of them: they read it through what they hold. */
   readonly urls: readonly string[];
-  /** The ids of the changed modules that Node loads itself. */
-  readonly externals: readonly string[];
+  /** What the server answers for each changed module that Node loads itself, by the id it was loaded by. */
+  readonly externals: ReadonlyMap<string, ExternalAnswer>;
   /** The code each module to evaluate again will run, by module id. */
   readonly codes: ReadonlyMap<string, string>;
   /** The packages that changed but never swap in a running thread (`held-packages.ts`), with the version installed now. */
@@ -94,10 +96,8 @@ export async function staleModules(runner: ModuleRunner) {
   const { transport } = runnerSchema.parse(runner);
   const modules = runner.evaluatedModules.idToModuleMap;
   const stale = new Set<string>();
-  const externals: string[] = [];
+  const externals = new Map<string, ExternalAnswer>();
   const codes = new Map<string, string>();
-  // The importers of a changed external, whose own code is what it was
-  const dependents = new Map<string, string>();
   const heldNames = new Set<string>();
   const uncompiled: UncompiledModule[] = [];
   const loaded = [...modules.values()].filter(node => node.meta !== undefined);
@@ -139,17 +139,17 @@ export async function staleModules(runner: ModuleRunner) {
       return;
     }
 
-    if (isExternalChanged) {
-      externals.push(node.id);
-      for (const id of node.importers) {
-        const dependent = modules.get(id);
-        const canSwap = dependent !== undefined && heldPackageOf(dependent.file) === undefined;
-        if (canSwap) {
-          stale.add(dependent.url);
-          dependents.set(id, fetchedSchema.parse(dependent.meta ?? {}).code ?? "");
-        }
-      }
+    const { externalize, type } = now.data;
+    const isExternal = meta.externalize !== undefined && externalize !== undefined;
+    if (isExternal) {
+      externals.set(node.id, {
+        externalize,
+        type: type ?? "module"
+      });
+    }
 
+    // One that Node loads now and Vite compiled before, or the reverse, is another module, which its importers' new code names
+    if (isExternalChanged) {
       return;
     }
 
@@ -160,7 +160,7 @@ export async function staleModules(runner: ModuleRunner) {
   return {
     urls: [...stale],
     externals,
-    codes: new Map([...dependents, ...codes]),
+    codes,
     uncompiled,
     held: new Map([...heldNames].map(name => [name, versionNow({
       name,

@@ -1,10 +1,12 @@
+import type { ModuleNode } from "./swapping-modules.ts";
+
 const IMPORT_CALL = /const (__vite_ssr_import_\d+__) = await __vite_ssr_import__\(("(?:[^"\\]|\\.)*")(?:, (\{[^}]*\}))?\)/gu;
 
 /**
  * The export names the older evaluation had that the newer one does not.
  * @param options The exports objects of both evaluations.
  */
-export function removedExports({ stale, current }: {
+function removedExports({ stale, current }: {
   stale: object;
   current: object;
 }) {
@@ -35,7 +37,7 @@ function isMemberRead({ code, local, name }: {
  * at `source`: named in its import, or read from the namespace it holds.
  * @param options The importer's code, the importee's url and the names.
  */
-export function stillBound({ code, source, names }: {
+function stillBound({ code, source, names }: {
   code: string;
   source: string;
   names: readonly string[];
@@ -59,4 +61,41 @@ export function stillBound({ code, source, names }: {
   }
 
   return [...bound];
+}
+
+/** A swap refused because the new code dropped an export its importers still read. */
+export class RemovedExportError extends Error {
+  override readonly name = "RemovedExportError";
+}
+
+/**
+ * The exports the new code dropped or renamed that an importer still reads:
+ * what it made before the swap would read them as undefined, so such a swap
+ * is refused and the module keeps the code it had (a save that is read before
+ * it is written out looks the same: every export gone).
+ */
+export function stillReadRemovedExports({ mod, stale, current, codeOf }: {
+  mod: ModuleNode;
+  stale: readonly object[];
+  current: object;
+  /** The code an importer runs, or is about to in the same swap, by its id. */
+  codeOf: (importerId: string) => string | undefined;
+}) {
+  const names = new Set(stale.flatMap(older => removedExports({
+    stale: older,
+    current
+  })));
+  if (names.size === 0) {
+    return [];
+  }
+
+  return [...mod.importers].flatMap(importerId => {
+    const code = codeOf(importerId);
+    const bound = code === undefined ? [] : stillBound({
+      code,
+      source: mod.url,
+      names: [...names]
+    });
+    return bound.map(name => `${name}, which ${importerId} still reads`);
+  });
 }

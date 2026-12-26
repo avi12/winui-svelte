@@ -1,3 +1,4 @@
+import type { HeldPackage } from "#src/vite/dev/live/dependencies/swap-policy.js";
 import { HELD_PACKAGE_NAMES } from "#src/vite/dev/live/dependencies/swap-policy.js";
 import { lookUp, manifestAt } from "#src/vite/dev/live/dependencies/package-identity.js";
 import path from "node:path";
@@ -7,12 +8,29 @@ const MODULES_FOLDER = "node_modules";
 const SCOPE_MARK = "@";
 
 /** A held package, and the folder a module of it was loaded from. */
-interface HeldPackage {
+interface HeldOwner {
   readonly name: string;
   readonly folder: string;
 }
 
-const owners = new Map<string, HeldPackage | undefined>();
+const owners = new Map<string, HeldOwner | undefined>();
+// The packages the server says to hold beside those that always are, with the version that runs
+let named = new Map<string, string>();
+
+/** Holds these packages from now on beside those that never swap, in place of the ones named before. */
+export function holdNamed(held: readonly HeldPackage[]) {
+  named = new Map(held.map(({ name, running }) => [name, running]));
+  owners.clear();
+}
+
+/** The version of a package this thread was told to hold. */
+export function namedVersion(name: string) {
+  return named.get(name);
+}
+
+function heldNames() {
+  return [...HELD_PACKAGE_NAMES, ...named.keys()];
+}
 
 /** The version the manifest in `folder` names, if there is one. */
 export function versionIn(folder: string) {
@@ -25,7 +43,7 @@ function findOwner(folder: string) {
   for (let i = segments.length - 1; i > 0; i -= 1) {
     const scope = segments[i - 1]?.startsWith(SCOPE_MARK) === true ? segments[i - 1] : undefined;
     const candidate = scope === undefined ? segments[i] : `${scope}/${segments[i]}`;
-    const name = HELD_PACKAGE_NAMES.find(held => held === candidate);
+    const name = heldNames().find(held => held === candidate);
     const isInstalled = segments[scope === undefined ? i - 1 : i - 2] === MODULES_FOLDER;
     if (name === undefined && isInstalled) {
       return undefined;
@@ -55,7 +73,7 @@ function findOwner(folder: string) {
  * @returns The package, or undefined for a module that swaps.
  */
 export function heldPackageOf(file: string) {
-  if (!HELD_PACKAGE_NAMES.some(name => file.includes(name.split("/").at(-1) ?? name))) {
+  if (!heldNames().some(name => file.includes(name.split("/").at(-1) ?? name))) {
     return undefined;
   }
 

@@ -41,7 +41,7 @@ async function start() {
   );
   const changes = {
     urls: [PACKAGE_MODULE, COMPONENT],
-    externals: [],
+    externals: new Map(),
     codes: new Map([[PACKAGE_MODULE, valueModule({
       id: PACKAGE_MODULE,
       value: "new"

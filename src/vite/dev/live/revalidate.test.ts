@@ -91,7 +91,7 @@ test("equal code is skipped (timestamps and source maps aside), changed code is 
   assert.deepEqual((await staleModules(runner)).urls, ["/edited.ts"]);
 });
 
-test("a changed external marks its importers stale; an unchanged one does not", async () => {
+test("an unchanged external changes nothing", async () => {
   const served = new Map<string, FetchResult>([
     ["/dep.js", {
       externalize: "file:///dep.js",

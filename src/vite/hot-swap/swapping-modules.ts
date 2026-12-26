@@ -1,4 +1,4 @@
-import { heldPackageOf, versionIn } from "#src/vite/dev/swap/change/held-packages.js";
+import { heldPackageOf, namedVersion, versionIn } from "#src/vite/dev/swap/change/held-packages.js";
 import { EvaluatedModules } from "vite/module-runner";
 
 /** A module as the runner knows it. */
@@ -126,9 +126,20 @@ export class SwappingModules extends EvaluatedModules {
     this.held.add(node.id);
 
     if (!this.heldVersions.has(owner.name)) {
-      const version = versionIn(owner.folder);
+      const version = namedVersion(owner.name) ?? versionIn(owner.folder);
       if (version !== undefined) {
         this.heldVersions.set(owner.name, version);
+      }
+    }
+  }
+
+  /** Looks again at which of the loaded modules are held, once the packages held were named anew (`holdNamed`). */
+  holdLoaded() {
+    for (const node of this.idToModuleMap.values()) {
+      this.held.delete(node.id);
+
+      if (evaluationOf(node) !== undefined) {
+        this.holdEvaluated(node);
       }
     }
   }
