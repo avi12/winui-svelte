@@ -4,6 +4,7 @@ import { readRoot, registry } from "#src/vite/dev/live/dependencies/package-regi
 import type { externalVersions, ExternalVersionsSnapshot } from "#src/vite/dev/live/external-versions.js";
 import { failedImportsSnapshot, restoreFailedImports } from "#src/vite/dev/swap/missing-imports.js";
 import { capturedRoots, HELD_ROOT_NAMES } from "./held-roots.ts";
+import { namePackageFolder, packageFolders } from "#src/vite/hot-swap/package-folders.js";
 import { existsSync } from "node:fs";
 
 /**
@@ -12,13 +13,17 @@ import { existsSync } from "node:fs";
  * the packages it serves and where, the importers waiting for a file, and the
  * folders svelte, vite and esm-env are loaded from, which the next generation
  * loads them from too: the threads run that version, and a compiler of
- * another one would make code their runtime cannot take.
+ * another one would make code their runtime cannot take, and the folders of
+ * the package's own code the threads run, which are not the next generation's
+ * when an install put the package elsewhere (it would take that code for the
+ * app's and rewrite the hot swap runtime itself).
  */
 export interface ServerSnapshot {
   readonly externals: ExternalVersionsSnapshot;
   readonly served: ServedPackagesSnapshot;
   readonly failedImports: ReturnType<typeof failedImportsSnapshot>;
   readonly heldRoots: Readonly<Record<string, string>>;
+  readonly packageFolders: readonly string[];
 }
 
 // The folder a held package is read from now: where the threads got it (a replaced one from its copy), else where this generation loaded it
@@ -40,7 +45,8 @@ export function serverState({ externals }: { readonly externals: ReturnType<type
     externals: externals.snapshot(),
     served: servedSnapshot(),
     failedImports: failedImportsSnapshot(),
-    heldRoots
+    heldRoots,
+    packageFolders: packageFolders()
   } satisfies ServerSnapshot;
 }
 
@@ -52,4 +58,7 @@ export function restoreServerState({ snapshot, externals }: {
   restoreServed(snapshot.served);
   externals.restore(snapshot.externals);
   restoreFailedImports(snapshot.failedImports);
+  for (const folder of snapshot.packageFolders) {
+    namePackageFolder(folder);
+  }
 }

@@ -1,6 +1,6 @@
 import { rewriteClosures } from "./closures/index.ts";
 import { lowerPrivateMembers } from "./private-members.ts";
-import { PACKAGE_CODE_FOLDER, packageFolders } from "./package-folders.ts";
+import { codeFolders, packageFolders } from "./package-folders.ts";
 import { rewriteForHotSwap } from "./transform.ts";
 import path from "node:path";
 import type { Plugin } from "vite";
@@ -67,10 +67,12 @@ function moduleKindOf(id: string) {
     return ModuleKind.PACKAGE;
   }
 
-  const isAppCode = !id.includes(NODE_MODULES_SEGMENT) && !isInside({
+  // The package's own code is none of the app's wherever the package sits: also in a folder a thread runs it from that is not this copy's
+  const isOfPackage = codeFolders().some(folder => isInside({
     file,
-    folder: PACKAGE_CODE_FOLDER
-  });
+    folder
+  }));
+  const isAppCode = !id.includes(NODE_MODULES_SEGMENT) && !isOfPackage;
   return isAppCode ? ModuleKind.APP : undefined;
 }
 

@@ -1,4 +1,4 @@
-import { isInsideFolder, PACKAGE_CODE_FOLDER, packageFolders } from "#src/vite/hot-swap/package-folders.js";
+import { codeFolders, isInsideFolder, packageFolders } from "#src/vite/hot-swap/package-folders.js";
 import { inOneGo } from "#src/vite/dev/swap/one-go.js";
 import type { SwappingModuleRunner } from "#src/vite/hot-swap/swapping-runner.js";
 import path from "node:path";
@@ -25,10 +25,6 @@ const UNINITIALISED = /before initiali[sz]ation/u;
 const RUNTIME_FOLDER = path.join("vite", "hot-swap");
 
 type ModuleNode = Parameters<SwappingModuleRunner["evaluatedModules"]["invalidateModule"]>[0];
-
-function codeFolders() {
-  return [PACKAGE_CODE_FOLDER, ...packageFolders()];
-}
 
 /** Where a module's file sits once canonical: a package source file stands for the built file it compiles to. */
 function canonicalFile(file: string) {

@@ -1,5 +1,5 @@
 import { loadConfig } from "#src/config/load-config.js";
-import { isInsideFolder, PACKAGE_CODE_FOLDER, packageFolders } from "#src/vite/hot-swap/package-folders.js";
+import { codeFolders, isInsideFolder } from "#src/vite/hot-swap/package-folders.js";
 import { componentCodeLine, importedSources, isTellingChanges } from "./code-mark.ts";
 import type { ImportTarget } from "./code-mark.ts";
 import { rewriteStates } from "./rewrite.ts";
@@ -21,7 +21,7 @@ function swapFile(name: string) {
 // The package's own components make their state from what they are given (a
 // list row from its item), so theirs starts over with each mount.
 function isPackageFile(file: string) {
-  return [PACKAGE_CODE_FOLDER, ...packageFolders()].some(folder => isInsideFolder({
+  return codeFolders().some(folder => isInsideFolder({
     file,
     folder
   }));
