@@ -187,6 +187,7 @@ const KEYS = z.strictObject({
     configFile: z.string().optional(),
     componentState: z.boolean().optional(),
     componentMoves: z.boolean().optional(),
+    serverThread: z.boolean().optional(),
     builds: z.array(
       z.union([
         z.strictObject({

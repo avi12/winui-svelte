@@ -75,3 +75,11 @@ test("defineConfig accepts dev.extension", () => {
   } 
   } as never));
 });
+
+test("defineConfig accepts dev.serverThread, which the dev kernel reads", () => {
+  assert.doesNotThrow(() => defineConfig({
+     dev: {
+     serverThread: false 
+  } 
+  }));
+});
