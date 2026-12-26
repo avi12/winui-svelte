@@ -1,4 +1,4 @@
-import { describeError, errorOf } from "#src/vite/compile/diagnostics.js";
+import { errorOf } from "#src/vite/compile/diagnostics.js";
 import { holdOrphans } from "#src/window/host/orphan-hold.js";
 import { SwappableEvaluator, SwappingModuleRunner } from "#src/vite/hot-swap/swapping-runner.js";
 import type { SwapListener } from "#src/vite/hot-swap/swapping-runner.js";
@@ -7,40 +7,21 @@ import { applyChange } from "#src/vite/dev/swap/change/apply-change.js";
 import type { ChangeOptions, ChangeOutcome } from "#src/vite/dev/swap/change/apply-change.js";
 import { holdPackages } from "#src/vite/dev/swap/change/hold-packages.js";
 import { endOnSettle } from "#src/vite/dev/swap/change/end-on-settle.js";
-import { createSaveTracker } from "#src/vite/dev/swap/change/save-tracker.js";
 import { createOpenChange } from "#src/vite/dev/swap/change/open-change.js";
 import { applyUpdate, hookSwaps, swapLogger } from "#src/vite/dev/swap/client-hooks.js";
 import { takeCurrentCode } from "#src/vite/dev/swap/current-code.js";
 import { forgetPrunedModules } from "#src/vite/dev/swap/pruned-modules.js";
-import { createFailedUpdates } from "#src/vite/dev/swap/failed-updates.js";
+import type { SwapLog } from "#src/vite/dev/swap/swap-log.js";
+import { componentsThrough } from "#src/vite/dev/swap/updates/thrown-components.js";
+import { createUpdateQueue } from "#src/vite/dev/swap/updates/update-queue.js";
+import type { UpdateHandler } from "#src/vite/dev/swap/updates/update-queue.js";
 import type { createSwapCollector } from "#src/vite/dev/swap/collector.js";
 import type { SwapResult } from "#src/vite/dev/swap/state/swap-result.js";
-import { format } from "node:util";
 import type { HotPayload } from "vite";
 import type { ModuleRunnerTransport } from "vite/module-runner";
 import { createNodeImportMeta } from "vite/module-runner";
 
 const INVOKE_EVENT = "vite:invoke";
-
-/** What a runner logs: an error is described by where it is (a compile error's file and line), not dumped with everything it carries. */
-export type SwapLog = ReturnType<typeof swapLog>;
-
-// A stack frame in a Svelte component: the file, before its line and column.
-const COMPONENT_EXTENSION = ".svelte";
-
-const COMPONENT_FRAME = /(?<file>[A-Za-z]:\/[^\s():]+\.svelte):\d+:\d+/gu;
-
-/**
- * The runner's log function over `send`, which carries one formatted line to
- * the dev server (a worker's own stderr goes through its owner, which may be
- * busy or gone).
- */
-export function swapLog(send: (line: string) => void) {
-  return (...messages: (string | Error)[]) => {
-    const lines = messages.map(message => message instanceof Error ? describeError(message) : message);
-    send(format(...lines));
-  };
-}
 
 const NO_TIMEOUT = 0;
 
@@ -89,21 +70,21 @@ export function createSwapRunner({ line, deliver, log, collector, onResult, onAp
   readonly onRecovered?: (report: RecoveryReport) => void;
 }) {
   const { reported } = collector;
-  type Handler = (payload: HotPayload) => unknown;
   // The current runner's handler, and while a rebuild runs the new runner's,
   // which answers only its own requests: an update waits for the rebuild.
-  let handle: Handler | null = null;
-  let rebuilding: Handler | null = null;
-  let connected: Handler | null = null;
-  const held: HotPayload[] = [];
-  const failedUpdates = createFailedUpdates();
+  let handle: UpdateHandler | null = null;
+  let rebuilding: UpdateHandler | null = null;
+  let connected: UpdateHandler | null = null;
   let isRecovering = false;
   let recoveries = Promise.resolve();
   // A runner a failed rebuild dropped may still finish what it had begun
   // (a dynamic import); it no longer speaks for the thread.
   const discarded = new WeakSet<SwappingModuleRunner>();
-  const saves = createSaveTracker();
-  const change = createOpenChange({ isSaveInFlight: () => saves.isInFlight });
+  const updates = createUpdateQueue({
+    handler: () => handle,
+    onFailure
+  });
+  const change = createOpenChange({ isSaveInFlight: () => updates.isSaveInFlight });
   const loggedOnce = new Set<string>();
 
   function listenerOf(owner: () => SwappingModuleRunner) {
@@ -235,7 +216,7 @@ export function createSwapRunner({ line, deliver, log, collector, onResult, onAp
       });
     } catch (error) {
       rebuilding = null;
-      replayHeld();
+      updates.replay();
       discarded.add(fresh);
       await fresh.close();
       const failure = withCause(errorOf(error));
@@ -255,7 +236,7 @@ export function createSwapRunner({ line, deliver, log, collector, onResult, onAp
     lastingCopies = duplicateModules(fresh).join(", ");
     handle = rebuilding;
     rebuilding = null;
-    replayHeld();
+    updates.replay();
     await previous.close();
     log(`the module graph was rebuilt in place (${reason})`);
     onRecovered?.({ reason });
@@ -266,42 +247,6 @@ export function createSwapRunner({ line, deliver, log, collector, onResult, onAp
   function withCause(error: Error) {
     const { cause } = error;
     return cause instanceof Error ? new Error(`${error.message}: ${cause.message}`, { cause }) : error;
-  }
-
-  function deliverTo({ handler, payload }: {
-    handler: Handler | null;
-    payload: HotPayload;
-  }) {
-    const endSave = payload.type === "update" ? saves.begin() : undefined;
-    function failed(error: unknown) {
-      endSave?.();
-      failedUpdates.note(payload);
-      onFailure(errorOf(error));
-    }
-
-    try {
-      Promise.resolve(handler?.(payload)).then(() => {
-        endSave?.();
-        const retry = failedUpdates.retryAfter(payload);
-        if (retry !== null) {
-          deliverTo({
-            handler: handle,
-            payload: retry
-          });
-        }
-      }, failed);
-    } catch (error) {
-      failed(error);
-    }
-  }
-
-  function replayHeld() {
-    for (const payload of held.splice(0)) {
-      deliverTo({
-        handler: handle,
-        payload
-      });
-    }
   }
 
   async function applyAsOne(options: Pick<ChangeOptions, "changes" | "onKept" | "isDeferred">) {
@@ -321,10 +266,7 @@ export function createSwapRunner({ line, deliver, log, collector, onResult, onAp
             log("the hot update failed:", failure);
             change.fail({ error: failure });
           });
-          const retry = failedUpdates.retryAfter(payload);
-          if (retry !== null) {
-            held.push(retry);
-          }
+          updates.holdRetry(payload);
         }
       });
       isSettling = outcome.settle !== undefined;
@@ -332,13 +274,13 @@ export function createSwapRunner({ line, deliver, log, collector, onResult, onAp
         outcome,
         end() {
           change.close();
-          replayHeld();
+          updates.replay();
         }
       });
     } finally {
       if (!isSettling) {
         change.close();
-        replayHeld();
+        updates.replay();
       }
     }
   }
@@ -358,17 +300,11 @@ export function createSwapRunner({ line, deliver, log, collector, onResult, onAp
      * the next update that applies sends their updates again.
      */
     noteThrown(error: Error) {
-      const files = new Set([...(error.stack ?? "").matchAll(COMPONENT_FRAME)].map(match => match.groups?.["file"] ?? ""));
-      // A component that threw while it rendered is torn out of its parent, so
-      // the parents render again too, which makes it anew.
-      const modules = runner.evaluatedModules;
-      for (const file of files) {
-        for (const node of modules.getModulesByFile(file) ?? []) {
-          const parents = [...node.importers].flatMap(id => modules.getModuleById(id) ?? []).filter(parent => parent.file.endsWith(COMPONENT_EXTENSION));
-          for (const broken of [node, ...parents]) {
-            failedUpdates.noteBroken(broken.url);
-          }
-        }
+      for (const url of componentsThrough({
+        error,
+        modules: runner.evaluatedModules
+      })) {
+        updates.noteBroken(url);
       }
     },
     /** The runner that serves the thread now; a rebuild replaces it. */
@@ -407,7 +343,7 @@ export function createSwapRunner({ line, deliver, log, collector, onResult, onAp
     handleSafely(payload: HotPayload) {
       const isAnswer = payload.type === "custom" && payload.event === INVOKE_EVENT;
       if (isAnswer) {
-        deliverTo({
+        updates.deliverTo({
           handler: rebuilding,
           payload
         });
@@ -415,11 +351,11 @@ export function createSwapRunner({ line, deliver, log, collector, onResult, onAp
 
       const isWaiting = !isAnswer && (rebuilding !== null || change.isOpen);
       if (isWaiting) {
-        held.push(payload);
+        updates.hold(payload);
         return;
       }
 
-      deliverTo({
+      updates.deliverTo({
         handler: handle,
         payload
       });

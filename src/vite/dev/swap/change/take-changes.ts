@@ -2,7 +2,8 @@ import { outcomeOf } from "./apply-change.ts";
 import type { ChangeOptions, ChangeOutcome } from "./apply-change.ts";
 import type { UncompiledModule } from "#src/vite/dev/live/revalidate.js";
 import { staleModules } from "#src/vite/dev/live/revalidate.js";
-import type { SwapLog, SwapRunner } from "#src/vite/dev/swap/hmr-hooks.js";
+import type { SwapRunner } from "#src/vite/dev/swap/hmr-hooks.js";
+import type { SwapLog } from "#src/vite/dev/swap/swap-log.js";
 import { duplicateModules, isRuntimeFile } from "#src/vite/dev/swap/recovery.js";
 import { SwapResultKind } from "#src/vite/dev/swap/state/swap-result.js";
 

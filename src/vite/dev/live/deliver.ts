@@ -2,7 +2,7 @@ import { finishOf, transactionOf } from "./dependencies/install-messages.ts";
 import { LiveEvent } from "./events.ts";
 import type { installLiveNode } from "./node.ts";
 import { errorOf } from "#src/vite/compile/diagnostics.js";
-import type { SwapLog } from "#src/vite/dev/swap/hmr-hooks.js";
+import type { SwapLog } from "#src/vite/dev/swap/swap-log.js";
 import type { SwapResult } from "#src/vite/dev/swap/state/swap-result.js";
 import { SwapResultKind } from "#src/vite/dev/swap/state/swap-result.js";
 import type { HotPayload } from "vite";

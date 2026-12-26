@@ -1,5 +1,5 @@
 import { guardFailedSwaps } from "#src/vite/dev/failed-swap-guard.js";
-import type { SwapLog } from "#src/vite/dev/swap/hmr-hooks.js";
+import type { SwapLog } from "#src/vite/dev/swap/swap-log.js";
 import type { SwapResult } from "#src/vite/dev/swap/state/swap-result.js";
 import type { UpdatePayload } from "vite";
 import type { HMRLogger, ModuleRunner } from "vite/module-runner";
