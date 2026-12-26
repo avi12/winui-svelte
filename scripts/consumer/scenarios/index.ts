@@ -1,6 +1,9 @@
 import { helpAsked, mainOnce, threadModule } from "./background.ts";
 import { productionBuild, swappableBuild } from "./build.ts";
 import { gettingStarted } from "./getting-started.ts";
+import { installs } from "./install.ts";
+import { overlayStaysOpen } from "./overlay.ts";
+import { partsSwap } from "./parts.ts";
 import { scaffoldedApp } from "./scaffold.ts";
 import type { Scenario } from "./scenario.ts";
 import { everyModule } from "./serve-modules.ts";
@@ -15,7 +18,10 @@ export const SCENARIOS: readonly Scenario[] = [
   scaffoldedApp,
   helpAsked,
   mainOnce,
+  partsSwap,
+  overlayStaysOpen,
   workerSwap,
   windowWorkerSwap,
-  threadModule
+  threadModule,
+  ...installs
 ];
