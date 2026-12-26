@@ -3,6 +3,9 @@ import { BACKGROUND_FILE, LABEL_FILE, labelModule } from "./label.ts";
 import { startDev } from "./dev-run.ts";
 import { writeHello } from "./hello.ts";
 import type { Scenario } from "./scenario.ts";
+import { BUILD_STAMP } from "#src/vite/dev/live/package-build.js";
+import { removeFolder } from "#test/support/remove-folder.ts";
+import { rmSync } from "node:fs";
 import path from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
 
@@ -88,6 +91,13 @@ export const mainOnce: Scenario = {
     const linked = await app.linkPackage();
     const file = path.join(linked.folder, PACKAGE_MODULE);
     const packageModule = app.read(file);
+    // A checkout's build removes its stamp, writes dist/ and puts the stamp back; without one the linked
+    // copy is an installed package, whose files are taken only once they match its build manifest
+    const stamp = path.join(linked.folder, BUILD_STAMP);
+    app.write({
+      file: stamp,
+      text: ""
+    });
     const background = app.start({
       runtime,
       command: ["dev"]
@@ -96,9 +106,14 @@ export const mainOnce: Scenario = {
       await background.shows(/label one in a dev run true/u);
       for (const rebuild of ["first", "second"]) {
         await sleep(SETTLE_MILLISECONDS);
+        rmSync(stamp);
         app.write({
           file,
           text: packageModule.replace(IS_DEV_RUN_RESULT, () => `return "${rebuild}";`)
+        });
+        app.write({
+          file: stamp,
+          text: ""
         });
         await background.shows(new RegExp(`label one in a dev run ${rebuild}`, "u"));
       }
@@ -114,6 +129,7 @@ export const mainOnce: Scenario = {
         file,
         text: packageModule
       });
+      await removeFolder(path.dirname(stamp));
       await linked.restore();
     }
   }
