@@ -323,7 +323,7 @@ export class ItemRows<Item> {
     if (isHeader(entry)) {
       const header = mountSnippetRow({
         slot,
-        snippet: this.props.groupHeader,
+        snippetNow: () => this.props.groupHeader,
         value: entry.group
       });
       const headerRow: LiveRow<Entry<Item>> = {
@@ -339,7 +339,7 @@ export class ItemRows<Item> {
 
     const row = mountSnippetRow({
       slot,
-      snippet: this.props.item,
+      snippetNow: () => this.props.item,
       value: entry
     });
     const itemRow: LiveRow<Entry<Item>> = {

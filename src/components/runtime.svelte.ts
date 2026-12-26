@@ -4,6 +4,7 @@ import { enumValue } from "./convert.ts";
 import type { EnumTable } from "#src/components/xaml/owner-modules.js";
 import { eventPropName } from "#src/renderer/tree/markup.js";
 import { guarded, reportUiError } from "#src/runtime/ui-errors.js";
+import { followedLinker } from "#src/dev/component-swap/link-slot.js";
 import type { AttachedModules } from "#src/components/generated/attached/owners.js";
 import type { Snippet } from "svelte";
 import { isValue } from "#src/components/xaml/linker-values.js";
@@ -21,6 +22,10 @@ export class Linker {
   // raises is not taken for the user's.
   private isWriting = false;
   private isLinked = true;
+
+  constructor() {
+    return followedLinker(this);
+  }
 
   /** Runs `cleanup` when the control is unlinked. */
   add(cleanup: Unsubscribe) {

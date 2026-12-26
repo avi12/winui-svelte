@@ -5,6 +5,7 @@ import { RowSource } from "./row-source.svelte.ts";
 import Row from "./Row.svelte";
 import { PropertyValue } from "#src/components/generated/bindings.js";
 import type { ContentControl, FrameworkElement } from "#src/components/generated/bindings.js";
+import { linkFollower } from "#src/dev/component-swap/link-slot.js";
 import { mountControl } from "#src/renderer/host/mount.svelte.js";
 import { unboxed } from "#src/renderer/host/values/values.js";
 import { untrack } from "svelte";
@@ -24,13 +25,15 @@ export type RowMount<Entry> = (args: {
 
 /**
  * Mounts the app's snippet into the slot, showing `value`. Without a snippet
- * the slot stays empty.
+ * the slot stays empty. The snippet is read each time it is rendered: a
+ * list that goes on while its template is saved shows the new one's rows.
  */
-export function mountSnippetRow<Value>({ slot, snippet, value }: {
+export function mountSnippetRow<Value>({ slot, snippetNow, value }: {
   slot: ContentControl;
-  snippet: Snippet<[Value]> | undefined;
+  snippetNow: () => Snippet<[Value]> | undefined;
   value: Value;
 }) {
+  const snippet = untrack(snippetNow);
   const hasSnippet = snippet !== undefined;
   if (!hasSnippet) {
     const emptyRow: LiveRow<Value> = {
@@ -44,7 +47,9 @@ export function mountSnippetRow<Value>({ slot, snippet, value }: {
   const mounted = mountControl<RowProps<Value>>({
     component: Row,
     props: {
-      snippet,
+      get snippet() {
+        return snippetNow() ?? snippet;
+      },
       source
     }
   });
@@ -77,6 +82,8 @@ export function mountSnippetRow<Value>({ slot, snippet, value }: {
 export class KeyedRows<Entry> {
   private readonly rows = new LiveRows<Entry, FrameworkElement>();
   private readonly mount: RowMount<Entry>;
+  // Under the dev server, how a row is mounted so that a save finds what is in it
+  private readonly place = linkFollower()?.placeRows();
   private entries: ReadonlyMap<string, Entry> = new Map();
   private nextContainerId = 0;
 
@@ -111,10 +118,16 @@ export class KeyedRows<Entry> {
       container,
       key,
       item: entry,
-      create: () => this.mount({
-        slot,
-        entry
-      })
+      create: () => {
+        const mount = () => this.mount({
+          slot,
+          entry
+        });
+        return this.place === undefined ? mount() : this.place({
+          key,
+          mount
+        });
+      }
     });
     return entry;
   }

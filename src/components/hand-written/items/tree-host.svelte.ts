@@ -10,6 +10,7 @@ import {
 } from "./rows/item-rows.svelte.ts";
 import type { SelectionBound, SelectionView } from "./keys/key-selection.ts";
 import { KeySelection, SelectionKind } from "./keys/key-selection.ts";
+import { handControl } from "./control-prop.svelte.ts";
 import { KeyedRows, mountSnippetRow } from "./rows/keyed-rows.svelte.ts";
 import { KeyedTree } from "./keys/keyed-tree.ts";
 import type {
@@ -115,7 +116,7 @@ class TreeHost<Item> {
     this.props = props;
     this.rows = new KeyedRows(({ slot, entry }) => mountSnippetRow({
       slot,
-      snippet: props.item,
+      snippetNow: () => props.item,
       value: entry
     }));
     this.tree = new KeyedTree({
@@ -347,10 +348,13 @@ export function attachTree<Item>({ view, props, bound }: {
     releases.push(view.onceLoaded(listenWhenFound));
   }
 
-  const releaseControl = props.oncontrol?.(view);
+  const releaseControl = handControl({
+    props,
+    control: view
+  });
   return {
     dispose() {
-      releaseControl?.();
+      releaseControl();
       for (const release of releases) {
         release();
       }

@@ -13,7 +13,11 @@ registerControls(fakeControls);
 registerSvelte();
 const { mountSnippetRow } = await import("./keyed-rows.svelte.ts");
 // The typings of a .svelte module name only its default export.
-const { rowOf } = await import("#src/components/hand-written/items/RootSwap.fixture.svelte") as unknown as { rowOf: Snippet<[boolean]> };
+const { heldSnippet, otherRowOf, rowOf } = await import("#src/components/hand-written/items/RootSwap.fixture.svelte") as unknown as {
+  heldSnippet: (snippet: Snippet<[boolean]> | undefined) => { snippet: Snippet<[boolean]> | undefined };
+  otherRowOf: Snippet<[boolean]>;
+  rowOf: Snippet<[boolean]>;
+};
 
 // Svelte applies a change on the next microtask.
 function settled() {
@@ -25,7 +29,7 @@ test("a realized row puts its new root in the container's slot", async () => {
   const row = mountSnippetRow({
     // The fake stands for the ContentControl the container made.
     slot: slot as never,
-    snippet: rowOf,
+    snippetNow: () => rowOf,
     value: false
   });
   assert.ok(slot.content instanceof FakePanel);
@@ -39,4 +43,25 @@ test("a realized row puts its new root in the container's slot", async () => {
   assert.ok(slot.content instanceof FakePanel);
   row.unmount();
   assert.equal(slot.content, null);
+});
+
+test("a realized row shows the snippet its list has now", async () => {
+  const slot = new FakeButton();
+  const list = heldSnippet(rowOf);
+  const row = mountSnippetRow({
+    slot: slot as never,
+    snippetNow: () => list.snippet,
+    value: false
+  });
+  assert.ok(slot.content instanceof FakePanel);
+
+  list.snippet = otherRowOf;
+  await settled();
+  assert.ok(slot.content instanceof FakeBorder);
+
+  // A list that has none any more keeps the rows it shows
+  list.snippet = undefined;
+  await settled();
+  assert.ok(slot.content instanceof FakePanel);
+  row.unmount();
 });

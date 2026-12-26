@@ -1,4 +1,6 @@
 import { isRecord, read } from "./values/reflect.ts";
+import { nativeControl } from "./native-control.ts";
+import { followedLink } from "#src/dev/component-swap/link-slot.js";
 import { rerunOnSwap } from "./swap-rerun.ts";
 import { releaseLinked } from "./core/link-hold.ts";
 import { LINK_ATTRIBUTE } from "./core/registry.ts";
@@ -12,6 +14,8 @@ import type { NativeValue } from "#src/winrt/native-value.js";
 // expression is also evaluated again when the module that wrote the handler
 // swaps (`swap-rerun.ts`).
 
+export { nativeControl };
+
 type Cleanup = () => void;
 
 /**
@@ -19,16 +23,6 @@ type Cleanup = () => void;
  * element, so it is typed as the plain object it is.
  */
 export type NodeAttachment = (node: object) => void | Cleanup;
-
-/**
- * The native control of an element of the tree.
- *
- * @param node - The tree's element.
- * @returns The control, or undefined for a `<host>` that holds none (yet).
- */
-export function nativeControl(node: object) {
-  return read(read(node, "native"), "control");
-}
 
 function isObject(value: NativeValue): value is object {
   return typeof value === "object" && value !== null;
@@ -164,7 +158,10 @@ export function linkedAttributes({ props, link }: {
   linkKey ??= createAttachmentKey();
   return {
     [LINK_ATTRIBUTE]: true,
-    [linkKey]: link,
+    [linkKey]: followedLink({
+      props,
+      link
+    }),
     ...attachmentsOf(props)
   };
 }

@@ -28,7 +28,9 @@ import {
   XamlReader
 } from "#src/components/generated/bindings.js";
 import type { BoxedValue } from "#src/winrt/native-value.js";
+import { linkFollower } from "#src/dev/component-swap/link-slot.js";
 import { untrack } from "svelte";
+import { handControl } from "./control-prop.svelte.ts";
 
 // What ListView and GridView add to the control: a list of the app's items,
 // shown by a row the app writes as a snippet.
@@ -153,11 +155,13 @@ class ItemsHost<Item> implements ListHandle {
       view.onPreviewKeyDown((_sender, args) => this.keyDown(projectAs(args, KeyRoutedEventArgs)))
     );
     $effect(() => this.selection.apply());
+    let isSpecified = false;
     $effect(() => {
       const isReorderable = props.reorderable;
-      const isSpecified = isReorderable !== undefined;
+      isSpecified ||= isReorderable !== undefined;
+
       if (isSpecified) {
-        const canReorder = isReorderable && !this.isGrouped;
+        const canReorder = isReorderable === true && !this.isGrouped;
         view.canReorderItems = canReorder;
         view.canDragItems = canReorder;
         view.allowDrop = canReorder;
@@ -371,11 +375,16 @@ export function attachItems<Item>({ view, props, selection }: {
     props,
     selection
   });
-  const releaseControl = props.oncontrol?.(view);
+  // What the list makes for its groups is made with it
+  linkFollower()?.madeBy(["groupBy"]);
+  const releaseControl = handControl({
+    props,
+    control: view
+  });
   return {
     handle: host,
     dispose() {
-      releaseControl?.();
+      releaseControl();
       host.dispose();
     }
   };
