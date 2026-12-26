@@ -148,6 +148,12 @@ export interface DevConfig {
    * no longer written in the same place.
    */
   readonly componentMoves?: boolean;
+  /**
+   * Whether the dev server runs in a thread of its own that is replaced while
+   * the app runs. False keeps it on the main thread, as
+   * `WINUI_DEV_SERVER_THREAD=0` does.
+   */
+  readonly serverThread?: boolean;
 }
 
 /** What a hook is given: the app's folder and where the build wrote. */
