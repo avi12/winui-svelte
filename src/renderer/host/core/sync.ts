@@ -10,7 +10,7 @@ import { controlsOf, INLINES_PROPERTY, isAttachedName, isFrameworkElement, isLoo
 
 import { childrenChanged } from "./panel-watch.ts";
 import { holdSync } from "./sync-hold.ts";
-import { childSlots, contentOf, elementProperties, elementsOf, inlinesOf, makeCollection, syncCollection, textOf } from "./content.ts";
+import { childSlots, contentOf, elementProperties, elementsOf, inlinesOf, makeCollection, place, syncCollection, textOf } from "./content.ts";
 import { call, read, vectorOf, write } from "#src/renderer/host/values/reflect.js";
 import { parentElement } from "#src/renderer/tree/tree.js";
 
@@ -59,12 +59,20 @@ function syncProperty({ element, control, name }: {
     return;
   }
 
-  write(control, name, isElementSlot ? elementsOf(element)[0] ?? null : contentOf(element));
+  place({
+    control,
+    name,
+    value: isElementSlot ? elementsOf(element)[0] ?? null : contentOf(element)
+  });
 }
 
-// Takes out what a <property> element that is gone put in: its controls from
-// a collection, or the value of any other property.
-function clearProperty({ element, control, name }: {
+/**
+ * Takes out what a <property> element that is gone put in: its controls from
+ * a collection, or the value of any other property.
+ *
+ * @param options - The <property> element, the control it filled, and the property.
+ */
+export function clearProperty({ element, control, name }: {
   element: WinuiElement;
   control: UIElement;
   name: string;

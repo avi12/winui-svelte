@@ -15,8 +15,11 @@ export interface SyncActions {
   /** Makes a control match its node. */
   readonly sync: (element: WinuiElement) => void;
 
-  /** Makes a control match its node, taking out only what it must no longer hold. */
-  readonly removeUnwanted: (element: WinuiElement) => void;
+  /** What takes out of a control only what it must no longer hold, for each of the elements. */
+  readonly takeOutOf: (options: {
+    readonly elements: readonly WinuiElement[];
+    readonly fragments: Iterable<FragmentNode<WinuiNative>>;
+  }) => (element: WinuiElement) => void;
 
   /** Tells the watcher of a mount target its first control. */
   readonly changeFragment: (fragment: FragmentNode<WinuiNative>) => void;
@@ -91,6 +94,32 @@ function depthOf(element: WinuiElement) {
   return depth;
 }
 
+// Runs each of the release's steps for all of its subjects: one control that
+// refuses what it is given must not leave the others as they were.
+function createSteps() {
+  const errors: unknown[] = [];
+  return {
+    step<Subject>({ subjects, action }: {
+      readonly subjects: Iterable<Subject>;
+      readonly action: (subject: Subject) => void;
+    }) {
+      for (const subject of subjects) {
+        try {
+          action(subject);
+        } catch (error) {
+          errors.push(error);
+        }
+      }
+    },
+    /** Throws what was thrown first. */
+    end() {
+      if (errors.length > 0) {
+        throw errors[0];
+      }
+    }
+  };
+}
+
 // Parents before children, so a container holds what it should before its own children are looked at.
 function settle({ taken, actions }: {
   readonly taken: Held;
@@ -104,30 +133,34 @@ function settle({ taken, actions }: {
 
   const gone = sorted.filter(isGone);
   const live = sorted.filter(element => !isGone(element));
+  const { step, end } = createSteps();
   // What a removed subtree held goes first: its controls leave their containers
-  for (const element of gone) {
-    actions.sync(element);
-  }
-
+  step({
+    subjects: gone,
+    action: actions.sync
+  });
   // A control that moved from one container to another is out of the first before the second takes it
-  for (const element of live) {
-    actions.removeUnwanted(element);
-  }
-
-  for (const element of live) {
-    actions.sync(element);
-  }
-
-  for (const fragment of taken.fragments) {
-    actions.changeFragment(fragment);
-  }
-
-  for (const node of taken.discarded) {
-    const isStillRemoved = node.parent === null;
-    if (isStillRemoved) {
-      actions.release(node);
-    }
-  }
+  step({
+    subjects: live,
+    action: actions.takeOutOf({
+      elements: live,
+      fragments: taken.fragments
+    })
+  });
+  // A mount target's old root leaves its place before a panel of the new one takes it
+  step({
+    subjects: taken.fragments,
+    action: actions.changeFragment
+  });
+  step({
+    subjects: live,
+    action: actions.sync
+  });
+  step({
+    subjects: [...taken.discarded].filter(({ parent }) => parent === null),
+    action: actions.release
+  });
+  end();
 }
 
 /**

@@ -3,7 +3,7 @@ import type { WinuiNative } from "#src/renderer/host/core/host-types.js";
 import { applyPropertyNamedOn, createNative, eventMethod, placeHost, release } from "#src/renderer/host/core/lifecycle.js";
 import { HOST_ATTRIBUTE, isPropertyElement, LINK_ATTRIBUTE } from "#src/renderer/host/core/registry.js";
 import { holdUntilLinked } from "#src/renderer/host/core/link-hold.js";
-import { removeUnwanted } from "#src/renderer/host/core/content.js";
+import { takeOutOf } from "#src/renderer/host/core/take-out.js";
 import { holdFragment, holdRemoval, holdSyncs } from "#src/renderer/host/core/sync-hold.js";
 import { sync, syncParent } from "#src/renderer/host/core/sync.js";
 import { applyAttribute, elementAttributes } from "#src/renderer/host/core/apply-attribute.js";
@@ -130,7 +130,7 @@ function subscribe({ control, type, handler }: {
 export function holdNativeSyncs() {
   return holdSyncs({
     sync,
-    removeUnwanted,
+    takeOutOf,
     changeFragment: tellWatcher,
     release
   });

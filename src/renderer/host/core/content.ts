@@ -2,9 +2,10 @@ import { htmlWhitespaceRun } from "./registry.ts";
 import type { ChildSlotHandler, ElementAttributeTarget, WinuiElement, WinuiNative } from "./host-types.ts";
 import { textTransforms } from "#src/css/runtime/sheets/text-transforms.js";
 import { NodeType, parentElement } from "#src/renderer/tree/tree.js";
+import { identityOf } from "#src/winrt/native-identity.js";
 import type { NativeValue } from "#src/winrt/native-value.js";
 import { duringStructureSync, runningFlush } from "#src/renderer/host/structure-sync.js";
-import { call, read, write } from "#src/renderer/host/values/reflect.js";
+import { call, isRecord, read, write } from "#src/renderer/host/values/reflect.js";
 import type { KeyedItems } from "#src/renderer/list/keyed-list.js";
 import { controlsOf, isControlClass, isFrameworkElement, PROPERTY_COLLECTION_ATTRIBUTE, registeredControl } from "./registry.ts";
 import { syncKeyed } from "#src/renderer/list/keyed-list.js";
@@ -41,7 +42,8 @@ const controlKeys = new WeakMap<object, string>();
 
 let nextControlKey = 0;
 
-function keyOf(control: object) {
+/** The key of a control in the panels it is placed in. */
+export function keyOf(control: object) {
   const existing = controlKeys.get(control);
   const isKeyed = existing !== undefined;
   if (isKeyed) {
@@ -87,7 +89,8 @@ function resyncPlaced({ placed, collection }: {
 
 // The native collection as keyed-list sees it, read through `placed`: a
 // collection hands back a new wrapper for a control on every read.
-function placedItems({ element, collection }: {
+/** An element's native collection, as a keyed list. */
+export function placedItems({ element, collection }: {
   element: WinuiElement;
   collection: NativeValue;
 }) {
@@ -119,6 +122,8 @@ function placedItems({ element, collection }: {
   } satisfies KeyedItems<object>;
 }
 
+const MOVE = "move";
+
 // A panel's children, or a ComboBox's items, are changed in place, moving as
 // little as they can.
 /** Makes a WinUI collection match the children. */
@@ -128,9 +133,19 @@ export function syncCollection({ element, collection, wanted = element.children.
   wanted?: object[];
 }) {
   const byKey = new Map(wanted.map(child => [keyOf(child), child]));
+  // A panel's own Move keeps a control in the window, with its focus and the
+  // flyout it has open; taken out and put back, it loses both
+  const isMovable = isRecord(collection) && MOVE in collection;
   duringStructureSync(() => {
     syncKeyed({
       list: {
+        ...isMovable && {
+          move(from: number, to: number) {
+            call(collection, MOVE, from, to);
+            const { placed } = element.native;
+            placed.splice(to, 0, ...placed.splice(from, 1));
+          }
+        },
         items: placedItems({
           element,
           collection
@@ -150,6 +165,22 @@ export function syncCollection({ element, collection, wanted = element.children.
   });
 }
 
+/**
+ * Sets what a property holds, unless that is there already: a Button given the
+ * flyout it has closes it, when that is an open menu.
+ */
+export function place({ control, name, value }: {
+  control: UIElement;
+  name: string;
+  value: object | null;
+}) {
+  const current = read(control, name);
+  const isPlaced = isRecord(current) && value !== null && identityOf(current) === identityOf(value);
+  if (!isPlaced) {
+    write(control, name, value);
+  }
+}
+
 function syncText({ element, control }: Omit<ElementAttributeTarget, "value">) {
   write(control, "text", textOf(element));
 }
@@ -166,7 +197,11 @@ export const elementProperties = new Set(["child", "children"]);
 
 function syncChild({ element, control }: Omit<ElementAttributeTarget, "value">) {
   const [first = null] = elementsOf(element);
-  write(control, "child", first);
+  place({
+    control,
+    name: "child",
+    value: first
+  });
 }
 
 // A control, or else the element's text, boxed.
@@ -179,7 +214,11 @@ export function contentOf(element: WinuiElement) {
 }
 
 function syncContent({ element, control }: Omit<ElementAttributeTarget, "value">) {
-  write(control, "content", contentOf(element));
+  place({
+    control,
+    name: "content",
+    value: contentOf(element)
+  });
 }
 
 // The first of these properties a control has says where its children go.
@@ -206,72 +245,6 @@ export const childSlots: [string, ChildSlotHandler][] = [
     collection: control
   })]
 ];
-
-// What a control's collection slot holds, and the controls it should: the
-// first of the slots a control has says where its children go.
-function collectionSlotOf({ element, control }: Omit<ElementAttributeTarget, "value">) {
-  const slot = childSlots.find(([property]) => property in control)?.[0];
-  if (slot === "children") {
-    return {
-      collection: read(control, "children"),
-      wanted: elementsOf(element)
-    };
-  }
-
-  const isItems = slot === "items";
-  const isCollection = slot === "insertAt";
-  if (isItems || isCollection) {
-    return {
-      collection: isItems ? read(control, "items") : control,
-      wanted: element.children.flatMap(controlsOf)
-    };
-  }
-
-  return undefined;
-}
-
-/**
- * Takes out of an element's collection the controls it should no longer hold,
- * and nothing else: the first half of a sync that moves a control from one
- * container to another, which must be out of the first before the second
- * takes it.
- *
- * @param element - The element whose control's collection is looked at.
- */
-export function removeUnwanted(element: WinuiElement) {
-  const { control } = element.native;
-  if (!control) {
-    return;
-  }
-
-  const slot = collectionSlotOf({
-    element,
-    control
-  });
-  if (slot === undefined) {
-    return;
-  }
-
-  const items = placedItems({
-    element,
-    collection: slot.collection
-  });
-  const wanted = new Set(slot.wanted.map(keyOf));
-  let isRemoved = false;
-  duringStructureSync(() => {
-    for (let i = items.size - 1; i >= 0; i--) {
-      const isUnwanted = !wanted.has(keyOf(items.getAt(i)));
-      if (isUnwanted) {
-        items.removeAt(i);
-        isRemoved = true;
-      }
-    }
-  });
-
-  if (isRemoved) {
-    childrenChanged(control);
-  }
-}
 
 // The Run each text child of an inline collection is shown as.
 const textRuns = new WeakMap<TreeNode<WinuiNative>, Run>();
