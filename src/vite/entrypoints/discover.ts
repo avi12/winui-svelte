@@ -79,17 +79,3 @@ export function discoverEntrypoints(root: string) {
 
   return found;
 }
-
-/**
- * Whether `file` is a path under `folder` (and not the folder itself).
- *
- * @param options - The folder and the path.
- * @returns True when it is inside.
- */
-export function isInsideFolder({ folder, file }: {
-  folder: string;
-  file: string;
-}) {
-  const relative = path.relative(folder, file);
-  return relative !== "" && !relative.startsWith("..") && !path.isAbsolute(relative);
-}

@@ -1,4 +1,4 @@
-import { isInsideFolder } from "#src/vite/entrypoints/discover.js";
+import { isInsideFolder } from "#src/vite/hot-swap/package-folders.js";
 import { trayFileRecorder } from "./build-files.ts";
 import type { TrayBuildFiles } from "./build-files.ts";
 import { extractTrayManifests } from "./extract-tray.ts";
