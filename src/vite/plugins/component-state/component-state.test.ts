@@ -149,8 +149,47 @@ test("a markup save keeps the state of the component and of its rune module's cl
   );
 });
 
-test("state is kept for the app's files under a dev server only, and dev.componentState turns it off", async () => {
+const TWIN = "<fake-text-block>twin</fake-text-block>\n";
+
+test("a component says whether it is the one on screen, unless a module of the app's could have changed under it", async () => {
+  assert.ok(runner !== undefined);
+  write({
+    name: "Twin.svelte",
+    code: TWIN
+  });
+  write({
+    name: "helper.ts",
+    code: "export const helped = () => 1;\n"
+  });
+  write({
+    name: "Helped.svelte",
+    code: `<script lang="ts">import Twin from "./Twin.svelte"; import { helped } from "./helper.ts";</script><Twin />{helped()}\n`
+  });
+  write({
+    name: "Holder.svelte",
+    code: `<script lang="ts">import Twin from "./Twin.svelte";</script><Twin />\n`
+  });
+  write({
+    name: "marks.ts",
+    code: `import { HMR } from "svelte/internal/client";
+import Helped from "./Helped.svelte";
+import Holder from "./Holder.svelte";
+import Twin from "./Twin.svelte";
+export const marks = [Twin, Holder, Helped].map(component => Object.getOwnPropertySymbols(component[HMR].fn).map(key => component[HMR].fn[key]).find(value => value.code !== undefined)?.imports().includes(Twin));
+`
+  });
+  const { marks } = await runner.import<{ marks: unknown }>(path.join(root, "marks.ts"));
+  assert.deepEqual(marks, [false, true, undefined]);
+});
+
+test("state is kept for the app's files under a dev server only, and the config turns it, or only the moving of components, off", async () => {
   const settings = keptStateSettings();
+  settings.configure({
+    command: "serve",
+    isProduction: false,
+    root
+  });
+  assert.match(String(await settings.swapModule()), /\/index\.[jt]s$/u);
   const page = path.join(root, "Page.svelte");
 
   async function areKept(options: { command: "serve" | "build"; isProduction: boolean }) {
@@ -173,6 +212,19 @@ test("state is kept for the app's files under a dev server only, and dev.compone
     isProduction: true
   }), [false, false, false]
   );
+
+  // Without the moving of components, by the swap that leaves it out
+  write({
+    name: "winui.config.ts",
+    code: "export default { dev: { componentMoves: false } };\n"
+  });
+  assert.deepEqual(
+    await areKept({
+    command: "serve",
+    isProduction: false
+  }), [true, false, true]
+  );
+  assert.match(String(await settings.swapModule()), /\/state-only\.[jt]s$/u);
 
   write({
     name: "winui.config.ts",

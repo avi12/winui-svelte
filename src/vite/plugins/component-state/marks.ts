@@ -1,4 +1,4 @@
-import { COMPONENT_SITES } from "#src/dev/component-swap/slot.js";
+import { COMPONENT_CODE, COMPONENT_SITES } from "#src/dev/component-swap/slot.js";
 
 /**
  * What a dev run adds to a compiled component to keep its state, and how to
@@ -44,6 +44,15 @@ export function sitesLine({ component, sites }: {
   readonly sites: string;
 }) {
   return `\n${component}[Symbol.for(${JSON.stringify(COMPONENT_SITES)})] = ${sites};${LINE_MARK}\n`;
+}
+
+/** The line that gives a compiled component the hash of its module, and what that imports as it is when asked. */
+export function codeLine({ component, hash, imports }: {
+  readonly component: string;
+  readonly hash: string;
+  readonly imports: readonly string[];
+}) {
+  return `\n${component}[Symbol.for(${JSON.stringify(COMPONENT_CODE)})] = { code: ${JSON.stringify(hash)}, imports: () => [${imports.join(", ")}] };${LINE_MARK}\n`;
 }
 
 function escaped(text: string) {

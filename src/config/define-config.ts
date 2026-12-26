@@ -123,8 +123,9 @@ export interface DevConfig {
 
   /**
    * Whether a saved component keeps its `$state` (the default); `false` makes
-   * each save start the component's state over. A runner-format build carries
-   * none of the state keeping, whatever this says.
+   * each save start the component's state over, and the components it renders
+   * be made again. A runner-format build carries none of the state keeping,
+   * whatever this says.
    *
    * What a save does not carry over: what the old version's teardown
    * (`onDestroy`, an effect's cleanup) writes to a `$state` is put back, except
@@ -134,6 +135,19 @@ export interface DevConfig {
    * its label is equal and its initialiser reads no parameter.
    */
   readonly componentState?: boolean;
+
+  /**
+   * Whether the components a saved one renders go on as they are, under its new
+   * version (the default): an open flyout, popup or dialog stays open, and a
+   * list keeps its place. `false` makes each of them again with its `$state`,
+   * should an app trip over one that goes on. Without `componentState` they
+   * are always made again.
+   *
+   * One is made again in any case when a context it read is another one, when
+   * it takes legacy `<slot>` content, and when it, or the overlay's anchor, is
+   * no longer written in the same place.
+   */
+  readonly componentMoves?: boolean;
 }
 
 /** What a hook is given: the app's folder and where the build wrote. */
@@ -172,6 +186,7 @@ const KEYS = z.strictObject({
     }).optional(),
     configFile: z.string().optional(),
     componentState: z.boolean().optional(),
+    componentMoves: z.boolean().optional(),
     builds: z.array(
       z.union([
         z.strictObject({

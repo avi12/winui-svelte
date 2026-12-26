@@ -16,6 +16,7 @@
     "src/**/test-support/**",
     "src/renderer/testing/fake-controls.ts",
     "src/renderer/testing/hmr/hot-components.ts",
+    "src/renderer/testing/hmr/saved-components.ts",
     "src/renderer/testing/tree-probe.ts"
   ]
 }

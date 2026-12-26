@@ -1,3 +1,6 @@
+import type { RenderedNode, StateSource } from "./internals.ts";
+import type { ComponentRecord, Effect, LiveChild, Place, Written } from "./records.ts";
+
 // What a compiled component and Svelte's patched runtime reach of the
 // component swap, from a `globalThis` slot the runtime's hot module
 // replacement fills: neither imports the swap's logic, so without a filled
@@ -10,6 +13,18 @@ export const COMPONENT_SWAP_SLOT = "winui-svelte.dev.component-swap";
 
 /** The property (`Symbol.for` of this name) a compiled component carries its list of written components on. */
 export const COMPONENT_SITES = "winui-svelte.dev.component-sites";
+
+/** The property (`Symbol.for` of this name) a compiled component carries its `ComponentCode` on. */
+export const COMPONENT_CODE = "winui-svelte.dev.component-code";
+
+/** What tells whether a component that evaluated again is still the same. */
+export interface ComponentCode {
+  /** A fingerprint of the compiled module. */
+  readonly code: string;
+
+  /** What the module imports, as it is now. */
+  readonly imports: () => readonly unknown[];
+}
 
 /** One `$state` of a component, or of a class or function the component's script calls. */
 export interface StateSite {
@@ -44,17 +59,118 @@ export interface MakingSite {
 /** What Svelte's component context is read for. */
 export interface ComponentContext {
   /** The context of the component around this one. */
-  readonly p: ComponentContext | null;
+  p: ComponentContext | null;
+
+  /** The contexts the component set or inherited; null while it asked for none. */
+  readonly c: Map<unknown, unknown> | null;
 
   /** Whether the component's script and markup have run. */
   readonly i: boolean;
   readonly function?: unknown;
 }
 
+/** The contexts a component reads. */
+export interface ContextRead {
+  readonly context: ComponentContext;
+  readonly keys: Iterable<unknown>;
+}
+
+/** A branch of an `{#if}`, a `{#key}` or a rendered snippet that another takes the place of. */
+export interface LeavingBranch {
+  readonly effect: Effect;
+
+  /** Ends the branch for good. */
+  readonly destroy: () => void;
+}
+
+/** Where a component is rendered, and with what. */
+interface Destination {
+  readonly parent: Effect;
+  readonly anchor: RenderedNode;
+  readonly context: ComponentContext | null;
+  readonly written: Written | null | undefined;
+  readonly place: Place | undefined;
+  readonly props: object;
+
+  /** Its position among its owner's children; last when absent. */
+  readonly iSibling?: number | undefined;
+
+  /** The effect it goes in front of; last when absent. */
+  readonly next?: Effect | null;
+}
+
+/** A live component a new version renders, before it is moved there. */
+export interface Claim extends Destination {
+  readonly record: ComponentRecord;
+  readonly block: Effect;
+}
+
+/** A version of a component that is to take the place of the one on screen. */
+export interface Update {
+  /** The source that holds the version on screen. */
+  readonly shown: StateSource;
+  readonly next: unknown;
+
+  /** Puts the version in the source. */
+  readonly apply: () => void;
+}
+
+/** What Svelte calls to read a prop, or with a value to write it. */
+export type PropAccessor = (...values: unknown[]) => unknown;
+
+/** A prop a component may write to, whose accessor Svelte makes for good as the component is made. */
+export interface PropAccess {
+  readonly props: object;
+  readonly key: PropertyKey;
+  readonly make: () => PropAccessor;
+}
+
+/** A mount of one version of a component, which its patched `hmr.js` reports to. */
+export interface Mounting {
+  /** The version being mounted. */
+  readonly component: object;
+
+  /** The wrapper's file. */
+  readonly file: unknown;
+
+  /** What `render` gave for the component. */
+  readonly child: LiveChild;
+}
+
+/** A component the runtime is about to make. */
+export interface Rendering {
+  readonly file: unknown;
+
+  /** The source that holds its present version. */
+  readonly current: object;
+
+  /** The object its parent gets, which its versions fill with what they export. */
+  readonly exports: object;
+  readonly anchor: RenderedNode;
+  readonly props: object;
+  readonly setAnchor: (anchor: RenderedNode) => void;
+}
+
 /** The component swap of one Svelte runtime, as compiled code and that runtime call it. */
 export interface ComponentSwap {
   /** Called by the runtime once a component's context is in place. */
   readonly entered: (context: ComponentContext) => void;
+
+  /** Called by the runtime when a component reads contexts of those around it. */
+  readonly readContexts: (read: ContextRead) => void;
+
+  /**
+   * Called by the runtime right before a branch leaves the screen.
+   *
+   * @returns What is to end the branch; undefined for what the runtime does.
+   */
+  readonly leaving: (branch: LeavingBranch) => (() => void) | undefined;
+
+  /** Called for an effect that threw as it ran. */
+  readonly threw: (effect: Effect) => void;
+
+  /** The accessor of a prop the app may bind, which follows whether it is bound; undefined for the one Svelte makes. */
+  readonly bindable: (access: PropAccess) => PropAccessor | undefined;
 
   /** The state of a site: the one the version before had, or a new one. */
   readonly keep: <State>(site: StateSite & { readonly create: () => State }) => State;

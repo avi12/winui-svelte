@@ -1,7 +1,10 @@
 import { loadConfig } from "#src/config/load-config.js";
 import { isInsideFolder, PACKAGE_CODE_FOLDER, packageFolders } from "#src/vite/hot-swap/package-folders.js";
+import { componentCodeLine, importedSources, isTellingChanges } from "./code-mark.ts";
+import type { ImportTarget } from "./code-mark.ts";
 import { rewriteStates } from "./rewrite.ts";
 import { isBuildingRunner } from "./runner-build.ts";
+import { withoutFollower } from "./without-follower.ts";
 import path from "node:path";
 import type { Plugin, ResolvedConfig } from "vite";
 
@@ -43,56 +46,115 @@ function isPackageFile(file: string) {
  */
 export function keptStateSettings() {
   let root: string | undefined;
-  let isOn: Promise<boolean> | undefined;
+  let isBundling = false;
+  let settings: ReturnType<typeof readConfig> | undefined;
 
   async function readConfig(folder: string) {
     const { dev } = await loadConfig(folder);
-    return dev?.componentState !== false;
+    return {
+      isKeeping: dev?.componentState !== false,
+      isMoving: dev?.componentMoves !== false
+    };
+  }
+
+  async function read() {
+    if (root === undefined) {
+      return undefined;
+    }
+
+    settings ??= readConfig(root);
+    return await settings;
   }
 
   async function isKeeping() {
-    if (root === undefined) {
-      return false;
-    }
-
-    isOn ??= readConfig(root);
-    return await isOn;
+    const { isKeeping: isOn = false } = await read() ?? {};
+    return isOn;
   }
 
   return {
     /** Takes the settings of the Vite run. */
     configure({ command, isProduction, root: folder }: Pick<ResolvedConfig, "command" | "isProduction" | "root">) {
-      const isDevelopment = command === SERVE_COMMAND && !isProduction && !isBuildingRunner();
+      isBundling = command !== SERVE_COMMAND;
+      const isDevelopment = !isBundling && !isProduction && !isBuildingRunner();
       root = isDevelopment ? folder : undefined;
-      isOn = undefined;
+      settings = undefined;
     },
     /** Whether the state made in a file is kept. */
     async isKeptIn(file: string) {
       return !isPackageFile(path.resolve(file)) && await isKeeping();
     },
+    isKeeping,
+    /**
+     * Whether this Vite run bundles an app. A runner format build does not
+     * count: a dev run takes its threads over by their modules being the same.
+     */
+    isBundling: () => isBundling,
     /** How Svelte's runtime imports the component swap; undefined when no state is kept. */
     async swapModule() {
-      return await isKeeping() ? swapFile("index") : undefined;
+      const { isKeeping: isOn = false, isMoving = false } = await read() ?? {};
+      return isOn ? swapFile(isMoving ? "index" : "state-only") : undefined;
     }
   };
 }
 
-/** The pass over compiled components and runes modules that makes their `$state`s ones a hot update carries over. */
+/**
+ * The pass over compiled components and runes modules that makes their
+ * `$state`s ones a hot update carries over, and has each component say
+ * whether it is the one on screen. A build takes out of the package what
+ * would follow a component through its versions.
+ */
 export function componentStatePlugin(settings: ReturnType<typeof keptStateSettings>) {
   const plugin: Plugin = {
     name: "winui-svelte:component-state",
-    apply: SERVE_COMMAND,
     // After the hot swap's plugins, whose closures must be the app's own
     enforce: "post",
     async transform(code, id) {
-      const isRewritten = STATEFUL_PATTERN.test(id) && await settings.isKeptIn(id);
-      return isRewritten ? rewriteStates({
+      if (settings.isBundling()) {
+        const shipped = withoutFollower(code);
+        return shipped === null ? null : {
+          code: shipped,
+          map: null
+        };
+      }
+
+      const isStateful = STATEFUL_PATTERN.test(id) && await settings.isKeeping();
+      if (!isStateful) {
+        return null;
+      }
+
+      const program = this.parse(code);
+      const isComponent = COMPONENT_PATTERN.test(id);
+      const isPackaged = isPackageFile(path.resolve(id));
+      const rewritten = isPackaged ? null : rewriteStates({
         code,
-        program: this.parse(code),
+        program,
         id,
         runtimeImport: swapFile("keep"),
-        isComponent: COMPONENT_PATTERN.test(id)
-      }) : null;
+        isComponent
+      });
+
+      const targets = isComponent && !isPackaged ? await Promise.all(
+                                                           importedSources(program).map(async source => {
+        const resolved = await this.resolve(source, id);
+        return {
+          id: resolved?.id ?? source,
+          isExternal: resolved?.external !== undefined && resolved.external !== false
+        } satisfies ImportTarget;
+      })
+                                                         ) : [];
+      const isMarked = isComponent && targets.every(target => isTellingChanges(target) || isPackageFile(target.id));
+      const line = isMarked ? componentCodeLine({
+        code,
+        program
+      }) : undefined;
+      if (line === undefined) {
+        return rewritten;
+      }
+
+      return {
+        code: (rewritten?.code ?? code) + line,
+        map: rewritten?.map ?? null
+      };
     }
   };
   return plugin;

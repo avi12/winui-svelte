@@ -1,4 +1,4 @@
-import { KEEPER_END, keeperImport, keeperStart, sitesLine, withoutStateKeeping } from "./marks.ts";
+import { codeLine, KEEPER_END, keeperImport, keeperStart, sitesLine, withoutStateKeeping } from "./marks.ts";
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
@@ -31,6 +31,10 @@ export default function App() {
 ${sitesLine({
   component: "(App[$.HMR]?.fn ?? App)",
   sites: "[[1,0,\"Button\",\"a\",\"b\"]]"
+})}${codeLine({
+  component: "(App[$.HMR]?.fn ?? App)",
+  hash: "0a1b",
+  imports: ["$"]
 })}${keeperImport({
   names: "keepMade as $$keepMade, keepState as $$keepState",
   runtimeImport: "C:/package/dist/dev/component-swap/keep.js"

@@ -1,42 +1,21 @@
-import { noteComponentState } from "#src/dev/runtime/swap-report.js";
-import { holdNativeSyncs } from "#src/renderer/host/host.js";
-import type { StateSource, SvelteInternals } from "./internals.ts";
-import { claimPrevious, createRecord, forgetPrevious, joinOwner, locate } from "./records.ts";
-import type { ComponentRecord, StateEntry } from "./records.ts";
+import { noteContextRead } from "./moving/context-reads.ts";
+import { restoreValues } from "./handed-sources.ts";
+import type { HandedSource } from "./handed-sources.ts";
+import type { SvelteInternals } from "./internals.ts";
+import { createStateKeeper } from "./keeper.ts";
+import { createLiveAccessors } from "./moving/live-accessors.ts";
+import { plainProps } from "./moving/live-props.ts";
+import { createRowRoots } from "./moving/row-roots.ts";
+import { createUnwell } from "./moving/unwell.ts";
+import { claimPrevious, createRecord, joinOwner, locate } from "./records.ts";
+import type { ComponentRecord, LiveChild } from "./records.ts";
+import { createSession } from "./session.ts";
 import type { ComponentSite } from "./site-map.ts";
 import { COMPONENT_SITES } from "./slot.ts";
-import type { ComponentContext, ComponentSwap, MakingSite, StateSite } from "./slot.ts";
-import { addKept, addState, findPrevious, initialiserScope, miscountedStates, stateKey, statementScope } from "./states.ts";
-import type { Scope } from "./states.ts";
+import type { ComponentContext, ComponentSwap, Mounting, Rendering } from "./slot.ts";
+import { miscountedStates } from "./states.ts";
+import { createUpdates } from "./updates.ts";
 import path from "node:path";
-
-/** A mount of one version of a component, which its patched `hmr.js` reports to. */
-interface Mounting {
-  /** The object that stands for the instance through all its versions. */
-  readonly instance: object;
-
-  /** The version being mounted. */
-  readonly component: object;
-
-  /** The wrapper's file. */
-  readonly file: unknown;
-}
-
-// A source given to a new version, with the value it had.
-interface HandedSource {
-  readonly source: StateSource;
-  readonly value: unknown;
-}
-
-// The outermost swap under way: the records its mounts made, and the sources
-// they were given with the values those had.
-interface Session {
-  readonly records: ComponentRecord[];
-  handed: HandedSource[];
-
-  /** Lets the controls be brought in line with the tree: they are held until the swap ends. */
-  readonly releaseSyncs: () => void;
-}
 
 function isSites(value: unknown): value is readonly ComponentSite[] {
   return Array.isArray(value);
@@ -47,34 +26,15 @@ function sitesOf(component: object) {
   return isSites(sites) ? sites : [];
 }
 
-function isSource(value: unknown): value is StateSource {
-  return typeof value === "object" && value !== null;
-}
-
-// One outcome for each component file, however many instances of it (the rows
-// of a list) the swap mounted again.
-function reportStates(records: readonly ComponentRecord[]) {
-  for (const [file, instances] of Map.groupBy(records, record => record.file)) {
-    const entries = instances.flatMap(({ states }) => [...states.values()].flat());
-    const startedOver = new Map(instances.flatMap(instance => [...instance.startedOver]));
-    noteComponentState({
-      component: path.basename(file),
-      kept: entries.filter(({ isKept }) => isKept).length,
-      startedOver: [...startedOver].map(([name, reason]) => ({
-        name,
-        reason
-      }))
-    });
-  }
-}
-
 /**
  * Carries a component's `$state` over a hot update. Svelte's hot module
  * replacement mounts the new version beside the one on screen; while it does,
  * a `$state` whose name and initialiser are unchanged gets the source (or
  * proxy) itself, not a copy, so a timer or a promise of the old version goes
- * on writing to what is on screen. The components written inside are mounted
- * again and find the state of the one that stood in the same place.
+ * on writing to what is on screen. The components written inside are moved
+ * under the new version as they are (`moves.ts`), so an open flyout stays open;
+ * one that cannot move, as a context it read is another one, is made again and
+ * finds the state of the one that stood in the same place.
  *
  * What the old version's teardown (`onDestroy`, an effect's cleanup) writes to
  * a source it handed over is put back, so a save never shows it; a mutation
@@ -84,15 +44,26 @@ function reportStates(records: readonly ComponentRecord[]) {
  * field or a helper makes is kept only when the count for its label is equal
  * and its initialiser reads no parameter.
  *
- * @param internals - The Svelte runtime the components run on.
- * @returns The slot's functions, and `begin`, which `hmr.js` calls for each mount.
+ * @param options - The Svelte runtime the components run on, and whether the components in a saved one move or are made again with their state.
+ * @returns The slot's functions, and what `hmr.js` calls: `update` for each version that arrives, `render` for each component, `begin` for each mount.
  */
-export function createComponentSwap(svelte: SvelteInternals) {
+export function createComponentSwap({ svelte, isMoving }: {
+  readonly svelte: SvelteInternals;
+  readonly isMoving: boolean;
+}) {
   const recordsByContext = new WeakMap<ComponentContext, ComponentRecord>();
-  const recordsByInstance = new WeakMap<object, ComponentRecord>();
-  let session: Session | undefined;
+  const rows = createRowRoots(svelte);
+  const unwell = createUnwell(rows.effectAround);
+  const accessors = createLiveAccessors({
+    svelte,
+    placeRows: rows.placeRows
+  });
+  const update = createUpdates({
+    svelte,
+    isRetry: unwell.isRetry
+  });
+  let session: ReturnType<typeof createSession> | undefined;
   let entering: ComponentRecord | undefined;
-  let scope: Scope | undefined;
 
   // The component whose script or markup runs now for the first time. In a
   // derived or an effect a kept source would count as one it depends on.
@@ -102,147 +73,97 @@ export function createComponentSwap(svelte: SvelteInternals) {
     return isInitialising ? recordsByContext.get(current) : undefined;
   }
 
-  function runWithin<Made>({ within, create }: { readonly within: Scope; readonly create: () => Made }) {
-    const outer = scope;
-    scope = within;
-    try {
-      return create();
-    } finally {
-      scope = outer;
+  const { keep, within } = createStateKeeper({
+    svelte,
+    recordNow: initialisingRecord,
+    handOver(source) {
+      session?.handOver(source);
     }
-  }
-
-  // The kept value, as the new version holds it: a variable that is assigned
-  // for the first time in this version needs a source around its proxy.
-  function valueFor({ entry, isProxy }: { readonly entry: StateEntry; readonly isProxy: boolean }) {
-    if (entry.isProxy === isProxy) {
-      return entry.value;
-    }
-
-    const { value } = entry;
-    const isUnwrapped = isProxy && isSource(value);
-    return isUnwrapped ? value.v : svelte.source(value);
-  }
-
-  // Notes the value a source had, should the version it is given to not stay.
-  function handOver({ isProxy, value }: StateEntry) {
-    const isHeldBySource = !isProxy && isSource(value);
-    if (isHeldBySource) {
-      session?.handed.push({
-        source: value,
-        value: value.v
-      });
-    }
-  }
-
-  function isStateOf<State>(value: unknown): value is State {
-    return typeof value === "object" && value !== null;
-  }
-
-  function keep<State>({ create, ...site }: StateSite & { readonly create: () => State }) {
-    const record = initialisingRecord();
-    if (record === undefined) {
-      return create();
-    }
-
-    const outer = scope?.record === record ? scope : undefined;
-    const previous = findPrevious({
-      record,
-      site,
-      scope: outer
-    });
-    const value = previous === undefined ? undefined : valueFor({
-      entry: previous,
-      isProxy: site.isProxy === true
-    });
-    // A primitive that is never assigned is not state; it is what the initialiser says
-    const isCarried = previous !== undefined && isStateOf<State>(value);
-    if (isCarried) {
-      handOver(previous);
-      addKept({
-        record,
-        entry: {
-          ...previous,
-          isProxy: site.isProxy === true,
-          value
-        },
-        inner: outer?.inner
-      });
-      return value;
-    }
-
-    const entry: StateEntry = {
-      key: stateKey({
-        site,
-        scope: outer
-      }),
-      name: site.label,
-      signature: site.signature,
-      isProxy: site.isProxy === true,
-      isHelper: site.helper !== undefined,
-      isKept: false,
-      inner: [],
-      value: undefined
-    };
-    addState({
-      record,
-      entry,
-      inner: outer?.inner
-    });
-    const made = runWithin({
-      within: initialiserScope({
-        record,
-        entry,
-        outer
-      }),
-      create
-    });
-    entry.value = made;
-    return made;
-  }
-
-  function within<Made>({ create, ...site }: MakingSite & { readonly create: () => Made }) {
-    const record = initialisingRecord();
-    return record === undefined ? create() : runWithin({
-      within: statementScope({
-        record,
-        ...site
-      }),
-      create
-    });
-  }
+  });
 
   function entered(current: ComponentContext) {
+    rows.entered(current);
     const record = entering;
     entering = undefined;
     const component = current.function;
     const file: unknown = typeof component === "function" ? Object.getOwnPropertyDescriptor(component, svelte.fileSymbol)?.value : undefined;
     const isEntered = record !== undefined && record.file === file;
     if (isEntered) {
+      record.context = current;
       recordsByContext.set(current, record);
     }
   }
 
-  // Puts back what the script of a version that did not stay wrote to the
-  // sources it was given; the version on screen reads the same ones.
-  function restoreFrom(iFirst: number) {
-    const handed = session?.handed.splice(iFirst) ?? [];
-    svelte.untrack(() => {
-      for (const { source, value } of handed.toReversed()) {
-        if (source.v !== value) {
-          svelte.set(source, value);
-        }
-      }
+  function placeNow(file: string) {
+    return locate({
+      written: svelte.devStack,
+      context: svelte.componentContext,
+      effect: svelte.activeEffect,
+      file,
+      rows,
+      recordOf: context => recordsByContext.get(context)
     });
   }
 
-  function endSession() {
-    for (const record of session?.records ?? []) {
-      forgetPrevious(record);
+  // The live component that goes on where the new version renders one, if it can.
+  function moveHere({ file: wrapperFile, current, anchor, props }: Rendering) {
+    const parent = svelte.activeEffect;
+    const swapping = isMoving ? session : undefined;
+    const place = swapping && placeNow(String(wrapperFile));
+    const record = place && claimPrevious({
+      place,
+      isGoing: effect => swapping?.isGoing(effect) === true
+    });
+    const block = record?.child.block;
+    const isFound = swapping !== undefined && parent !== null && record !== undefined && block !== undefined;
+    if (!isFound) {
+      return undefined;
     }
 
-    session?.releaseSyncs();
-    session = undefined;
+    const { moves } = swapping;
+    const context = svelte.componentContext;
+    const canMove = !unwell.isBroken(record.child) && moves.canMove({
+      record,
+      current,
+      props,
+      context
+    });
+    if (!canMove) {
+      // Its state is there for the mount to take
+      place?.owner.claimed.delete(record);
+      return undefined;
+    }
+
+    moves.claim({
+      record,
+      block,
+      parent,
+      anchor,
+      context,
+      written: svelte.devStack,
+      place,
+      props
+    });
+    return record.child;
+  }
+
+  /**
+   * Called before a component is made.
+   *
+   * @param rendering - The component, where it goes and its props.
+   * @returns The instance: a live one (its `exports` are not those given), which moves here, or a new one, to be made with its `live.props`.
+   */
+  function render(rendering: Rendering) {
+    const { current, exports, props, setAnchor } = rendering;
+    const child: LiveChild = moveHere(rendering) ?? {
+      exports,
+      current,
+      live: isMoving ? accessors.propsOf(props) : plainProps(props),
+      setAnchor,
+      block: undefined,
+      record: undefined
+    };
+    return child;
   }
 
   /**
@@ -251,53 +172,79 @@ export function createComponentSwap(svelte: SvelteInternals) {
    * @param mounting - The instance, the version and the file.
    * @returns What to call as the mount goes on.
    */
-  function begin({ instance, component, file: wrapperFile }: Mounting) {
+  function begin({ component, file: wrapperFile, child }: Mounting) {
     const file = String(wrapperFile);
-    let replaced = recordsByInstance.get(instance);
-    const isOutermost = replaced !== undefined && session === undefined;
-    if (isOutermost) {
-      session = {
-        records: [],
-        handed: [],
-        releaseSyncs: holdNativeSyncs()
-      };
-      // A swap is one task: should its end never come, the controls must not stay as they were
-      const held = session;
-      queueMicrotask(() => held.releaseSyncs());
+    const block = svelte.activeEffect;
+    if (block !== null) {
+      child.block = block;
+      unwell.host({
+        effect: block,
+        child
+      });
     }
 
-    const iHanded = session?.handed.length ?? 0;
-    const place = replaced === undefined ? locate({
-      written: svelte.devStack,
-      context: svelte.componentContext,
-      effect: svelte.activeEffect,
-      file,
-      recordOf: current => recordsByContext.get(current)
-    }) : replaced.place;
+    let replaced = child.record;
+    const isOutermost = replaced !== undefined && session === undefined;
+    if (isOutermost) {
+      session = createSession({
+        svelte,
+        rows,
+        unwell
+      });
+    }
+
+    const mark = session?.mark();
+    session?.replace(replaced?.effect ?? null);
+    const place = replaced === undefined ? placeNow(file) : replaced.place;
     const barred = new Set<string>();
-    let settled: HandedSource[] = [];
+    let settled: readonly HandedSource[] = [];
     let record: ComponentRecord | undefined;
+
+    function takeBack() {
+      if (mark !== undefined) {
+        session?.takeBack(mark);
+      }
+    }
+
+    // A part of the old version that throws now must not hide why the new one did not stay
+    function undoMoves() {
+      try {
+        if (mark !== undefined) {
+          session?.undoMoves(mark);
+        }
+      } catch (error) {
+        process.emitWarning(`winui-svelte: ${path.basename(file)} went back to the version on screen, and a part of it could not render again: ${String(error)}`);
+      }
+    }
 
     // The version's effect holds on to these functions for as long as it
     // lives, so they let go of the versions here
-    function settle() {
+    function close() {
       entering = undefined;
       replaced = undefined;
       record = undefined;
 
       if (isOutermost) {
-        endSession();
+        const ended = session;
+        // First: a control that refuses its place must not make the next save part of this swap
+        session = undefined;
+        ended?.end();
       }
     }
 
     return {
       /** Called inside the version's effect, right before the component's function. */
       enter() {
-        restoreFrom(iHanded);
-        const claimed = replaced === undefined && place !== undefined ? claimPrevious(place) : undefined;
+        takeBack();
+        const claimed = replaced === undefined && place !== undefined ? claimPrevious({
+          place,
+          isGoing: effect => session?.isGoing(effect) === true
+        }) : undefined;
         record = createRecord({
           file,
+          component,
           sites: sitesOf(component),
+          child,
           place,
           effect: svelte.activeEffect,
           previous: replaced ?? claimed,
@@ -321,10 +268,38 @@ export function createComponentSwap(svelte: SvelteInternals) {
 
         return miscounted.length > 0;
       },
+      /**
+       * Called when the version mounted beside the one before: moves the live
+       * components it renders under it.
+       *
+       * @returns What was thrown, with everything moved back; null when the version can stay.
+       */
+      settle() {
+        if (replaced === undefined) {
+          return null;
+        }
+
+        try {
+          session?.moves.settle();
+          return null;
+        } catch (error) {
+          undoMoves();
+          return error ?? new Error(`${path.basename(file)} threw nothing that says why`);
+        }
+      },
       /** Called when the version threw while mounting, once its effects are gone. */
       rollBack() {
-        restoreFrom(iHanded);
-        settle();
+        unwell.failedToMount({
+          child,
+          component
+        });
+        takeBack();
+
+        if (mark !== undefined) {
+          session?.keepReplaced(mark);
+        }
+
+        close();
       },
       /**
        * Called when the version is on screen, right before the one before is
@@ -333,41 +308,62 @@ export function createComponentSwap(svelte: SvelteInternals) {
        * write to them, and the screen must not show that.
        */
       settling() {
-        settled = (session?.handed.slice(iHanded) ?? []).map(({ source }) => ({
-          source,
-          value: source.v
-        }));
+        settled = mark === undefined ? [] : session?.valuesSince(mark) ?? [];
       },
       /** Called when the version is on screen and the one before is gone. */
       commit() {
-        svelte.untrack(() => {
-          for (const { source, value } of settled.toReversed()) {
-            if (source.v !== value) {
-              svelte.set(source, value);
-            }
+        try {
+          if (isOutermost) {
+            session?.moves.finish();
           }
-        });
-        settled = [];
 
-        if (record !== undefined) {
-          recordsByInstance.set(instance, record);
+          restoreValues({
+            svelte,
+            handed: settled
+          });
+          settled = [];
+        } finally {
+          if (record !== undefined) {
+            child.record = record;
+            unwell.mounted(child);
+          }
+
+          if (isOutermost) {
+            session?.report();
+          }
+
+          close();
         }
-
-        const swapped = isOutermost ? session?.records ?? [] : [];
-        reportStates(swapped.filter(({ isLive, previous }) => isLive && previous !== undefined));
-
-        settle();
       }
     };
   }
 
   const slot: ComponentSwap = {
     entered,
+    readContexts({ context, keys }) {
+      for (const key of keys) {
+        noteContextRead({
+          context,
+          key,
+          recordOf: around => recordsByContext.get(around)
+        });
+      }
+    },
+    threw(effect) {
+      // What throws during a save is taken back with it
+      if (session === undefined) {
+        unwell.threw(effect);
+      }
+    },
+    leaving: branch => session?.moves.leave(branch),
+    bindable: accessors.bindable,
     keep,
     within
   };
   return {
     slot,
-    begin
+    begin,
+    render,
+    update
   };
 }

@@ -12,9 +12,14 @@ import { fileURLToPath } from "node:url";
 interface RuntimeOptions {
   /** Whether a hot update keeps a component's state, as under a dev server (for a test). */
   readonly isKeepingState?: boolean;
+
+  /** Whether the components in a saved one move; false for what `dev.componentMoves: false` does. */
+  readonly isMoving?: boolean;
 }
 
-const COMPONENT_SWAP_MODULE = new URL(`../../dev/component-swap/index${path.extname(import.meta.filename)}`, import.meta.url).href;
+function swapModule({ isKeepingState = false, isMoving = true }: { readonly [Key in keyof RuntimeOptions]: RuntimeOptions[Key] | undefined }) {
+  return isKeepingState ? new URL(`../../dev/component-swap/${isMoving ? "index" : "state-only"}${path.extname(import.meta.filename)}`, import.meta.url).href : undefined;
+}
 
 /**
  * Node module hooks that run `.svelte` files from source: Svelte resolves to
@@ -25,7 +30,7 @@ const COMPONENT_SWAP_MODULE = new URL(`../../dev/component-swap/index${path.extn
  *
  * @param options - What each component is compiled with (for a test, the module that turns on transitions), and how Svelte's runtime is read.
  */
-export function svelteHooks({ isKeepingState = false, ...options }: CompileOptions & RuntimeOptions = {}) {
+export function svelteHooks({ isKeepingState, isMoving, ...options }: CompileOptions & RuntimeOptions = {}) {
   const hooks: RegisterHooksOptions = {
     resolve: resolveSvelte,
     load(url, context, nextLoad) {
@@ -37,7 +42,10 @@ export function svelteHooks({ isKeepingState = false, ...options }: CompileOptio
           source: patchSvelteRuntime({
             filename: url,
             source: String(loaded.source),
-            swapModule: isKeepingState ? COMPONENT_SWAP_MODULE : undefined
+            swapModule: swapModule({
+              isKeepingState,
+              isMoving
+            })
           })
         } : loaded;
       }
@@ -57,7 +65,11 @@ export function svelteHooks({ isKeepingState = false, ...options }: CompileOptio
   return hooks;
 }
 
-function registerBunPlugin({ isKeepingState = false, ...options }: CompileOptions & RuntimeOptions) {
+function registerBunPlugin({ isKeepingState, isMoving, ...options }: CompileOptions & RuntimeOptions) {
+  const swap = swapModule({
+    isKeepingState,
+    isMoving
+  });
   Bun.plugin({
     name: "winui-svelte",
     setup(build) {
@@ -74,7 +86,7 @@ function registerBunPlugin({ isKeepingState = false, ...options }: CompileOption
         const contents = isPatchedRuntime(filename) ? patchSvelteRuntime({
           filename,
           source,
-          swapModule: isKeepingState ? fileURLToPath(COMPONENT_SWAP_MODULE) : undefined
+          swapModule: swap === undefined ? undefined : fileURLToPath(swap)
         }) : source;
         return {
           contents,

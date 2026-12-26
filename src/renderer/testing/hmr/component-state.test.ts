@@ -1,85 +1,18 @@
 import { devRegistry } from "#src/dev/runtime/dev-registry.js";
-import { hotComponents, swapVersion } from "#src/renderer/testing/hmr/hot-components.js";
-import { outline, probeRenderer } from "#src/renderer/testing/tree-probe.js";
-import { isBun } from "#src/runtime/runtime-engine.js";
-import { registerSvelte } from "#src/vite/runtime/loader.js";
+import { garbageCollector, savedComponents } from "#src/renderer/testing/hmr/saved-components.js";
 import { HOT_UPDATE_FAILED } from "#src/vite/runtime/runtime-patch.js";
 import assert from "node:assert/strict";
 import { after, test } from "node:test";
-import { setFlagsFromString } from "node:v8";
-import { runInNewContext } from "node:vm";
-import type { Component } from "svelte";
-import { z } from "zod";
 
 // What a saved component keeps: its $state goes over to the new version, and
 // so does that of the components written in it. `component-swap/swap.ts` does
 // it, from Svelte's runtime read as a dev server reads it.
 
-process.env["NODE_ENV"] = "development";
-registerSvelte({ isKeepingState: true });
+const { show, versions, hot } = await savedComponents();
 const { flushSync } = await import("svelte");
-const SVELTE_INTERNALS = "svelte/internal/client";
-const { HMR: hmrSymbol } = z.object({ HMR: z.symbol() }).parse(await import(SVELTE_INTERNALS));
-const { mountOnTree } = await import("#src/renderer/tree/document.js");
-const hot = hotComponents();
 after(() => hot.remove());
 
 const SAVES_PER_COUNT = 50;
-
-type Actions = Record<string, () => unknown>;
-
-// Mounts a component whose script hands functions out through its `expose`
-// prop; `calls` always holds the latest version's.
-function show({ component, props = {} }: { component: Component<Record<string, unknown>>; props?: Record<string, unknown> }) {
-  const target = probeRenderer.createFragment();
-  const calls: Actions = {};
-  mountOnTree({
-    component,
-    props: {
-      ...props,
-      expose: (actions: Actions) => Object.assign(calls, actions)
-    },
-    renderer: probeRenderer,
-    target
-  });
-  flushSync();
-  return {
-    calls,
-    text: () => [...outline(target).matchAll(/fake-text-block\(("[^"]*")\)/gu)].map(([, text]) => text).join(" "),
-    run(name: string) {
-      const result = calls[name]?.();
-      flushSync();
-      return result;
-    },
-    save(next: object) {
-      swapVersion({
-        mounted: component,
-        next,
-        hmrSymbol
-      });
-      flushSync();
-    }
-  };
-}
-
-async function versions({ name, sources }: { name: string; sources: readonly string[] }) {
-  const loaded: Component<Record<string, unknown>>[] = [];
-  for (const source of sources) {
-    loaded.push(
-      await hot.load({
-      name,
-      source
-    })
-    );
-  }
-
-  const [first, ...rest] = loaded;
-  assert.ok(first !== undefined);
-  return {
-    first,
-    rest
-  };
-}
 
 // The lines of a component: a script, then one text block for each expression.
 function component({ script, texts, markup = "" }: { script: string; texts: readonly string[]; markup?: string }) {
@@ -398,16 +331,6 @@ test("a version that cannot mount leaves the state as it was, and the next good 
   shown.save(fixed);
   assert.equal(shown.text(), "\"fixed 1\"");
 });
-
-function garbageCollector() {
-  if (isBun()) {
-    const { gc } = z.looseObject({ gc: z.custom<(isSynchronous: boolean) => void>(value => typeof value === "function") }).parse({ ...Bun });
-    return () => gc(true);
-  }
-
-  setFlagsFromString("--expose-gc");
-  return z.custom<() => void>(value => typeof value === "function").parse(runInNewContext("gc"));
-}
 
 test("a hundred saves keep a constant number of old versions in memory", async () => {
   const collect = garbageCollector();

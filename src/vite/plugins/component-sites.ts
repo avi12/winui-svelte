@@ -38,6 +38,18 @@ export function componentSites(markup: string) {
 }
 
 /**
+ * The expression that reaches what a compiled module wraps for hot updates:
+ * the wrapper stays through every version, what it wraps is this one.
+ *
+ * @param code - What the component compiled to.
+ * @returns The expression; undefined when it was compiled without hot updates.
+ */
+export function hotComponentIn(code: string) {
+  const name = HOT_EXPORT.exec(code)?.[1];
+  return name === undefined ? undefined : `(${name}[$.HMR]?.fn ?? ${name})`;
+}
+
+/**
  * Gives a compiled component the list of the components it writes, by which
  * a hot update finds each one's state again (`component-swap/records.ts`).
  *
@@ -48,13 +60,11 @@ export function withComponentSites({ markup, code }: {
   readonly markup: string;
   readonly code: string;
 }) {
-  const name = HOT_EXPORT.exec(code)?.[1];
-  if (name === undefined) {
+  const component = hotComponentIn(code);
+  if (component === undefined) {
     return code;
   }
 
-  // The wrapper stays through every version; what it wraps is this one
-  const component = `(${name}[$.HMR]?.fn ?? ${name})`;
   return `${code}${sitesLine({
     component,
     sites: JSON.stringify(componentSites(markup))
