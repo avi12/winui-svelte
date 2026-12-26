@@ -1125,6 +1125,21 @@ Limits
   to `startDev` does not reach a build, so name it in `dev.configFile`, and
   `buildApp`'s own `config` (the bundles' settings) is not used
 
+### Dev server generation (`winui-svelte/dev/server-generation`)
+
+The dev server runs in a generation that the kernel replaces while the app runs;
+the module is the entry a generation's thread starts, and the kernel loads it
+by this subpath, an app never imports it
+`NEEDS_KERNEL` is the kernel version a generation needs: a generation started
+by an older kernel reports a failure and waits until the app starts again
+
+### Part stop reasons (`winui-svelte/entrypoints`)
+
+`PartStopReason` names why a part's `stop` runs: `RESTART` (a save or
+`winui part` stops it to start it again, so a child it owns may be handed over
+through the returned state), `REMOVED` (a save took it off the list) and `QUIT`
+(the app quits: release everything); `guide/hot-swap-parts.md` has the table
+
 ### Inspector (`winui-svelte/dev/inspector`)
 
 `startDev({ ..., inspector: true })` lets a local tool read the running app;

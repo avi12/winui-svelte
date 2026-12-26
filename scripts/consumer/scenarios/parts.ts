@@ -168,7 +168,7 @@ export const partsSwap: Scenario = {
       // Neither this save nor the ones after it run the migrations
       await saved({
         edits: [["migrations begins one", "migrations begins two"]],
-        shown: /part migrations is pending \(changed\): it runs when the app next starts/u,
+        shown: /part migrations is pending \(changed\): run it with `winui part migrations` or start the app again/u,
         started: []
       });
 

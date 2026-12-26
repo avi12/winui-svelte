@@ -6,6 +6,7 @@ import path from "node:path";
 import { test } from "node:test";
 import { pathToFileURL } from "node:url";
 import { Worker } from "node:worker_threads";
+import { isBun } from "#src/runtime/runtime-engine.js";
 
 // A thread that resolves svelte from a folder it is given gets that folder's svelte, whatever else is installed
 test("a thread resolves a held package from the folder it is given", async () => {
@@ -38,7 +39,8 @@ import(workerData.module).then(async ({ resolveFromHeldRoots }) => {
   );
   try {
     const [answer] = await once(worker, "message");
-    assert.equal(answer, "held");
+    // Bun has no module hooks, so the thread keeps the package it was installed with (`resolveFromHeldRoots` returns false)
+    assert.equal(answer, isBun() ? "installed" : "held");
   } finally {
     await worker.terminate();
     rmSync(folder, {
