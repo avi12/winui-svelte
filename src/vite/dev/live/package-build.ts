@@ -1,4 +1,4 @@
-import { hasBuildManifest, incompleteFile } from "./dependencies/build-manifest.ts";
+import { hasBuildManifest, incompleteFolder } from "./dependencies/build-manifest.ts";
 import { INSTALL_QUIET_MILLISECONDS } from "./dependencies/install-settled.ts";
 import { isInsideFolder, packageFolders } from "#src/vite/hot-swap/package-folders.js";
 import { existsSync } from "node:fs";
@@ -49,7 +49,7 @@ function isInstallWhole(folder: string) {
     return true;
   }
 
-  const isWhole = incompleteFile(folder) === undefined;
+  const isWhole = incompleteFolder(folder) === undefined;
   if (isWhole) {
     wholeAt.set(folder, writeCount);
   }

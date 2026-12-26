@@ -1,8 +1,8 @@
-import { BUILD_MANIFEST_FILE } from "./build-manifest.ts";
+import { BUILD_MANIFEST_FILE, incompleteFolder, measureFolders } from "./build-manifest.ts";
 import { waitForInstall } from "./install-settled.ts";
 import { removeFolder } from "#test/support/remove-folder.ts";
 import assert from "node:assert/strict";
-import { mkdirSync, mkdtempSync, realpathSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { test } from "node:test";
@@ -26,23 +26,48 @@ function packageIn(parent: string) {
   return root;
 }
 
+// A build with its manifest, and a file the published package leaves out
+function writeWhole(dist: string) {
+  mkdirSync(path.join(dist, "inner"), { recursive: true });
+  writeFileSync(path.join(dist, "first.js"), "12345");
+  writeFileSync(path.join(dist, "second.js"), "123456");
+  writeFileSync(path.join(dist, "inner", "third.js"), "1234567");
+  writeFileSync(path.join(dist, "inner", "x-test-support.js"), "1");
+  const unpublished = ["**/*-test-support.*"];
+  writeFileSync(
+    path.join(dist, BUILD_MANIFEST_FILE), JSON.stringify({
+    version: "1.0.0",
+    unpublished,
+    folders: measureFolders({
+      distFolder: dist,
+      unpublished
+    })
+  })
+  );
+}
+
+test("a published copy is whole without the files the package leaves out", async () => {
+  const parent = realpathSync.native(mkdtempSync(path.join(tmpdir(), "winui-install-")));
+  try {
+    const dist = path.join(packageIn(parent), "dist");
+    writeWhole(dist);
+    assert.equal(incompleteFolder(dist), undefined);
+    rmSync(path.join(dist, "inner", "x-test-support.js"));
+    assert.equal(incompleteFolder(dist), undefined);
+    writeFileSync(path.join(dist, "inner", "third.js"), "123");
+    assert.equal(incompleteFolder(dist), "inner");
+  } finally {
+    await removeFolder(parent);
+  }
+});
+
 test("a package with a build manifest is whole only once every file has its full size", async () => {
   const parent = realpathSync.native(mkdtempSync(path.join(tmpdir(), "winui-install-")));
   try {
     const root = packageIn(parent);
     const dist = path.join(root, "dist");
-    writeFileSync(
-      path.join(dist, BUILD_MANIFEST_FILE), JSON.stringify({
-      version: "1.0.0",
-      bindings: "x",
-      files: {
-        "first.js": 5,
-        "second.js": 6,
-        "third.js": 7
-      }
-    })
-    );
-    writeFileSync(path.join(dist, "first.js"), "12345");
+    writeWhole(dist);
+    rmSync(path.join(dist, "inner", "third.js"));
     // The second file is there, but cut short
     writeFileSync(path.join(dist, "second.js"), "12");
     let settledAt = 0;
@@ -59,7 +84,7 @@ test("a package with a build manifest is whole only once every file has its full
     writeFileSync(path.join(dist, "second.js"), "123456");
     await sleep(GAP_MILLISECONDS);
     assert.equal(settledAt, 0, "settled before the last file arrived");
-    writeFileSync(path.join(dist, "third.js"), "1234567");
+    writeFileSync(path.join(dist, "inner", "third.js"), "1234567");
     await waiting;
     assert.ok(settledAt >= GAP_MILLISECONDS * 2, `settled after ${settledAt} ms`);
   } finally {

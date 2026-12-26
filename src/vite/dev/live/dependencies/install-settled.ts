@@ -1,4 +1,4 @@
-import { incompleteFile, readBuildManifest } from "./build-manifest.ts";
+import { incompleteFolder, readBuildManifest } from "./build-manifest.ts";
 import { manifestAt } from "./package-identity.ts";
 import { watch } from "node:fs";
 import type { FSWatcher } from "node:fs";
@@ -27,7 +27,13 @@ export interface InstallWait {
   readonly lastWrite: (root: string) => number;
   /** Whether an install is known to be coming (a dependency was declared): nothing is whole before a write was seen, or `startLimitMilliseconds` passed. */
   readonly isExpected?: boolean;
+  /** Whether the expected install is known to have written already, as by a file the app has loaded. */
+  readonly isUnderway?: () => boolean;
   readonly startLimitMilliseconds?: number;
+  /** Whether what the app declares is there; while a folder is being replaced it is in none of `roots`. */
+  readonly isComplete?: () => boolean;
+  /** Ends the wait, as the server closes. */
+  readonly signal?: AbortSignal | undefined;
   readonly now?: () => number;
   readonly quietMilliseconds?: number;
   readonly pollMilliseconds?: number;
@@ -64,23 +70,25 @@ function versionsOf(roots: readonly string[]) {
   return roots.map(root => manifestAt(root)?.version ?? "").join("\n");
 }
 
-function isWhole({ root, isQuiet }: {
+/** Whether the package in `root` has all of its files, as far as its build manifest or a quiet while tells. */
+export function isWhole({ root, isQuiet }: {
   root: string;
   isQuiet: boolean;
 }) {
   const dist = path.join(root, DIST_FOLDER);
-  const hasManifest = readBuildManifest(dist) !== undefined;
-  return hasManifest ? incompleteFile(dist) === undefined : isQuiet;
+  // A manifest of another version than the package's is that of the files being replaced
+  const hasManifest = readBuildManifest(dist)?.version === (manifestAt(root)?.version ?? "");
+  return hasManifest ? incompleteFolder(dist) === undefined : isQuiet;
 }
 
 /**
  * Resolves once every package of `roots` is whole and its version reads the
  * same twice in a row.
  *
- * @returns Whether it is settled; false when the limit passed first.
+ * @returns Whether it is settled; false when the limit passed, or the signal ended the wait, first.
  */
 export async function waitForInstall({
-  roots, lastWrite, isExpected = false, startLimitMilliseconds = START_LIMIT_MILLISECONDS, now = () => performance.now(),
+  roots, lastWrite, isExpected = false, isUnderway = () => false, isComplete = () => true, signal, startLimitMilliseconds = START_LIMIT_MILLISECONDS, now = () => performance.now(),
   quietMilliseconds = INSTALL_QUIET_MILLISECONDS,
   pollMilliseconds = POLL_MILLISECONDS,
   limitMilliseconds = INSTALL_LIMIT_MILLISECONDS
@@ -93,8 +101,8 @@ export async function waitForInstall({
     const isSame = current === previous;
     previous = current;
     // What was written before the wait began is no sign of an install that follows it
-    const hasStarted = !isExpected || roots.some(root => lastWrite(root) > started) || now() - started > startLimitMilliseconds;
-    const isSettled = hasStarted && isSame && roots.every(root => isWhole({
+    const hasStarted = !isExpected || isUnderway() || roots.some(root => lastWrite(root) > started) || now() - started > startLimitMilliseconds;
+    const isSettled = hasStarted && isSame && isComplete() && roots.every(root => isWhole({
       root,
       isQuiet: now() - Math.max(lastWrite(root), started) >= quietMilliseconds
     }));
@@ -102,8 +110,8 @@ export async function waitForInstall({
       return true;
     }
 
-    const isLate = now() - started > limitMilliseconds;
-    if (isLate) {
+    const isOver = signal?.aborted === true || now() - started > limitMilliseconds;
+    if (isOver) {
       return false;
     }
   }

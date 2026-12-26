@@ -1,4 +1,4 @@
-import { BUILD_MANIFEST_FILE } from "#src/vite/dev/live/dependencies/build-manifest.js";
+import { BUILD_MANIFEST_FILE, measureFolders } from "#src/vite/dev/live/dependencies/build-manifest.js";
 import { INSTALL_QUIET_MILLISECONDS } from "#src/vite/dev/live/dependencies/install-settled.js";
 import { BUILD_SETTLE_MILLISECONDS, BUILD_STAMP, packageBuildBatch, packageBuilt } from "#src/vite/dev/live/package-build.js";
 import assert from "node:assert/strict";
@@ -71,17 +71,19 @@ function installedWithManifest() {
   const root = mkdtempSync(path.join(tmpdir(), "package-build-"));
   const folder = path.join(root, "dist");
   mkdirSync(folder, { recursive: true });
+  writeFileSync(path.join(folder, "index.js"), "123456");
+  writeFileSync(path.join(folder, "late.js"), "1234");
   writeFileSync(
     path.join(folder, BUILD_MANIFEST_FILE), JSON.stringify({
     version: "1.0.0",
-    bindings: "x",
-    files: {
-      "index.js": 6,
-      "late.js": 4
-    }
+    unpublished: [],
+    folders: measureFolders({
+      distFolder: folder,
+      unpublished: []
+    })
   })
   );
-  writeFileSync(path.join(folder, "index.js"), "123456");
+  rmSync(path.join(folder, "late.js"));
   return {
     root,
     folder
