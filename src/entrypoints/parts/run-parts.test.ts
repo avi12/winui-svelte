@@ -293,6 +293,8 @@ test("a new ASKED part is pending, never started by a sync", async () => {
      events 
   })]);
   events.length = 0;
+  const lines: string[] = [];
+  groupOf().say = line => lines.push(line);
   await save([fake({
      name: "storage",
      events 
@@ -302,6 +304,8 @@ test("a new ASKED part is pending, never started by a sync", async () => {
      rerun: PartRerun.ASKED 
   })]);
   assert.deepEqual(events, []);
+  // It names what a person can do: there is no command that runs a part
+  assert.ok(lines.includes("part install is pending (not started): it runs when the app next starts"), lines.join("\n"));
   assert.equal(listParts().find(part => part.name === "install")?.status, PartStatus.PENDING);
   await save([fake({
      name: "storage",

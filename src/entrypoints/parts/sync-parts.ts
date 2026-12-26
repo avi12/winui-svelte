@@ -6,7 +6,7 @@ import { orderedParts, startPart, stopPart } from "./part-lifecycle.ts";
 import { wiringSignature } from "./wiring-signature.ts";
 import { onDevSwap } from "#src/dev/runtime/swap-report.js";
 
-/** Where a part stands, as `winui part` lists it. */
+/** Where a part stands, as `listParts` tells it. */
 export const PartStatus = {
   RUNNING: "running",
   /** Only a person may start it again. */
@@ -32,7 +32,6 @@ export const PendingPartOutcome = {
   RAN: "ran",
   NOT_PENDING: "not-pending"
 } as const;
-
 
 function isAllowed({ part, mayRun }: {
   readonly part: Part;
@@ -63,7 +62,7 @@ function markPending({ group, name, reason }: {
   }
 
   group.pending.set(name, reason);
-  group.say(`part ${name} is pending (${reason}): run winui part ${name}`);
+  group.say(`part ${name} is pending (${reason}): it runs when the app next starts`);
 }
 
 // A part restarts when its wiring changed or a part it uses restarts; an ASKED
