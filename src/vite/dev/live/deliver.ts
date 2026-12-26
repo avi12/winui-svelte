@@ -1,4 +1,5 @@
-import { finishOf, transactionOf } from "./dependencies/install-messages.ts";
+import { finishOf, startOf } from "./dependencies/install-messages.ts";
+import type { InstallStart } from "./dependencies/install-messages.ts";
 import { LiveEvent } from "./events.ts";
 import type { installLiveNode } from "./node.ts";
 import { errorOf } from "#src/vite/compile/diagnostics.js";
@@ -18,8 +19,8 @@ export function isHotPayload(value: unknown): value is HotPayload {
 export function createDelivery({ log, live, revalidate, finishInstall, reloadInPlace, reportResult, reportFailure, handle }: {
   readonly log: SwapLog;
   readonly live: ReturnType<typeof installLiveNode>;
-  /** Takes what the server answers differently; with a transaction (`install-messages.ts`), as part of a change that every thread keeps or none does. */
-  readonly revalidate: (transaction: number | undefined) => Promise<void>;
+  /** Takes what the server answers differently; with a start (`install-messages.ts`), as part of a change that every thread keeps or none does. */
+  readonly revalidate: (start: InstallStart | undefined) => Promise<void>;
   /** Takes the server's decision on a transaction. */
   readonly finishInstall: (finish: NonNullable<ReturnType<typeof finishOf>>) => void;
   readonly reloadInPlace: (triggeredBy: string | undefined) => Promise<void>;
@@ -51,8 +52,8 @@ export function createDelivery({ log, live, revalidate, finishInstall, reloadInP
 
     const isRevalidation = message.type === "custom" && message.event === LiveEvent.REVALIDATE;
     if (isRevalidation) {
-      const transaction = transactionOf(message.type === "custom" ? message.data : undefined);
-      queue(() => revalidate(transaction));
+      const start = startOf(message.type === "custom" ? message.data : undefined);
+      queue(() => revalidate(start));
       return;
     }
 

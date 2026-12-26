@@ -1,7 +1,8 @@
 import { reportRecovery, reportSwapFailure } from "#src/dev/attach/dev-log.js";
 import { hasEntryStarted } from "#src/dev/workers/entry-started.js";
 import { commitSwap, rollBackSwap } from "#src/dev/runtime/swap-report.js";
-import { finishOf, resultMessage, transactionOf } from "#src/vite/dev/live/dependencies/install-messages.js";
+import { finishOf, resultMessage, startOf } from "#src/vite/dev/live/dependencies/install-messages.js";
+import type { InstallStart } from "#src/vite/dev/live/dependencies/install-messages.js";
 import { isHotPayload } from "#src/vite/dev/live/deliver.js";
 import { LiveEvent } from "#src/vite/dev/live/events.js";
 import { installLiveNode } from "#src/vite/dev/live/node.js";
@@ -10,7 +11,7 @@ import { LOG_EVENT } from "#src/vite/dev/runner.js";
 import type { SwapResult } from "#src/vite/dev/swap/state/swap-result.js";
 import { SwapResultKind } from "#src/vite/dev/swap/state/swap-result.js";
 import { createSwapCollector } from "#src/vite/dev/swap/collector.js";
-import { createInstallSwap } from "#src/vite/dev/swap/install-swap.js";
+import { beginInstall, createInstallSwap } from "#src/vite/dev/swap/install-swap.js";
 import { createSwapRunner } from "#src/vite/dev/swap/hmr-hooks.js";
 import { swapLog } from "#src/vite/dev/swap/swap-log.js";
 import type { HotPayload } from "vite";
@@ -147,16 +148,28 @@ export function createWorkerModuleRunner(peer: Peer) {
   setTimeout(() => {
     import("#src/vite/dev/swap/change/take-changes.js").catch(() => undefined);
   }, PRELOAD_MILLISECONDS).unref();
-  async function takeRebuild(transaction?: number) {
-    const { takeChanges } = await import("#src/vite/dev/swap/change/take-changes.js");
-    const taken = await takeChanges({
-      swap,
-      log,
-      isDeferred: transaction !== undefined,
-      onKept({ url, failure }) {
-        reportSwapFailure({
-          file: swap.runner.evaluatedModules.getModuleByUrl(url)?.file ?? url,
-          detail: errorOf(failure).message
+  async function takeRebuild(start?: InstallStart) {
+    const transaction = start?.transaction;
+    const taken = await install.attempt({
+      transaction,
+      async take() {
+        beginInstall({
+          start,
+          live,
+          runner: swap.runner
+        });
+        const { takeChanges } = await import("#src/vite/dev/swap/change/take-changes.js");
+        return takeChanges({
+          swap,
+          log,
+          saidHeld: new Set(start?.held.map(({ name }) => name)),
+          isDeferred: transaction !== undefined,
+          onKept({ url, failure }) {
+            reportSwapFailure({
+              file: swap.runner.evaluatedModules.getModuleByUrl(url)?.file ?? url,
+              detail: errorOf(failure).message
+            });
+          }
         });
       }
     });
@@ -216,8 +229,8 @@ export function createWorkerModuleRunner(peer: Peer) {
     // A finished rebuild of the package (`live/package-build.ts`), taken as one batch.
     const isRevalidation = message.type === "custom" && message.event === LiveEvent.REVALIDATE;
     if (isRevalidation) {
-      const transaction = transactionOf(message.data);
-      reloads = reloads.then(() => takeRebuild(transaction)).catch((error: unknown) => reportFailure(errorOf(error)));
+      const start = startOf(message.data);
+      reloads = reloads.then(() => takeRebuild(start)).catch((error: unknown) => reportFailure(errorOf(error)));
       return;
     }
 

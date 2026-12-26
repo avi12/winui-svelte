@@ -1,8 +1,9 @@
 import { briefAnswers } from "#src/vite/dev/live/brief-answers.js";
+import { bindingsDigest } from "./build-manifest.ts";
 import { heldFile, isHeldCopy } from "./held-package.ts";
 import { handedFile } from "./handed-packages.ts";
 import type { HandedPackage } from "./handed-packages.ts";
-import { hasManifest, installedRootOf, isInNodeModules, isLinkTo, isSameFolder, lookUp, manifestAt, ownPackageName } from "./package-identity.ts";
+import { hasManifest, installedRootOf, isInNodeModules, isLinkTo, isSameFolder, lookUp, manifestAt, ownPackageName, requirementsAt } from "./package-identity.ts";
 import { forgetFolders, installed, ownerOf, packageOfId, readRoot, registry, rootOf } from "./package-registry.ts";
 import type { ServedPackage } from "./package-registry.ts";
 import { namePackageFolder } from "#src/vite/hot-swap/package-folders.js";
@@ -29,7 +30,8 @@ const relocated = briefAnswers(() => {
 
 /** Everything known, to give to a server in another thread (`restore`). */
 export function snapshot() {
-  return structuredClone(registry) satisfies ServedPackagesSnapshot;
+  const plain: ServedPackagesSnapshot = structuredClone(registry);
+  return plain;
 }
 
 /** Drops what is remembered of the disk, which an install made out of date. */
@@ -286,7 +288,11 @@ function arrive(root: string) {
     name: manifest.name,
     version: manifest.version,
     now: root,
-    importers: []
+    importers: [],
+    ...manifest.name === ownPackageName() && {
+      requirements: requirementsAt(root),
+      bindings: bindingsDigest(path.join(root, BUILT_FOLDER_NAME))
+    }
   });
 }
 

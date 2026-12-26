@@ -367,3 +367,106 @@ for (const [order, files] of [["first", REPLACED_FILES], ["last", REPLACED_FILES
     }
   });
 }
+
+test("a package's subpath imported by name is answered again, by the url first given, after the server started again", async () => {
+  const parent = realpathSync.native(mkdtempSync(path.join(tmpdir(), "winui-subpath-")));
+  writeAll({
+    parent,
+    files: {
+      "app/package.json": "{ \"name\": \"app\", \"version\": \"1.0.0\", \"type\": \"module\" }\n",
+      "app/node_modules/dep/package.json": "{ \"name\": \"dep\", \"version\": \"1.0.0\", \"type\": \"module\", \"exports\": { \"./state\": \"./dist/state.js\" } }\n",
+      "app/node_modules/dep/dist/state.js": "export const state = 1;\n"
+    }
+  });
+  const channel = new MessageChannel();
+  const server = await startModuleServer({
+    root: path.join(parent, "app"),
+    port: channel.port1,
+    config: {
+      environments: {
+        [WINDOW_ENVIRONMENT]: {
+          resolve: {
+            noExternal: ["dep"]
+          }
+        }
+      }
+    }
+  });
+  try {
+    const first = await server.environments[WINDOW_ENVIRONMENT]?.fetchModule("dep/state", undefined, { cached: false });
+    assert.ok(first !== undefined && "url" in first);
+    await server.restart();
+    const again = await server.environments[WINDOW_ENVIRONMENT]?.fetchModule(first.url, undefined, { cached: false });
+    assert.deepEqual(again, first);
+  } finally {
+    await server.close();
+    channel.port1.close();
+    rmSync(parent, {
+      recursive: true,
+      force: true
+    });
+  }
+});
+
+test("a file that is the same in the checkout and in the installed package is the same code, its source map too", async () => {
+  const parent = realpathSync.native(mkdtempSync(path.join(tmpdir(), "winui-mapped-")));
+  const files = {
+    "package.json": "{ \"name\": \"mapped\", \"version\": \"1.0.0\", \"type\": \"module\", \"exports\": { \".\": \"./index.js\" } }\n",
+    "index.js": "export const mapped = 1;\n//# sourceMappingURL=index.js.map",
+    "index.js.map": JSON.stringify({
+      version: 3,
+      file: "index.js",
+      sources: ["index.ts"],
+      sourcesContent: ["export const mapped: number = 1;\n"],
+      names: [],
+      mappings: "AAAA"
+    })
+  };
+  const installed = path.join(parent, "app", "node_modules", "mapped");
+  writeAll({
+    parent: path.join(parent, "checkout"),
+    files
+  });
+  writeAll({
+    parent,
+    files: {
+      "app/package.json": "{ \"name\": \"app\", \"version\": \"1.0.0\", \"type\": \"module\" }\n"
+    }
+  });
+  mkdirSync(path.dirname(installed), { recursive: true });
+  symlinkSync(path.join(parent, "checkout"), installed, "junction");
+  const server = await startModuleServer({
+    root: path.join(parent, "app"),
+    config: {
+      environments: {
+        [WINDOW_ENVIRONMENT]: {
+          resolve: {
+            noExternal: ["mapped"]
+          }
+        }
+      }
+    }
+  });
+  async function fetchCode() {
+    const fetched = await server.environments[WINDOW_ENVIRONMENT]?.fetchModule("mapped", undefined, { cached: false });
+    return codeOf(fetched ?? {});
+  }
+
+  try {
+    const first = await fetchCode();
+    assert.match(first, /mapped/u);
+    unlinkSync(installed);
+    writeAll({
+      parent: installed,
+      files
+    });
+    await server.restart();
+    assert.equal(await fetchCode(), first);
+  } finally {
+    await server.close();
+    rmSync(parent, {
+      recursive: true,
+      force: true
+    });
+  }
+});

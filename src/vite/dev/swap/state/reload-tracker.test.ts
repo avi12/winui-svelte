@@ -49,6 +49,40 @@ test("a restart result stays pending with its reason", () => {
   assert.deepEqual([...tracker.reloadState.pendingRestarts], [SwapRestartReason.NATIVE_ADDON]);
 });
 
+test("a package that waits for the app's next start is named, and the wait for the swap ends", async () => {
+  const tracker = createReloadTracker();
+  const packages = [
+    {
+      name: "svelte",
+      running: "5.58.0",
+      installed: "5.58.1"
+    }
+  ];
+  tracker.dispatch({ kind: SwapEventKind.CHANGED });
+  tracker.dispatch({
+    kind: SwapEventKind.HELD,
+    packages
+  });
+  await tracker.awaitSwap();
+  assert.equal(tracker.reloadState.phase, SwapPhase.HELD);
+  assert.deepEqual(tracker.reloadState.held, packages);
+
+  tracker.dispatch({ kind: SwapEventKind.STARTED });
+  tracker.dispatch({
+    kind: SwapEventKind.FINISHED,
+    result: {
+       kind: SwapResultKind.APPLIED 
+    }
+  });
+  assert.equal(tracker.reloadState.phase, SwapPhase.APPLIED);
+  assert.deepEqual(tracker.reloadState.held, packages);
+  tracker.dispatch({
+    kind: SwapEventKind.HELD,
+    packages: []
+  });
+  assert.equal(tracker.reloadState.phase, SwapPhase.IDLE);
+});
+
 test("parseSwapResult reads each kind and rejects the rest", () => {
   assert.deepEqual(parseSwapResult(JSON.stringify({ kind: SwapResultKind.RESET })), { kind: SwapResultKind.RESET });
   assert.deepEqual(

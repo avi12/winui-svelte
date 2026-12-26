@@ -1,5 +1,6 @@
 import { briefAnswers } from "./brief-answers.ts";
-import { EXTERNAL_VERSION_QUERY } from "./events.ts";
+import { installedRootOf, manifestAt } from "./dependencies/package-identity.ts";
+import { stampOfVersion, withQuery } from "./external-query.ts";
 import { coalesce } from "#src/vite/dev/swap/timing/coalesce.js";
 import { existsSync, readdirSync, statSync, watch } from "node:fs";
 import type { FSWatcher } from "node:fs";
@@ -30,11 +31,19 @@ function stampOf(folder: string) {
 }
 
 /** What `externalVersions` knows, as plain data that a server in another thread is given (`restore`). */
-type ExternalVersionsSnapshot = readonly (readonly [string, number])[];
+type ExternalVersionsSnapshot = readonly (readonly [string, FirstServed])[];
+
+/** A file as it was when its url was first served. */
+interface FirstServed {
+  readonly stamp: number;
+  /** The version of the installed package it is in. */
+  readonly version: string | undefined;
+}
 
 /** Follows the files Node loads itself, and versions the URL of one that changed. */
-export function externalVersions(changed: () => void) {
-  const first = new Map<string, number>();
+export function externalVersions(changed: (folders: ReadonlySet<string>) => void) {
+  const first = new Map<string, FirstServed>();
+  const versions = briefAnswers(root => manifestAt(root)?.version);
   // A folder a reinstall emptied has no stamp
   const stamps = briefAnswers(folder => existsSync(folder) ? stampOf(folder) : undefined);
   const watchers = new Map<string, FSWatcher>();
@@ -49,7 +58,9 @@ export function externalVersions(changed: () => void) {
         return url;
       }
 
-      const folder = path.dirname(fileURLToPath(url));
+      const file = fileURLToPath(url);
+      const folder = path.dirname(file);
+      const root = installedRootOf(file);
       const stamp = stamps.answer(folder);
       // Node holds what it loaded by this url from a folder that is gone.
       if (stamp === undefined) {
@@ -66,18 +77,34 @@ export function externalVersions(changed: () => void) {
         watchers.set(folder, watcher);
       }
 
-      const original = first.get(url) ?? stamp;
+      const version = root === null ? undefined : versions.answer(root);
+      const original = first.get(url) ?? {
+        stamp,
+        version
+      };
       first.set(url, original);
-      return stamp === original ? url : `${url}?${EXTERNAL_VERSION_QUERY}=${stamp}`;
+
+      // Another version of a package is new in all of its files, whatever their times say (npm packs each with the same one)
+      if (version !== undefined && version !== original.version) {
+        return withQuery({
+          url,
+          stamp: stampOfVersion(version)
+        });
+      }
+
+      return stamp === original.stamp ? url : withQuery({
+        url,
+        stamp
+      });
     },
-    /** The stamp each url was first served at, which no version of it is told apart from. */
+    /** What each url was first served as, which no version of it is told apart from. */
     snapshot() {
       return [...first] satisfies ExternalVersionsSnapshot;
     },
     /** Takes over what another server knew, so that the urls it served keep their versions. */
     restore(snapshot: ExternalVersionsSnapshot) {
-      for (const [url, stamp] of snapshot) {
-        first.set(url, stamp);
+      for (const [url, served] of snapshot) {
+        first.set(url, served);
       }
     },
     close() {

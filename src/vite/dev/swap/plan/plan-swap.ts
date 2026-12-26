@@ -1,3 +1,4 @@
+import { LOCKFILES } from "#src/vite/dev/live/dependencies/install-wait.js";
 import path from "node:path";
 import { SwapRestartReason } from "#src/vite/dev/swap/state/swap-result.js";
 
@@ -28,7 +29,7 @@ export interface SwapGraph {
   isOwnContract(file: string): boolean;
 }
 
-const DEPENDENCY_FILES = new Set(["package.json", "bun.lock", "bun.lockb", "pnpm-lock.yaml", "package-lock.json", "yarn.lock"]);
+const DEPENDENCY_FILES = new Set<string>(["package.json", ...LOCKFILES]);
 const ASSET = /\.(?:png|jpe?g|gif|bmp|ico|tiff?|webp|svg)$/iu;
 const NATIVE_ADDON = /\.node$/u;
 const WINUI_RESOURCE = /\.(?:xaml|pri|resw)$/iu;

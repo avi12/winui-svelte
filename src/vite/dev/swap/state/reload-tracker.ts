@@ -1,3 +1,4 @@
+import type { HeldPackage } from "#src/vite/dev/live/dependencies/swap-policy.js";
 import type { SwapRestartReason, SwapResult } from "./swap-result.ts";
 import { SwapResultKind } from "./swap-result.ts";
 import type { SwapEvent, SwapState } from "./swap-state.ts";
@@ -10,15 +11,18 @@ export interface ReloadState {
   readonly lastError: string | undefined;
   /** What cannot swap live and waits for the app to be reloaded. */
   readonly pendingRestarts: ReadonlySet<SwapRestartReason>;
+  /** The packages that go on in the version the run began with, though an install replaced them. */
+  readonly held: readonly HeldPackage[];
 }
 
 interface MutableReloadState {
   phase: SwapPhase;
   lastError: string | undefined;
   readonly pendingRestarts: Set<SwapRestartReason>;
+  held: readonly HeldPackage[];
 }
 
-const SETTLED_PHASES: ReadonlySet<SwapPhase> = new Set([SwapPhase.IDLE, SwapPhase.APPLIED, SwapPhase.FAILED]);
+const SETTLED_PHASES: ReadonlySet<SwapPhase> = new Set([SwapPhase.IDLE, SwapPhase.APPLIED, SwapPhase.FAILED, SwapPhase.HELD]);
 
 /** Folds the swap events into `reloadState` and lets a caller wait for the swap in flight. */
 export function createReloadTracker() {
@@ -26,7 +30,8 @@ export function createReloadTracker() {
   const reloadState: MutableReloadState = {
     phase: state.phase,
     lastError: undefined,
-    pendingRestarts: new Set()
+    pendingRestarts: new Set(),
+    held: []
   };
   const view: ReloadState = reloadState;
   let waiters: (() => void)[] = [];
@@ -56,6 +61,10 @@ export function createReloadTracker() {
 
       if (event.kind === SwapEventKind.FINISHED) {
         record(event.result);
+      }
+
+      if (event.kind === SwapEventKind.HELD) {
+        reloadState.held = event.packages;
       }
 
       if (!SETTLED_PHASES.has(state.phase)) {

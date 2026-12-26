@@ -7,7 +7,24 @@ import { z } from "zod";
  * names a transaction, each thread answers how its part ended, and the server
  * decides. The data of a custom event is a string.
  */
-const startSchema = z.object({ transaction: z.number() });
+const startSchema = z.object({
+  transaction: z.number(),
+  /** Where packages are read from now, by the folder the threads know them in. */
+  moves: z.array(
+           z.object({
+    from: z.string(),
+    to: z.string()
+  })
+         ).default([]),
+  /** The packages every thread keeps in the version it runs. */
+  held: z.array(
+          z.object({
+    name: z.string(),
+    running: z.string(),
+    installed: z.string()
+  })
+        ).default([])
+});
 const resultSchema = z.object({
   transaction: z.number(),
   isApplied: z.boolean(),
@@ -18,11 +35,14 @@ const finishSchema = z.object({
   isCommitted: z.boolean()
 });
 
+/** What the server tells the threads of a change as it starts. */
+export type InstallStart = z.infer<typeof startSchema>;
+
 /** How a thread's part of a change ended. */
 export type InstallResult = z.infer<typeof resultSchema>;
 
 function parsed<T>({ schema, data }: {
-  schema: z.ZodType<T>;
+  schema: z.ZodType<T, unknown>;
   data: unknown;
 }) {
   try {
@@ -34,20 +54,20 @@ function parsed<T>({ schema, data }: {
 }
 
 /** The revalidation of a transaction; a thread that does not know of transactions revalidates on its own. */
-export function startMessage(transaction: number) {
+export function startMessage(start: InstallStart) {
   return {
     type: "custom",
     event: LiveEvent.REVALIDATE,
-    data: JSON.stringify({ transaction } satisfies z.infer<typeof startSchema>)
+    data: JSON.stringify(start)
   } as const;
 }
 
-/** The transaction a revalidation names, if it names one. */
-export function transactionOf(data: unknown) {
+/** What a revalidation says of its transaction, if it names one. */
+export function startOf(data: unknown) {
   return parsed({
     schema: startSchema,
     data
-  })?.transaction;
+  });
 }
 
 /** What a thread sends when its part ended. */

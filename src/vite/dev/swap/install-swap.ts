@@ -1,5 +1,9 @@
+import { errorOf } from "#src/vite/compile/diagnostics.js";
+import type { installLiveNode } from "#src/vite/dev/live/node.js";
+import { holdNamed } from "#src/vite/dev/swap/change/held-packages.js";
+import type { SwappingModuleRunner } from "#src/vite/hot-swap/swapping-runner.js";
 import type { ChangeOutcome } from "#src/vite/dev/swap/change/apply-change.js";
-import type { InstallResult } from "#src/vite/dev/live/dependencies/install-messages.js";
+import type { InstallResult, InstallStart } from "#src/vite/dev/live/dependencies/install-messages.js";
 
 /**
  * A thread's side of a change that every thread takes or none: it tells the
@@ -16,10 +20,48 @@ export interface InstallSwapOptions {
   readonly decisionLimitMilliseconds?: number;
 }
 
+/** What a thread does first in a change: it keeps the packages the server names, and learns where each one is now. */
+export function beginInstall({ start, live, runner }: {
+  readonly start: InstallStart | undefined;
+  readonly live: Pick<ReturnType<typeof installLiveNode>, "followMoves">;
+  readonly runner: SwappingModuleRunner;
+}) {
+  if (start === undefined) {
+    return;
+  }
+
+  live.followMoves(start.moves);
+  holdNamed(start.held);
+  runner.holdLoaded();
+}
+
 /** Makes the thread's side of the changes the threads take together. */
 export function createInstallSwap({ send, decisionLimitMilliseconds = DECISION_LIMIT_MILLISECONDS }: InstallSwapOptions) {
   const waiting = new Map<number, (isCommitted: boolean) => void>();
   return {
+    /**
+     * Runs a thread's part of a change; one that throws is told to the server
+     * at once, so that the other threads go back without waiting for this one.
+     */
+    async attempt<TResult>({ transaction, take }: {
+      /** Undefined for a change that is this thread's alone. */
+      readonly transaction: number | undefined;
+      readonly take: () => Promise<TResult>;
+    }) {
+      try {
+        return await take();
+      } catch (error) {
+        if (transaction !== undefined) {
+          send({
+            transaction,
+            isApplied: false,
+            reason: errorOf(error).message
+          });
+        }
+
+        throw error;
+      }
+    },
     /**
      * Reports how a change ended and waits for the server's decision, then
      * keeps the change or takes it back.

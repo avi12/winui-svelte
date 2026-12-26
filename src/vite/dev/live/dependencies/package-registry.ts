@@ -1,6 +1,9 @@
 import { briefAnswers } from "#src/vite/dev/live/brief-answers.js";
+import { replacedNatives } from "./handed-packages.ts";
 import type { HandedPackage } from "./handed-packages.ts";
+import type { HeldPackage } from "./swap-policy.ts";
 import { hasManifest, installedRootOf, isSameFolder, manifestAt, manifestFolderAbove, modulesFolderOf, namedFolderAbove } from "./package-identity.ts";
+import type { Requirements } from "./package-identity.ts";
 import { heldFolder, isHeldWhole } from "./held-package.ts";
 import { isHeldName } from "./swap-policy.ts";
 import path from "node:path";
@@ -21,6 +24,12 @@ export interface ServedPackage {
   /** The folder it is installed in now. */
   now: string;
   importers: readonly Importer[];
+  /** What the version first served runs on (`own-package-fit.ts`); known for this package only. */
+  readonly requirements?: Requirements | undefined;
+  /** A digest of the bindings the version first served brought; known for this package only, where its build says so. */
+  readonly bindings?: string | undefined;
+  /** Whether the version installed now does not fit the running threads, which then go on with the first one. */
+  isUnfit?: boolean;
 }
 
 /** Who imports a package, and so finds it again by Node's lookup. */
@@ -116,6 +125,27 @@ export function packageOfId(id: string) {
 
 const versions = briefAnswers(root => manifestAt(root)?.version);
 
+/** The packages an install replaced that the threads go on with as they were: held ones, those with a native addon, and this one while it does not fit them. */
+export function heldPackages() {
+  const served = registry.packages.filter(({ name, isUnfit }) => isHeldName(name) || isUnfit === true).map(({ name, version, now }) => ({
+    name,
+    running: version,
+    installed: manifestAt(now)?.version ?? version
+  }));
+  return [...served.filter(({ running, installed: now }) => running !== now), ...replacedNatives(registry.handed)] satisfies HeldPackage[];
+}
+
+/** Where packages are read from now, for those installed elsewhere since: each folder a thread knows, and the one of now. */
+export function movedPackages() {
+  return registry.packages.map(served => ({
+    from: served.root,
+    to: readRoot(served)
+  })).filter(({ from, to }) => !isSameFolder({
+    folder: from,
+    other: to
+  }));
+}
+
 // Where a held package's files are read once an install replaced it: a whole copy of the version it was served in
 function replacedCopy(served: ServedPackage) {
   const modulesFolder = modulesFolderOf(served.root);
@@ -133,7 +163,8 @@ function replacedCopy(served: ServedPackage) {
 }
 
 function isHeld(served: ServedPackage) {
-  return isHeldName(served.name) && versions.answer(served.root) === served.version;
+  const isPinned = isHeldName(served.name) || served.isUnfit === true;
+  return isPinned && versions.answer(served.root) === served.version;
 }
 
 /** The folder a package's files are read from. */

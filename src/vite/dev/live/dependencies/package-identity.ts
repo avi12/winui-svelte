@@ -39,6 +39,31 @@ export function manifestAt(root: string) {
   }
 }
 
+const requirementsSchema = z.looseObject({
+  dependencies: z.record(z.string(), z.string()).optional(),
+  peerDependencies: z.record(z.string(), z.string()).optional()
+});
+const PROJECTION = "@microsoft/dynwinrt";
+
+/** What a version of this package runs on that a running thread cannot change. */
+export interface Requirements {
+  readonly projection: string | undefined;
+  readonly svelte: string | undefined;
+}
+
+/** What the manifest in `root` asks for of the projection and of Svelte; undefined with no manifest there. */
+export function requirementsAt(root: string) {
+  try {
+    const { dependencies, peerDependencies } = requirementsSchema.parse(JSON.parse(readFileSync(path.join(root, PACKAGE_MANIFEST), "utf8")));
+    return {
+      projection: dependencies?.[PROJECTION],
+      svelte: peerDependencies?.["svelte"]
+    } satisfies Requirements;
+  } catch {
+    return undefined;
+  }
+}
+
 /** Whether `relative`, a path inside a package, is in a package installed under that one. */
 export function isInNodeModules(relative: string) {
   return relative.split(path.sep).includes(NODE_MODULES);

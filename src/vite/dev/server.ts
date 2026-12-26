@@ -2,11 +2,17 @@ import { WINDOW_ENVIRONMENT, winuiSvelte, WORKER_ENVIRONMENT } from "#src/vite/p
 import { packageCompiler } from "./compiler/package-compiler.ts";
 import { runnerChannel, runnerClients } from "./hot-channel.ts";
 import { createInstallTransaction } from "./live/dependencies/install-transaction.ts";
+import { createInstallGate } from "./live/dependencies/install-gate.ts";
 import { noteDeclared, settleInstall } from "./live/dependencies/install-wait.ts";
-import { manifestFolderAbove } from "./live/dependencies/package-identity.ts";
+import { installedRootOf, manifestFolderAbove, OWN_PACKAGE_ROOT, ownPackageName } from "./live/dependencies/package-identity.ts";
 import { scheduleHeldCopies } from "./live/dependencies/held-copies.ts";
 import { isPackageBinding } from "./live/dependencies/package-bindings.ts";
-import { nativeFile } from "./live/dependencies/served-packages.ts";
+import { changedBindingsLine, holdUnfit } from "./live/dependencies/own-package-fit.ts";
+import { heldPackages, movedPackages } from "./live/dependencies/package-registry.ts";
+import { supersessions } from "./live/dependencies/served-packages.ts";
+import { heldLine } from "./live/dependencies/swap-policy.ts";
+import { SwapEventKind } from "./swap/state/swap-state.ts";
+import { urlVersions } from "./live/url-versions.ts";
 import { missedWritesPlugin } from "./live/missed-writes.ts";
 import { movedDependenciesPlugin } from "./live/moved-dependencies.ts";
 import { packageBuildPlugin, packageBuilt } from "./live/package-build.ts";
@@ -21,7 +27,6 @@ import { windowChannel } from "./window-channel.ts";
 import { publishWorkerLink } from "./workers/link.ts";
 import { ModuleEnvironmentName, serveModulePipe } from "./workers/module-pipe.ts";
 import path from "node:path";
-import { fileURLToPath, pathToFileURL } from "node:url";
 import type { MessagePort } from "node:worker_threads";
 import { MessageChannel } from "node:worker_threads";
 import type { HotPayload, InlineConfig, Plugin } from "vite";
@@ -72,7 +77,6 @@ export interface ModuleServerOptions {
 const UNWATCHED_FOLDERS = [
   "dist", "target", ".cache", "coverage", ".winapp", ".worktrees", ".claude", ".verify", ".fallow", ".idea"
 ];
-const FILE_URL_SCHEME = "file:";
 const REBUILT = "rebuilt";
 const REBUILT_SETTLE_MILLISECONDS = 100;
 
@@ -121,6 +125,10 @@ function reloadCause() {
   };
 }
 
+function reportError(error: unknown) {
+  process.stderr.write(`[vite] ${String(error)}\n`);
+}
+
 // The folder of the app's manifest, which the dependencies it declares are installed beside
 function manifestFolderOf(root: string) {
   return manifestFolderAbove(root) ?? root;
@@ -149,16 +157,41 @@ export async function startModuleServer(options: ModuleServerOptions) {
       clients.post(message);
       workers.post(message);
     },
-    expected: () => clients.ports.size + workers.ports.size
+    expected: () => clients.ports.size + workers.ports.size,
+    packages() {
+      supersessions();
+      holdUnfit();
+      return {
+        moves: movedPackages(),
+        held: heldPackages()
+      };
+    }
   });
+  const saidHeld = new Set<string>();
+  function reportHeld() {
+    const packages = heldPackages();
+    for (const line of [...packages.map(heldLine), changedBindingsLine() ?? []].flat().filter(text => !saidHeld.has(text))) {
+      saidHeld.add(line);
+      process.stderr.write(`[vite] ${line}\n`);
+    }
+
+    const isNews = packages.length > 0 || tracker.reloadState.held.length > 0;
+    if (isNews) {
+      tracker.dispatch({
+        kind: SwapEventKind.HELD,
+        packages
+      });
+    }
+  }
+
   function applyEverywhere() {
     transaction.apply().then(({ isCommitted, failures }) => {
+      reportHeld();
+
       if (!isCommitted) {
         process.stderr.write(`[vite] the change was not applied, so every thread goes on with the code it had: ${failures.join("; ")}\n`);
       }
-    }, (error: unknown) => {
-      process.stderr.write(`[vite] ${String(error)}\n`);
-    });
+    }, reportError);
   }
 
   // The window's and the workers' builds are one rebuild of the package: one change for every thread
@@ -182,15 +215,21 @@ export async function startModuleServer(options: ModuleServerOptions) {
 
   // A change of the dependencies starts the server again, once the install that made it is whole;
   // every change waits meanwhile, so that threads never read a package half written
-  async function requestServer() {
-    const release = transaction.hold();
-    try {
-      await settleInstall(manifestFolderOf(options.root));
-      await server.restart();
-    } finally {
-      release();
-    }
-  }
+  const closing = new AbortController();
+  let isInstallUnderway = false;
+  const requestServer = createInstallGate({
+    hold: transaction.hold,
+    settle: () => settleInstall({
+      manifestFolder: manifestFolderOf(options.root),
+      isUnderway: () => isInstallUnderway,
+      signal: closing.signal
+    }),
+    restart() {
+      isInstallUnderway = false;
+      return server.restart();
+    },
+    signal: closing.signal
+  });
 
   const tracker = createReloadTracker();
   // A rebuild of the package is taken once it has finished, as one batch, by
@@ -221,18 +260,21 @@ export async function startModuleServer(options: ModuleServerOptions) {
     },
     onAbandoned
   });
-  // A changed external of a package build under way is taken once it has finished.
-  const externals = externalVersions(() => {
+  // A changed external of a package build under way is taken once it has finished, and one of an installed package once its install has
+  const externals = externalVersions(folders => {
+    const isInstall = [...folders].some(folder => installedRootOf(folder) !== null);
+    if (isInstall) {
+      isInstallUnderway = true;
+      requestServer().catch(reportError);
+      return;
+    }
+
     packageBuilt().then(takeRebuilt, takeRebuilt);
   });
-  // The app's own native modules are named by the ids first served, and may be another version elsewhere since
-  function versioned(url: string) {
-    const file = url.startsWith(FILE_URL_SCHEME) ? fileURLToPath(url) : undefined;
-    const isAppNative = file !== undefined && !isPackageBinding(file) && options.isNative?.(file) === true;
-    const now = isAppNative ? nativeFile(file) : file;
-    const hasMoved = now !== undefined && now !== file;
-    return externals.versioned(hasMoved ? pathToFileURL(now).href : url);
-  }
+  const versioned = urlVersions({
+    externals,
+    isNative
+  });
 
   const server = await createServer(
                          mergeConfig(options.config ?? {}, {
@@ -285,6 +327,11 @@ export async function startModuleServer(options: ModuleServerOptions) {
       },
       // The dev workers (`spawnWorker`) load their modules here, apart from the window's module graph
       [WORKER_ENVIRONMENT]: {
+        // Compiled here also once it is installed, as a linked checkout is: Vite leaves what is in node_modules to Node,
+        // so an install in place of a checkout would change every importer, and an entry that runs again opens twice
+        resolve: {
+          noExternal: [ownPackageName() ?? OWN_PACKAGE_ROOT]
+        },
         dev: {
           preTransformRequests: true,
           createEnvironment: (name, config) => moduleEnvironment({
@@ -326,6 +373,7 @@ export async function startModuleServer(options: ModuleServerOptions) {
   });
   const stopHeldCopies = scheduleHeldCopies();
   options.port?.once("close", () => {
+    closing.abort();
     stopHeldCopies();
     withdrawLink();
     externals.close();
@@ -334,6 +382,7 @@ export async function startModuleServer(options: ModuleServerOptions) {
   function closeAll() {
     const close = server.close.bind(server);
     server.close = async () => {
+      closing.abort();
       stopHeldCopies();
       withdrawLink();
       externals.close();

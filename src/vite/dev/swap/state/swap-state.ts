@@ -1,3 +1,4 @@
+import type { HeldPackage } from "#src/vite/dev/live/dependencies/swap-policy.js";
 import type { SwapResult } from "./swap-result.ts";
 import { SwapResultKind } from "./swap-result.ts";
 
@@ -7,7 +8,9 @@ export const SwapPhase = {
   SETTLING: "settling",
   APPLYING: "applying",
   APPLIED: "applied",
-  FAILED: "failed"
+  FAILED: "failed",
+  /** An install replaced packages that the running threads go on with (`reloadState.held` names them). */
+  HELD: "held"
 } as const;
 /** One of the `SwapPhase` values. */
 export type SwapPhase = typeof SwapPhase[keyof typeof SwapPhase];
@@ -23,10 +26,11 @@ export const SwapEventKind = {
   CHANGED: "changed",
   SETTLED: "settled",
   STARTED: "started",
-  FINISHED: "finished"
+  FINISHED: "finished",
+  HELD: "held"
 } as const;
 
-/** An event the swap state reacts to; `finished` carries how the swap ended. */
+/** An event the swap state reacts to; `finished` carries how the swap ended, `held` the packages that wait for the app's next start. */
 export type SwapEvent =
   | { readonly kind: typeof SwapEventKind.CHANGED }
   | { readonly kind: typeof SwapEventKind.SETTLED }
@@ -34,6 +38,10 @@ export type SwapEvent =
   | {
      readonly kind: typeof SwapEventKind.FINISHED;
      readonly result: SwapResult 
+  }
+  | {
+    readonly kind: typeof SwapEventKind.HELD;
+    readonly packages: readonly HeldPackage[];
   };
 
 /** The state before any edit. */
@@ -41,6 +49,22 @@ export const INITIAL_SWAP_STATE: SwapState = {
   phase: SwapPhase.IDLE,
   isDirty: false
 };
+
+// A swap in flight says itself how it ended, and one that failed stays the news
+function heldState({ state, isHeld }: {
+  readonly state: SwapState;
+  readonly isHeld: boolean;
+}) {
+  const isNews = state.phase !== SwapPhase.APPLYING && state.phase !== SwapPhase.FAILED;
+  if (!isNews) {
+    return state;
+  }
+
+  return isHeld ? {
+    phase: SwapPhase.HELD,
+    isDirty: false
+  } : INITIAL_SWAP_STATE;
+}
 
 /** The pure transition: an edit during `applying` is remembered and settles again once it finishes. */
 export function nextSwapState({ state, event }: {
@@ -67,6 +91,13 @@ export function nextSwapState({ state, event }: {
        phase: SwapPhase.APPLYING,
        isDirty: false 
     };
+  }
+
+  if (event.kind === SwapEventKind.HELD) {
+    return heldState({
+      state,
+      isHeld: event.packages.length > 0
+    });
   }
 
   if (!isApplying) {

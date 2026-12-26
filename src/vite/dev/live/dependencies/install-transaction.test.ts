@@ -1,6 +1,6 @@
 import { LiveEvent } from "#src/vite/dev/live/events.js";
 import { createInstallTransaction } from "./install-transaction.ts";
-import { finishOf, resultMessage, transactionOf } from "./install-messages.ts";
+import { finishOf, resultMessage, startOf } from "./install-messages.ts";
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
@@ -20,7 +20,7 @@ function threads({ count, answers }: {
   const transaction = createInstallTransaction({
     post(message: Posted) {
       posted.push(message);
-      const id = transactionOf(message.data);
+      const id = startOf(message.data)?.transaction;
       if (id === undefined) {
         return;
       }

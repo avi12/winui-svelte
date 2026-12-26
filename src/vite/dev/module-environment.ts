@@ -26,6 +26,10 @@ const MODULE_NOT_FOUND = "ERR_MODULE_NOT_FOUND";
 const DRIVE_PATH = /^[A-Za-z]:[\\/]/u;
 const ID_PREFIX = "/@id/";
 
+// A package's subpath as Vite's module graph names it, with the extension of the file it resolved to (`pkg/state.js` for
+// `pkg/state`): a server that started again resolves it anew, and `exports` has no such subpath
+const NAMED_SUBPATH = /^(?<request>(?:@[^/:]+\/)?[^@./:\\][^:\\]*)\.[cm]?[jt]s$/u;
+
 function asRequest(id: string) {
   return DRIVE_PATH.test(id) ? `${ID_PREFIX}${id}` : id;
 }
@@ -142,7 +146,26 @@ class ModuleEnvironment extends DevEnvironment {
     await this.transformRequest(url).catch(() => null);
   }
 
-  override async fetchModule(id: string, importer?: string, options?: RevalidationOptions) {
+  // What to ask for in place of a url a server before this one gave
+  private async requestOf({ url, importer }: {
+    url: string;
+    importer: string | undefined;
+  }) {
+    const request = NAMED_SUBPATH.exec(url)?.groups?.["request"];
+    if (request === undefined) {
+      return url;
+    }
+
+    const isKnown = await this.pluginContainer.resolveId(url, importer).catch(() => null) !== null;
+    const isNamed = !isKnown && await this.pluginContainer.resolveId(request, importer).catch(() => null) !== null;
+    return isNamed ? request : url;
+  }
+
+  override async fetchModule(url: string, importer?: string, options?: RevalidationOptions) {
+    const id = await this.requestOf({
+      url,
+      importer
+    });
     const resolved = await this.pluginContainer.resolveId(id, importer);
     const file = resolved?.id.replace(queryOrHash, "");
     // Never a file of a package build under way: it may be half written.

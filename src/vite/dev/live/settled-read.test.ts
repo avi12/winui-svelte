@@ -9,7 +9,8 @@ import { setTimeout as sleep } from "node:timers/promises";
 import { readSettled } from "./settled-read.ts";
 
 const TEMPORARY_FILES = 5;
-const FILE_LIFE_MILLISECONDS = 20;
+const WRITE_GAP_MILLISECONDS = 50;
+const WATCHED_LIMIT_MILLISECONDS = 30_000;
 const SETTLED_MILLISECONDS = 1500;
 
 function readFailing(code: string) {
@@ -48,19 +49,15 @@ test("files created and deleted at once give no server error and no update", asy
       // Gone before Vite, told of it now, reads it
       rmSync(file, { force: true });
     });
-    await sleep(SETTLED_MILLISECONDS);
-    const names = Array.from({ length: TEMPORARY_FILES }, (_, iFile) => path.join(root, `sed${iFile}Abc`));
-    for (const name of names) {
-      writeFileSync(name, "text");
-    }
-
-    await sleep(FILE_LIFE_MILLISECONDS * TEMPORARY_FILES);
-    for (const name of names) {
-      rmSync(name, { force: true });
+    // A busy machine's watcher starts late and tells late: each file stays until it is told of, and more are written
+    const deadline = performance.now() + WATCHED_LIMIT_MILLISECONDS;
+    for (let iFile = 0; seen.length < TEMPORARY_FILES && performance.now() < deadline; iFile += 1) {
+      writeFileSync(path.join(root, `sed${iFile}Abc`), "text");
+      await sleep(WRITE_GAP_MILLISECONDS);
     }
 
     await sleep(SETTLED_MILLISECONDS);
-    assert.ok(seen.length > 0, "the watcher told of the files");
+    assert.ok(seen.length >= TEMPORARY_FILES, "the watcher told of the files");
     assert.doesNotMatch(written.join("\n"), /ENOENT|Internal Server Error/u);
     assert.deepEqual(sent, []);
   } finally {

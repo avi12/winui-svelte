@@ -8,6 +8,7 @@ import {
   supersessions
 } from "./dependencies/served-packages.ts";
 import { existsSync, readFileSync } from "node:fs";
+import path from "node:path";
 import type { Plugin } from "vite";
 import { z } from "zod";
 
@@ -21,6 +22,7 @@ import { z } from "zod";
  * ids, reading each file from where it is now (`served-packages.ts`).
  */
 const queryOrHash = /[?#].*$/u;
+const SOURCE_MAP_COMMENT = /\/\/# sourceMappingURL=(?!data:)([^\s'"`]+)[ \t]*$/mu;
 // A url the server gave out, which names its package's file by itself, whoever imports it
 const EXPLICIT_FILE = /^(?:\/|[A-Za-z]:[\\/])/u;
 
@@ -59,6 +61,19 @@ export function forgetInstalledPackages(config: object) {
   if (parsed.success) {
     parsed.data.packageCache.clear();
   }
+}
+
+// As Vite reads a file itself: the map beside it taken in, and its comment left blank. A module read both ways is then the
+// same code, and an install swaps only the modules it changed.
+function readWithMap(file: string) {
+  const text = readFileSync(file, "utf8");
+  const [comment = "", name = ""] = SOURCE_MAP_COMMENT.exec(text) ?? [];
+  const mapFile = path.join(path.dirname(file), name);
+  const hasMap = name !== "" && existsSync(mapFile);
+  return hasMap ? {
+    code: text.replace(SOURCE_MAP_COMMENT, " ".repeat(comment.length)),
+    map: readFileSync(mapFile, "utf8")
+  } : text;
 }
 
 /**
@@ -132,7 +147,7 @@ export function movedDependenciesPlugin() {
 
       // Vite watches the file an id names, and this one is elsewhere (a linked checkout)
       this.addWatchFile(now);
-      return readFileSync(now, "utf8");
+      return readWithMap(now);
     }
   } satisfies Plugin;
 }

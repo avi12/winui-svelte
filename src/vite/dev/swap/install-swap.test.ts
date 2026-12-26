@@ -110,3 +110,31 @@ test("a thread that hears no decision keeps the change", async () => {
   );
   assert.deepEqual(kept.calls, ["commit"]);
 });
+
+test("a part that throws tells the server at once, and the error goes on to the thread", async () => {
+  const sent: InstallResult[] = [];
+  const install = createInstallSwap({ send: result => sent.push(result) });
+  const boom = new Error("boom");
+  function take() {
+    return Promise.reject(boom);
+  }
+
+  await assert.rejects(
+          install.attempt({
+    transaction: 6,
+    take
+  }), boom
+        );
+  assert.deepEqual(sent, [{
+    transaction: 6,
+    isApplied: false,
+    reason: "boom"
+  }]);
+  await assert.rejects(
+          install.attempt({
+    transaction: undefined,
+    take
+  }), boom
+        );
+  assert.equal(sent.length, 1);
+});

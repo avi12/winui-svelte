@@ -37,6 +37,11 @@ function installOf(root: string) {
   return isPackage ? root : null;
 }
 
+/** Whether `file` is a class of the bindings themselves, in any copy of the package, and no import site of them. */
+export function isBindingClass(file: string) {
+  return file.replaceAll("\\", "/").includes(`/${BUNDLED_BINDINGS}`) && isPackageBinding(file);
+}
+
 /** Whether `file` is one of the package's bindings or an import site of them, in any copy of the package. */
 export function isPackageBinding(file: string) {
   const plain = file.replace(queryOrHash, "");

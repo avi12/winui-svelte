@@ -1,5 +1,5 @@
 import { finishMessage, resultOf, startMessage } from "./install-messages.ts";
-import type { InstallResult } from "./install-messages.ts";
+import type { InstallResult, InstallStart } from "./install-messages.ts";
 
 /**
  * A change of the package that every thread takes, or none: the server tells
@@ -23,11 +23,18 @@ export interface InstallTransactionOptions {
   readonly post: (message: object) => void;
   /** How many threads are connected now. */
   readonly expected: () => number;
+  /** What the threads are told of the packages as a change starts. */
+  readonly packages?: () => Pick<InstallStart, "moves" | "held">;
   readonly answerLimitMilliseconds?: number;
 }
 
 /** Makes the coordinator of the changes the threads take together. */
-export function createInstallTransaction({ post, expected, answerLimitMilliseconds = ANSWER_LIMIT_MILLISECONDS }: InstallTransactionOptions) {
+export function createInstallTransaction({
+ post, expected, packages = () => ({
+  moves: [],
+  held: []
+}), answerLimitMilliseconds = ANSWER_LIMIT_MILLISECONDS 
+}: InstallTransactionOptions) {
   let counter = 0;
   let queue: Promise<unknown> = Promise.resolve();
   let holds = 0;
@@ -62,7 +69,12 @@ export function createInstallTransaction({ post, expected, answerLimitMillisecon
       }
     });
     const timer = setTimeout(answered.resolve, answerLimitMilliseconds);
-    post(startMessage(transaction));
+    post(
+      startMessage({
+      transaction,
+      ...packages()
+    })
+    );
     await answered.promise;
     clearTimeout(timer);
     collecting.delete(transaction);

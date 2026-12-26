@@ -6,9 +6,10 @@ import { reportRecovery, reportSwapFailure } from "#src/dev/attach/dev-log.js";
 import type { MessagePort } from "node:worker_threads";
 import { createDelivery } from "./live/deliver.ts";
 import { installLiveNode } from "./live/node.ts";
+import type { InstallStart } from "./live/dependencies/install-messages.ts";
 import { resultMessage } from "./live/dependencies/install-messages.ts";
 import { createSwapCollector } from "./swap/collector.ts";
-import { createInstallSwap } from "./swap/install-swap.ts";
+import { beginInstall, createInstallSwap } from "./swap/install-swap.ts";
 import { createSwapRunner } from "./swap/hmr-hooks.ts";
 import { swapLog } from "./swap/swap-log.ts";
 import type { RunnerLine } from "./swap/hmr-hooks.ts";
@@ -235,13 +236,25 @@ export function createLineModuleRunner({ line, mapExternal }: LineModuleRunnerOp
 
   // The modules the server now answers differently, swapped as one change (`swap/change`); with a
   // transaction, kept only when every thread took its part
-  async function revalidate(transaction?: number) {
-    const { takeChanges } = await loadChanges();
-    const taken = await takeChanges({
-      swap,
-      log,
-      onKept: reportKept,
-      isDeferred: transaction !== undefined
+  async function revalidate(start?: InstallStart) {
+    const transaction = start?.transaction;
+    const taken = await install.attempt({
+      transaction,
+      async take() {
+        beginInstall({
+          start,
+          live,
+          runner: swap.runner
+        });
+        const { takeChanges } = await loadChanges();
+        return takeChanges({
+          swap,
+          log,
+          onKept: reportKept,
+          saidHeld: new Set(start?.held.map(({ name }) => name)),
+          isDeferred: transaction !== undefined
+        });
+      }
     });
     const isKept = transaction === undefined || await install.settle({
       transaction,
