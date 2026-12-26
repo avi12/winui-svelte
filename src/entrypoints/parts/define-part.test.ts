@@ -1,4 +1,4 @@
-import { definePart } from "./define-part.ts";
+import { definePart, PartStopReason } from "./define-part.ts";
 import type { PartStartContext } from "./define-part.ts";
 import assert from "node:assert/strict";
 import { test } from "node:test";
@@ -45,6 +45,6 @@ test("stop is typed by what start makes, and start by the values it names", asyn
     ...context,
     uses: {}
   });
-  assert.deepEqual(storage.stop?.(opened), { reused: true });
+  assert.deepEqual(storage.stop?.(opened, { reason: PartStopReason.RESTART }), { reused: true });
   assert.equal(database.isOpen, false);
 });

@@ -9,6 +9,25 @@ export const PartRerun = {
 /** When a part may run again. */
 export type PartRerun = typeof PartRerun[keyof typeof PartRerun];
 
+/** Why a part is stopped, so that `stop` can hand a live child over only when it comes back. */
+export const PartStopReason = {
+  /** A save or `winui part` stops it to start it again: a child it owns may be handed over through the returned state. */
+  RESTART: "restart",
+  /** A save removed it from the list: nothing will start it again. */
+  REMOVED: "removed",
+  /** The app quits (the window closed, a signal, the dev run ended): release everything. */
+  QUIT: "quit"
+} as const;
+
+/** Why a part is stopped. */
+export type PartStopReason = typeof PartStopReason[keyof typeof PartStopReason];
+
+/** What `stop` receives besides the value. */
+export interface PartStopContext {
+  /** Why it stops. */
+  readonly reason: PartStopReason;
+}
+
 type UsedValues = Readonly<Record<string, unknown>>;
 
 /** What `start` receives. Name the values it uses as `PartStartContext<{ storage: Database }>`. */
@@ -35,7 +54,7 @@ export interface Part {
   /** Builds and returns the part's value. It must work with `previous` undefined. */
   start(context: PartStartContext): unknown;
   /** Undoes everything `start` did, waits until it is released, and may return the state for the next `start`. */
-  stop?(value: unknown): unknown;
+  stop?(value: unknown, context: PartStopContext): unknown;
 }
 
 /** What `definePart` takes: a part whose `stop` receives what its `start` made. */
@@ -43,7 +62,7 @@ export interface PartOptions<TValue, TUses extends UsedValues> extends Omit<Part
   /** Builds and returns the part's value. It must work with `previous` undefined. */
   start(context: PartStartContext<TUses>): TValue;
   /** Undoes everything `start` did, waits until it is released, and may return the state for the next `start`. */
-  stop?(value: Awaited<TValue>): unknown;
+  stop?(value: Awaited<TValue>, context: PartStopContext): unknown;
 }
 
 /**

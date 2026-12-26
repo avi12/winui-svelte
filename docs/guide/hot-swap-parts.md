@@ -87,6 +87,31 @@ const counter = definePart({
 });
 ```
 
+## Why a part stops
+
+`stop(value, { reason })` is told why:
+
+| `reason` | When | What `stop` may do |
+| --- | --- | --- |
+| `"restart"` | A save or `winui part` stops the part to start it again | Hand a live child (a process, a socket) over through the returned state |
+| `"removed"` | A save took the part out of the list | Release everything: nothing starts it again |
+| `"quit"` | The app quits: a window closed, Ctrl+C or a termination signal, the dev run ended | Release everything |
+
+On `"quit"` every part stops, last started first, and a `stop` that takes longer
+than five seconds is left and reported, so a stuck part never keeps the app open
+This holds under `winui dev` and in a build
+The window of an app that quits by closing it ends the application first;
+an app that also wants its parts stopped there calls `quitParts()` from
+`winui-svelte/entrypoints`
+
+```ts
+const server = definePart({
+  name: "server",
+  start: ({ previous }) => reuseOrSpawn(previous),
+  stop: (child, { reason }) => (reason === "restart" ? child : child.kill())
+});
+```
+
 ## Asked parts
 
 Mark a part `rerun: PartRerun.ASKED` when running it again changes real data or
@@ -105,8 +130,11 @@ An asked part starts with the app, like any other
 After that, nothing runs it again by itself: not a save, not a package rebuild,
 not a replacement of the dev server or the runner
 If you edit it, or add one while the app runs, the dev log names it as pending;
-it runs when the app next starts, before the parts that use it
-The parts that use it keep running with the value it had
+run it with `winui part <name>`, which stops it when it runs, starts it with
+what its `stop` returned and restarts the parts that use it
+`winui part` with no name lists every part with what is pending
+The parts that use it keep running with the value it had until then;
+a pending part also runs at the next start of the app, before the parts that use it
 Make the migration safe at a normal start as well: record each applied step in
 the database inside the same transaction, and add a step instead of editing an
 applied one

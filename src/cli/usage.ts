@@ -5,7 +5,8 @@ export const Verb = {
   BUILD: "build",
   ZIP: "zip",
   SUBMIT: "submit",
-  CHECK: "check"
+  CHECK: "check",
+  PART: "part"
 } as const;
 /** One of `Verb`. */
 export type Verb = (typeof Verb)[keyof typeof Verb];
@@ -60,6 +61,10 @@ const VERB_USAGE: Readonly<Record<Verb, VerbUsage>> = {
   [Verb.CHECK]: {
     synopsis: "",
     summary: "loads winui.config.ts and lists the entrypoints"
+  },
+  [Verb.PART]: {
+    synopsis: "[name]",
+    summary: "lists the parts of the running dev, or runs the pending part with that name"
   }
 };
 

@@ -10,6 +10,7 @@ import { packageApp } from "#src/vite/msix/package.js";
 import { spawn } from "node:child_process";
 import { cpSync, existsSync } from "node:fs";
 import path from "node:path";
+import { partCommand } from "./part-command.ts";
 import { ATTACH_FLAG, splitAppArguments, TEMPLATE_FLAG, Verb } from "./usage.ts";
 
 export { Verb } from "./usage.ts";
@@ -192,7 +193,8 @@ const HANDLERS = {
   [Verb.BUILD]: build,
   [Verb.ZIP]: zip,
   [Verb.SUBMIT]: submit,
-  [Verb.CHECK]: check
+  [Verb.CHECK]: check,
+  [Verb.PART]: partCommand
 };
 
 /**

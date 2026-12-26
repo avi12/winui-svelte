@@ -20,9 +20,11 @@ interface FakePart {
   readonly rerun?: PartRerun;
   readonly isFailing?: boolean;
   readonly stopped?: unknown;
+  /** Collects `name:reason` of each stop. */
+  readonly reasons?: string[];
 }
 
-function fake({ name, events, text = `start ${name}`, uses, rerun, isFailing = false, stopped }: FakePart) {
+function fake({ name, events, text = `start ${name}`, uses, rerun, isFailing = false, stopped, reasons }: FakePart) {
   const start = Object.assign(
     (context: { readonly previous: unknown }) => {
       events.push(`start ${name} previous=${String(context.previous)}`);
@@ -38,8 +40,9 @@ function fake({ name, events, text = `start ${name}`, uses, rerun, isFailing = f
   return definePart({
     name,
     start,
-    stop() {
+    stop(_value, { reason }) {
       events.push(`stop ${name}`);
+      reasons?.push(`${name}:${reason}`);
       return stopped;
     },
     ...uses !== undefined && {
@@ -304,8 +307,8 @@ test("a new ASKED part is pending, never started by a sync", async () => {
      rerun: PartRerun.ASKED 
   })]);
   assert.deepEqual(events, []);
-  // It names what a person can do: there is no command that runs a part
-  assert.ok(lines.includes("part install is pending (not started): it runs when the app next starts"), lines.join("\n"));
+  // It names the command that runs it
+  assert.ok(lines.includes("part install is pending (not started): run it with `winui part install` or start the app again"), lines.join("\n"));
   assert.equal(listParts().find(part => part.name === "install")?.status, PartStatus.PENDING);
   await save([fake({
      name: "storage",
@@ -338,4 +341,55 @@ test("parts that name a later or unknown part are refused and the running ones g
   })]);
   assert.ok(lines.some(line => line.includes("not applied")));
   assert.equal(listParts().find(part => part.name === "storage")?.status, PartStatus.RUNNING);
+});
+
+test("stop is told why: a restart, a removal and a part run by name", async () => {
+  const events: string[] = [];
+  const reasons: string[] = [];
+  const asked = (text: string) => fake({
+    name: "migrations",
+    events,
+    reasons,
+    text,
+    rerun: PartRerun.ASKED
+  });
+  await begin([
+    fake({
+      name: "storage",
+      events,
+      reasons
+    }),
+    fake({
+      name: "tray",
+      events,
+      reasons,
+      uses: ["storage"]
+    }),
+    fake({
+      name: "timer",
+      events,
+      reasons
+    }),
+    asked("v1")
+  ]);
+  await save([
+    fake({
+      name: "storage",
+      events,
+      reasons,
+      text: "edited"
+    }),
+    fake({
+      name: "tray",
+      events,
+      reasons,
+      uses: ["storage"]
+    }),
+    asked("v2")
+  ]);
+  // The edited part and its user restart; the timer is gone; the asked part waits
+  assert.deepEqual(reasons.toSorted(), ["storage:restart", "timer:removed", "tray:restart"]);
+  reasons.length = 0;
+  assert.equal(await runPendingPart("migrations"), PendingPartOutcome.RAN);
+  assert.deepEqual(reasons, ["migrations:restart"]);
 });

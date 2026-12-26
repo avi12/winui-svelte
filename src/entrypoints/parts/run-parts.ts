@@ -1,6 +1,8 @@
 import type { Part } from "./define-part.ts";
 import { partsRegistry } from "./part-group.ts";
 import { startInOrder } from "./part-lifecycle.ts";
+import { serveControl } from "./part-control.ts";
+import { stopPartsWhenAppQuits } from "./quit-parts.ts";
 import { startParts, updateParts, watchParts } from "./sync-parts.ts";
 
 /** What `runParts` takes. */
@@ -56,12 +58,14 @@ export async function runParts({ name, parts, args = [], isDev = __WINUI_DEV__, 
     say: report
   };
   groups.set(name, group);
+  stopPartsWhenAppQuits();
 
   if (!__WINUI_DEV__) {
     await startInOrder(group);
     return;
   }
 
+  serveControl();
   watchParts(group);
   await startParts(group);
 }

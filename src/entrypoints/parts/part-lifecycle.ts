@@ -1,4 +1,4 @@
-import type { Part } from "./define-part.ts";
+import type { Part, PartStopReason } from "./define-part.ts";
 import type { PartGroup } from "./part-group.ts";
 
 /**
@@ -59,11 +59,12 @@ export async function startPart({ group, part }: {
 /**
  * Stops a running part, forgets it, and keeps what its `stop` returned for the next `start`.
  *
- * @param options - The group and the part's name.
+ * @param options - The group, the part's name and why it stops.
  */
-export async function stopPart({ group, name }: {
+export async function stopPart({ group, name, reason }: {
   readonly group: PartGroup;
   readonly name: string;
+  readonly reason: PartStopReason;
 }) {
   const running = group.running.get(name);
   group.running.delete(name);
@@ -72,7 +73,7 @@ export async function stopPart({ group, name }: {
     return;
   }
 
-  group.carried.set(name, await running.part.stop?.(running.value));
+  group.carried.set(name, await running.part.stop?.(running.value, { reason }));
 }
 
 /**

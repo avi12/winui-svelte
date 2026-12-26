@@ -34,6 +34,12 @@ interface PartsRegistry {
   readonly groups: Map<string, PartGroup>;
   /** The signature of each background's `main`, from the first evaluation of its entry. */
   readonly mains: Map<string, string>;
+  /** Set once the app has begun to quit: every part is stopped by then. */
+  quitting?: Promise<void>;
+  /** Whether the signals and the end of the application stop the parts. */
+  isQuitWired?: boolean;
+  /** Whether this process serves `winui part`. */
+  isServingControl?: boolean;
 }
 
 function isRegistry(value: unknown): value is PartsRegistry {

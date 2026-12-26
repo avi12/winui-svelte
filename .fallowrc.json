@@ -74,6 +74,12 @@
     // Reached only at run time, through the globalThis slot the swap reads.
     "src/dev/component-swap/keep.ts",
     "src/vite/entrypoints/tray-dev/host.ts",
+    // A generation the kernel tests start by its file, which throws when it replaces another
+    "src/dev/server/fixtures/failing-replacement.ts",
+    // A generation the kernel tests start by its file, which throws after it serves once
+    "src/dev/server/fixtures/dying-generation.ts",
+    // A background the quit test starts as a process of its own
+    "src/entrypoints/parts/fixtures/quit-child.ts",
     "src/vite/compile/compile.ts",
     "src/vite/runtime/loader.ts",
     "src/automation/index.ts",

@@ -1,6 +1,8 @@
 import type { Part } from "./define-part.ts";
+import { PartStopReason } from "./define-part.ts";
 import type { PartGroup } from "./part-group.ts";
 import { PartRerun } from "./define-part.ts";
+import { PendingPartOutcome } from "#src/dev/kernel/protocol.js";
 import { partsRegistry } from "./part-group.ts";
 import { orderedParts, startPart, stopPart } from "./part-lifecycle.ts";
 import { wiringSignature } from "./wiring-signature.ts";
@@ -27,11 +29,7 @@ interface ListedPart {
   readonly reason?: string;
 }
 
-/** How a request to run a pending part ended. */
-export const PendingPartOutcome = {
-  RAN: "ran",
-  NOT_PENDING: "not-pending"
-} as const;
+export { PendingPartOutcome };
 
 function isAllowed({ part, mayRun }: {
   readonly part: Part;
@@ -62,7 +60,7 @@ function markPending({ group, name, reason }: {
   }
 
   group.pending.set(name, reason);
-  group.say(`part ${name} is pending (${reason}): it runs when the app next starts`);
+  group.say(`part ${name} is pending (${reason}): run it with \`winui part ${name}\` or start the app again`);
 }
 
 // A part restarts when its wiring changed or a part it uses restarts; an ASKED
@@ -123,9 +121,10 @@ function messageOf(error: unknown) {
   return error instanceof Error ? error.message : String(error);
 }
 
-async function stopAll({ group, stops }: {
+async function stopAll({ group, stops, starts }: {
   readonly group: PartGroup;
   readonly stops: ReadonlySet<string>;
+  readonly starts: ReadonlySet<string>;
 }) {
   for (const name of [...group.running.keys()].reverse()) {
     if (!stops.has(name)) {
@@ -135,7 +134,8 @@ async function stopAll({ group, stops }: {
     try {
       await stopPart({
         group,
-        name
+        name,
+        reason: starts.has(name) ? PartStopReason.RESTART : PartStopReason.REMOVED
       });
       group.say(`part ${name} stopped`);
     } catch (error) {
@@ -199,7 +199,8 @@ async function reconcile({ group, mayRun, forced }: {
   });
   await stopAll({
     group,
-    stops
+    stops,
+    starts
   });
   await startAll({
     group,
@@ -212,7 +213,13 @@ function enqueue({ group, task }: {
   readonly group: PartGroup;
   readonly task: () => Promise<void>;
 }) {
-  group.queue = group.queue.then(task).catch((error: unknown) => {
+  // Once the app quits, every part is stopped for good: a save or `winui part` starts none again
+  function runUnlessQuitting() {
+    const isQuitting = partsRegistry().quitting !== undefined;
+    return isQuitting ? undefined : task();
+  }
+
+  group.queue = group.queue.then(runUnlessQuitting).catch((error: unknown) => {
     group.say(`parts of ${group.name} failed: ${messageOf(error)}`);
   });
   return group.queue;
