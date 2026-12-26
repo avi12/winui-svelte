@@ -1,4 +1,4 @@
-import { colorOnMonitor, firstFrameOf, resources } from "./capture-feed-fixtures.ts";
+import { colorOnMonitor, firstFrameOf, resources, settledResources } from "./capture-feed-fixtures.ts";
 import { BRIGHT_GREEN, isNear } from "./bright-window.ts";
 import { CHANNELS, INSET, openBrightWindow } from "#test/graphics/capture-fixtures.ts";
 import type { CountedFrameSource } from "#src/capture/index.js";
@@ -264,9 +264,9 @@ test("sources opened and closed 100 times, and a source read for a while, leave 
   }
 
   await restart(WARM_RESTARTS);
-  const beforeRestarts = resources();
+  const beforeRestarts = await settledResources();
   await restart(RESTARTS);
-  const afterRestarts = resources();
+  const afterRestarts = await settledResources();
   context.diagnostic(`restarts: ${JSON.stringify(beforeRestarts)} -> ${JSON.stringify(afterRestarts)}`);
   assert.ok(afterRestarts.handles - beforeRestarts.handles < MAX_HANDLE_GROWTH, "handles grew over the restarts");
   assert.ok(afterRestarts.megabytes - beforeRestarts.megabytes < MAX_MEGABYTE_GROWTH, "memory grew over the restarts");

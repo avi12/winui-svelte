@@ -2,6 +2,7 @@ import { colorAt } from "./capture-fixtures.ts";
 import type { Rectangle } from "./window-pixels.ts";
 import { bindDll, DWORD_BYTES, I32, POINTER, withMemory } from "#src/win32/win32-calls.js";
 import type { CountedFrameSource } from "#src/capture/frame-source.js";
+import { setImmediate as nextTurn } from "node:timers/promises";
 import { setFlagsFromString } from "node:v8";
 import { runInNewContext } from "node:vm";
 
@@ -43,6 +44,13 @@ export function resources() {
     handles,
     megabytes: process.memoryUsage.rss() / BYTES_PER_MEGABYTE
   };
+}
+
+/** `resources` once the wrappers a collection found have let go: their finalizers run in a later turn, not in the collection. */
+export async function settledResources() {
+  collectGarbage();
+  await nextTurn();
+  return resources();
 }
 
 /** Resolves once the source has its first frame, or rejects after 3 seconds. */
