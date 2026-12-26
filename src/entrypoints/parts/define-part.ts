@@ -2,17 +2,19 @@
 export const PartRerun = {
   /** A save that changes the part's wiring stops it and starts it again. */
   AUTO: "auto",
-  /** Only a person runs it again (`winui part <name>`): a migration, an instance claim. */
+  /** No save runs it again, only the app's next start: a migration, an instance claim. */
   ASKED: "asked"
 } as const;
 
 /** When a part may run again. */
 export type PartRerun = typeof PartRerun[keyof typeof PartRerun];
 
-/** What `start` receives. */
-export interface PartStartContext {
+type UsedValues = Readonly<Record<string, unknown>>;
+
+/** What `start` receives. Name the values it uses as `PartStartContext<{ storage: Database }>`. */
+export interface PartStartContext<TUses extends UsedValues = UsedValues> {
   /** The values of the parts named in `uses`, by name. */
-  readonly uses: Readonly<Record<string, unknown>>;
+  readonly uses: TUses;
   /** What `stop` of the earlier run returned; `undefined` at the first start. Check its shape: an older version of the code made it. */
   readonly previous: unknown;
   /** The command-line arguments of the process. */
@@ -36,6 +38,14 @@ export interface Part {
   stop?(value: unknown): unknown;
 }
 
+/** What `definePart` takes: a part whose `stop` receives what its `start` made. */
+export interface PartOptions<TValue, TUses extends UsedValues> extends Omit<Part, "kind" | "start" | "stop"> {
+  /** Builds and returns the part's value. It must work with `previous` undefined. */
+  start(context: PartStartContext<TUses>): TValue;
+  /** Undoes everything `start` did, waits until it is released, and may return the state for the next `start`. */
+  stop?(value: Awaited<TValue>): unknown;
+}
+
 /**
  * Declares a part of the app: something built once at start, such as a
  * database handle, a pipe server, a tray or a timer.
@@ -45,9 +55,10 @@ export interface Part {
  * @param options - The part's name, the parts it uses and its `start` and `stop`.
  * @returns The declaration `runParts` reads.
  */
-export function definePart(options: Omit<Part, "kind">) {
-  return {
+export function definePart<TValue, TUses extends UsedValues = UsedValues>(options: PartOptions<TValue, TUses>) {
+  const part: Part = {
     ...options,
     kind: "part"
-  } satisfies Part;
+  };
+  return part;
 }
