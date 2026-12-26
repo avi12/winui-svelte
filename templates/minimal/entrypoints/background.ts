@@ -1,7 +1,10 @@
-import { defineBackground } from "winui-svelte/entrypoints";
+import { defineBackground, definePart } from "winui-svelte/entrypoints";
 
-export default defineBackground({
-  main() {
+const greeting = definePart({
+  name: "greeting",
+  start() {
     process.stdout.write("started\n");
   }
 });
+
+export default defineBackground({ parts: [greeting] });

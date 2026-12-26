@@ -15,23 +15,30 @@ After a save, only the parts whose own wiring changed stop and start again,
 together with the parts that use them; every other part keeps running
 
 ```ts
-import { defineBackground, definePart } from "winui-svelte/entrypoints";
+import { defineBackground, definePart, type PartStartContext } from "winui-svelte/entrypoints";
+import { type Database, openDatabase } from "../storage.ts";
+import { startTray } from "../tray.ts";
 
 const storage = definePart({
   name: "storage",
-  start: ({ previous }) => openDatabase({ reuse: previous }),
+  start: () => openDatabase(),
   stop: database => database.close()
 });
 
 const tray = definePart({
   name: "tray",
   uses: ["storage"],
-  start: ({ uses }) => startTray(uses.storage),
+  start: ({ uses }: PartStartContext<{ storage: Database }>) => startTray(uses.storage),
   stop: handle => handle.dispose()
 });
 
 export default defineBackground({ parts: [storage, tray] });
 ```
+
+`stop` receives what `start` returned (a promise is awaited first), with its
+type; write `start` above `stop` for that
+The values in `uses` are `unknown` until `PartStartContext` names their types,
+as above
 
 `runParts({ name, parts: () => parts })` is the same call without
 `defineBackground`; its `parts` function is read again at every sync, so it
@@ -41,8 +48,9 @@ should return the module's current list
 
 | You edit | What happens |
 |---|---|
-| A function the parts call, or a closure inside `start` | Swaps in place; no part restarts |
-| The statements of `start` or `stop` | That part and every part that uses it, in reverse order down and in order up |
+| A function the parts call, or a closure inside `start` | Swaps in place, also under the timer or listener that holds it; no part restarts |
+| A `const` of the module | Closures read the new value; a `start` that read it is not run again |
+| The statements of `start` or `stop`, a comment among them included | That part and every part that uses it, in reverse order down and in order up |
 | `uses` or `rerun` of a part | The same |
 | An import, or a part next to it | Nothing; a new part starts |
 | A part removed from the list | It stops |
@@ -50,12 +58,18 @@ should return the module's current list
 
 The wiring signature that decides this is the text of `start` and `stop`, plus
 `uses` and `rerun`
-The names the hot swap makes up (`__vite_ssr_import_0__`, `__winuiScope1`,
-`__winuiCopy1` and the `site` of a closure) are taken out first, so adding an
-import or a sibling part above a part does not count as an edit of it
+The numbers in the names the hot swap makes up (`__vite_ssr_import_0__`,
+`__winuiScope1`, `__winuiCopy1`) and the `site` of a closure do not count, so
+adding an import or a sibling part above a part is no edit of it
 
-What the signature cannot see is a change in a function the part calls
-that is on purpose, since such a function swaps with no restart
+What the signature cannot see:
+
+- A change in a function the part calls, on purpose, since such a function
+  swaps with no restart
+- One import traded for another of the same exported name, for example two
+  default exports: `start: () => openOld()` that becomes
+  `start: () => openNew()`; give the two functions names of their own and export
+  them by name, or change anything else in `start` along with it
 
 ## State between runs
 
@@ -63,6 +77,15 @@ that is on purpose, since such a function swaps with no restart
 receives it as `previous`, and `previous` is `undefined` at the first start
 An older version of the code made that state, so check its shape before you use
 it
+A `start` that throws has not used it up: the next one receives it again
+
+```ts
+const counter = definePart({
+  name: "counter",
+  start: ({ previous }) => ({ count: typeof previous === "number" ? previous : 0 }),
+  stop: ({ count }) => count
+});
+```
 
 ## Asked parts
 
@@ -82,7 +105,8 @@ An asked part starts with the app, like any other
 After that, nothing runs it again by itself: not a save, not a package rebuild,
 not a replacement of the dev server or the runner
 If you edit it, or add one while the app runs, the dev log names it as pending;
-`winui part <name>` runs it once and then restarts the parts that use it
+it runs when the app next starts, before the parts that use it
+The parts that use it keep running with the value it had
 Make the migration safe at a normal start as well: record each applied step in
 the database inside the same transaction, and add a step instead of editing an
 applied one
@@ -112,8 +136,10 @@ A list that breaks this is refused whole, and the running parts stay as they are
 ## When a part fails
 
 A `start` that throws leaves that part down and its dependents with it; the
-error goes to the dev log, and the next save starts every part that is down
-A `stop` that throws is logged, and the part is dropped anyway
+error goes to the dev log, and the next save starts every part that is down,
+whichever file you save
+A `stop` that throws is logged, and the part starts again anyway, with no
+`previous`
 Saves are applied one at a time
 
 ## In a build
