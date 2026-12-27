@@ -5,6 +5,9 @@ const WS_POPUP = 0x80000000;
 const WM_NULL = 0;
 const ASFW_ANY = 0xFFFFFFFF;
 const WM_CANCELMODE = 0x1F;
+const PM_REMOVE = 1;
+const MESSAGE_BYTES = 48;
+const MESSAGE_ALIGNMENT = 8;
 const MENU_TIMEOUT_MILLISECONDS = 60_000;
 
 /** What the thread is told at start. */
@@ -13,6 +16,9 @@ interface MenuThreadData {
   readonly windowStyle: number;
   readonly nullMessage: number;
   readonly anyProcess: number;
+  readonly removeFromQueue: number;
+  readonly messageBytes: number;
+  readonly messageAlignment: number;
 }
 
 /** What the thread asks of the host, and what it answers. */
@@ -101,6 +107,18 @@ function runMenuThread(data: MenuThreadData) {
     parameters: ["u32"],
     returnType: "i32"
   });
+  const peekMessage = bind({
+    entryPoint: "PeekMessageW",
+    parameters: ["pointer", "pointer", "u32", "u32", "u32"],
+    returnType: "i32"
+  });
+  const dispatchMessage = bind({
+    entryPoint: "DispatchMessageW",
+    parameters: ["pointer"],
+    returnType: "i64"
+  });
+  const { DynComRawMemory: rawMemory } = process.getBuiltinModule("node:module").createRequire(data.moduleUnsafe)("@microsoft/dynwinrt/com/unsafe/raw");
+  const message = rawMemory.allocate(data.messageBytes, data.messageAlignment);
   const none = unsafe.pointer(null);
   const className = win32.wideString("STATIC");
   const owner = createWindow.invoke([
@@ -117,7 +135,25 @@ function runMenuThread(data: MenuThreadData) {
     none,
     none
   ]).returnValue;
+
+  // Until the host answers, the thread is idle in libuv and takes no message; the host's focus call on
+  // the owner sends it some (activation), and a send from another thread waits for this one to take it,
+  // so the host's thread would wait for the thread that waits for the host. Taking the queue on every
+  // turn answers them.
+  const messagePointer = unsafe.pointer(message.pointer().address);
+  const noFlags = win32.u32(0);
+  const removeFromQueue = win32.u32(data.removeFromQueue);
+  function takeQueue() {
+    return win32.toNumber(peekMessage.invoke([messagePointer, none, noFlags, noFlags, removeFromQueue]).returnValue) !== 0;
+  }
+
+  const answerSent = setInterval(() => {
+    while (takeQueue()) {
+      dispatchMessage.invoke([messagePointer]);
+    }
+  }, 1);
   parentPort?.once("message", (command: MenuThreadCommand) => {
+    clearInterval(answerSent);
     let chosen = 0;
     if (command.type === "track") {
       const { returnValue } = trackPopup.invoke([
@@ -157,7 +193,10 @@ function spawnNative() {
     moduleUnsafe: createRequire(import.meta.url).resolve("@microsoft/dynwinrt/win32/unsafe"),
     windowStyle: WS_POPUP,
     nullMessage: WM_NULL,
-    anyProcess: ASFW_ANY
+    anyProcess: ASFW_ANY,
+    removeFromQueue: PM_REMOVE,
+    messageBytes: MESSAGE_BYTES,
+    messageAlignment: MESSAGE_ALIGNMENT
   };
   const worker = new Worker(THREAD_SOURCE, {
     eval: true,

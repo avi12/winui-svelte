@@ -22,6 +22,10 @@ const CYCLES = 24;
 const POLL_MILLISECONDS = 2;
 const TICK_MILLISECONDS = 10;
 const MAXIMUM_STALL_MILLISECONDS = 150;
+const WM_NULL = 0;
+const RESULT_BYTES = 8;
+const SMTO_ABORTIFHUNG = 0x2;
+const SEND_LIMIT_MILLISECONDS = 3000;
 const MENU_ORIGIN = {
   x: 0,
   y: 0
@@ -44,7 +48,8 @@ const user32 = bindDll({
   functions: {
     threadOf: ["GetWindowThreadProcessId", ["pointer", "pointer"], "u32"],
     guiInfo: ["GetGUIThreadInfo", ["u32", "pointer"], "i32"],
-    post: ["PostMessageW", ["pointer", "u32", "pointer", "pointer"], "i32"]
+    post: ["PostMessageW", ["pointer", "u32", "pointer", "pointer"], "i32"],
+    sendWithin: ["SendMessageTimeoutW", ["pointer", "u32", "pointer", "pointer", "u32", "u32", "pointer"], "i32"]
   }
 });
 
@@ -222,4 +227,42 @@ test("a thread's owner window is asked to be brought to the front before the men
   });
   assert.equal(await pending, 3);
   assert.deepEqual(log, ["focus 9", "command track"]);
+});
+
+function sendsWithin(owner: bigint) {
+  return withMemory({
+    size: RESULT_BYTES,
+    alignment: RESULT_BYTES,
+    use: result => user32.sendWithin(owner, WM_NULL, null, null, SMTO_ABORTIFHUNG, SEND_LIMIT_MILLISECONDS, result) !== 0
+  });
+}
+
+// What froze a host: its focus call on the owner sends the owner's thread a message (activation), and
+// the thread, idle while it waits for the host's answer, took none, so each waited for the other. The
+// send here is the same kind, from the host's thread to a window of another thread, with a limit so a
+// thread that takes none fails the test instead of hanging it.
+test("a thread whose owner window is sent a message before the menu opens answers it", async () => {
+  const built = createMenuBuilder().build({
+    items: ITEMS,
+    isDark: false
+  });
+  let isAnswered = false;
+  const entered: Promise<boolean>[] = [];
+  try {
+    const closed = createMenuThread().track({
+      menu: built.menu,
+      flags: FLAGS,
+      point: MENU_ORIGIN,
+      focus(owner) {
+        isAnswered = sendsWithin(owner);
+        entered.push(dismissWhenOpen(owner));
+        return isAnswered;
+      }
+    });
+    await closed;
+  } finally {
+    built.destroy();
+  }
+
+  assert.equal(isAnswered, true, "the owner's thread answered a message sent from another thread");
 });
