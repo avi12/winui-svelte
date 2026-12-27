@@ -1,12 +1,12 @@
 import type { AttachDevOptions } from "./attach/attach-dev.ts";
 import type { DevWindowChrome, DevWindowData, DevWindowUpdate } from "./dev-window.ts";
 import { applyAllocatorDefaults } from "./allocator-defaults.ts";
+import { linkToHost } from "./host-link.ts";
 import { swapHostEntry } from "./host-entry.ts";
 import { isServerThreaded } from "./workers/publish-config.ts";
 import { ClientKind } from "./kernel/protocol.ts";
 import type { Json } from "#src/messaging/json.js";
 import type { Transport } from "#src/state/host.js";
-import { createStdioTransport, reserveStdout } from "#src/state/host.js";
 import { modulePipeName } from "#src/vite/dev/workers/module-pipe.js";
 import { initWindowsAppSdk } from "#src/window/bootstrap/bootstrap.js";
 import path from "node:path";
@@ -57,28 +57,6 @@ const WINDOW_MODULE = path.join(import.meta.dirname, `dev-window${path.extname(i
 const WORKER_SOURCE = `const { workerData } = require("node:worker_threads");
 import(workerData.moduleUrl).then(module => module.runDevWindow(workerData.data));`;
 
-// The host's transport and the window's end of a MessageChannel, joined: what
-// the host sends reaches the window, what the window sends reaches the host.
-function linkTo(host: "stdio" | Transport) {
-  const isStdio = host === "stdio";
-  if (isStdio) {
-    reserveStdout();
-  }
-
-  const transport = isStdio ? createStdioTransport() : host;
-  const link = new MessageChannel();
-  transport.listen({
-    message: frame => link.port1.postMessage(frame),
-    malformed: reason => process.stderr.write(
-      `host: malformed message: ${reason}
-`
-    ),
-    closed: () => link.port1.close()
-  });
-  link.port1.on("message", frame => transport.send(frame));
-  return link;
-}
-
 // Loaded only when asked for, so an app without the inspector pays nothing.
 async function openInspector(root: string) {
   const { startInspectorServer } = await import("./inspector/server/server.ts");
@@ -102,7 +80,8 @@ let session: Session | null = null;
 
 async function openSession(options: DevOptions) {
   const { component, props = {}, window = {}, host, inspector: isInspected = false, ...serverOptions } = options;
-  const link = host === undefined ? null : linkTo(host);
+  const hostLink = host === undefined ? null : linkToHost(host);
+  const link = hostLink?.link ?? null;
   initWindowsAppSdk();
   // Where an app the OS started reaches this run's module server; the same pipe across server replacements
   const pipe = modulePipeName();
@@ -191,6 +170,7 @@ async function openSession(options: DevOptions) {
       worker.on("exit", resolve);
     });
     stopSwapping();
+    hostLink?.stop();
     inspection?.server.close();
     await server.close();
     modules.port1.close();
