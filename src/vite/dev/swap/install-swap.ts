@@ -38,6 +38,8 @@ export function beginInstall({ start, live, runner }: {
 /** Makes the thread's side of the changes the threads take together. */
 export function createInstallSwap({ send, decisionLimitMilliseconds = DECISION_LIMIT_MILLISECONDS }: InstallSwapOptions) {
   const waiting = new Map<number, (isCommitted: boolean) => void>();
+  // The newest change whose start this thread has heard; a server numbers its changes upward, and a replacement continues the clock
+  let newest = 0;
   return {
     /**
      * Runs a thread's part of a change; one that throws is told to the server
@@ -76,6 +78,11 @@ export function createInstallSwap({ send, decisionLimitMilliseconds = DECISION_L
       const decision = Promise.withResolvers<boolean>();
       waiting.set(transaction, decision.resolve);
       const timer = setTimeout(() => decision.resolve(true), decisionLimitMilliseconds);
+      // A newer change started while this part was taken: no decision of this one will come, and the newer one waits behind it
+      if (transaction < newest) {
+        decision.resolve(true);
+      }
+
       const isApplied = outcome === null || outcome.undoneBy === undefined;
       send({
         transaction,
@@ -103,6 +110,7 @@ export function createInstallSwap({ send, decisionLimitMilliseconds = DECISION_L
      * kernel replaced), and would hold every later change back until the limit.
      */
     supersede({ transaction }: { readonly transaction: number }) {
+      newest = Math.max(newest, transaction);
       for (const [other, decide] of waiting) {
         if (other !== transaction) {
           decide(true);

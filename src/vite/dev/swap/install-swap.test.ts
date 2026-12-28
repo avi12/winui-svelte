@@ -163,3 +163,22 @@ test("a change that starts ends the wait for the decision of one that never fini
   assert.equal(await deciding, false);
   assert.deepEqual(current.calls, ["undo"]);
 });
+
+test("a change whose start came after a newer one began is kept at once, since the server that would decide it is gone", async () => {
+  const install = createInstallSwap({
+    send: () => undefined,
+    decisionLimitMilliseconds: 60_000
+  });
+  const late = applied();
+  // The newer change's start is heard while this thread still takes the older one's part
+  install.supersede({ transaction: 8 });
+  const settled = await Promise.race([
+    install.settle({
+      transaction: 7,
+      outcome: late.outcome
+    }),
+    new Promise<string>(resolve => setTimeout(resolve, 500, "still waiting"))
+  ]);
+  assert.equal(settled, true);
+  assert.deepEqual(late.calls, ["commit"]);
+});
