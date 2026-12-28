@@ -61,8 +61,7 @@ function lineOf(part: ListedPart) {
 }
 
 /**
- * `winui part`: lists the parts of the running dev, or runs one that is
- * pending. The processes of the run that have parts serve a control pipe each.
+ * `winui part`: lists the parts of the running dev, or runs one, pending or not. The processes of the run that have parts serve a control pipe each.
  *
  * @param options - The app's folder and the words after the verb: nothing to list, or a part's name.
  * @returns What was found or done, as lines.
@@ -102,7 +101,11 @@ export async function partCommand({ root, args }: RunOptions) {
     if (answer.outcome === PendingPartOutcome.RAN) {
       return `part ${name} ran`;
     }
+
+    if (answer.outcome === PendingPartOutcome.RAN_NOT_PENDING) {
+      return `part ${name} ran (it was not pending)`;
+    }
   }
 
-  throw new Error(`No pending part named ${name}; \`winui part\` lists the parts`);
+  throw new Error(`No part named ${name}; \`winui part\` lists the parts`);
 }

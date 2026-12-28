@@ -26,7 +26,7 @@ test("a production bundle starts the parts and holds none of the sync code", asy
   });
   const built = readFileSync(path.join(outDirectory, "main.js"), "utf8");
   assert.match(built, /storage-started-marker/u);
-  for (const marker of ["wiringSignature", "__winuiScope", "onDevSwap", "runPendingPart", "is pending", "swap-report", "noteUnswappable"]) {
+  for (const marker of ["wiringSignature", "__winuiScope", "onDevSwap", "runNamedPart", "is pending", "swap-report", "noteUnswappable"]) {
     assert.doesNotMatch(built, new RegExp(marker, "u"), marker);
   }
 });

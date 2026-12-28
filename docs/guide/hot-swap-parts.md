@@ -51,14 +51,15 @@ should return the module's current list
 | A function the parts call, or a closure inside `start` | Swaps in place, also under the timer or listener that holds it; no part restarts |
 | A `const` of the module | Closures read the new value; a `start` that read it is not run again |
 | The statements of `start` or `stop`, a comment among them included | That part and every part that uses it, in reverse order down and in order up |
-| `uses` or `rerun` of a part | The same |
+| `uses`, `rerun` or `follows` of a part | The same |
+| The module that declares a function `follows` names | The same, though the part's own text is the same |
 | The module a part is declared in | That part, even when `start` reads the same |
 | An import, or a part next to it | Nothing; a new part starts |
 | A part removed from the list | It stops |
 | `main` of `defineBackground` | Nothing, and the swap report says `main` changed and was not run again |
 
-The wiring signature that decides this is the text of `start` and `stop`, plus
-`uses` and `rerun`
+The wiring signature that decides this is the text of `start`, `stop` and
+`follows`, plus `uses` and `rerun`
 The numbers in the names the hot swap makes up (`__vite_ssr_import_0__`,
 `__winuiScope1`, `__winuiCopy1`) and the `site` of a closure do not count, so
 adding an import or a sibling part above a part is no edit of it
@@ -133,6 +134,29 @@ const server = definePart({
 });
 ```
 
+## Parts that call other modules
+
+A part restarts when a module it only calls changes, if it says so with
+`follows`: a function of the app that the part calls from another module
+
+```ts
+import { migrate } from "./database.ts";
+
+const migrations = definePart({
+  name: "migrations",
+  follows: () => [migrate],
+  start: () => migrate(folder)
+});
+```
+
+When a save evaluates the module that declares one of those functions again
+(a step appended to the `MIGRATIONS` that `migrate` reads), the part restarts,
+or goes pending when it is asked, and so do the parts that use it
+Name the functions themselves, as imported: `follows` is read at every save,
+and a function that is not the one the part started with counts as changed
+Without `follows` the dev log says that no part restarted when only such a
+module changed
+
 ## Asked parts
 
 Mark a part `rerun: PartRerun.ASKED` when running it again changes real data or
@@ -153,6 +177,8 @@ not a replacement of the dev server or the runner
 If you edit it, or add one while the app runs, the dev log names it as pending;
 run it with `winui part <name>`, which stops it when it runs, starts it with
 what its `stop` returned and restarts the parts that use it
+`winui part <name>` runs any part, pending or not, and says when it was not
+pending
 `winui part` with no name lists every part with what is pending
 The parts that use it keep running with the value it had until then;
 a pending part also runs at the next start of the app, before the parts that use it

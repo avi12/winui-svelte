@@ -1140,6 +1140,15 @@ by an older kernel reports a failure and waits until the app starts again
 through the returned state), `REMOVED` (a save took it off the list) and `QUIT`
 (the app quits: release everything); `guide/hot-swap-parts.md` has the table
 
+### Part `follows` (`winui-svelte/entrypoints`)
+
+`definePart({ ..., follows: () => [migrate, createUsageRecorder] })` names the
+functions a part calls from other modules; the part restarts (`rerun` auto), or
+goes pending (asked), when a save evaluates the module that declares one of them
+again, and its wiring signature includes the text of `follows`
+`winui part <name>` runs any part, pending or not, and says when it was not
+pending
+
 ### Inspector (`winui-svelte/dev/inspector`)
 
 `startDev({ ..., inspector: true })` lets a local tool read the running app;

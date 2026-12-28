@@ -12,7 +12,7 @@ import { setTimeout as sleep } from "node:timers/promises";
 
 // For the watcher to see the files the app loaded, and for a restart that should not come
 const SETTLE_MILLISECONDS = 2000;
-const PART_STARTED = /^(?:storage|tray|clock|migrations|added) begins/gmu;
+const PART_STARTED = /^(?:storage|tray|clock|migrations|added|ledger) begins/gmu;
 
 const PARTS_BACKGROUND = `import { defineBackground, definePart, PartRerun } from "winui-svelte/entrypoints";
 import { label } from "../label.ts";
@@ -58,8 +58,17 @@ const clock = definePart({
   stop: timer => clearInterval(timer)
 });
 
+// Calls a function of another module, which only \`follows\` tells it to watch
+const ledger = definePart({
+  name: "ledger",
+  follows: () => [label],
+  start() {
+    console.log("ledger begins", label());
+  }
+});
+
 export default defineBackground({
-  parts: [migrations, storage, tray, clock],
+  parts: [migrations, storage, tray, clock, ledger],
   main() {
     console.log("main begins");
   }
@@ -137,6 +146,14 @@ export const partsSwap: Scenario = {
         text: labelModule("two")
       });
       await background.shows(/tick one label two/u);
+      // The module of a function a part only calls: `follows` is what makes the part start again
+      await background.shows(/ledger begins two/u);
+      await sleep(SETTLE_MILLISECONDS);
+      const restarted = background.matches(PART_STARTED).slice(5).map(line => line.split(" ")[0]).join(", ");
+      if (restarted !== "ledger") {
+        throw new Error(`the save of a followed module started "${restarted}", not "ledger"`);
+      }
+
       // A closure inside `start` swaps under the timer that holds it
       await saved({
         edits: [["tick one", "tick two"]],
@@ -144,7 +161,7 @@ export const partsSwap: Scenario = {
         started: []
       });
       const starts = background.matches(PART_STARTED).length;
-      if (starts !== 4) {
+      if (starts !== 6) {
         throw new Error(`the parts started ${starts} times`);
       }
 

@@ -1,5 +1,12 @@
-import type { Part } from "./define-part.ts";
+import type { FollowedFunction, Part } from "./define-part.ts";
 import { realmSlot } from "#src/runtime/realm-slot.js";
+
+/** A function a part follows, as it was when the part started. */
+export interface FollowedSnapshot {
+  readonly followed: FollowedFunction;
+  /** How often the module of the function had evaluated (`functionRevision`). */
+  readonly revision: number;
+}
 
 /** A part that is running, with the value its `start` returned. */
 export interface RunningPart {
@@ -7,6 +14,8 @@ export interface RunningPart {
   readonly value: unknown;
   /** The wiring signature of the part when it started; empty in a build, which never compares. */
   readonly signature: string;
+  /** The functions `follows` named when the part started, with how often their modules had evaluated; empty in a build. */
+  readonly followed: readonly FollowedSnapshot[];
 }
 
 /** The parts one `runParts` call runs, and what the dev sync needs to know about them. */

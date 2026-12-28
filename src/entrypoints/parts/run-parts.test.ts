@@ -1,8 +1,9 @@
-import type { Part } from "./define-part.ts";
+import type { FollowedFunction, Part } from "./define-part.ts";
 import { definePart, PartRerun } from "./define-part.ts";
 import { partsRegistry } from "./part-group.ts";
 import { runParts } from "./run-parts.ts";
-import { listParts, PartStatus, PendingPartOutcome, runPendingPart } from "./sync-parts.ts";
+import { listParts, PartStatus, PendingPartOutcome, runNamedPart } from "./sync-parts.ts";
+import { noteFunctionRevision } from "#src/dev/runtime/function-revisions.js";
 import { commitSwap } from "#src/dev/runtime/swap-report.js";
 import assert from "node:assert/strict";
 import { beforeEach, test } from "node:test";
@@ -18,13 +19,15 @@ interface FakePart {
   readonly text?: string;
   readonly uses?: readonly string[];
   readonly rerun?: PartRerun;
+  /** The functions `follows` names; a new array of other functions stands for the module that declares them evaluating again. */
+  readonly follows?: readonly FollowedFunction[];
   readonly isFailing?: boolean;
   readonly stopped?: unknown;
   /** Collects `name:reason` of each stop. */
   readonly reasons?: string[];
 }
 
-function fake({ name, events, text = `start ${name}`, uses, rerun, isFailing = false, stopped, reasons }: FakePart) {
+function fake({ name, events, text = `start ${name}`, uses, rerun, follows, isFailing = false, stopped, reasons }: FakePart) {
   const start = Object.assign(
     (context: { readonly previous: unknown }) => {
       events.push(`start ${name} previous=${String(context.previous)}`);
@@ -50,6 +53,9 @@ function fake({ name, events, text = `start ${name}`, uses, rerun, isFailing = f
     },
     ...rerun !== undefined && {
        rerun 
+    },
+    ...follows !== undefined && {
+      follows: () => follows
     }
   });
 }
@@ -284,9 +290,108 @@ test("an ASKED part starts with the app, and runs again only when asked", async 
   assert.equal(migrations?.status, PartStatus.PENDING);
 
   events.length = 0;
-  assert.equal(await runPendingPart("migrations"), PendingPartOutcome.RAN);
+  assert.equal(await runNamedPart("migrations"), PendingPartOutcome.RAN);
   assert.deepEqual(startedNames(events), ["migrations", "storage"]);
-  assert.equal(await runPendingPart("migrations"), PendingPartOutcome.NOT_PENDING);
+  // Not pending any more, and it runs anyway, with the parts that use it
+  events.length = 0;
+  assert.equal(await runNamedPart("migrations"), PendingPartOutcome.RAN_NOT_PENDING);
+  assert.deepEqual(startedNames(events), ["migrations", "storage"]);
+  assert.equal(await runNamedPart("nothing"), PendingPartOutcome.UNKNOWN);
+});
+
+function migrate() {
+  return "migrated";
+}
+
+function migrateAgain() {
+  return "migrated again";
+}
+
+test("a part restarts when a function it follows is a new one, with the parts that use it", async () => {
+  const events: string[] = [];
+  await begin([fake({
+     name: "migrations",
+     events,
+     follows: [migrate] 
+  }), fake({
+     name: "storage",
+     events,
+     uses: ["migrations"] 
+  })]);
+  events.length = 0;
+  await save([fake({
+     name: "migrations",
+     events,
+     follows: [migrate] 
+  }), fake({
+     name: "storage",
+     events,
+     uses: ["migrations"] 
+  })]);
+  assert.deepEqual(events, []);
+  await save([fake({
+     name: "migrations",
+     events,
+     follows: [migrateAgain] 
+  }), fake({
+     name: "storage",
+     events,
+     uses: ["migrations"] 
+  })]);
+  assert.deepEqual(startedNames(events), ["migrations", "storage"]);
+});
+
+test("a part restarts when the module of a function it follows evaluated again, though the function is the same forwarder", async () => {
+  const events: string[] = [];
+  noteFunctionRevision({
+    forwarder: migrate,
+    revision: 1
+  });
+  await begin([fake({
+     name: "migrations",
+     events,
+     follows: [migrate] 
+  })]);
+  events.length = 0;
+  await save([fake({
+     name: "migrations",
+     events,
+     follows: [migrate] 
+  })]);
+  assert.deepEqual(events, []);
+  noteFunctionRevision({
+    forwarder: migrate,
+    revision: 2
+  });
+  await save([fake({
+     name: "migrations",
+     events,
+     follows: [migrate] 
+  })]);
+  assert.deepEqual(startedNames(events), ["migrations"]);
+});
+
+test("an ASKED part goes pending when a function it follows is a new one, and runs when asked", async () => {
+  const events: string[] = [];
+  await begin([fake({
+     name: "migrations",
+     events,
+     rerun: PartRerun.ASKED,
+     follows: [migrate] 
+  })]);
+  events.length = 0;
+  const lines: string[] = [];
+  groupOf().say = line => lines.push(line);
+  await save([fake({
+     name: "migrations",
+     events,
+     rerun: PartRerun.ASKED,
+     follows: [migrateAgain] 
+  })]);
+  assert.deepEqual(events, []);
+  assert.ok(lines.includes("part migrations is pending (changed): run it with `winui part migrations` or start the app again"), lines.join("\n"));
+  assert.equal(await runNamedPart("migrations"), PendingPartOutcome.RAN);
+  assert.deepEqual(startedNames(events), ["migrations"]);
 });
 
 test("a new ASKED part is pending, never started by a sync", async () => {
@@ -319,7 +424,7 @@ test("a new ASKED part is pending, never started by a sync", async () => {
      rerun: PartRerun.ASKED 
   })]);
   assert.deepEqual(events, []);
-  assert.equal(await runPendingPart("install"), PendingPartOutcome.RAN);
+  assert.equal(await runNamedPart("install"), PendingPartOutcome.RAN);
   assert.deepEqual(events, ["start install previous=undefined"]);
 });
 
@@ -390,7 +495,7 @@ test("stop is told why: a restart, a removal and a part run by name", async () =
   // The edited part and its user restart; the timer is gone; the asked part waits
   assert.deepEqual(reasons.toSorted(), ["storage:restart", "timer:removed", "tray:restart"]);
   reasons.length = 0;
-  assert.equal(await runPendingPart("migrations"), PendingPartOutcome.RAN);
+  assert.equal(await runNamedPart("migrations"), PendingPartOutcome.RAN);
   assert.deepEqual(reasons, ["migrations:restart"]);
 });
 

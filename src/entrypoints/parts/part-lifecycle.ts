@@ -90,7 +90,8 @@ export async function startInOrder(group: PartGroup) {
     group.running.set(part.name, {
       part,
       value,
-      signature: ""
+      signature: "",
+      followed: []
     });
   }
 }

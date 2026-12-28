@@ -30,6 +30,9 @@ export interface PartStopContext {
   readonly reason: PartStopReason;
 }
 
+/** A function of the app that a part calls, as `follows` names it. */
+export type FollowedFunction = (...args: never[]) => unknown;
+
 type UsedValues = Readonly<Record<string, unknown>>;
 
 /** What `start` receives. Name the values it uses as `PartStartContext<{ storage: Database }>`. */
@@ -51,6 +54,14 @@ export interface Part {
   readonly name: string;
   /** The parts this one reads, started before it and started again with it. */
   readonly uses?: readonly string[];
+  /**
+   * The functions this part calls from other modules, such as `migrate` for a
+   * part that runs migrations. The part restarts (or, when asked, goes
+   * pending) when a save evaluates the module that declares one of them
+   * again, though the part's own text did not change. Read at every save,
+   * so name the imports themselves: `follows: () => [migrate]`.
+   */
+  follows?(): readonly FollowedFunction[];
   /** `PartRerun.AUTO` when left out. */
   readonly rerun?: PartRerun;
   /** Builds and returns the part's value. It must work with `previous` undefined. */

@@ -30,7 +30,7 @@ export function functionSignature(source: ((...args: never[]) => unknown) | unde
 }
 
 /**
- * What a part's wiring is: the text of `start` and `stop`, the parts it uses
+ * What a part's wiring is: the text of `start`, `stop` and `follows`, the parts it uses
  * and when it may run again. Two parts with the same signature need no restart.
  *
  * @param part - The part.
@@ -40,6 +40,7 @@ export function wiringSignature(part: Part) {
   return JSON.stringify([
     functionSignature(part.start),
     functionSignature(part.stop),
+    functionSignature(part.follows),
     part.uses ?? [],
     part.rerun ?? PartRerun.AUTO
   ]);

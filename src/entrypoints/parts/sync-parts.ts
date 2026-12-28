@@ -1,6 +1,6 @@
 import type { Part } from "./define-part.ts";
 import { PartStopReason } from "./define-part.ts";
-import type { PartGroup } from "./part-group.ts";
+import type { FollowedSnapshot, PartGroup } from "./part-group.ts";
 import { PartRerun } from "./define-part.ts";
 import { PendingPartOutcome } from "#src/dev/kernel/protocol.js";
 import { partsRegistry } from "./part-group.ts";
@@ -8,6 +8,7 @@ import { orderedParts, startPart, stopPart } from "./part-lifecycle.ts";
 import { comparableModule, partModule } from "./part-module.ts";
 import { wiringSignature } from "./wiring-signature.ts";
 import type { DevSwapReport } from "#src/dev/runtime/swap-report.js";
+import { functionRevision } from "#src/dev/runtime/function-revisions.js";
 import { onDevSwap } from "#src/dev/runtime/swap-report.js";
 
 /** Where a part stands, as `listParts` tells it. */
@@ -39,6 +40,27 @@ function isAllowed({ part, mayRun }: {
 }) {
   const isAsked = part.rerun === PartRerun.ASKED;
   return !isAsked || mayRun(part.name);
+}
+
+// What `follows` names now; a part whose `follows` throws follows nothing, which a later save may mend
+function followedOf(part: Part) {
+  try {
+    return (part.follows?.() ?? []).map(followed => ({
+      followed,
+      revision: functionRevision(followed)
+    }));
+  } catch {
+    return [];
+  }
+}
+
+// A followed function is changed when the module that declares it evaluated again (a forwarder stays the same function), or is another one
+function isFollowedChanged({ part, before }: {
+  readonly part: Part;
+  readonly before: readonly FollowedSnapshot[];
+}) {
+  const now = followedOf(part);
+  return now.length !== before.length || now.some(({ followed, revision }, i) => followed !== before[i]?.followed || revision !== before[i]?.revision);
 }
 
 function pendingReason({ isRunning, isChanged }: {
@@ -88,7 +110,11 @@ function planOf({ group, parts, mayRun, forced, changedModules }: {
     const module = partModule(part);
     const isModuleSaved = module !== undefined && changedModules.has(module);
     const isChanged = running !== undefined
-      && (part.name === forced || isModuleSaved || wiringSignature(part) !== running.signature);
+      && (part.name === forced || isModuleSaved || wiringSignature(part) !== running.signature
+        || isFollowedChanged({
+          part,
+          before: running.followed
+        }));
     const isAffected = running === undefined || isChanged || isUsingRestarted;
     if (!isAffected) {
       group.pending.delete(part.name);
@@ -205,7 +231,8 @@ async function tryStart({ group, part, signature }: {
     group.running.set(part.name, {
       part,
       value,
-      signature
+      signature,
+      followed: followedOf(part)
     });
     group.lastWorking.set(part.name, part);
     group.pending.delete(part.name);
@@ -348,16 +375,18 @@ export function updateParts({ group, parts }: {
 }
 
 /**
- * Runs an ASKED part, once: stops it when it runs, starts it with what its
- * stop returned, and restarts the parts that use it.
+ * Runs a part, once, pending or not: stops it when it runs, starts it with
+ * what its `stop` returned, and restarts the parts that use it.
  *
  * @param name - The part's name, from `listParts`.
- * @returns Whether it ran; it does not when the part is not pending.
+ * @returns Whether it was pending; `UNKNOWN` when no part has the name.
  */
-export async function runPendingPart(name: string) {
-  const group = [...partsRegistry().groups.values()].find(candidate => candidate.pending.has(name));
+export async function runNamedPart(name: string) {
+  const groups = [...partsRegistry().groups.values()];
+  const pendingGroup = groups.find(candidate => candidate.pending.has(name));
+  const group = pendingGroup ?? groups.find(candidate => candidate.definitions().some(part => part.name === name));
   if (group === undefined) {
-    return PendingPartOutcome.NOT_PENDING;
+    return PendingPartOutcome.UNKNOWN;
   }
 
   await enqueue({
@@ -368,7 +397,7 @@ export async function runPendingPart(name: string) {
       forced: name
     })
   });
-  return PendingPartOutcome.RAN;
+  return pendingGroup === undefined ? PendingPartOutcome.RAN_NOT_PENDING : PendingPartOutcome.RAN;
 }
 
 function statusOf({ isPending, isRunning }: {

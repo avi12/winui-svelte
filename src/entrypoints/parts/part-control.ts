@@ -1,5 +1,5 @@
 import { partsRegistry } from "./part-group.ts";
-import { listParts, runPendingPart } from "./sync-parts.ts";
+import { listParts, runNamedPart } from "./sync-parts.ts";
 import { DEV_CONTROL_VARIABLE, PartControlCommand } from "#src/dev/kernel/protocol.js";
 import { createServer } from "node:net";
 import { threadId } from "node:worker_threads";
@@ -25,7 +25,7 @@ async function answerOf(line: string) {
     return { error: "run needs the name of a part" };
   }
 
-  return { outcome: await runPendingPart(name) };
+  return { outcome: await runNamedPart(name) };
 }
 
 /**

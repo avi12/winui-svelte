@@ -19,6 +19,7 @@ import { installedMembers, recordMembers, reinstallMembers } from "./installed-m
 import type { MemberRecord } from "./installed-members.ts";
 import { liveClass } from "./live-class.ts";
 import { carryStatics, migrateKept, MigrationKind } from "./migrate-state.ts";
+import { noteFunctionRevision } from "#src/dev/runtime/function-revisions.js";
 import { noteMigrated } from "#src/dev/runtime/swap-report.js";
 
 type Callable = (...parameters: unknown[]) => unknown;
@@ -307,6 +308,10 @@ export class ModuleSwap {
     if (slot === undefined) {
       const created = createSlot(value);
       this.store.slots.set(key, created);
+      noteFunctionRevision({
+        forwarder: created.forwarder,
+        revision: created.versions.length
+      });
       return created.forwarder;
     }
 
@@ -354,6 +359,10 @@ export class ModuleSwap {
         installed
       });
       slot.versions.push(next);
+      noteFunctionRevision({
+        forwarder: slot.forwarder,
+        revision: slot.versions.length
+      });
     }
 
     for (const { key, kind, apply } of this.migrated) {

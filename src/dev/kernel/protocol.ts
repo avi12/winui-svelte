@@ -174,10 +174,14 @@ export const PartControlCommand = {
 /** One of the values of `PartControlCommand`. */
 export type PartControlCommand = typeof PartControlCommand[keyof typeof PartControlCommand];
 
-/** How a request to run a pending part ended. */
+/** How a request to run a part ended. */
 export const PendingPartOutcome = {
+  /** The part was pending, and ran. */
   RAN: "ran",
-  NOT_PENDING: "not-pending"
+  /** The part was not pending (it runs, or stopped), and ran anyway. */
+  RAN_NOT_PENDING: "ran-not-pending",
+  /** No part has that name. */
+  UNKNOWN: "unknown"
 } as const;
 
 /** One line of a control request. */
