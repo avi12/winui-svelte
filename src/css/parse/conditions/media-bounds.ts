@@ -1,4 +1,12 @@
 import type { MediaCondition } from "./media.ts";
+import {
+  Comparison,
+  COMPARISON_PATTERN,
+  flipComparison,
+  isComparison,
+  RANGE_CHAIN_PARTS,
+  RANGE_PAIR_PARTS
+} from "#src/css/parse/syntax/comparison.js";
 import { foldMath } from "#src/css/parse/math/expression/fold.js";
 
 // The size terms of a query as closed bounds in px. `width < 400px` is the
@@ -13,16 +21,6 @@ export const NO_BOUNDS = {
   maxHeight: null
 } as const satisfies MediaCondition;
 
-const RangeOperator = {
-  LESS: "<",
-  AT_MOST: "<=",
-  MORE: ">",
-  AT_LEAST: ">=",
-  EQUAL: "="
-} as const;
-
-type RangeOperator = (typeof RangeOperator)[keyof typeof RangeOperator];
-
 type Bounds = Pick<MediaCondition, "minWidth" | "maxWidth" | "minHeight" | "maxHeight">;
 
 interface Limits {
@@ -32,19 +30,8 @@ interface Limits {
 
 const AMOUNT = /^(?<number>[+-]?\d*\.?\d+)px$|^[+-]?0$/iu;
 const LIMITED = /^(?:(?<limit>min|max)-)?(?<axis>[a-z-]+)\s*(?::\s*(?<value>.+))?$/iu;
-const COMPARISON = /\s*(<=|>=|<|>|=)\s*/u;
 const MEDIA_TYPE = /^(?:only\s+)?(?:screen|all)\s+and\s+/iu;
 const AND = /\s+and\s+/iu;
-const PAIR_PARTS = 3;
-const CHAIN_PARTS = 5;
-
-const FLIPPED: ReadonlyMap<string, RangeOperator> = new Map<string, RangeOperator>([
-  [RangeOperator.LESS, RangeOperator.MORE],
-  [RangeOperator.AT_MOST, RangeOperator.AT_LEAST],
-  [RangeOperator.MORE, RangeOperator.LESS],
-  [RangeOperator.AT_LEAST, RangeOperator.AT_MOST],
-  [RangeOperator.EQUAL, RangeOperator.EQUAL]
-]);
 
 // A width or a height, by the names a window and a container have for each (a line runs left to right).
 const IS_WIDTH: ReadonlyMap<string, boolean> = new Map([
@@ -68,33 +55,33 @@ function amountOf(text: string) {
 }
 
 function limitsOf({ operator, amount }: {
-  operator: RangeOperator;
+  operator: Comparison;
   amount: number;
 }) {
-  const limits: Record<RangeOperator, Limits> = {
-    [RangeOperator.LESS]: {
+  const limits: Record<Comparison, Limits> = {
+    [Comparison.LESS]: {
       min: null,
       max: nudged({
         amount,
         direction: -1
       })
     },
-    [RangeOperator.AT_MOST]: {
+    [Comparison.AT_MOST]: {
       min: null,
       max: amount
     },
-    [RangeOperator.MORE]: {
+    [Comparison.MORE]: {
       min: nudged({
         amount,
         direction: 1
       }),
       max: null
     },
-    [RangeOperator.AT_LEAST]: {
+    [Comparison.AT_LEAST]: {
       min: amount,
       max: null
     },
-    [RangeOperator.EQUAL]: {
+    [Comparison.EQUAL]: {
       min: amount,
       max: amount
     }
@@ -104,7 +91,7 @@ function limitsOf({ operator, amount }: {
 
 function boundsFor({ axis, operator, value }: {
   axis: string;
-  operator: RangeOperator;
+  operator: Comparison;
   value: string;
 }) {
   const isWidth = IS_WIDTH.get(axis.trim().toLowerCase());
@@ -129,10 +116,6 @@ function boundsFor({ axis, operator, value }: {
   } satisfies Bounds;
 }
 
-function isOperator(text: string): text is RangeOperator {
-  return FLIPPED.has(text);
-}
-
 function comparison({ parts, iName, iOperator, iValue }: {
   parts: readonly string[];
   iName: number;
@@ -141,8 +124,8 @@ function comparison({ parts, iName, iOperator, iValue }: {
 }) {
   const operator = parts[iOperator] ?? "";
   const isFlipped = iName > iValue;
-  const written = isFlipped ? FLIPPED.get(operator) : operator;
-  const isReadable = written !== undefined && isOperator(written);
+  const written = isFlipped ? flipComparison(operator) : operator;
+  const isReadable = isComparison(written);
   return isReadable ? boundsFor({
     axis: parts[iName] ?? "",
     operator: written,
@@ -209,13 +192,13 @@ function chainBounds(parts: readonly string[]) {
  * there any); null for anything else.
  */
 export function sizeBounds(text: string) {
-  const parts = text.split(COMPARISON).map(part => part.trim());
-  const isChain = parts.length === CHAIN_PARTS;
+  const parts = text.split(COMPARISON_PATTERN).map(part => part.trim());
+  const isChain = parts.length === RANGE_CHAIN_PARTS;
   if (isChain) {
     return chainBounds(parts);
   }
 
-  const isPair = parts.length === PAIR_PARTS;
+  const isPair = parts.length === RANGE_PAIR_PARTS;
   if (isPair) {
     const isNameFirst = IS_WIDTH.has((parts[0] ?? "").toLowerCase());
     return comparison({
@@ -227,14 +210,14 @@ export function sizeBounds(text: string) {
   }
 
   const { limit, axis = "", value } = LIMITED.exec(text.trim())?.groups ?? {};
-  const operators = new Map<string | undefined, RangeOperator>([
-    ["min", RangeOperator.AT_LEAST],
-    ["max", RangeOperator.AT_MOST]
+  const operators = new Map<string | undefined, Comparison>([
+    ["min", Comparison.AT_LEAST],
+    ["max", Comparison.AT_MOST]
   ]);
   const isBoolean = value === undefined && limit === undefined;
   return boundsFor({
     axis,
-    operator: isBoolean ? RangeOperator.MORE : operators.get(limit?.toLowerCase()) ?? RangeOperator.EQUAL,
+    operator: isBoolean ? Comparison.MORE : operators.get(limit?.toLowerCase()) ?? Comparison.EQUAL,
     value: isBoolean ? "0" : value ?? ""
   });
 }

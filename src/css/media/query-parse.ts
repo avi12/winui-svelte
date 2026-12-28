@@ -1,6 +1,16 @@
 import { FeatureKind } from "./feature-types.ts";
 import { MEDIA_FEATURES } from "./features.ts";
-import { splitCommas } from "#src/css/parse/syntax/split.js";
+import { splitCommas, splitWords } from "#src/css/parse/syntax/split.js";
+import {
+  Comparison,
+  COMPARISON_PATTERN,
+  flipComparison,
+  isComparison,
+  RANGE_CHAIN_PARTS,
+  RANGE_PAIR_PARTS
+} from "#src/css/parse/syntax/comparison.js";
+
+export type { Comparison };
 
 /** The nodes of a parsed media query. */
 export const MediaNodeKind = {
@@ -20,9 +30,6 @@ type NodeParser = (input: {
   text: string;
   unknown: string[];
 }) => MediaNode | null;
-
-/** A comparison operator of a range media query. */
-export type Comparison = "=" | "<" | "<=" | ">" | ">=";
 
 /** One node of a parsed query. */
 export type MediaNode =
@@ -56,80 +63,22 @@ export interface ParsedMedia {
   readonly unreadable: readonly string[];
 }
 
-const CHAIN_PARTS = 5;
-
-const COMPARISON_PARTS = 3;
-
 export const TRUE_TYPES = new Set(["all", "screen"]);
 
 const FALSE_TYPES = new Set(["print", "speech", "tty", "tv", "projection", "handheld", "braille", "embossed", "aural"]);
 
 const PREFIXED = /^(?<webkit>-webkit-)?(?:(?<limit>min|max)-)?(?<base>.+)$/u;
 
-const OPERATOR = /\s*(<=|>=|<|>|=)\s*/u;
-
 const FEATURE_NAME = /^[a-z-]+$/u;
 
-const OPERATORS = new Map<string, Comparison>([
-  ["=", "="],
-  ["<", "<"],
-  ["<=", "<="],
-  [">", ">"],
-  [">=", ">="]
-]);
-
-const FLIPPED = new Map<string, Comparison>([
-  ["<", ">"],
-  ["<=", ">="],
-  [">", "<"],
-  [">=", "<="],
-  ["=", "="]
-]);
+function asComparison(text: string) {
+  return isComparison(text) ? text : Comparison.EQUAL;
+}
 
 const LIMIT_OPERATORS = new Map<string | undefined, Comparison>([
   ["min", ">="],
   ["max", "<="]
 ]);
-
-function comparisonOf(text: string) {
-  return OPERATORS.get(text) ?? "=";
-}
-
-function flip(operator: string) {
-  return FLIPPED.get(operator) ?? "=";
-}
-
-// Splits `(a) and (b)` / `not (a)` into its parenthesised groups and words.
-function conditionTokens(text: string) {
-  const tokens: string[] = [];
-  let depth = 0;
-  let current = "";
-  for (const character of text) {
-    const isOpening = character === "(";
-    const isClosing = character === ")";
-    const isSeparator = /\s/u.test(character) && depth === 0;
-    depth += Number(isOpening) - Number(isClosing);
-
-    if (isSeparator) {
-      const isPending = current !== "";
-      if (isPending) {
-        tokens.push(current);
-      }
-
-      current = "";
-      continue;
-    }
-
-    current += character;
-  }
-
-  const isPending = current !== "";
-  if (isPending) {
-    tokens.push(current);
-  }
-
-  return tokens;
-}
 
 function nameOf({ base, limit, isWebkit }: {
   base: string;
@@ -188,18 +137,18 @@ function rangeNode({ parts, unknown }: {
   parts: readonly string[];
   unknown: string[];
 }) {
-  const isChain = parts.length === CHAIN_PARTS;
+  const isChain = parts.length === RANGE_CHAIN_PARTS;
   const [first = "", firstOperator = "", second = "", secondOperator = "", third = ""] = parts;
   if (isChain) {
     const low = featureTest({
       name: second,
-      operator: flip(firstOperator),
+      operator: flipComparison(firstOperator),
       value: first,
       unknown
     });
     const high = featureTest({
       name: second,
-      operator: comparisonOf(secondOperator),
+      operator: asComparison(secondOperator),
       value: third,
       unknown
     });
@@ -212,12 +161,12 @@ function rangeNode({ parts, unknown }: {
   const isNameFirst = MEDIA_FEATURES.has(first) || (isFeatureName(first) && !MEDIA_FEATURES.has(second));
   return isNameFirst ? featureTest({
     name: first,
-    operator: comparisonOf(firstOperator),
+    operator: asComparison(firstOperator),
     value: second,
     unknown
   }) : featureTest({
     name: second,
-    operator: flip(firstOperator),
+    operator: flipComparison(firstOperator),
     value: first,
     unknown
   });
@@ -238,8 +187,8 @@ function featureNode({ text, unknown }: {
     });
   }
 
-  const parts = text.split(OPERATOR);
-  const isRange = parts.length === COMPARISON_PARTS || parts.length === CHAIN_PARTS;
+  const parts = text.split(COMPARISON_PATTERN);
+  const isRange = parts.length === RANGE_PAIR_PARTS || parts.length === RANGE_CHAIN_PARTS;
   if (isRange) {
     return rangeNode({
       parts,
@@ -331,7 +280,7 @@ function conditionNode({ text, unknown }: {
   text: string;
   unknown: string[];
 }) {
-  const tokens = conditionTokens(text);
+  const tokens = splitWords(text);
   const [head, ...rest] = tokens;
   const isNegation = head === "not";
   if (isNegation) {

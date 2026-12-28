@@ -4,6 +4,8 @@
 // runtime restyles the element when that changes. What reads them from CSS runs
 // in the build (`media-bounds.ts`, `media-container.ts`).
 
+import type { Comparison } from "#src/css/parse/syntax/comparison.js";
+
 /** An edge of its scroll viewer a sticky element can be held at; `none` asks that it is held at none. */
 export const StuckEdge = {
   TOP: "top",
@@ -43,7 +45,7 @@ export type ScrollSide = typeof ScrollSide[keyof typeof ScrollSide];
 export interface StyleTest {
   /** The custom property, with its dashes. */
   readonly name: string;
-  readonly operator: "=" | "<" | "<=" | ">" | ">=" | "set";
+  readonly operator: Comparison | "set";
   /** What it is compared with, as the values are kept; empty for `set`. */
   readonly value: string;
   /** Its value where no element around the asking one sets it (`:root`, `@property`). */

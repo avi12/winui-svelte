@@ -5,6 +5,7 @@ import { styleValue } from "#src/css/conditions/scope/style-properties.js";
 import { ConditionKind, foldCondition, parseCondition } from "#src/css/conditions/condition-tree.js";
 import type { ConditionTerm } from "#src/css/conditions/condition-tree.js";
 import { mediaProblem } from "#src/css/media/query-check.js";
+import { COMPARISON_PATTERN, flipComparison, RANGE_CHAIN_PARTS, RANGE_PAIR_PARTS } from "#src/css/parse/syntax/comparison.js";
 import { splitCommas } from "#src/css/parse/syntax/split.js";
 
 // `@container [name] <condition>` as the condition the runtime checks: sizes
@@ -28,10 +29,7 @@ const NAME = /^(?!(?:not|and|or|none)(?![\w-]))(?<name>-?[a-z_][\w-]*|--[\w-]+)(
 const FUNCTION_START = /^(?:\(|not\s)/iu;
 const FEATURE = /^(?<name>[a-z-]+)(?:\s*:\s*(?<value>[a-z-]+))?$/iu;
 const STYLE_FEATURE = /^(?<name>--[\w-]+)(?:\s*:\s*(?<value>.+))?$/u;
-const COMPARISON = /\s*(<=|>=|<|>|=)\s*/u;
 const CUSTOM_PROPERTY = "--";
-const PAIR_PARTS = 3;
-const CHAIN_PARTS = 5;
 const STUCK = "stuck";
 // The features of a container's size that are no bounds: the media evaluator reads them, about that size.
 const SHAPE_FEATURES = /^(?:(?:min|max)-)?(?:aspect-ratio|orientation)(?![\w-])|(?<![\w-])aspect-ratio$/iu;
@@ -62,14 +60,6 @@ const SNAP_AXES: ReadonlyMap<string, readonly ScrollSide[]> = new Map<string, re
   ["inline", [ScrollSide.X]],
   ["block", [ScrollSide.Y]],
   ["both", [ScrollSide.X, ScrollSide.Y]]
-]);
-
-const FLIPPED: ReadonlyMap<string, StyleTest["operator"]> = new Map<string, StyleTest["operator"]>([
-  ["<", ">"],
-  ["<=", ">="],
-  [">", "<"],
-  [">=", "<="],
-  ["=", "="]
 ]);
 
 function read(condition: MediaCondition) {
@@ -172,8 +162,8 @@ function operatorOf({ text, isNameFirst }: {
   text: string;
   isNameFirst: boolean;
 }) {
-  const flipped = FLIPPED.get(text) ?? "=";
-  return isNameFirst ? FLIPPED.get(flipped) ?? "=" : flipped;
+  const flipped = flipComparison(text);
+  return isNameFirst ? flipComparison(flipped) : flipped;
 }
 
 // `--size > 10px`, `10px <= --size < 20px`: one test for each operator.
@@ -202,7 +192,7 @@ function styleRange({ parts, container, defaults }: {
       value: isNameFirst ? second : first
     }
   });
-  const isChain = parts.length === CHAIN_PARTS;
+  const isChain = parts.length === RANGE_CHAIN_PARTS;
   return read(
            isChain ? combineAll([near, styleLeaf({
     container,
@@ -237,8 +227,8 @@ function readStyleFeature({ text, container, defaults }: Parameters<ReadTerm>[0]
     );
   }
 
-  const parts = text.split(COMPARISON).map(part => part.trim());
-  const isRange = parts.length === PAIR_PARTS || parts.length === CHAIN_PARTS;
+  const parts = text.split(COMPARISON_PATTERN).map(part => part.trim());
+  const isRange = parts.length === RANGE_PAIR_PARTS || parts.length === RANGE_CHAIN_PARTS;
   return isRange ? styleRange({
     parts,
     container,
