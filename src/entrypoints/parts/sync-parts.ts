@@ -253,12 +253,14 @@ async function reconcile({ group, mayRun, forced, changedModules = new Set() }: 
 
 function enqueue({ group, task }: {
   readonly group: PartGroup;
-  readonly task: () => Promise<void>;
+  readonly task: () => Promise<unknown>;
 }) {
   // Once the app quits, every part is stopped for good: a save or `winui part` starts none again
-  function runUnlessQuitting() {
+  async function runUnlessQuitting() {
     const isQuitting = partsRegistry().quitting !== undefined;
-    return isQuitting ? undefined : task();
+    if (!isQuitting) {
+      await task();
+    }
   }
 
   group.queue = group.queue.then(runUnlessQuitting).catch((error: unknown) => {

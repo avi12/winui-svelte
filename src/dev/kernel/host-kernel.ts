@@ -124,11 +124,12 @@ export async function startHostKernel(options: HostKernelOptions) {
     }
 
     const { writeDevRunFile } = await import("#src/dev/workers/dev-run-file.js");
+    const runFile = run;
     function publish() {
       return writeDevRunFile({
-        appId: run.appId,
+        appId: runFile.appId,
         config: {
-          ...run.config,
+          ...runFile.config,
           control: environment[DEV_CONTROL_VARIABLE]
         },
         environment
