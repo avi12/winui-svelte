@@ -1,10 +1,12 @@
 package dev.winui.svelte.project
 
+import com.intellij.lang.injection.InjectedLanguageManager
 import com.intellij.openapi.components.Service
 import com.intellij.openapi.components.service
 import com.intellij.openapi.project.Project
 import com.intellij.openapi.roots.ProjectRootManager
 import com.intellij.openapi.vfs.VirtualFile
+import com.intellij.psi.PsiElement
 import com.intellij.psi.PsiFile
 import com.intellij.psi.PsiManager
 import com.intellij.psi.util.CachedValueProvider
@@ -15,6 +17,11 @@ internal class WinuiProjectService(
   private val project: Project
 ) {
   fun isWinuiFile(file: PsiFile): Boolean = isWinuiLocation(file.virtualFile ?: file.originalFile.virtualFile)
+
+  fun isWinuiElement(element: PsiElement): Boolean {
+    val file = element.containingFile ?: return false
+    return isWinuiFile(InjectedLanguageManager.getInstance(project).getTopLevelFile(file))
+  }
 
   fun isWinuiLocation(location: VirtualFile?): Boolean {
     val isDirectory = location?.isDirectory == true

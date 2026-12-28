@@ -4,7 +4,6 @@ import com.intellij.codeInsight.completion.CompletionContributor
 import com.intellij.codeInsight.completion.CompletionParameters
 import com.intellij.codeInsight.completion.CompletionResultSet
 import com.intellij.codeInsight.completion.CompletionType
-import com.intellij.lang.injection.InjectedLanguageManager
 import dev.winui.svelte.project.WinuiIdeData
 import dev.winui.svelte.project.WinuiProjectService
 import dev.winui.svelte.settings.Settings
@@ -24,8 +23,7 @@ class ResourceCompletionContributor : CompletionContributor() {
       return
     }
 
-    val topLevelFile = InjectedLanguageManager.getInstance(project).getTopLevelFile(file)
-    if (!WinuiProjectService.of(project).isWinuiFile(topLevelFile)) {
+    if (!WinuiProjectService.of(project).isWinuiElement(file)) {
       return
     }
 

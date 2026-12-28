@@ -1,7 +1,6 @@
 package dev.winui.svelte.resource
 
 import com.intellij.lang.documentation.AbstractDocumentationProvider
-import com.intellij.lang.injection.InjectedLanguageManager
 import com.intellij.openapi.editor.Editor
 import com.intellij.psi.PsiElement
 import com.intellij.psi.PsiFile
@@ -22,8 +21,7 @@ class ResourceDocumentationProvider : AbstractDocumentationProvider() {
     val leaf = contextElement ?: return null
     val isEnabled = Settings.of(file.project).isResourceHintsEnabled
     val resource = resourceOf(leaf)
-    val topLevelFile = InjectedLanguageManager.getInstance(file.project).getTopLevelFile(leaf.containingFile ?: file)
-    val isWinui = WinuiProjectService.of(file.project).isWinuiFile(topLevelFile)
+    val isWinui = WinuiProjectService.of(file.project).isWinuiElement(leaf)
     return leaf.takeIf { isEnabled && resource != null && isWinui }
   }
 
