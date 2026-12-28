@@ -1,7 +1,9 @@
 package dev.winui.svelte.preview.layout
 
+import dev.winui.svelte.color.toHex
 import dev.winui.svelte.preview.PreviewText
 import dev.winui.svelte.preview.ShadowDepth
+import java.awt.Color
 import kotlin.math.roundToInt
 
 /** The documentation popup's drawings of layout: the box model, grid tracks and the shadow depth ladder. */
@@ -69,6 +71,6 @@ internal object LayoutPreviewHtml {
     count: Int
   ): String {
     val level = (LEVELS * (1 - (index + 1).toDouble() / (count + 1))).roundToInt()
-    return "#%02x%02x%02x".format(level, level, level)
+    return Color(level, level, level).toHex()
   }
 }
