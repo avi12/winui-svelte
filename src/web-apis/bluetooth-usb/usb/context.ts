@@ -1,6 +1,7 @@
 import { type UsbBackend, type UsbDeviceInfo, UsbFailure } from "#src/web-apis/bluetooth-usb/usb-backend.js";
 import type { USBDevice } from "#src/web-apis/bluetooth-usb/usb/device.js";
-import { DomErrorName, domException } from "#src/web-apis/events/dom-exception.js";
+import { DomErrorName, installedOrThrow } from "#src/web-apis/events/dom-exception.js";
+import { guardedByFailure } from "#src/web-apis/hardware/guarded.js";
 import type { DeviceChooser, DeviceGrants } from "#src/web-apis/hardware/device-grants.js";
 
 /** One way to recognise a device in `requestDevice`: every part given must match. */
@@ -59,58 +60,15 @@ export function setContext(value: UsbContext | undefined) {
  *
  */
 export function requireContext() {
-  if (!context) {
-    throw domException({
-      name: DomErrorName.INVALID_STATE,
-      message: "USB is not installed: call installUsb() first"
-    });
-  }
-
-  return context;
-}
-
-function asDomException(thrown: unknown) {
-  const isFailure = thrown instanceof UsbFailure;
-  if (!isFailure) {
-    return thrown;
-  }
-
-  return domException({
-    name: thrown.isUnsupported ? DomErrorName.NOT_SUPPORTED : DomErrorName.NETWORK,
-    message: thrown.message
+  return installedOrThrow({
+    value: context,
+    subject: "USB",
+    installer: "installUsb"
   });
 }
 
-/**
- * Runs a backend call, turning its failure into a DOMException.
- *
- */
-export async function guarded<T>(work: () => Promise<T>) {
-  try {
-    return await work();
-  } catch (thrown) {
-    throw asDomException(thrown);
-  }
-}
-
-/**
- * The InvalidStateError DOMException.
- *
- */
-export function invalidState(message: string) {
-  return domException({
-    name: DomErrorName.INVALID_STATE,
-    message
-  });
-}
-
-/**
- * The NotFoundError DOMException.
- *
- */
-export function notFound(message: string) {
-  return domException({
-    name: DomErrorName.NOT_FOUND,
-    message
-  });
-}
+/** Runs a backend call, turning its failure into a DOMException. */
+export const guarded = guardedByFailure({
+  failureClass: UsbFailure,
+  nameOf: failure => failure.isUnsupported ? DomErrorName.NOT_SUPPORTED : DomErrorName.NETWORK
+});

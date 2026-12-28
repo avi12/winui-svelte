@@ -6,7 +6,8 @@ import {
 } from "#src/web-apis/bluetooth-usb/bluetooth-backend.js";
 import type { BluetoothDevice } from "#src/web-apis/bluetooth-usb/bluetooth/device.js";
 import { canonicalUuid } from "#src/web-apis/bluetooth-usb/bluetooth/uuids.js";
-import { DomErrorName, domException } from "#src/web-apis/events/dom-exception.js";
+import { DomErrorName, installedOrThrow, notFound } from "#src/web-apis/events/dom-exception.js";
+import { guardedByFailure } from "#src/web-apis/hardware/guarded.js";
 import type { DeviceChooser, DeviceGrants } from "#src/web-apis/hardware/device-grants.js";
 
 export const GATT_DISCONNECTED = "gattserverdisconnected";
@@ -95,55 +96,24 @@ export function setContext(value: BluetoothContext | undefined) {
  *
  */
 export function requireContext() {
-  if (!context) {
-    throw domException({
-      name: DomErrorName.INVALID_STATE,
-      message: "Bluetooth is not installed: call installBluetooth() first"
-    });
-  }
-
-  return context;
-}
-
-function asDomException(thrown: unknown) {
-  const isFailure = thrown instanceof BluetoothFailure;
-  if (!isFailure) {
-    return thrown;
-  }
-
-  const names = new Map<BluetoothFailureKind, DomErrorName>([
-    [BluetoothFailureKind.UNREACHABLE, DomErrorName.NETWORK],
-    [BluetoothFailureKind.DENIED, DomErrorName.NOT_ALLOWED],
-    [BluetoothFailureKind.FAILED, DomErrorName.NOT_SUPPORTED]
-  ]);
-  return domException({
-    name: names.get(thrown.kind) ?? DomErrorName.NOT_SUPPORTED,
-    message: thrown.message
+  return installedOrThrow({
+    value: context,
+    subject: "Bluetooth",
+    installer: "installBluetooth"
   });
 }
 
-/**
- * Runs a backend call, turning its failure into a DOMException.
- *
- */
-export async function guarded<T>(work: () => Promise<T>) {
-  try {
-    return await work();
-  } catch (thrown) {
-    throw asDomException(thrown);
-  }
-}
+const failureNames: Record<BluetoothFailureKind, DomErrorName> = {
+  [BluetoothFailureKind.UNREACHABLE]: DomErrorName.NETWORK,
+  [BluetoothFailureKind.DENIED]: DomErrorName.NOT_ALLOWED,
+  [BluetoothFailureKind.FAILED]: DomErrorName.NOT_SUPPORTED
+};
 
-/**
- * The NotFoundError DOMException.
- *
- */
-export function notFound(message: string) {
-  return domException({
-    name: DomErrorName.NOT_FOUND,
-    message
-  });
-}
+/** Runs a backend call, turning its failure into a DOMException. */
+export const guarded = guardedByFailure({
+  failureClass: BluetoothFailure,
+  nameOf: failure => failureNames[failure.kind]
+});
 
 /**
  * The handles of the entries matching a UUID.

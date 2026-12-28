@@ -1,5 +1,5 @@
-import { DomErrorName, domException } from "#src/web-apis/events/dom-exception.js";
-import { guardedBy } from "#src/web-apis/ports/guarded.js";
+import { installedOrThrow } from "#src/web-apis/events/dom-exception.js";
+import { guardedBy } from "#src/web-apis/hardware/guarded.js";
 import type { DeviceChooser, DeviceGrants } from "#src/web-apis/hardware/device-grants.js";
 import { type HidBackend, type HidDeviceInfo, HidFailure } from "#src/web-apis/ports/hid-backend.js";
 import type { HIDDevice } from "#src/web-apis/ports/hid/device.js";
@@ -59,14 +59,11 @@ export function setContext(value: HidContext | undefined) {
  *
  */
 export function requireContext() {
-  if (!context) {
-    throw domException({
-      name: DomErrorName.INVALID_STATE,
-      message: "HID is not installed: call installHid() first"
-    });
-  }
-
-  return context;
+  return installedOrThrow({
+    value: context,
+    subject: "HID",
+    installer: "installHid"
+  });
 }
 
 /** Runs a backend call, turning its failure into a DOMException. */

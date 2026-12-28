@@ -1,4 +1,4 @@
-import { DomErrorName } from "#src/web-apis/events/dom-exception.js";
+import { DomErrorName, invalidState } from "#src/web-apis/events/dom-exception.js";
 import { ConnectionHandlerTarget } from "#src/web-apis/events/event-handlers.js";
 import { bytesOfBufferSource } from "#src/web-apis/files/buffer-source.js";
 import {
@@ -9,7 +9,7 @@ import {
   type SerialPortInfo,
   type SerialSettings
 } from "#src/web-apis/ports/serial-backend.js";
-import { guarded, invalidState, type SerialContext, type SerialOptions } from "#src/web-apis/ports/serial/context.js";
+import { guarded, type SerialContext, type SerialOptions } from "#src/web-apis/ports/serial/context.js";
 
 const DEFAULT_DATA_BITS = 8;
 

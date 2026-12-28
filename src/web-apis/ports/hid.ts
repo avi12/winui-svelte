@@ -1,4 +1,5 @@
 import { type HidDeviceInfo, windowsHidBackend } from "./hid-backend.ts";
+import { matchesFields, requireDependencies } from "#src/web-apis/hardware/device-filter.js";
 import { DomErrorName } from "#src/web-apis/events/dom-exception.js";
 import { chooseAndGrant, createDeviceGrants, grantedDevices } from "#src/web-apis/hardware/device-grants.js";
 import { DevicePresenceTarget } from "#src/web-apis/hardware/device-presence.js";
@@ -28,22 +29,30 @@ declare global {
   }
 }
 
+const HID_FILTER_FIELDS = [
+  ["vendorId", "vendorId"],
+  ["productId", "productId"],
+  ["usagePage", "usagePage"],
+  ["usage", "usage"]
+] as const;
+
 function validateFilter(filter: HidDeviceFilter) {
-  const isUsageAlone = filter.usage !== undefined && filter.usagePage === undefined;
-  if (isUsageAlone) {
-    throw new TypeError("Failed to execute 'requestDevice' on 'HID': usage needs usagePage");
-  }
+  requireDependencies({
+    filter,
+    dependencies: [["usage", "usagePage"]],
+    message: "Failed to execute 'requestDevice' on 'HID': usage needs usagePage"
+  });
 }
 
 function matchesFilter({ info, filter }: {
   info: HidDeviceInfo;
   filter: HidDeviceFilter;
 }) {
-  const isVendorKept = filter.vendorId === undefined || info.vendorId === filter.vendorId;
-  const isProductKept = filter.productId === undefined || info.productId === filter.productId;
-  const isPageKept = filter.usagePage === undefined || info.usagePage === filter.usagePage;
-  const isUsageKept = filter.usage === undefined || info.usage === filter.usage;
-  return isVendorKept && isProductKept && isPageKept && isUsageKept;
+  return matchesFields({
+    info,
+    filter,
+    fields: HID_FILTER_FIELDS
+  });
 }
 
 /** The `navigator.hid` object. */

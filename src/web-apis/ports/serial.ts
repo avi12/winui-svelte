@@ -1,4 +1,5 @@
 import { type SerialPortInfo, windowsSerialBackend } from "./serial-backend.ts";
+import { matchesFields } from "#src/web-apis/hardware/device-filter.js";
 import { DomErrorName } from "#src/web-apis/events/dom-exception.js";
 import { chooseOneMatching, createDeviceGrants } from "#src/web-apis/hardware/device-grants.js";
 import { DevicePresenceTarget } from "#src/web-apis/hardware/device-presence.js";
@@ -39,13 +40,20 @@ declare global {
   }
 }
 
+const SERIAL_FILTER_FIELDS = [
+  ["usbVendorId", "usbVendorId"],
+  ["usbProductId", "usbProductId"]
+] as const;
+
 function matchesFilter({ info, filter }: {
   info: SerialPortInfo;
   filter: SerialPortFilter;
 }) {
-  const isVendorKept = filter.usbVendorId === undefined || info.usbVendorId === filter.usbVendorId;
-  const isProductKept = filter.usbProductId === undefined || info.usbProductId === filter.usbProductId;
-  return isVendorKept && isProductKept;
+  return matchesFields({
+    info,
+    filter,
+    fields: SERIAL_FILTER_FIELDS
+  });
 }
 
 /** The `navigator.serial` object. */

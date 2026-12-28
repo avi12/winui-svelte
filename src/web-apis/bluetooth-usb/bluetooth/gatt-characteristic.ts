@@ -8,13 +8,12 @@ import {
   cachedWrappers,
   findHandles,
   guarded,
-  notFound,
   VALUE_CHANGED
 } from "#src/web-apis/bluetooth-usb/bluetooth/context.js";
 import { BluetoothValueChangedEvent } from "#src/web-apis/bluetooth-usb/bluetooth/events.js";
 import type { BluetoothRemoteGATTService } from "#src/web-apis/bluetooth-usb/bluetooth/gatt-server.js";
 import { canonicalUuid } from "#src/web-apis/bluetooth-usb/bluetooth/uuids.js";
-import { DomErrorName, domException } from "#src/web-apis/events/dom-exception.js";
+import { notFound, notSupported } from "#src/web-apis/events/dom-exception.js";
 import { HandlerEventTarget } from "#src/web-apis/events/event-handlers.js";
 import { bytesOfBufferSource, dataViewOf } from "#src/web-apis/files/buffer-source.js";
 
@@ -246,10 +245,7 @@ export class BluetoothRemoteGATTCharacteristic extends HandlerEventTarget {
 
   private requireCapability(isSupported: boolean) {
     if (!isSupported) {
-      throw domException({
-        name: DomErrorName.NOT_SUPPORTED,
-        message: "GATT operation not permitted."
-      });
+      throw notSupported("GATT operation not permitted.");
     }
   }
 

@@ -7,13 +7,12 @@ import {
   findHandles,
   GATT_DISCONNECTED,
   guarded,
-  notFound,
   VALUE_CHANGED
 } from "#src/web-apis/bluetooth-usb/bluetooth/context.js";
 import type { BluetoothDevice } from "#src/web-apis/bluetooth-usb/bluetooth/device.js";
 import { BluetoothRemoteGATTCharacteristic } from "#src/web-apis/bluetooth-usb/bluetooth/gatt-characteristic.js";
 import { canonicalUuid } from "#src/web-apis/bluetooth-usb/bluetooth/uuids.js";
-import { DomErrorName, domException } from "#src/web-apis/events/dom-exception.js";
+import { DomErrorName, domException, notFound } from "#src/web-apis/events/dom-exception.js";
 import { HandlerEventTarget } from "#src/web-apis/events/event-handlers.js";
 
 /** A GATT service on a connected device. */

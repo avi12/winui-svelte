@@ -1,5 +1,5 @@
-import { DomErrorName, domException } from "#src/web-apis/events/dom-exception.js";
-import { guardedBy } from "#src/web-apis/ports/guarded.js";
+import { installedOrThrow } from "#src/web-apis/events/dom-exception.js";
+import { guardedBy } from "#src/web-apis/hardware/guarded.js";
 import type { DeviceChooser, DeviceGrants } from "#src/web-apis/hardware/device-grants.js";
 import {
   type SerialBackend,
@@ -72,26 +72,13 @@ export function setContext(value: SerialContext | undefined) {
  *
  */
 export function requireContext() {
-  if (!context) {
-    throw domException({
-      name: DomErrorName.INVALID_STATE,
-      message: "Serial is not installed: call installSerial() first"
-    });
-  }
-
-  return context;
+  return installedOrThrow({
+    value: context,
+    subject: "Serial",
+    installer: "installSerial"
+  });
 }
 
 /** Runs a backend call, turning its failure into a DOMException. */
 export const guarded = guardedBy(SerialFailure);
 
-/**
- * The InvalidStateError DOMException.
- *
- */
-export function invalidState(message: string) {
-  return domException({
-    name: DomErrorName.INVALID_STATE,
-    message
-  });
-}

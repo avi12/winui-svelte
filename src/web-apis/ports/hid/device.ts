@@ -1,4 +1,4 @@
-import { DomErrorName, domException } from "#src/web-apis/events/dom-exception.js";
+import { DomErrorName, invalidState } from "#src/web-apis/events/dom-exception.js";
 import { HandlerEventTarget } from "#src/web-apis/events/event-handlers.js";
 import { bytesOfBufferSource, dataViewOf } from "#src/web-apis/files/buffer-source.js";
 import type { HidConnection, HidDeviceInfo } from "#src/web-apis/ports/hid-backend.js";
@@ -193,10 +193,7 @@ export class HIDDevice extends HandlerEventTarget {
     const { connection } = this;
     const isClosed = connection === undefined;
     if (isClosed) {
-      throw domException({
-        name: DomErrorName.INVALID_STATE,
-        message: "The device is closed."
-      });
+      throw invalidState("The device is closed.");
     }
 
     return connection;

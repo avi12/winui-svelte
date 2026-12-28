@@ -4,11 +4,11 @@ import {
   type BluetoothInstallOptions,
   context,
   guarded,
-  notFound,
   type RequestDeviceOptions,
   requireContext,
   setContext
 } from "#src/web-apis/bluetooth-usb/bluetooth/context.js";
+import { notFound } from "#src/web-apis/events/dom-exception.js";
 import { deviceOf } from "#src/web-apis/bluetooth-usb/bluetooth/device.js";
 import { matchesFilter, validateRequest } from "#src/web-apis/bluetooth-usb/bluetooth/filters.js";
 import { BluetoothUUID, canonicalUuid } from "#src/web-apis/bluetooth-usb/bluetooth/uuids.js";

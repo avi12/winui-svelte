@@ -11,9 +11,9 @@ import {
   type UsbSetup,
   versionOfBcd
 } from "#src/web-apis/bluetooth-usb/usb-backend.js";
-import { guarded, invalidState, notFound, type UsbContext } from "#src/web-apis/bluetooth-usb/usb/context.js";
+import { guarded, type UsbContext } from "#src/web-apis/bluetooth-usb/usb/context.js";
 import { USBInTransferResult, USBOutTransferResult } from "#src/web-apis/bluetooth-usb/usb/transfers.js";
-import { DomErrorName, domException } from "#src/web-apis/events/dom-exception.js";
+import { invalidState, notFound, notSupported } from "#src/web-apis/events/dom-exception.js";
 import { bytesOfBufferSource, dataViewOf } from "#src/web-apis/files/buffer-source.js";
 
 const MAXIMUM_ENDPOINT_NUMBER = 15;
@@ -285,18 +285,12 @@ export class USBDevice {
 
   /** Isochronous transfers are not available through WinRT; rejects with `NotSupportedError`. */
   async isochronousTransferIn() {
-    throw domException({
-      name: DomErrorName.NOT_SUPPORTED,
-      message: "Isochronous transfers are not available on Windows through WinRT"
-    });
+    throw notSupported("Isochronous transfers are not available on Windows through WinRT");
   }
 
   /** Isochronous transfers are not available through WinRT; rejects with `NotSupportedError`. */
   async isochronousTransferOut() {
-    throw domException({
-      name: DomErrorName.NOT_SUPPORTED,
-      message: "Isochronous transfers are not available on Windows through WinRT"
-    });
+    throw notSupported("Isochronous transfers are not available on Windows through WinRT");
   }
 
   /** Called when the device leaves: the open state ends. */
@@ -365,10 +359,7 @@ export class USBDevice {
 
     const isIsochronous = endpoint.type === UsbEndpointType.ISOCHRONOUS;
     if (isIsochronous) {
-      throw domException({
-        name: DomErrorName.NOT_SUPPORTED,
-        message: "Isochronous endpoints are not supported"
-      });
+      throw notSupported("Isochronous endpoints are not supported");
     }
 
     return endpoint;

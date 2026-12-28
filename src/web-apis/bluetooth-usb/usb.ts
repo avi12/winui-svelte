@@ -1,4 +1,5 @@
 import { type UsbDeviceInfo, windowsUsbBackend } from "./usb-backend.ts";
+import { matchesFields, requireDependencies } from "#src/web-apis/hardware/device-filter.js";
 import {
   context,
   guarded,
@@ -47,27 +48,32 @@ declare global {
   }
 }
 
+const USB_FILTER_FIELDS = [
+  ["vendorId", "vendorId"],
+  ["productId", "productId"],
+  ["classCode", "deviceClass"],
+  ["subclassCode", "deviceSubclass"],
+  ["protocolCode", "deviceProtocol"],
+  ["serialNumber", "serialNumber"]
+] as const;
+
 function validateFilter(filter: UsbDeviceFilter) {
-  const isProductAlone = filter.productId !== undefined && filter.vendorId === undefined;
-  const isSubclassAlone = filter.subclassCode !== undefined && filter.classCode === undefined;
-  const isProtocolAlone = filter.protocolCode !== undefined && filter.subclassCode === undefined;
-  const isInvalid = isProductAlone || isSubclassAlone || isProtocolAlone;
-  if (isInvalid) {
-    throw new TypeError("Failed to execute 'requestDevice' on 'USB': productId needs vendorId, subclassCode needs classCode, protocolCode needs subclassCode");
-  }
+  requireDependencies({
+    filter,
+    dependencies: [["productId", "vendorId"], ["subclassCode", "classCode"], ["protocolCode", "subclassCode"]],
+    message: "Failed to execute 'requestDevice' on 'USB': productId needs vendorId, subclassCode needs classCode, protocolCode needs subclassCode"
+  });
 }
 
 function matchesFilter({ info, filter }: {
   info: UsbDeviceInfo;
   filter: UsbDeviceFilter;
 }) {
-  const isVendorKept = filter.vendorId === undefined || info.vendorId === filter.vendorId;
-  const isProductKept = filter.productId === undefined || info.productId === filter.productId;
-  const isClassKept = filter.classCode === undefined || info.deviceClass === filter.classCode;
-  const isSubclassKept = filter.subclassCode === undefined || info.deviceSubclass === filter.subclassCode;
-  const isProtocolKept = filter.protocolCode === undefined || info.deviceProtocol === filter.protocolCode;
-  const isSerialKept = filter.serialNumber === undefined || info.serialNumber === filter.serialNumber;
-  return isVendorKept && isProductKept && isClassKept && isSubclassKept && isProtocolKept && isSerialKept;
+  return matchesFields({
+    info,
+    filter,
+    fields: USB_FILTER_FIELDS
+  });
 }
 
 /** The `navigator.usb` object. */

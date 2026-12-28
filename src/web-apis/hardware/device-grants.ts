@@ -1,4 +1,4 @@
-import { DomErrorName, domException } from "#src/web-apis/events/dom-exception.js";
+import { notAllowed, notFound } from "#src/web-apis/events/dom-exception.js";
 
 /**
  * The picker `requestDevice` and `requestPort` ask: it is given what could be
@@ -63,10 +63,7 @@ export async function chooseDevices<T>({ chooser, candidates, signal }: {
 }) {
   const isMissing = chooser === undefined;
   if (isMissing) {
-    throw domException({
-      name: DomErrorName.NOT_ALLOWED,
-      message: "no device chooser is installed: give the install function a chooser option"
-    });
+    throw notAllowed("no device chooser is installed: give the install function a chooser option");
   }
 
   return chooser({
@@ -101,10 +98,7 @@ export async function chooseAndGrant<T extends { readonly id: string }>(options:
   const [first, ...rest] = chosen;
   const isEmpty = first === undefined;
   if (isEmpty) {
-    throw domException({
-      name: DomErrorName.NOT_FOUND,
-      message: emptyMessage
-    });
+    throw notFound(emptyMessage);
   }
 
   for (const device of chosen) {

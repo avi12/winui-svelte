@@ -1,4 +1,5 @@
 import { FileAccessMode, HidDevice } from "#src/web-apis/hardware/hardware-bindings.js";
+import { numberProperty } from "#src/web-apis/hardware/number-property.js";
 import { bufferOf, bytesOf } from "#src/winrt/winrt-buffers.js";
 import {
   deviceChanges,
@@ -57,10 +58,6 @@ export class HidFailure extends Error {
   override readonly name = "HidFailure";
 }
 
-function numberProperty(value: unknown) {
-  return typeof value === "number" ? value : 0;
-}
-
 function withReportId({ reportId, data }: HidReport) {
   const bytes = new Uint8Array(data.length + 1);
   bytes[0] = reportId;
@@ -109,11 +106,11 @@ export function windowsHidBackend() {
       });
       return found.map(snapshot => ({
         id: snapshot.id,
-        vendorId: numberProperty(snapshot.properties.get(PROPERTY_VENDOR)),
-        productId: numberProperty(snapshot.properties.get(PROPERTY_PRODUCT)),
+        vendorId: numberProperty(snapshot.properties.get(PROPERTY_VENDOR)) ?? 0,
+        productId: numberProperty(snapshot.properties.get(PROPERTY_PRODUCT)) ?? 0,
         productName: snapshot.name,
-        usagePage: numberProperty(snapshot.properties.get(PROPERTY_USAGE_PAGE)),
-        usage: numberProperty(snapshot.properties.get(PROPERTY_USAGE))
+        usagePage: numberProperty(snapshot.properties.get(PROPERTY_USAGE_PAGE)) ?? 0,
+        usage: numberProperty(snapshot.properties.get(PROPERTY_USAGE)) ?? 0
       } satisfies HidDeviceInfo));
     },
     async open(id) {

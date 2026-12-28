@@ -1,4 +1,5 @@
 import { deviceChanges, findAllDevices } from "#src/devices/discovery/enumeration.js";
+import { numberProperty } from "#src/web-apis/hardware/number-property.js";
 import {
   type UsbBackend,
   type UsbConfigurationInfo,
@@ -67,10 +68,6 @@ const BYTE_MASK = 0xFF;
 const NIBBLE_SHIFT = 4;
 
 const NIBBLE_MASK = 0xF;
-
-function numberProperty(value: unknown) {
-  return typeof value === "number" ? value : 0;
-}
 
 function serialOf(instanceId: unknown) {
   const text = typeof instanceId === "string" ? instanceId : "";
@@ -291,13 +288,13 @@ export function windowsUsbBackend() {
         const serialNumber = serialOf(snapshot.properties.get(PROPERTY_INSTANCE));
         return {
           id: snapshot.id,
-          vendorId: numberProperty(snapshot.properties.get(PROPERTY_VENDOR)),
-          productId: numberProperty(snapshot.properties.get(PROPERTY_PRODUCT)),
+          vendorId: numberProperty(snapshot.properties.get(PROPERTY_VENDOR)) ?? 0,
+          productId: numberProperty(snapshot.properties.get(PROPERTY_PRODUCT)) ?? 0,
           usbVersion: 0,
           deviceVersion: 0,
-          deviceClass: numberProperty(snapshot.properties.get(PROPERTY_CLASS)),
-          deviceSubclass: numberProperty(snapshot.properties.get(PROPERTY_SUBCLASS)),
-          deviceProtocol: numberProperty(snapshot.properties.get(PROPERTY_PROTOCOL)),
+          deviceClass: numberProperty(snapshot.properties.get(PROPERTY_CLASS)) ?? 0,
+          deviceSubclass: numberProperty(snapshot.properties.get(PROPERTY_SUBCLASS)) ?? 0,
+          deviceProtocol: numberProperty(snapshot.properties.get(PROPERTY_PROTOCOL)) ?? 0,
           productName: snapshot.name,
           ...serialNumber === undefined ? {} : { serialNumber }
         } satisfies UsbDeviceInfo;

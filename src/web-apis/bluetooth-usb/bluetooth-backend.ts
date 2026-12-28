@@ -1,4 +1,5 @@
 import { BluetoothConnectionStatus } from "#src/web-apis/hardware/hardware-bindings.js";
+import { delay } from "#src/web-apis/events/delay.js";
 import type { BluetoothAdvertisement } from "#src/devices/bluetooth/bluetooth.js";
 import {
   BluetoothLowEnergyError,
@@ -181,19 +182,6 @@ function flagsOf(properties: number) {
     reliableWrite: has(PropertyBit.RELIABLE_WRITES),
     writableAuxiliaries: has(PropertyBit.WRITABLE_AUXILIARIES)
   } satisfies BluetoothCharacteristicFlags;
-}
-
-function delay({ milliseconds, signal }: {
-  milliseconds: number;
-  signal?: AbortSignal;
-}) {
-  return new Promise<void>(resolve => {
-    const timer = setTimeout(resolve, milliseconds);
-    signal?.addEventListener("abort", () => {
-      clearTimeout(timer);
-      resolve();
-    }, { once: true });
-  });
 }
 
 function descriptorHandleOf(descriptor: Awaited<ReturnType<typeof descriptorsOf>>[number]) {

@@ -6,6 +6,7 @@ import {
   SerialParity,
   SerialStopBitCount
 } from "#src/web-apis/hardware/hardware-bindings.js";
+import { numberProperty } from "#src/web-apis/hardware/number-property.js";
 import { bufferOf, bytesOf } from "#src/winrt/winrt-buffers.js";
 import { deviceChanges, findAllDevices } from "#src/devices/discovery/enumeration.js";
 
@@ -104,10 +105,6 @@ export interface SerialBackend {
 /** What a backend throws when the port or the system says no. */
 export class SerialFailure extends Error {
   override readonly name = "SerialFailure";
-}
-
-function numberProperty(value: unknown) {
-  return typeof value === "number" ? value : undefined;
 }
 
 function parityOf(name: SerialParityName) {
