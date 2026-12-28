@@ -1,22 +1,14 @@
 import { indexedSelection } from "./keys/indexed-selection.ts";
-import { KeySelection, SelectionKind } from "./keys/key-selection.ts";
+import { KeySelection, selectionKindOf } from "./keys/key-selection.ts";
 import type { SelectionBound } from "./keys/key-selection.ts";
 import { attachRepeaterItems, RepeaterElement } from "./repeater-host.svelte.ts";
 import type { ItemRowsProps } from "./rows/item-rows.svelte.ts";
 import { keyText } from "./rows/item-rows.svelte.ts";
 import type { ItemsView } from "#src/components/generated/bindings.js";
-import { ItemsViewSelectionMode } from "#src/components/generated/bindings.js";
 import { untrack } from "svelte";
 
 // What ItemsView adds to a repeater's items: the keys the app binds
 // (`selectedKey`, `selectedKeys`) kept in step with the control's selection.
-
-const selectionKinds = new Map<ItemsViewSelectionMode, SelectionKind>([
-  [ItemsViewSelectionMode.None, SelectionKind.NONE],
-  [ItemsViewSelectionMode.Single, SelectionKind.SINGLE],
-  [ItemsViewSelectionMode.Multiple, SelectionKind.MULTIPLE],
-  [ItemsViewSelectionMode.Extended, SelectionKind.MULTIPLE]
-]);
 
 function selectedItemsOf(view: ItemsView) {
   const selected = view.selectedItems;
@@ -47,7 +39,7 @@ export function attachItemsView<Item>({ view, props, selection }: {
   const keys = new KeySelection<string>({
     view: {
       get kind() {
-        return selectionKinds.get(view.selectionMode) ?? SelectionKind.NONE;
+        return selectionKindOf(view.selectionMode);
       },
       selected: indexedSelection({
         control: {

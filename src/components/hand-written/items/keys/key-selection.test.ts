@@ -1,5 +1,6 @@
+import { ListViewSelectionMode } from "#src/components/generated/bindings.js";
 import type { SelectedVector, SelectionBound, SelectionView } from "./key-selection.ts";
-import { inListOrder, KeySelection, sameKeys, SelectionKind } from "./key-selection.ts";
+import { inListOrder, KeySelection, sameKeys, SelectionKind, selectionKindOf } from "./key-selection.ts";
 import type { KeyBox } from "./key-vector.ts";
 import assert from "node:assert/strict";
 import { test } from "node:test";
@@ -234,4 +235,10 @@ test("what the control selects along with a key becomes what the app holds", () 
   selected.writes.length = 0;
   selection.apply();
   assert.deepEqual(selected.writes, []);
+});
+
+test("the selection modes of a list, an items view and a tree map to one kind", () => {
+  const modes = ListViewSelectionMode;
+  const kinds = [modes.None, modes.Single, modes.Multiple, modes.Extended].map(selectionKindOf);
+  assert.deepEqual(kinds, [SelectionKind.NONE, SelectionKind.SINGLE, SelectionKind.MULTIPLE, SelectionKind.MULTIPLE]);
 });

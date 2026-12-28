@@ -10,7 +10,7 @@ import {
   templateOf
 } from "./rows/item-rows.svelte.ts";
 import type { SelectedVector, SelectionBound, SelectionView } from "./keys/key-selection.ts";
-import { KeySelection, SelectionKind } from "./keys/key-selection.ts";
+import { KeySelection, SelectionKind, selectionKindOf } from "./keys/key-selection.ts";
 import { movedIndex, MoveDirection, sameOrder } from "./grouping/reorder.ts";
 import type { ContainerContentChangingEventArgs, ListViewBase } from "#src/components/generated/bindings.js";
 import {
@@ -20,7 +20,6 @@ import {
   DependencyObject,
   FocusState,
   KeyRoutedEventArgs,
-  ListViewSelectionMode,
   projectAs,
   VirtualKey,
   VisualStateManager,
@@ -44,13 +43,6 @@ import { handControl } from "./control-prop.svelte.ts";
 // list is.
 
 const NORMAL_STATE = "Normal";
-
-const selectionKinds = new Map<ListViewSelectionMode, SelectionKind>([
-  [ListViewSelectionMode.None, SelectionKind.NONE],
-  [ListViewSelectionMode.Single, SelectionKind.SINGLE],
-  [ListViewSelectionMode.Multiple, SelectionKind.MULTIPLE],
-  [ListViewSelectionMode.Extended, SelectionKind.MULTIPLE]
-]);
 
 /** What a list component takes besides its control's properties: the items and how a row shows one. */
 export interface ItemsHostProps<Item> extends ItemRowsProps<Item>, ItemNameProps<Item>, Partial<GroupingProps<Item>> {
@@ -176,7 +168,7 @@ class ItemsHost<Item> implements ListHandle {
     const { view, rows } = this;
     return {
       get kind() {
-        return selectionKinds.get(view.selectionMode) ?? SelectionKind.NONE;
+        return selectionKindOf(view.selectionMode);
       },
       get selected() {
         const selected = view.selectedItems;
@@ -185,7 +177,7 @@ class ItemsHost<Item> implements ListHandle {
           throw new Error("the list has no selected items vector");
         }
 
-        const isSingle = selectionKinds.get(view.selectionMode) === SelectionKind.SINGLE;
+        const isSingle = selectionKindOf(view.selectionMode) === SelectionKind.SINGLE;
         if (!isSingle) {
           return selected;
         }

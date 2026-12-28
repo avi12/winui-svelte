@@ -1,3 +1,4 @@
+import { visualChildren } from "#src/win2d/element/visual-tree.js";
 import type { ExpandedBound } from "./keys/expanded-keys.ts";
 import { ExpandedKeys } from "./keys/expanded-keys.ts";
 import type { ItemNameProps, ItemRowsProps } from "./rows/item-rows.svelte.ts";
@@ -9,7 +10,7 @@ import {
   templateOf
 } from "./rows/item-rows.svelte.ts";
 import type { SelectionBound, SelectionView } from "./keys/key-selection.ts";
-import { KeySelection, SelectionKind } from "./keys/key-selection.ts";
+import { KeySelection, selectionKindOf } from "./keys/key-selection.ts";
 import { handControl } from "./control-prop.svelte.ts";
 import { KeyedRows, mountSnippetRow } from "./rows/keyed-rows.svelte.ts";
 import { KeyedTree } from "./keys/keyed-tree.ts";
@@ -25,8 +26,6 @@ import {
   ListViewBase,
   projectAs,
   TreeViewNode,
-  TreeViewSelectionMode,
-  VisualTreeHelper,
   XamlReader
 } from "#src/components/generated/bindings.js";
 import { untrack } from "svelte";
@@ -45,12 +44,6 @@ import { untrack } from "svelte";
 
 // The ListView a TreeView keeps in its template.
 const LIST_PART = "ListControl";
-
-const selectionKinds = new Map<TreeViewSelectionMode, SelectionKind>([
-  [TreeViewSelectionMode.None, SelectionKind.NONE],
-  [TreeViewSelectionMode.Single, SelectionKind.SINGLE],
-  [TreeViewSelectionMode.Multiple, SelectionKind.MULTIPLE]
-]);
 
 /** What a tree component takes besides its control's properties: the items, their children and how a row shows one. */
 export interface TreeHostProps<Item> extends ItemRowsProps<Item>, ItemNameProps<Item> {
@@ -83,8 +76,7 @@ function findNamed({ parent, name }: {
 }) {
   const pending = [parent];
   for (let element = pending.shift(); element !== undefined; element = pending.shift()) {
-    for (let i = 0; i < VisualTreeHelper.getChildrenCount(element); i++) {
-      const child = VisualTreeHelper.getChild(element, i);
+    for (const child of visualChildren(element)) {
       const isFound = projectAs(child, FrameworkElement).name === name;
       if (isFound) {
         return child;
@@ -183,7 +175,7 @@ class TreeHost<Item> {
     const { view } = this;
     return {
       get kind() {
-        return selectionKinds.get(view.selectionMode) ?? SelectionKind.NONE;
+        return selectionKindOf(view.selectionMode);
       },
       get selected() {
         const selected = view.selectedNodes;

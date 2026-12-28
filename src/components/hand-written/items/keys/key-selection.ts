@@ -1,3 +1,5 @@
+import { ListViewSelectionMode } from "#src/components/generated/bindings.js";
+import type { ItemsViewSelectionMode, TreeViewSelectionMode } from "#src/components/generated/bindings.js";
 import type { KeyBox } from "./key-vector.ts";
 
 // Which keys a list control has selected, kept in step with the keys the app
@@ -21,6 +23,21 @@ export const SelectionKind = {
 
 /** One of `SelectionKind`'s values. */
 export type SelectionKind = (typeof SelectionKind)[keyof typeof SelectionKind];
+
+const kindsByMode = new Map<number, SelectionKind>([
+  [ListViewSelectionMode.None, SelectionKind.NONE],
+  [ListViewSelectionMode.Single, SelectionKind.SINGLE],
+  [ListViewSelectionMode.Multiple, SelectionKind.MULTIPLE],
+  [ListViewSelectionMode.Extended, SelectionKind.MULTIPLE]
+]);
+
+/**
+ * How many items a selection mode of a list, an items view or a tree lets the
+ * user select; the three WinUI enums share their numeric values.
+ */
+export function selectionKindOf(mode: ListViewSelectionMode | ItemsViewSelectionMode | TreeViewSelectionMode) {
+  return kindsByMode.get(mode) ?? SelectionKind.NONE;
+}
 
 /** The control as the selection sees it. */
 export interface SelectionView<Boxed> {
