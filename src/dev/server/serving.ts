@@ -4,7 +4,10 @@ import { devRunSetup, moduleServerConfig } from "#src/dev/workers/publish-config
 import { startModuleServer } from "#src/vite/dev/server.js";
 import type { ServerSnapshot } from "./snapshot.ts";
 import type { watchOwnFiles } from "./self-watch.ts";
+import path from "node:path";
 import type { MessagePort } from "node:worker_threads";
+
+const APP_CONFIG_FILE = /^winui\.config\.[cm]?[jt]s$/u;
 
 // Code the thread loads late (the lazy dev code is preloaded five seconds after the start) joins the watched files
 const LATE_LOADS_MILLISECONDS = 8000;
@@ -87,6 +90,14 @@ export async function serve({ data, line, post, own }: ServeOptions) {
     variables,
     ...run !== undefined && {
        run 
+    }
+  });
+  // A new generation reads winui.config.ts again, and the kernel says why it replaced the server
+  server.watcher.on("change", file => {
+    if (APP_CONFIG_FILE.test(path.basename(file)) && path.dirname(file) === path.resolve(root)) {
+      replace("winui.config.ts changed: its dev settings are read again").catch((error: unknown) => {
+        process.stderr.write(`[winui] ${String(error)}\n`);
+      });
     }
   });
   let isSaveTold = false;

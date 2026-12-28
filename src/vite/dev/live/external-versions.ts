@@ -47,9 +47,26 @@ export function externalVersions(changed: (folders: ReadonlySet<string>) => void
   // A folder a reinstall emptied has no stamp
   const stamps = briefAnswers(folder => existsSync(folder) ? stampOf(folder) : undefined);
   const watchers = new Map<string, FSWatcher>();
+  // A folder that was only touched (a scan, a read) is not a change: only a stamp or a version that differs from the first one served is
+  function hasChanged(folder: string) {
+    const stamp = stampOf(folder);
+    return [...first].some(([url, served]) => {
+      const file = url.startsWith("file:") ? fileURLToPath(url) : "";
+      const isInFolder = path.dirname(file) === folder;
+      const root = installedRootOf(file);
+      const version = root === null ? undefined : manifestAt(root)?.version;
+      return isInFolder && (stamp !== served.stamp || version !== served.version);
+    });
+  }
+
   const notify = coalesce<string>({
     delay: SETTLE_MILLISECONDS,
-    flush: changed
+    flush(folders) {
+      const real = new Set([...folders].filter(folder => existsSync(folder) ? hasChanged(folder) : true));
+      if (real.size > 0) {
+        changed(real);
+      }
+    }
   }).add;
 
   return {

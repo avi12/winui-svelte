@@ -2,7 +2,7 @@ import { externalVersions } from "./external-versions.ts";
 import { EXTERNAL_VERSION_QUERY } from "./events.ts";
 import { removeFolder } from "#test/support/remove-folder.ts";
 import assert from "node:assert/strict";
-import { mkdtempSync, realpathSync, writeFileSync } from "node:fs";
+import { mkdtempSync, realpathSync, statSync, utimesSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { test } from "node:test";
@@ -38,6 +38,29 @@ test("a file Node loads keeps its url until its folder changes, and a server tha
     unaware.close();
   } finally {
     first.close();
+    await removeFolder(folder);
+  }
+});
+
+test("a folder that was only touched is no change", async () => {
+  const folder = realpathSync.native(mkdtempSync(path.join(tmpdir(), "winui-externals-")));
+  const file = path.join(folder, "addon.js");
+  writeFileSync(file, "export const a = 1;\n");
+  const { atimeMs, mtimeMs } = statSync(file);
+  const folders: ReadonlySet<string>[] = [];
+  const followed = externalVersions(seen => folders.push(seen));
+  try {
+    followed.versioned(pathToFileURL(file).href);
+    // The write time is put back: a scan or a read, which the folder watcher also reports
+    writeFileSync(file, "export const a = 1;\n");
+    utimesSync(file, atimeMs / 1000, mtimeMs / 1000);
+    await sleep(LATER_MILLISECONDS);
+    assert.deepEqual(folders, []);
+    writeFileSync(file, "export const a = 2;\n");
+    await sleep(LATER_MILLISECONDS);
+    assert.equal(folders.length, 1);
+  } finally {
+    followed.close();
     await removeFolder(folder);
   }
 });
