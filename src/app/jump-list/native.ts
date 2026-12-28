@@ -1,3 +1,4 @@
+import { pointerType } from "#src/win32/com-pointer.js";
 import type { JumpListBackend, ShellLinkSpec } from "./tasks.ts";
 import { DynWinRtValue, WinGuid } from "@microsoft/dynwinrt";
 import { DynCom, DynComMethodSig, DynComUnsafe } from "@microsoft/dynwinrt/com/unsafe";
@@ -34,14 +35,11 @@ const SET_PATH_SLOT = 20;
 const MAX_APP_ID_CHARACTERS = 128;
 const BEGIN_LIST_PARAMETERS = 3;
 
-function pointer() {
-  return DynComUnsafe.unclassifiedPointerType();
-}
 
 function pointers(count: number) {
   let signature = new DynComMethodSig();
   for (let i = 0; i < count; i += 1) {
-    signature = signature.addIn(pointer());
+    signature = signature.addIn(pointerType());
   }
 
   return signature;

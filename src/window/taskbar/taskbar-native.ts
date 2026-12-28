@@ -1,3 +1,4 @@
+import { pointerType } from "#src/win32/com-pointer.js";
 import type { TaskbarBackend } from "./taskbar.ts";
 import { DynWinRtValue, WinGuid } from "@microsoft/dynwinrt";
 import { DynCom, DynComMethodSig, DynComUnsafe } from "@microsoft/dynwinrt/com/unsafe";
@@ -32,36 +33,33 @@ const OFFSET_FLAGS = 16;
 const OFFSET_COUNT = 20;
 
 function taskbarMethods() {
-  function pointer() {
-    return DynComUnsafe.unclassifiedPointerType();
-  }
 
   return DynComUnsafe.registerIUnknownInterface("ITaskbarList3", IID_TASKBAR_LIST_3)
     .addMethodAt(HR_INIT_SLOT, "HrInit", new DynComMethodSig())
     .addMethodAt(
       SET_PROGRESS_VALUE_SLOT,
       "SetProgressValue",
-      new DynComMethodSig().addIn(pointer()).addIn(DynCom.u64Type()).addIn(DynCom.u64Type())
+      new DynComMethodSig().addIn(pointerType()).addIn(DynCom.u64Type()).addIn(DynCom.u64Type())
     )
     .addMethodAt(
       SET_PROGRESS_STATE_SLOT,
       "SetProgressState",
-      new DynComMethodSig().addIn(pointer()).addIn(DynCom.u32Type())
+      new DynComMethodSig().addIn(pointerType()).addIn(DynCom.u32Type())
     )
     .addMethodAt(
       SET_OVERLAY_ICON_SLOT,
       "SetOverlayIcon",
-      new DynComMethodSig().addIn(pointer()).addNullableIn(pointer()).addNullableIn(pointer())
+      new DynComMethodSig().addIn(pointerType()).addNullableIn(pointerType()).addNullableIn(pointerType())
     )
     .addMethodAt(
       SET_THUMBNAIL_TOOLTIP_SLOT,
       "SetThumbnailTooltip",
-      new DynComMethodSig().addIn(pointer()).addNullableIn(pointer())
+      new DynComMethodSig().addIn(pointerType()).addNullableIn(pointerType())
     )
     .addMethodAt(
       SET_THUMBNAIL_CLIP_SLOT,
       "SetThumbnailClip",
-      new DynComMethodSig().addIn(pointer()).addNullableIn(pointer())
+      new DynComMethodSig().addIn(pointerType()).addNullableIn(pointerType())
     );
 }
 

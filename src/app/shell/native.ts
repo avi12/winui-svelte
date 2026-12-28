@@ -1,3 +1,4 @@
+import { pointerType } from "#src/win32/com-pointer.js";
 import type { ShellBackend, ShortcutProperties } from "./backend.ts";
 import { failure, ShellFailure, SUCCESS } from "./kinds.ts";
 import { createPropertyStore, PropertyKey } from "#src/win32/property-store.js";
@@ -56,16 +57,13 @@ const OFFSET_ABORTED = 36;
 
 type LinkMethods = ReturnType<typeof linkMethods>;
 
-function pointer() {
-  return DynComUnsafe.unclassifiedPointerType();
-}
 
 function setterSig() {
-  return new DynComMethodSig().addIn(pointer());
+  return new DynComMethodSig().addIn(pointerType());
 }
 
 function getterSig() {
-  return new DynComMethodSig().addIn(pointer()).addIn(DynCom.i32Type());
+  return new DynComMethodSig().addIn(pointerType()).addIn(DynCom.i32Type());
 }
 
 function linkMethods() {
@@ -73,7 +71,7 @@ function linkMethods() {
     .addMethodAt(
       GET_PATH_SLOT,
       "GetPath",
-      new DynComMethodSig().addIn(pointer()).addIn(DynCom.i32Type()).addNullableIn(pointer()).addIn(DynCom.u32Type())
+      new DynComMethodSig().addIn(pointerType()).addIn(DynCom.i32Type()).addNullableIn(pointerType()).addIn(DynCom.u32Type())
     )
     .addMethodAt(GET_DESCRIPTION_SLOT, "GetDescription", getterSig())
     .addMethodAt(SET_DESCRIPTION_SLOT, "SetDescription", setterSig())
@@ -84,16 +82,16 @@ function linkMethods() {
     .addMethodAt(
       GET_ICON_LOCATION_SLOT,
       "GetIconLocation",
-      new DynComMethodSig().addIn(pointer()).addIn(DynCom.i32Type()).addIn(pointer())
+      new DynComMethodSig().addIn(pointerType()).addIn(DynCom.i32Type()).addIn(pointerType())
     )
-    .addMethodAt(SET_ICON_LOCATION_SLOT, "SetIconLocation", new DynComMethodSig().addIn(pointer()).addIn(DynCom.i32Type()))
+    .addMethodAt(SET_ICON_LOCATION_SLOT, "SetIconLocation", new DynComMethodSig().addIn(pointerType()).addIn(DynCom.i32Type()))
     .addMethodAt(SET_PATH_SLOT, "SetPath", setterSig());
 }
 
 function persistMethods() {
   return DynComUnsafe.registerIUnknownInterface("IPersistFile", IID_PERSIST_FILE)
-    .addMethodAt(LOAD_SLOT, "Load", new DynComMethodSig().addIn(pointer()).addIn(DynCom.u32Type()))
-    .addMethodAt(SAVE_SLOT, "Save", new DynComMethodSig().addIn(pointer()).addIn(DynCom.i32Type()));
+    .addMethodAt(LOAD_SLOT, "Load", new DynComMethodSig().addIn(pointerType()).addIn(DynCom.u32Type()))
+    .addMethodAt(SAVE_SLOT, "Save", new DynComMethodSig().addIn(pointerType()).addIn(DynCom.i32Type()));
 }
 
 function textOf({ memory, offset = 0, chars }: {

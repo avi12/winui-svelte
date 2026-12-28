@@ -1,3 +1,4 @@
+import { pointerType } from "#src/win32/com-pointer.js";
 import type { ThumbnailToolbarBackend } from "./toolbar.ts";
 import { DynWinRtValue } from "@microsoft/dynwinrt";
 import { DynCom, DynComMethodSig, DynComUnsafe } from "@microsoft/dynwinrt/com/unsafe";
@@ -62,12 +63,9 @@ function machineCode({ created, reposted, post, next }: {
 }
 
 function taskbarCalls() {
-  function pointer() {
-    return DynComUnsafe.unclassifiedPointerType();
-  }
 
   function buttonsSignature() {
-    return new DynComMethodSig().addIn(pointer()).addIn(DynCom.u32Type()).addIn(pointer());
+    return new DynComMethodSig().addIn(pointerType()).addIn(DynCom.u32Type()).addIn(pointerType());
   }
 
   const methods = DynComUnsafe.registerIUnknownInterface("ITaskbarList3ThumbBar", IID_TASKBAR_LIST_3)
