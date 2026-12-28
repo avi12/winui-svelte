@@ -1,19 +1,8 @@
+import { tryParseJson } from "#src/runtime/try-parse-json.js";
 import { parseProfile } from "./profile.ts";
 import { MenuLevel } from "#src/tray/menu/types.js";
 import type { MenuProfile } from "#src/tray/menu/types.js";
 import { atomicFile } from "#src/web-apis/files/atomic-file.js";
-
-function parseJson(text: string | undefined) {
-  if (!text) {
-    return undefined;
-  }
-
-  try {
-    return JSON.parse(text);
-  } catch {
-    return undefined;
-  }
-}
 
 /**
  * Reads the user's profile from a JSON file.
@@ -26,7 +15,7 @@ export function loadProfile<ItemId extends string = string>({ file, level = Menu
   readonly level?: MenuLevel;
 }) {
   return parseProfile<ItemId>({
-    value: parseJson(atomicFile(file).read()),
+    value: tryParseJson(atomicFile(file).read()),
     level
   });
 }

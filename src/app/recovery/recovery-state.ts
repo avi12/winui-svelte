@@ -1,3 +1,4 @@
+import { tryParseJson } from "#src/runtime/try-parse-json.js";
 import type { z } from "zod";
 import type { AppDataEnvironment, AppDataLocation } from "#src/web-apis/files/app-data-folder.js";
 import { appDataFile } from "#src/web-apis/files/atomic-file.js";
@@ -36,15 +37,6 @@ export interface RecoveryState<State> {
   clear(): void;
 }
 
-function parseJson(text: string) {
-  try {
-    const parsed: unknown = JSON.parse(text);
-    return parsed;
-  } catch {
-    return undefined;
-  }
-}
-
 /**
  * The app's recovery state, a file that is replaced on every `stage`. A write
  * that returned stays when the process then crashes, hangs or is killed, so
@@ -76,7 +68,7 @@ export function createRecoveryState<State>(options: RecoveryStateOptions<State>)
     recover() {
       const text = file.read();
       const isEmpty = text === undefined || text === NOTHING_STAGED;
-      return isEmpty ? undefined : options.schema.safeParse(parseJson(text)).data;
+      return isEmpty ? undefined : options.schema.safeParse(tryParseJson(text)).data;
     },
     clear() {
       write(NOTHING_STAGED);
