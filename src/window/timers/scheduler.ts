@@ -1,5 +1,6 @@
 // fallow-ignore-file unused-export
 
+import { rethrowLater } from "#src/runtime/rethrow-later.js";
 import { TimerQueue } from "./timer-queue.ts";
 import { assertCallback, Immediate, Timeout } from "#src/window/timers/timer-handles.js";
 import type { Entry, TimerDriver } from "#src/window/timers/timer-handles.js";
@@ -45,12 +46,6 @@ function delayAtNesting({ delay, nesting }: {
   }
 
   return delay;
-}
-
-function rethrowLater(error: unknown) {
-  queueMicrotask(() => {
-    throw error;
-  });
 }
 
 /**

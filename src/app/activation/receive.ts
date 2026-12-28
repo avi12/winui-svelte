@@ -1,3 +1,4 @@
+import { rethrowLater } from "#src/runtime/rethrow-later.js";
 import { classifyActivation } from "./arguments/classify.ts";
 import { ActivationKind } from "./kinds.ts";
 import type { ActivationEvent } from "./kinds.ts";
@@ -52,12 +53,6 @@ export interface ActivationOptions {
 function extensionSetOf(extensions: readonly string[] | undefined) {
   const isAny = extensions === undefined;
   return isAny ? undefined : new Set(extensions.map(extension => extension.toLowerCase()));
-}
-
-function rethrowLater(error: unknown) {
-  queueMicrotask(() => {
-    throw error;
-  });
 }
 
 /**
