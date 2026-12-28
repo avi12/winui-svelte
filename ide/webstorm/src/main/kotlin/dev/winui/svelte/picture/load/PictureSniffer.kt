@@ -3,6 +3,7 @@ package dev.winui.svelte.picture.load
 import dev.winui.svelte.picture.PicturePaths
 import dev.winui.svelte.picture.PictureSignature
 import dev.winui.svelte.picture.PictureSpec
+import dev.winui.svelte.picture.toHex
 
 /** The format of a fetched picture, by the rules in `ide/picture-previews.spec.json`. */
 internal object PictureSniffer {
@@ -53,6 +54,6 @@ internal object PictureSniffer {
   ): Boolean {
     val end = signature.offset + signature.hex.length / 2
     val actual = bytes.copyOfRange(minOf(signature.offset, bytes.size), minOf(end, bytes.size))
-    return actual.joinToString("") { "%02x".format(it) } == signature.hex
+    return actual.toHex() == signature.hex
   }
 }

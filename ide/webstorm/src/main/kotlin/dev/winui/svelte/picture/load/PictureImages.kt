@@ -1,5 +1,7 @@
 package dev.winui.svelte.picture.load
 
+import dev.winui.svelte.picture.toHex
+import java.awt.image.BufferedImage
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
 import java.util.Locale
@@ -54,6 +56,12 @@ internal object PictureImages {
       else -> none
     }
 
+  /** The factor that fits the picture into a square of [box] pixels, over 1 when it has to be enlarged. */
+  fun fitScale(
+    image: BufferedImage,
+    box: Int
+  ) = minOf(box.toDouble() / image.width, box.toDouble() / image.height)
+
   fun byteSizeText(size: Long): String =
     when {
       size < KIBIBYTE -> "$size B"
@@ -90,7 +98,7 @@ internal object PictureImages {
     bytes: ByteArray,
     at: Int,
     length: Int
-  ) = bytes.drop(at).take(length).joinToString("") { "%02x".format(it) }
+  ) = bytes.drop(at).take(length).toByteArray().toHex()
 
   private fun signed(
     bytes: ByteArray,

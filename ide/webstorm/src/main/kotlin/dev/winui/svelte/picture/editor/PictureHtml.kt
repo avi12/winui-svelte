@@ -1,8 +1,10 @@
 package dev.winui.svelte.picture.editor
 
+import com.intellij.openapi.util.text.StringUtil
 import dev.winui.svelte.picture.PictureSpec
 import dev.winui.svelte.picture.PictureSpot
 import dev.winui.svelte.picture.PictureVariant
+import dev.winui.svelte.picture.sha1Hex
 import dev.winui.svelte.picture.load.Picture
 import dev.winui.svelte.picture.load.PictureImages
 import dev.winui.svelte.picture.remote.RemotePictures
@@ -10,7 +12,6 @@ import java.awt.RenderingHints
 import java.awt.image.BufferedImage
 import java.io.ByteArrayOutputStream
 import java.io.File
-import java.security.MessageDigest
 import javax.imageio.ImageIO
 
 /** The popup of a picture: the picture larger, with its name, size and frames; a light and dark pair side by side. */
@@ -39,19 +40,19 @@ internal object PictureHtml {
     when (picture) {
       is Picture.Shown -> shown(picture)
 
-      is Picture.Missing -> "<b>${esc(
+      is Picture.Missing -> "<b>${StringUtil.escapeXmlEntities(
         picture.name
-      )}</b><br>file not found, looked in<br>${picture.candidates.joinToString("<br>") { esc(it) }}"
+      )}</b><br>file not found, looked in<br>${picture.candidates.joinToString("<br>") { StringUtil.escapeXmlEntities(it) }}"
 
-      is Picture.TooLarge -> "<b>${esc(
+      is Picture.TooLarge -> "<b>${StringUtil.escapeXmlEntities(
         picture.name
       )}</b><br>${PictureImages.byteSizeText(picture.byteSize)}, too large to preview"
 
-      is Picture.RemoteOff -> "<b>${esc(picture.name)}</b><br>${remoteOffNote(picture)}"
+      is Picture.RemoteOff -> "<b>${StringUtil.escapeXmlEntities(picture.name)}</b><br>${remoteOffNote(picture)}"
 
-      is Picture.RemotePending -> "<b>${esc(picture.name)}</b><br>fetching"
+      is Picture.RemotePending -> "<b>${StringUtil.escapeXmlEntities(picture.name)}</b><br>fetching"
 
-      is Picture.RemoteFailed -> "<b>${esc(picture.name)}</b><br>not fetched: ${esc(picture.failure.note)}"
+      is Picture.RemoteFailed -> "<b>${StringUtil.escapeXmlEntities(picture.name)}</b><br>not fetched: ${StringUtil.escapeXmlEntities(picture.failure.note)}"
     }
 
   private fun remoteOffNote(picture: Picture.RemoteOff) =
@@ -61,11 +62,11 @@ internal object PictureHtml {
     }
 
   private fun shown(picture: Picture.Shown): String {
-    val caption = esc(PictureImages.caption(picture.name, picture.size, picture.byteSize))
+    val caption = StringUtil.escapeXmlEntities(PictureImages.caption(picture.name, picture.size, picture.byteSize))
     val url = picture.image?.let { thumbnailUrl(it) }
     val isUrlMissing = url == null
     if (isUrlMissing) {
-      return "[${esc(picture.extension)} picture the IDE cannot draw]<br>$caption"
+      return "[${StringUtil.escapeXmlEntities(picture.extension)} picture the IDE cannot draw]<br>$caption"
     }
 
     return "<img src=\"$url\"><br>$caption"
@@ -74,7 +75,7 @@ internal object PictureHtml {
   // The popup draws pictures from files, so the larger picture is written once, named by its pixels.
   private fun thumbnailUrl(image: BufferedImage): String? {
     val size = PictureSpec.limits.hoverSize
-    val scale = minOf(size.toDouble() / image.width, size.toDouble() / image.height)
+    val scale = PictureImages.fitScale(image, size)
     val width = maxOf(1, (image.width * scale).toInt())
     val height = maxOf(1, (image.height * scale).toInt())
     val scaled = BufferedImage(width, height, BufferedImage.TYPE_INT_ARGB)
@@ -93,7 +94,7 @@ internal object PictureHtml {
     }
 
     val bytes = ByteArrayOutputStream().also { ImageIO.write(scaled, "png", it) }.toByteArray()
-    val name = MessageDigest.getInstance("SHA-1").digest(bytes).joinToString("") { "%02x".format(it) }
+    val name = bytes.sha1Hex()
     val file = File(RemotePictures.folder, "preview-$name.png")
     if (!file.isFile) {
       file.writeBytes(bytes)
@@ -101,6 +102,4 @@ internal object PictureHtml {
 
     return file.toURI().toString()
   }
-
-  private fun esc(text: String) = text.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
 }

@@ -6,8 +6,8 @@ import com.intellij.openapi.application.PathManager
 import com.intellij.openapi.project.Project
 import com.intellij.util.concurrency.AppExecutorUtil
 import dev.winui.svelte.picture.PictureSpec
+import dev.winui.svelte.picture.sha1Hex
 import java.io.File
-import java.security.MessageDigest
 import java.util.concurrent.ConcurrentHashMap
 
 /** A remote picture kept on disk: its bytes' file and the extension the sniffing found. */
@@ -91,7 +91,6 @@ internal object RemotePictures {
     url: String,
     extension: String
   ): File {
-    val digest = MessageDigest.getInstance("SHA-1").digest(url.toByteArray())
-    return File(folder, "${digest.joinToString("") { "%02x".format(it) }}.$extension")
+    return File(folder, "${url.toByteArray().sha1Hex()}.$extension")
   }
 }
