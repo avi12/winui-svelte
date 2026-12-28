@@ -4,7 +4,8 @@ import { parseShortcut } from "./shortcut.ts";
 import type { ParsedShortcut } from "./shortcut.ts";
 import { registerHotkey } from "#src/app/hotkeys/index.js";
 import type { Hotkey, HotkeyOptions } from "#src/app/hotkeys/index.js";
-import { ChromeEvent } from "#src/downloads/chrome-event.js";
+import { ChromeEvent } from "#src/chrome/chrome-event.js";
+import { errorOf } from "#src/runtime/error-of.js";
 
 /** What `ChromeCommands` takes. */
 export interface ChromeCommandsOptions {
@@ -157,7 +158,7 @@ export class ChromeCommands {
     } catch (error) {
       return {
         name: entry.name,
-        error: error instanceof Error ? error : new Error(String(error))
+        error: errorOf(error)
       } satisfies CommandFailure;
     }
   }

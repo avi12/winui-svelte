@@ -101,16 +101,6 @@ export function projectedArgs(args: unknown) {
 }
 
 /**
- * Reports an error thrown by a drop handler.
- *
- */
-export function reportError(error: unknown) {
-  queueMicrotask(() => {
-    throw error;
-  });
-}
-
-/**
  * The point of a drag relative to a control.
  *
  */

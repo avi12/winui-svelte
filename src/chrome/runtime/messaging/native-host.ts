@@ -9,6 +9,7 @@ import { readFile } from "node:fs/promises";
 import path from "node:path";
 import type { Readable, Writable } from "node:stream";
 import { z } from "zod";
+import { errorOf } from "#src/runtime/error-of.js";
 
 /**
  * Where a host is registered, below `HKEY_CURRENT_USER`: one key per host
@@ -190,7 +191,7 @@ export function connectNativeHost({ application, ...setup }: NativeHostSetup & {
     }));
   resolveHost(application).then(start).catch((error: unknown) => port.detach({
     end,
-    error: error instanceof Error ? error : new Error(String(error))
+    error: errorOf(error)
   }));
   return port;
 }

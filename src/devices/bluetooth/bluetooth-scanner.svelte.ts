@@ -3,7 +3,7 @@ import type { AdvertisementScanOptions, BluetoothAdvertisement } from "./bluetoo
 import { ABORTED_MESSAGE, BluetoothScanAbortedError, startAdvertisementScan } from "./bluetooth-advertisements.ts";
 import type { Delivery } from "#src/devices/live/delivery.js";
 import { defaultDelivery } from "#src/devices/live/delivery.js";
-import { errorOf } from "#src/devices/errors.js";
+import { errorOf } from "#src/runtime/error-of.js";
 import { createKeyedCollection } from "#src/devices/live/keyed-collection.svelte.js";
 import { stopWhenDone } from "#src/devices/live/scope.svelte.js";
 

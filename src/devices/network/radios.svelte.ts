@@ -3,7 +3,7 @@ import type { Delivery } from "#src/devices/live/delivery.js";
 import { defaultDelivery } from "#src/devices/live/delivery.js";
 import { deviceChanges } from "#src/devices/discovery/device-changes.js";
 import type { DeviceChangesOptions } from "#src/devices/discovery/device-changes.js";
-import { errorOf } from "#src/devices/errors.js";
+import { errorOf } from "#src/runtime/error-of.js";
 import { stopWhenDone } from "#src/devices/live/scope.svelte.js";
 
 /** One radio of the machine (`Radio`): Wi-Fi, Bluetooth, mobile broadband, FM. */

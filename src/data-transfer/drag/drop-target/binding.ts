@@ -18,13 +18,13 @@ import {
   isDropArgs,
   pointRelativeTo,
   projectedArgs,
-  reportError,
   setDragOrigin
 } from "#src/data-transfer/drag/drop-target/types.js";
 import { controlUnder, joinWindow } from "#src/data-transfer/drag/window-drop.js";
 import { isFileAccepted, isKindAccepted } from "#src/data-transfer/package/accept.js";
 import { type PackageSource, previewOf, snapshotOf } from "#src/data-transfer/package/package-io.js";
 import { sourceOf } from "#src/data-transfer/package/winrt-package.js";
+import { rethrowLater } from "#src/runtime/rethrow-later.js";
 
 /**
  * The drop handlers bound to one control.
@@ -67,7 +67,7 @@ export class DropBinding {
       })),
       control.onDragLeave((_sender, args) => this.leave(projectedArgs(args))),
       control.onDrop((_sender, args) => {
-        this.drop(projectedArgs(args)).catch(reportError);
+        this.drop(projectedArgs(args)).catch(rethrowLater);
       })
     ];
   }

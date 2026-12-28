@@ -7,6 +7,7 @@ import type { PickerOptions } from "#src/window/pickers.js";
 import { pickFilePaths, pickFolder as pickFolderPath, saveFile } from "#src/window/pickers.js";
 import { FileOpenPicker, FileSavePicker, FolderPicker } from "#src/winui.js";
 import type { WindowId } from "#winui/microsoft/ui/windowing/AppWindow";
+import { rethrowLater } from "#src/runtime/rethrow-later.js";
 
 /**
  * What a dialog is opened over: a control (its window is found from the
@@ -152,12 +153,6 @@ export interface FilePickerOptions extends Omit<PickFilesOptions, "owner"> {
 /** The part of a button `filePicker` needs. */
 interface Clickable extends PickerOwner {
   onClick(callback: () => void): () => void;
-}
-
-function rethrowLater(error: unknown) {
-  queueMicrotask(() => {
-    throw error;
-  });
 }
 
 /**

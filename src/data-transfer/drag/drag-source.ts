@@ -11,6 +11,7 @@ import { isTearingDown } from "#src/window/host/teardown.js";
 import { startTimer } from "#src/window/timers/timers.js";
 import type { BitmapImage } from "#winui/microsoft/ui/xaml/media/imaging/BitmapImage";
 import type { DataPackage } from "#winui/windows/application-model/data-transfer/DataPackage";
+import { rethrowLater } from "#src/runtime/rethrow-later.js";
 
 /** The drag events of a source, as the web names them. */
 export const DragSourceEventType = {
@@ -84,12 +85,6 @@ function isEndArgs(value: unknown): value is DragEndArgs {
   return typeof value === "object" && value !== null && "dropResult" in value;
 }
 
-function reportError(error: unknown) {
-  queueMicrotask(() => {
-    throw error;
-  });
-}
-
 class DragBinding {
   readonly handlers: Record<DragSourceEventType, Set<DragEventHandler>> = {
     dragstart: new Set(),
@@ -114,7 +109,7 @@ class DragBinding {
     control.canDrag = true;
     this.stops = [
       control.onDragStarting((_sender, args) => {
-        this.onStart(args).catch(reportError);
+        this.onStart(args).catch(rethrowLater);
       }),
       control.onDropCompleted((_sender, args) => this.onEnd(args))
     ];
@@ -233,7 +228,7 @@ class DragBinding {
           transfer,
           client: converter ? converter.convertScreenToLocal(screen) : screen
         })
-      }).catch(reportError);
+      }).catch(rethrowLater);
     });
   }
 
@@ -255,7 +250,7 @@ class DragBinding {
         transfer,
         client: ORIGIN
       })
-    }).catch(reportError);
+    }).catch(rethrowLater);
   }
 }
 

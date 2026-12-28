@@ -7,7 +7,7 @@ import type { DeviceInformationLike, DeviceSnapshot } from "./device-snapshot.ts
 import { snapshotOf } from "./device-snapshot.ts";
 import type { DeviceWatcherSource } from "./device-watcher-source.ts";
 import { createDeviceWatcherSource, isWatcherRunning } from "./device-watcher-source.ts";
-import { errorOf } from "#src/devices/errors.js";
+import { errorOf } from "#src/runtime/error-of.js";
 import { createKeyedCollection } from "#src/devices/live/keyed-collection.svelte.js";
 import { stopWhenDone } from "#src/devices/live/scope.svelte.js";
 import { SvelteMap } from "svelte/reactivity";

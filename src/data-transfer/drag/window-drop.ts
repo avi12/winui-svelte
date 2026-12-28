@@ -24,6 +24,7 @@ import { projectAs } from "#winui/lifetime";
 import { AppWindow, type WindowId } from "#winui/microsoft/ui/windowing/AppWindow";
 import { VisualTreeHelper } from "#winui/microsoft/ui/xaml/media/VisualTreeHelper";
 import { UIElement } from "#winui/microsoft/ui/xaml/UIElement";
+import { rethrowLater } from "#src/runtime/rethrow-later.js";
 
 export type { WindowControl, WindowZone } from "#src/data-transfer/drag/window-drop/geometry.js";
 
@@ -126,7 +127,7 @@ class WindowDrop implements OleDropHandler {
       drag: frozen,
       call
     });
-    drag.entry?.zone.drop(args).catch(reportError);
+    drag.entry?.zone.drop(args).catch(rethrowLater);
     return drag.effect;
   }
 
@@ -269,12 +270,6 @@ class WindowDrop implements OleDropHandler {
     };
     return args;
   }
-}
-
-function reportError(error: unknown) {
-  queueMicrotask(() => {
-    throw error;
-  });
 }
 
 const windows = new Map<bigint, WindowDrop>();

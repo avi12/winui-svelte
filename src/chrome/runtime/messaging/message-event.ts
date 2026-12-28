@@ -1,8 +1,9 @@
 import type { MessageSender } from "./port.ts";
-import { ChromeEvent } from "#src/downloads/chrome-event.js";
+import { ChromeEvent } from "#src/chrome/chrome-event.js";
 import type { Json } from "#src/messaging/json.js";
 import { jsonSchema } from "#src/messaging/json.js";
 import { z } from "zod";
+import { rethrowLater } from "#src/runtime/rethrow-later.js";
 
 /** Answers the message; call it once, now or later (return `true` to say later). */
 export type SendResponse = (response?: Json) => void;
@@ -115,9 +116,7 @@ export class MessageEvent extends ChromeEvent<MessageListener> {
             stayedSilent();
           }
         } catch (error) {
-          queueMicrotask(() => {
-            throw error;
-          });
+          rethrowLater(error);
           stayedSilent();
         }
       }

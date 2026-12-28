@@ -3,6 +3,7 @@ import type { WindowText } from "#src/automation/text.js";
 import type { UiaTargetSpec, UiaWorkerRequest, UiaWorkerResponse } from "./worker-job.ts";
 import { workerSourceOf } from "#src/runtime/worker-source.js";
 import { spawnWorker } from "#src/dev/workers/spawn.js";
+import { errorOf } from "#src/runtime/error-of.js";
 
 const DEFAULT_HARD_MILLISECONDS = 1500;
 
@@ -105,7 +106,7 @@ export function createUiaWorker({ spawn = spawnNative }: { readonly spawn?: () =
         current.on("error", error => {
           clearTimeout(timer);
           discard();
-          reject(error instanceof Error ? error : new Error(String(error)));
+          reject(errorOf(error));
         });
         current.on("exit", () => {
           clearTimeout(timer);
