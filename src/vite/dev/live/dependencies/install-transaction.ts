@@ -1,4 +1,5 @@
 import { finishMessage, resultOf, startMessage } from "./install-messages.ts";
+import { noticeHeld } from "./held-notice.ts";
 import type { InstallResult, InstallStart } from "./install-messages.ts";
 
 /**
@@ -80,8 +81,10 @@ export function createInstallTransaction({
       ...packages()
     })
     );
+    const stopNotice = noticeHeld({ waitingFor: `${count} thread(s) to answer change ${transaction}` });
     await answered.promise;
     clearTimeout(timer);
+    stopNotice();
     collecting.delete(transaction);
     const failures = results.flatMap(result => result.isApplied ? [] : [result.reason ?? "a thread could not take the change"]);
     const isCommitted = failures.length === 0;

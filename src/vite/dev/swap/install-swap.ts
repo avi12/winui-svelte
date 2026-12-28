@@ -1,5 +1,6 @@
 import { errorOf } from "#src/vite/compile/diagnostics.js";
 import type { installLiveNode } from "#src/vite/dev/live/node.js";
+import { noticeHeld } from "#src/vite/dev/live/dependencies/held-notice.js";
 import { holdNamed } from "#src/vite/dev/swap/change/held-packages.js";
 import type { SwappingModuleRunner } from "#src/vite/hot-swap/swapping-runner.js";
 import type { ChangeOutcome } from "#src/vite/dev/swap/change/apply-change.js";
@@ -83,6 +84,7 @@ export function createInstallSwap({ send, decisionLimitMilliseconds = DECISION_L
         decision.resolve(true);
       }
 
+      const stopNotice = noticeHeld({ waitingFor: `the server's decision on change ${transaction}` });
       const isApplied = outcome === null || outcome.undoneBy === undefined;
       send({
         transaction,
@@ -93,6 +95,7 @@ export function createInstallSwap({ send, decisionLimitMilliseconds = DECISION_L
       });
       const isCommitted = await decision.promise;
       clearTimeout(timer);
+      stopNotice();
       waiting.delete(transaction);
 
       if (isCommitted) {

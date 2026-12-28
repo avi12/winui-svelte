@@ -242,6 +242,11 @@ export function createWorkerModuleRunner(peer: Peer) {
     const isRevalidation = message.type === "custom" && message.event === LiveEvent.REVALIDATE;
     if (isRevalidation) {
       const start = startOf(message.data);
+      // At once, not in the queue: a decision of a server that is gone is what the queue would otherwise wait for
+      if (start !== undefined) {
+        install.supersede(start);
+      }
+
       reloads = reloads.then(() => takeRebuild(start)).catch((error: unknown) => reportFailure(errorOf(error)));
       return;
     }
