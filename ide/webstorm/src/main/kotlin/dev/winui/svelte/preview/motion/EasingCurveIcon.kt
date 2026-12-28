@@ -2,46 +2,34 @@ package dev.winui.svelte.preview.motion
 
 import com.intellij.ui.JBColor
 import com.intellij.ui.scale.JBUIScale
+import dev.winui.svelte.icon.ScaledIcon
 import java.awt.BasicStroke
 import java.awt.Color
-import java.awt.Component
-import java.awt.Graphics
 import java.awt.Graphics2D
 import java.awt.RenderingHints
-import javax.swing.Icon
 
 internal class EasingCurveIcon(
   private val samples: List<Double>
-) : Icon {
-  override fun getIconWidth() = JBUIScale.scale(SIZE)
-
-  override fun getIconHeight() = JBUIScale.scale(SIZE)
-
-  override fun paintIcon(
-    component: Component?,
-    graphics: Graphics,
+) : ScaledIcon(SIZE) {
+  override fun paint(
+    canvas: Graphics2D,
     x: Int,
     y: Int
   ) {
-    val canvas = graphics.create() as Graphics2D
-    try {
-      canvas.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON)
-      canvas.color = JBColor.border()
-      canvas.drawRect(x, y, iconWidth - 1, iconHeight - 1)
-      canvas.color = ACCENT
-      canvas.stroke = BasicStroke(JBUIScale.scale(STROKE))
-      val last = samples.size - 1
-      val inner = iconWidth - 2 * PADDING
-      for (i in 1..last) {
-        canvas.drawLine(
-          pointX(x, i - 1, last, inner),
-          pointY(y, samples[i - 1], inner),
-          pointX(x, i, last, inner),
-          pointY(y, samples[i], inner)
-        )
-      }
-    } finally {
-      canvas.dispose()
+    canvas.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON)
+    canvas.color = JBColor.border()
+    canvas.drawRect(x, y, iconWidth - 1, iconHeight - 1)
+    canvas.color = ACCENT
+    canvas.stroke = BasicStroke(JBUIScale.scale(STROKE))
+    val last = samples.size - 1
+    val inner = iconWidth - 2 * PADDING
+    for (i in 1..last) {
+      canvas.drawLine(
+        pointX(x, i - 1, last, inner),
+        pointY(y, samples[i - 1], inner),
+        pointX(x, i, last, inner),
+        pointY(y, samples[i], inner)
+      )
     }
   }
 
