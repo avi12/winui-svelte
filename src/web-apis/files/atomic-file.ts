@@ -1,6 +1,7 @@
 import { appDataFolder, AppDataLocation } from "./app-data-folder.ts";
 import type { AppDataEnvironment } from "./app-data-folder.ts";
-import { mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
+import { randomUUID } from "node:crypto";
+import { mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import path from "node:path";
 
 /** Where a small piece of app state is kept (`localStorage`, a window's saved place); the tests give a stand-in. */
@@ -10,6 +11,29 @@ export interface StorageFile {
 
   /** Replaces the stored text; a reader sees the old text or the new, never half. */
   write(text: string): void;
+}
+
+const RENAME_ATTEMPTS = 20;
+const RENAME_RETRY_MILLISECONDS = 5;
+const BUSY_CODES = new Set(["EPERM", "EACCES", "EBUSY"]);
+
+// Windows refuses a rename onto a file another writer is replacing at that moment; that passes in milliseconds
+function renameOver({ from, to }: { readonly from: string; readonly to: string }) {
+  const pause = new Int32Array(new SharedArrayBuffer(Int32Array.BYTES_PER_ELEMENT));
+  for (let i = 1; ; i++) {
+    try {
+      renameSync(from, to);
+      return;
+    } catch (error) {
+      const code = error instanceof Error && "code" in error ? String(error.code) : "";
+      const isBusy = BUSY_CODES.has(code) && i < RENAME_ATTEMPTS;
+      if (!isBusy) {
+        throw error;
+      }
+
+      Atomics.wait(pause, 0, 0, RENAME_RETRY_MILLISECONDS);
+    }
+  }
 }
 
 /**
@@ -29,10 +53,19 @@ export function atomicFile(location: string) {
       }
     },
     write(text) {
-      const swap = `${location}.swap`;
+      // One temp file per write: two writers of the same file (two processes, two threads) never share one
+      const swap = `${location}.${process.pid}.${randomUUID()}.swap`;
       mkdirSync(path.dirname(location), { recursive: true });
-      writeFileSync(swap, text);
-      renameSync(swap, location);
+      try {
+        writeFileSync(swap, text);
+        renameOver({
+           from: swap,
+           to: location 
+        });
+      } catch (error) {
+        rmSync(swap, { force: true });
+        throw error;
+      }
     }
   } satisfies StorageFile;
 }
