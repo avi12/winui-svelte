@@ -1,12 +1,12 @@
-import { isFrameworkElement } from "#src/win2d/element/element-guard.js";
+import { projectedOrNull, visualChildren } from "#src/win2d/element/visual-tree.js";
+import { requireFrameworkElement } from "#src/win2d/element/element-guard.js";
 import { linkScroll } from "./scroll-link.ts";
 import type { ResolvedLink } from "./scroll-link.ts";
 import { Scroller, TimelineKind } from "#src/css/parse/conditions/scroll-timeline.js";
 import type { ViewInset } from "#src/css/parse/conditions/scroll-timeline.js";
 import type { LinkedAnimation, TimelineDefinition } from "#src/css/translate/scroll/scroll-link.js";
 import type { ScrollHost } from "#src/css/translate/scroll/scroll-timeline-properties.js";
-import { projectAs, releaseProjected } from "#winui/lifetime";
-import type { ProjectedType } from "#winui/lifetime";
+import { releaseProjected } from "#winui/lifetime";
 import { ScrollViewer } from "#winui/microsoft/ui/xaml/controls/ScrollViewer";
 import { FrameworkElement } from "#winui/microsoft/ui/xaml/FrameworkElement";
 import { ElementCompositionPreview } from "#winui/microsoft/ui/xaml/hosting/ElementCompositionPreview";
@@ -47,24 +47,7 @@ const definitions = new Map<number, TimelineDefinition>();
 const waiting = new Set<() => void>();
 let lastDefinitionId = 0;
 
-function elementOf(control: object) {
-  if (!isFrameworkElement(control)) {
-    throw new TypeError("scroll-driven animation applies to a FrameworkElement");
-  }
-
-  return control;
-}
-
-function projectedOrNull<Instance extends object>({ value, type }: {
-  value: unknown;
-  type: ProjectedType<Instance>;
-}) {
-  try {
-    return projectAs(value, type);
-  } catch {
-    return null;
-  }
-}
+const APPLIES = "scroll-driven animation applies";
 
 function asScrollViewer(element: UIElement) {
   return projectedOrNull({
@@ -101,9 +84,8 @@ function definitionKey(name: string) {
 }
 
 function childrenOf(element: FrameworkElement) {
-  const count = VisualTreeHelper.getChildrenCount(element);
-  return Array.from({ length: count }, (_unused, i) => projectedOrNull({
-    value: VisualTreeHelper.getChild(element, i),
+  return visualChildren(element).map(child => projectedOrNull({
+    value: child,
     type: FrameworkElement
   })).filter(child => child !== null);
 }
@@ -339,7 +321,10 @@ function linkAnimations({ control, animations }: {
  */
 export const nativeScrollHost = {
   define({ control, definition }) {
-    const element = elementOf(control);
+    const element = requireFrameworkElement({
+      value: control,
+      applies: APPLIES
+    });
     lastDefinitionId += 1;
     const id = lastDefinitionId;
     definitions.set(id, definition);
@@ -357,7 +342,10 @@ export const nativeScrollHost = {
   },
   link({ control, animations }) {
     return linkAnimations({
-      control: elementOf(control),
+      control: requireFrameworkElement({
+        value: control,
+        applies: APPLIES
+      }),
       animations
     });
   }

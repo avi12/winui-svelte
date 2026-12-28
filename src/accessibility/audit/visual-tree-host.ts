@@ -1,3 +1,4 @@
+import { projectedOrNull, visualChildren } from "#src/win2d/element/visual-tree.js";
 import type { AuditHost } from "./testing/audit-tree.ts";
 import { rgbaOfBrush } from "./contrast.ts";
 import {
@@ -9,8 +10,7 @@ import {
   SolidColorBrush,
   TextBlock,
   UIElement,
-  Visibility,
-  VisualTreeHelper
+  Visibility
 } from "#src/components/generated/bindings.js";
 import type { DependencyObject } from "#src/components/generated/bindings.js";
 import type { NativeValue } from "#src/winrt/native-value.js";
@@ -37,23 +37,6 @@ const NO_PEER_FACTS = {
 const controlTypeNames = new Map<NativeValue, string>(
   Object.entries(AutomationControlType).map(([name, value]) => [value, name])
 );
-
-interface ProjectedType<T extends object> {
-  readonly prototype: T;
-}
-
-// A cast to a class the element is not throws; the audit asks "is it one" for
-// the panels, borders and controls whose colours it reads.
-function projectedOrNull<T extends object>({ value, type }: {
-  value: object;
-  type: ProjectedType<T>;
-}) {
-  try {
-    return projectAs(value, type);
-  } catch {
-    return null;
-  }
-}
 
 function solidColor(brush: object | null) {
   const isBrushMissing = brush === null;
@@ -163,18 +146,8 @@ function factsOf(element: DependencyObject) {
   }
 }
 
-/** The visual children of an element. */
-function childrenOf(element: DependencyObject) {
-  const children: DependencyObject[] = [];
-  for (let i = 0; i < VisualTreeHelper.getChildrenCount(element); i++) {
-    children.push(VisualTreeHelper.getChild(element, i));
-  }
-
-  return children;
-}
-
 /** The audit's view of a live visual tree. */
 export const visualTreeHost: AuditHost<DependencyObject> = {
-  childrenOf,
+  childrenOf: visualChildren,
   describe: factsOf
 };

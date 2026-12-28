@@ -25,3 +25,15 @@ export function parentElementOf(element: FrameworkElement) {
   const isRoot = parent === null || parent === undefined;
   return isRoot ? null : projectAs(parent, UIElement);
 }
+
+/**
+ * The value as a FrameworkElement, or a TypeError naming what applies to one
+ * (`applies` is the subject and verb, as in "overflow: hidden applies").
+ */
+export function requireFrameworkElement({ value, applies }: { readonly value: unknown; readonly applies: string }) {
+  if (!isFrameworkElement(value)) {
+    throw new TypeError(`${applies} to a FrameworkElement`);
+  }
+
+  return value;
+}

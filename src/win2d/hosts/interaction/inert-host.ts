@@ -1,10 +1,10 @@
-import { isFrameworkElement } from "#src/win2d/element/element-guard.js";
+import { visualChildren } from "#src/win2d/element/visual-tree.js";
+import { requireFrameworkElement } from "#src/win2d/element/element-guard.js";
 import type { InertHost } from "#src/css/translate/interaction/inert-properties.js";
 import { projectAs, releaseProjected } from "#winui/lifetime";
 import { AutomationProperties } from "#winui/microsoft/ui/xaml/automation/AutomationProperties";
 import { AccessibilityView } from "#winui/microsoft/ui/xaml/automation/peers/AccessibilityView";
 import type { FrameworkElement } from "#winui/microsoft/ui/xaml/FrameworkElement";
-import { VisualTreeHelper } from "#winui/microsoft/ui/xaml/media/VisualTreeHelper";
 import { UIElement } from "#winui/microsoft/ui/xaml/UIElement";
 
 // `interactivity: inert` in a window. WinUI has no switch for the focus of a
@@ -13,7 +13,7 @@ import { UIElement } from "#winui/microsoft/ui/xaml/UIElement";
 // caught when the focus reaches it: the focus is refused, and it joins the rest.
 
 function childrenOf(element: UIElement) {
-  return Array.from({ length: VisualTreeHelper.getChildrenCount(element) }, (_unused, i) => projectAs(VisualTreeHelper.getChild(element, i), UIElement));
+  return visualChildren(element).map(child => projectAs(child, UIElement));
 }
 
 // Every element from the root down, the root included.
@@ -93,10 +93,11 @@ function isolate(root: FrameworkElement) {
 /** What the CSS runtime makes an element inert with. */
 export const inertHost = {
   isolate(control) {
-    if (!isFrameworkElement(control)) {
-      throw new TypeError("interactivity applies to a FrameworkElement");
-    }
+    const element = requireFrameworkElement({
+      value: control,
+      applies: "interactivity applies"
+    });
 
-    return isolate(control);
+    return isolate(element);
   }
 } satisfies InertHost;

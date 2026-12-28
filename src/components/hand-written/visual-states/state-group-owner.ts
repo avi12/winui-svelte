@@ -1,12 +1,8 @@
+import { isFrameworkElement } from "#src/win2d/element/element-guard.js";
 import type { StateGroupList } from "./state-group-list.ts";
 import { VisualStateManager } from "#src/components/generated/bindings.js";
-import type { FrameworkElement, VisualStateGroup } from "#src/components/generated/bindings.js";
+import type { VisualStateGroup } from "#src/components/generated/bindings.js";
 import type { PlacedControl } from "#src/components/runtime.js";
-
-// Only a FrameworkElement has visual state groups; every one has a margin.
-function isFrameworkElement(value: object | null): value is FrameworkElement {
-  return value !== null && "margin" in value;
-}
 
 /**
  * Fills the visual state groups of the element a list sits in with the

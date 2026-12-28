@@ -1,4 +1,4 @@
-import { isFrameworkElement } from "#src/win2d/element/element-guard.js";
+import { requireFrameworkElement } from "#src/win2d/element/element-guard.js";
 import { WindowDrag } from "#src/css/translate/interaction/window-drag-properties.js";
 import type { WindowDragHost } from "#src/css/translate/interaction/window-drag-properties.js";
 import { scaledRegion } from "#src/window/appearance/chrome.js";
@@ -110,12 +110,13 @@ function keepMarked({ element, drag }: {
 /** What the CSS runtime makes an element drag its window with. */
 export const windowDragHost = {
   mark({ control, drag }) {
-    if (!isFrameworkElement(control)) {
-      throw new TypeError("window-drag applies to a FrameworkElement");
-    }
+    const element = requireFrameworkElement({
+      value: control,
+      applies: "window-drag applies"
+    });
 
     return keepMarked({
-      element: control,
+      element,
       drag
     });
   }

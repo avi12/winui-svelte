@@ -1,4 +1,4 @@
-import { isFrameworkElement } from "#src/win2d/element/element-guard.js";
+import { requireFrameworkElement } from "#src/win2d/element/element-guard.js";
 import { timeSpanOf } from "#src/components/convert/timing.js";
 import { EasingCurveKind, parseEasing } from "#src/css/translate/animation/easing.js";
 import { IDENTITY, matrixStruct } from "#src/css/translate/transform/solid/matrix.js";
@@ -199,12 +199,13 @@ function placeVisual({ element, placement }: {
 /** What the CSS runtime places an element with a hidden back face with. */
 export const visualPlacementHost = {
   placeVisual({ control, placement }) {
-    if (!isFrameworkElement(control)) {
-      throw new TypeError("backface-visibility applies to a FrameworkElement");
-    }
+    const element = requireFrameworkElement({
+      value: control,
+      applies: "backface-visibility applies"
+    });
 
     return placeVisual({
-      element: control,
+      element,
       placement
     });
   }

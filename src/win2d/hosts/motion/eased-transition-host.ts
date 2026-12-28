@@ -1,4 +1,4 @@
-import { isFrameworkElement } from "#src/win2d/element/element-guard.js";
+import { requireFrameworkElement } from "#src/win2d/element/element-guard.js";
 import { timeSpanOf } from "#src/components/convert/timing.js";
 import { easedProgress } from "#src/css/translate/animation/eased-progress.js";
 import { type Easing, EasingCurveKind, LINEAR, parseEasing } from "#src/css/translate/animation/easing.js";
@@ -93,9 +93,10 @@ function animationOf({ compositor, from, to, timing }: {
 /** What the CSS runtime eases a transition of a transform with. */
 export const easedTransitionHost = {
   run({ control, member, from, to, timing }) {
-    if (!isFrameworkElement(control)) {
-      throw new TypeError("a transition applies to a FrameworkElement");
-    }
+    const element = requireFrameworkElement({
+      value: control,
+      applies: "a transition applies"
+    });
 
     const animation = animationOf({
       compositor: CompositionTarget.getCompositorForCurrentThread(),
@@ -107,6 +108,6 @@ export const easedTransitionHost = {
     animation.delayTime = timeSpanOf(Math.max(0, timing.delayMs));
     animation.delayBehavior = AnimationDelayBehavior.SetInitialValueBeforeDelay;
     animation.target = `${member.charAt(0).toUpperCase()}${member.slice(1)}`;
-    control.startAnimation(animation);
+    element.startAnimation(animation);
   }
 } satisfies EasingHost;

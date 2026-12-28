@@ -1,4 +1,4 @@
-import { isFrameworkElement } from "#src/win2d/element/element-guard.js";
+import { requireFrameworkElement } from "#src/win2d/element/element-guard.js";
 import { nearestScrollViewer } from "./scroll-host.ts";
 import { scrollOffset } from "./scroll-link.ts";
 import { ScrollAxis } from "#src/css/parse/conditions/scroll-timeline.js";
@@ -200,14 +200,15 @@ function attach({ element, insets }: {
 /** What the CSS runtime pins `position: sticky` elements with in a window. */
 export const nativeStickyHost = {
   pin({ control, insets }) {
-    if (!isFrameworkElement(control)) {
-      throw new TypeError("position: sticky applies to a FrameworkElement");
-    }
+    const element = requireFrameworkElement({
+      value: control,
+      applies: "position: sticky applies"
+    });
 
     return keepElementPinned({
-      control,
+      control: element,
       attach: () => attach({
-        element: control,
+        element,
         insets
       })
     });

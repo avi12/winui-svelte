@@ -1,4 +1,4 @@
-import { isFrameworkElement } from "#src/win2d/element/element-guard.js";
+import { requireFrameworkElement } from "#src/win2d/element/element-guard.js";
 import type { Edges, IntoViewHost } from "#src/css/translate/scroll/scroller/into-view-properties.js";
 import { isMotionReducedBySystem } from "#src/window/media/reduced-motion.js";
 import { identityOf } from "#src/winrt/native-identity.js";
@@ -16,13 +16,7 @@ import { FrameworkElement } from "#winui/microsoft/ui/xaml/FrameworkElement";
 
 type Adjust = (args: BringIntoViewRequestedEventArgs) => void;
 
-function elementOf(control: object) {
-  if (!isFrameworkElement(control)) {
-    throw new TypeError("scrolling into view applies to a FrameworkElement");
-  }
-
-  return control;
-}
+const APPLIES = "scrolling into view applies";
 
 function grow({ args, edges }: {
   args: BringIntoViewRequestedEventArgs;
@@ -64,7 +58,10 @@ function onContentRequests({ scroller, adjust }: {
   adjust: Adjust;
 }) {
   return onceLoaded({
-    element: elementOf(scroller),
+    element: requireFrameworkElement({
+      value: scroller,
+      applies: APPLIES
+    }),
     run() {
       const { content } = projectAs(scroller, ScrollViewer);
       const isEmpty = content === null || content === undefined;
@@ -78,7 +75,10 @@ function onContentRequests({ scroller, adjust }: {
 export const intoViewHost = {
   leaveRoom({ control, edges }) {
     const own = identityOf(control);
-    return elementOf(control).onBringIntoViewRequested((_sender, args) => {
+    return requireFrameworkElement({
+      value: control,
+      applies: APPLIES
+    }).onBringIntoViewRequested((_sender, args) => {
       const isOwn = identityOf(args.targetElement) === own;
       if (isOwn) {
         grow({
@@ -102,7 +102,10 @@ export const intoViewHost = {
     }
   }),
   showFirst(control) {
-    const element = elementOf(control);
+    const element = requireFrameworkElement({
+      value: control,
+      applies: APPLIES
+    });
     let isShown = false;
     return onceLoaded({
       element,

@@ -1,5 +1,5 @@
 import { CutSource, setCut } from "#src/css/controls/object/element-cuts.js";
-import { isFrameworkElement } from "#src/win2d/element/element-guard.js";
+import { requireFrameworkElement } from "#src/win2d/element/element-guard.js";
 import type { ClipInsets, OverflowClipHost } from "#src/css/translate/layout/sizing/overflow-clip-properties.js";
 import type { FrameworkElement } from "#winui/microsoft/ui/xaml/FrameworkElement";
 
@@ -27,11 +27,10 @@ function rectangleOf({ element, insets }: {
 /** What the CSS runtime clips an overflow with in a window. */
 export const nativeOverflowClipHost = {
   clip({ control, insets }) {
-    if (!isFrameworkElement(control)) {
-      throw new TypeError("overflow: hidden applies to a FrameworkElement");
-    }
-
-    const element = control;
+    const element = requireFrameworkElement({
+      value: control,
+      applies: "overflow: hidden applies"
+    });
     function refresh() {
       setCut({
         control: element,
