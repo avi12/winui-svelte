@@ -1,5 +1,5 @@
 import type { Rectangle, Size } from "#src/capture/region.js";
-import { cornersOf, DEFAULT_MINIMUM_SIZE, distanceBetween, rectangleBottom, rectangleFromPoints, rectangleRight } from "#src/selection/geometry/rectangles.js";
+import { DEFAULT_MINIMUM_SIZE, distanceBetween, rectangleBottom, rectangleCorners, rectangleFromPoints, rectangleRight } from "#src/selection/geometry/rectangles.js";
 import type { Point } from "#src/selection/geometry/rectangles.js";
 
 /** A corner or an edge being dragged: the opposite corner or edge stays put as the anchor. */
@@ -29,7 +29,7 @@ export function nearestCorner({ selection, point, reach = DEFAULT_CORNER_REACH }
 }) {
   let nearest: Point | undefined = undefined;
   let nearestDistance = Infinity;
-  for (const corner of cornersOf(selection)) {
+  for (const corner of rectangleCorners(selection)) {
     const distance = distanceBetween({
       first: corner,
       second: point

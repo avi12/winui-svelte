@@ -1,5 +1,6 @@
 import type { Path2D } from "./path.ts";
 import type { Vector2 } from "#winui/microsoft/graphics/canvas/CanvasDrawingSession";
+import { HALF_TURN } from "./path-segments.ts";
 
 // The `d` attribute of an SVG <path>, read into Path2D calls. Like SVG, it
 // draws what precedes an error and stops there.
@@ -9,7 +10,6 @@ const SEPARATORS = /[\s,]*/uy;
 const COMMANDS = "MmLlHhVvCcSsQqTtAaZz";
 const ARC_FLAGS = "01";
 const DEGREES_PER_HALF_TURN = 180;
-const HALF_TURN = Math.PI;
 const LINE_ARGUMENTS = 2;
 const SINGLE_ARGUMENTS = 1;
 const SMOOTH_ARGUMENTS = 4;

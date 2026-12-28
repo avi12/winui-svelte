@@ -1,3 +1,4 @@
+import { camelCase } from "#src/renderer/tree/markup.js";
 import { Context2D } from "#src/win2d/context-2d/context.js";
 import { Surface } from "#src/win2d/context-2d/surface.js";
 import { sharedDevice } from "#src/win2d/canvas/resources.js";
@@ -80,10 +81,6 @@ export interface BoundingRectangle {
   bottom: number;
   width: number;
   height: number;
-}
-
-function camelCase(name: string) {
-  return name.replaceAll(/-([a-z])/gu, (_match, letter: string) => letter.toUpperCase());
 }
 
 function sizeOf(value: unknown) {

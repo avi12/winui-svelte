@@ -20,7 +20,7 @@ export function rectangleBottom(rectangle: Rectangle) {
 }
 
 /** The four corners of a rectangle. */
-export function cornersOf(rectangle: Rectangle) {
+export function rectangleCorners(rectangle: Rectangle) {
   const right = rectangleRight(rectangle);
   const bottom = rectangleBottom(rectangle);
   return [

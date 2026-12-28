@@ -6,7 +6,7 @@ import { geometryOfCommands } from "./path-geometry.ts";
 import { sharedDevice } from "#src/win2d/canvas/resources.js";
 import type { ResolvedClip } from "#src/css/parse/paint/clip-shapes.js";
 import type { PathCommand, Point } from "#src/css/parse/math/path-scanner.js";
-import { rectangleCommands } from "./rectangle-commands.ts";
+import { ellipseCommands, rectangleCommands } from "./rectangle-commands.ts";
 import { CanvasGeometryCombine } from "#winui/microsoft/graphics/canvas/geometry/CanvasGeometryCombine";
 import { CompositionPath } from "#winui/microsoft/ui/composition/CompositionPath";
 import type { Compositor } from "#winui/microsoft/ui/composition/Compositor";
@@ -57,34 +57,6 @@ function polygonCommands([first, ...rest]: readonly Point[]) {
       kind: PathCommandKind.LINE,
       ...point
     }) as const),
-    { kind: PathCommandKind.CLOSE }
-  ] as const satisfies readonly PathCommand[];
-}
-
-// An ellipse as its two halves.
-function ellipseCommands({ x, y, radiusX, radiusY }: Extract<ResolvedClip, { kind: typeof ClipKind.ELLIPSE }>) {
-  const [left, right] = [x - radiusX, x + radiusX];
-  function half(end: number) {
-    return {
-      kind: PathCommandKind.ARC,
-      radiusX,
-      radiusY,
-      rotation: 0,
-      isLarge: false,
-      isSweep: true,
-      x: end,
-      y
-    } as const satisfies PathCommand;
-  }
-
-  return [
-    {
-      kind: PathCommandKind.MOVE,
-      x: left,
-      y
-    },
-    half(right),
-    half(left),
     { kind: PathCommandKind.CLOSE }
   ] as const satisfies readonly PathCommand[];
 }
@@ -257,7 +229,11 @@ function outlineOf(shape: ResolvedClip) {
     case ClipKind.POLYGON:
       return polygonCommands(shape.points);
     case ClipKind.ELLIPSE:
-      return ellipseCommands(shape);
+      return ellipseCommands({
+        center: shape,
+        radiusX: shape.radiusX,
+        radiusY: shape.radiusY
+      });
     default:
       return boxOutline({
         ...shape,

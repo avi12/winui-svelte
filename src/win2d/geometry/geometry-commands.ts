@@ -1,4 +1,4 @@
-import { rectangleCommands } from "./rectangle-commands.ts";
+import { ellipseCommands, rectangleCommands } from "./rectangle-commands.ts";
 import { PathCommandKind } from "#src/css/parse/math/path-scanner.js";
 import type { PathCommand } from "#src/css/parse/math/svg-path.js";
 import { projectAs } from "#winui/lifetime";
@@ -177,36 +177,6 @@ function segmentCommands(segment: unknown) {
     x: arc.point.x,
     y: arc.point.y
   }]);
-}
-
-function ellipseCommands({ center, radiusX, radiusY }: {
-  center: Point;
-  radiusX: number;
-  radiusY: number;
-}) {
-  function arcTo(x: number) {
-    return {
-      kind: PathCommandKind.ARC,
-      radiusX,
-      radiusY,
-      rotation: 0,
-      isLarge: false,
-      isSweep: true,
-      x,
-      y: center.y
-    } satisfies PathCommand;
-  }
-
-  return [
-    {
-      kind: PathCommandKind.MOVE,
-      x: center.x - radiusX,
-      y: center.y
-    },
-    arcTo(center.x + radiusX),
-    arcTo(center.x - radiusX),
-    { kind: PathCommandKind.CLOSE }
-  ] satisfies PathCommand[];
 }
 
 // What one geometry draws, and the geometries inside it when it is a group.
