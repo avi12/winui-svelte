@@ -43,5 +43,10 @@ abstract class NoSettingsInlayProvider(
     editor: Editor,
     settings: NoSettings,
     sink: InlayHintsSink
-  ): InlayHintsCollector? = if (isApplicable(file)) collectorFor(file, editor) else null
+  ): InlayHintsCollector? {
+    if (!isApplicable(file)) {
+      return null
+    }
+    return collectorFor(file, editor)
+  }
 }

@@ -90,7 +90,5 @@ internal object RemotePictures {
   private fun fileOf(
     url: String,
     extension: String
-  ): File {
-    return File(folder, "${url.toByteArray().sha1Hex()}.$extension")
-  }
+  ): File = File(folder, "${url.toByteArray().sha1Hex()}.$extension")
 }

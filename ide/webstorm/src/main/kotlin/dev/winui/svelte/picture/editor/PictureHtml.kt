@@ -4,10 +4,10 @@ import com.intellij.openapi.util.text.StringUtil
 import dev.winui.svelte.picture.PictureSpec
 import dev.winui.svelte.picture.PictureSpot
 import dev.winui.svelte.picture.PictureVariant
-import dev.winui.svelte.picture.sha1Hex
 import dev.winui.svelte.picture.load.Picture
 import dev.winui.svelte.picture.load.PictureImages
 import dev.winui.svelte.picture.remote.RemotePictures
+import dev.winui.svelte.picture.sha1Hex
 import java.awt.RenderingHints
 import java.awt.image.BufferedImage
 import java.io.ByteArrayOutputStream
@@ -42,7 +42,9 @@ internal object PictureHtml {
 
       is Picture.Missing -> "<b>${StringUtil.escapeXmlEntities(
         picture.name
-      )}</b><br>file not found, looked in<br>${picture.candidates.joinToString("<br>") { StringUtil.escapeXmlEntities(it) }}"
+      )}</b><br>file not found, looked in<br>${picture.candidates.joinToString(
+        "<br>"
+      ) { StringUtil.escapeXmlEntities(it) }}"
 
       is Picture.TooLarge -> "<b>${StringUtil.escapeXmlEntities(
         picture.name
@@ -52,7 +54,9 @@ internal object PictureHtml {
 
       is Picture.RemotePending -> "<b>${StringUtil.escapeXmlEntities(picture.name)}</b><br>fetching"
 
-      is Picture.RemoteFailed -> "<b>${StringUtil.escapeXmlEntities(picture.name)}</b><br>not fetched: ${StringUtil.escapeXmlEntities(picture.failure.note)}"
+      is Picture.RemoteFailed -> "<b>${StringUtil.escapeXmlEntities(
+        picture.name
+      )}</b><br>not fetched: ${StringUtil.escapeXmlEntities(picture.failure.note)}"
     }
 
   private fun remoteOffNote(picture: Picture.RemoteOff) =

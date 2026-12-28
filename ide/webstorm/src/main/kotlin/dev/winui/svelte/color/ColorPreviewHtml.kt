@@ -33,7 +33,9 @@ internal object ColorPreviewHtml {
 
   fun sample(pair: ContrastPair) =
     "<table cellspacing=\"0\" cellpadding=\"6\"><tr><td bgcolor=\"${pair.backgroundColor.shownOver(Color.WHITE)}\">" +
-      "<font color=\"${pair.foregroundColor.shownOver(pair.backgroundColor)}\" size=\"5\"><b>Aa Bb</b></font></td></tr></table>"
+      "<font color=\"${pair.foregroundColor.shownOver(
+        pair.backgroundColor
+      )}\" size=\"5\"><b>Aa Bb</b></font></td></tr></table>"
 
   fun material(material: WindowMaterial) = ResourceDocumentation.swatchTable(material.light, material.dark)
 }

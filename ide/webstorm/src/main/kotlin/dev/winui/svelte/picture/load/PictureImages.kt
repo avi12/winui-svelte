@@ -1,6 +1,6 @@
 package dev.winui.svelte.picture.load
 
-import dev.winui.svelte.picture.toHex
+import dev.winui.svelte.picture.hexAt
 import java.awt.image.BufferedImage
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
@@ -94,12 +94,6 @@ internal object PictureImages {
     return ImageSize(best?.width ?: 0, best?.height ?: 0, frames)
   }
 
-  private fun hexAt(
-    bytes: ByteArray,
-    at: Int,
-    length: Int
-  ) = bytes.drop(at).take(length).toByteArray().toHex()
-
   private fun signed(
     bytes: ByteArray,
     signature: String,
@@ -113,7 +107,7 @@ internal object PictureImages {
           isGif -> INT_BYTES
           else -> INT_PAIR_BYTES
         }
-    val isSigned = bytes.size >= needed && hexAt(bytes, 0, signature.length / 2) == signature
+    val isSigned = bytes.size >= needed && bytes.hexAt(0, signature.length / 2) == signature
     if (!isSigned) {
       return none
     }
@@ -129,7 +123,7 @@ internal object PictureImages {
 
   private fun jpegSize(bytes: ByteArray): ImageSize {
     val data = ByteBuffer.wrap(bytes).order(ByteOrder.BIG_ENDIAN)
-    val isJpeg = hexAt(bytes, 0, 2) == JPEG_SIGNATURE
+    val isJpeg = bytes.hexAt(0, 2) == JPEG_SIGNATURE
     if (!isJpeg) {
       return none
     }
@@ -138,7 +132,7 @@ internal object PictureImages {
 
     fun hasSegment() = at + JPEG_TAIL < bytes.size
     while (hasSegment()) {
-      val marker = hexAt(bytes, at, 2)
+      val marker = bytes.hexAt(at, 2)
       val isFrame = marker.startsWith("ff") && marker.substring(2) in jpegFrames
       if (isFrame) {
         val width = data.getShort(at + JPEG_WIDTH_AT).toInt() and WORD_MASK
