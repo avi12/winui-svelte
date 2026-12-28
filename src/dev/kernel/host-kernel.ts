@@ -124,14 +124,28 @@ export async function startHostKernel(options: HostKernelOptions) {
     }
 
     const { writeDevRunFile } = await import("#src/dev/workers/dev-run-file.js");
-    unpublish = writeDevRunFile({
-      appId: run.appId,
-      config: {
-        ...run.config,
-        control: environment[DEV_CONTROL_VARIABLE]
-      },
-      environment
-    });
+    function publish() {
+      return writeDevRunFile({
+        appId: run.appId,
+        config: {
+          ...run.config,
+          control: environment[DEV_CONTROL_VARIABLE]
+        },
+        environment
+      });
+    }
+
+    // A run file that cannot be written (another writer holds it) is no reason to end the run
+    try {
+      unpublish = publish();
+    } catch (error) {
+      say(`the dev run file was not written (${String(error)}); trying again`);
+      try {
+        unpublish = publish();
+      } catch (retryError) {
+        say(`the dev run file was not written: ${String(retryError)}`);
+      }
+    }
   }
 
   async function launch(snapshot: unknown) {

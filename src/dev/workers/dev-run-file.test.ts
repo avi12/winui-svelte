@@ -201,3 +201,34 @@ test("devParts names the dev run's extension folders, and nothing outside one", 
     delete process.env["WINUI_DEV_EXTENSION"];
   }
 });
+
+test("a second checkout of an app leaves the live run's file alone, and its exit removes nothing", () => {
+  const { environment } = localAppData();
+  const file = devRunFilePath({
+    appId: APP_ID,
+    environment
+  });
+  // The parent process stands in for the live run of the other checkout
+  writeRaw({
+    environment,
+    content: {
+      version: DEV_RUN_FILE_VERSION,
+      pid: process.ppid,
+      threads: {
+         main: "C:/other/main.ts" 
+      }
+    }
+  });
+  const remove = writeDevRunFile({
+    appId: APP_ID,
+    config: {
+       threads: {
+       main: "C:/mine/main.ts" 
+    } 
+    },
+    environment
+  });
+  assert.equal(JSON.parse(readFileSync(file, "utf8")).pid, process.ppid);
+  remove();
+  assert.equal(existsSync(file), true);
+});

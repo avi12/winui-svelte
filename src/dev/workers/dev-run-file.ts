@@ -332,6 +332,17 @@ export function findDevRun(options: {
 }
 
 // The listener that removes each published file at exit, by file: a dev run that publishes again (a new server generation's config) replaces it
+// The host and the window of one run publish the same sources; a run of another checkout publishes its own
+function isSameRun({ held, config }: {
+  readonly held: {
+     readonly entries?: unknown;
+     readonly threads?: unknown 
+  };
+  readonly config: DevRunConfig;
+}) {
+  return JSON.stringify([held.entries, held.threads]) === JSON.stringify([config.entries, config.threads]);
+}
+
 const exitListeners = new Map<string, () => void>();
 
 /**
@@ -356,6 +367,17 @@ export function writeDevRunFile({ appId, config, environment = process.env }: {
     appId,
     environment
   });
+  const holder = readFile(file);
+  const isOtherRunLive = holder !== undefined && holder.pid !== process.pid && isAlive(holder.pid)
+    && !isSameRun({
+       held: holder,
+       config 
+    });
+  if (isOtherRunLive) {
+    // Another checkout of this app is running: its file is its own, and ours would take it from it
+    return () => undefined;
+  }
+
   atomicFile(file).write(
     JSON.stringify({
       version: DEV_RUN_FILE_VERSION,
