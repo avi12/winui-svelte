@@ -1,4 +1,4 @@
-import { DomErrorName, domException } from "#src/web-apis/events/dom-exception.js";
+import { installedOrThrow } from "#src/web-apis/events/dom-exception.js";
 import type { ImageCodec } from "#src/web-apis/images/image-types.js";
 
 /** What `createImageBitmap` reads the bytes of: a `Blob`, a `File`, a `NativeFile`. */
@@ -23,14 +23,12 @@ export function setInstalled(value: Installed | undefined) {
  *
  */
 export function activeCodec() {
-  if (!installed) {
-    throw domException({
-      name: DomErrorName.INVALID_STATE,
-      message: "The image codecs are not installed: call installImageCodecs() first"
-    });
-  }
-
-  return installed.codec;
+  return installedOrThrow({
+    value: installed,
+    subject: "The image codecs",
+    isPlural: true,
+    installer: "installImageCodecs"
+  }).codec;
 }
 
 /**

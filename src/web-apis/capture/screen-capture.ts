@@ -1,5 +1,5 @@
 import { type CursorCapture, MediaKind, type SurfaceKind, TrackState } from "#src/web-apis/capture/media-devices/types.js";
-import { DomErrorName, domException } from "#src/web-apis/events/dom-exception.js";
+import { invalidState, notSupported } from "#src/web-apis/events/dom-exception.js";
 import { ImageBitmap } from "#src/web-apis/images/images.js";
 import type { ConstrainNumber, MediaTrackConstraints } from "./media-constraints.ts";
 import { boundsOf } from "./media-constraints.ts";
@@ -180,10 +180,7 @@ export class DisplayCapture {
     }
 
     if (frame === undefined) {
-      throw domException({
-        name: DomErrorName.INVALID_STATE,
-        message: "Windows delivered no frame of the screen"
-      });
+      throw invalidState("Windows delivered no frame of the screen");
     }
 
     const length = frame.width * frame.height * BYTES_PER_PIXEL;
@@ -219,10 +216,7 @@ async function cameraBitmapOf(frames: CameraFrames) {
   while (frame === undefined) {
     const isLate = performance.now() > deadline;
     if (isLate) {
-      throw domException({
-        name: DomErrorName.INVALID_STATE,
-        message: "Windows delivered no frame of the camera"
-      });
+      throw invalidState("Windows delivered no frame of the camera");
     }
 
     await new Promise<void>(resolve => {
@@ -270,10 +264,7 @@ export class ImageCapture {
     const isEnded = this.track.readyState !== TrackState.LIVE;
     if (isEnded) {
       return Promise.reject(
-        domException({
-          name: DomErrorName.INVALID_STATE,
-          message: "The track has ended"
-        })
+        invalidState("The track has ended")
       );
     }
 
@@ -287,10 +278,7 @@ export class ImageCapture {
     }
 
     return Promise.reject(
-      domException({
-        name: DomErrorName.NOT_SUPPORTED,
-        message: "Only the frames of a screen or a camera track are delivered"
-      })
+      notSupported("Only the frames of a screen or a camera track are delivered")
     );
   }
 

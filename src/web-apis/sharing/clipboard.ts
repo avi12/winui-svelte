@@ -1,4 +1,4 @@
-import { DomErrorName, domException } from "#src/web-apis/events/dom-exception.js";
+import { notAllowed, notFound } from "#src/web-apis/events/dom-exception.js";
 import { HandlerEventTarget } from "#src/web-apis/events/event-handlers.js";
 import { defineNavigatorProperty, defineProperty } from "#src/web-apis/install.js";
 import { PermissionName, PermissionStateName, registerPermission } from "#src/web-apis/system/permissions.js";
@@ -113,10 +113,7 @@ export class ClipboardItem {
     const value = this.entries[type];
     const isMissing = value === undefined;
     if (isMissing) {
-      throw domException({
-        name: DomErrorName.NOT_FOUND,
-        message: "Failed to execute 'getType' on 'ClipboardItem': The type was not found"
-      });
+      throw notFound("Failed to execute 'getType' on 'ClipboardItem': The type was not found");
     }
 
     const resolved = await value;
@@ -177,10 +174,7 @@ async function contentOf(item: ClipboardItem) {
   for (const type of item.types) {
     const isSupported = ClipboardItem.supports(type);
     if (!isSupported) {
-      throw domException({
-        name: DomErrorName.NOT_ALLOWED,
-        message: `Failed to execute 'write' on 'Clipboard': Type ${type} is not supported`
-      });
+      throw notAllowed(`Failed to execute 'write' on 'Clipboard': Type ${type} is not supported`);
     }
 
     const provider = valueProvider({
@@ -317,10 +311,7 @@ export class Clipboard extends HandlerEventTarget implements ClipboardExtras {
     const [item] = items;
     const isSingle = items.length === 1 && item !== undefined;
     if (!isSingle) {
-      throw domException({
-        name: DomErrorName.NOT_ALLOWED,
-        message: "Failed to execute 'write' on 'Clipboard': Support for multiple ClipboardItems is not implemented"
-      });
+      throw notAllowed("Failed to execute 'write' on 'Clipboard': Support for multiple ClipboardItems is not implemented");
     }
 
     await this.backend.write(await contentOf(item));

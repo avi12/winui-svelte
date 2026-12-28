@@ -6,7 +6,7 @@ import {
   scheduleNotification,
   showNotification
 } from "#src/app/notifications/notify.js";
-import { DomErrorName, domException } from "#src/web-apis/events/dom-exception.js";
+import { invalidState, notFound, notSupported } from "#src/web-apis/events/dom-exception.js";
 import { HandlerEventTarget } from "#src/web-apis/events/event-handlers.js";
 import { NotificationClickEvent } from "#src/web-apis/notifications/notification/click-event.js";
 import {
@@ -111,10 +111,7 @@ export class Notification extends HandlerEventTarget {
 
     const isUnschedulable = options.showTrigger !== undefined && !known.backend.canSchedule();
     if (isUnschedulable) {
-      throw domException({
-        name: DomErrorName.NOT_SUPPORTED,
-        message: "Notification: showTrigger needs a process with package identity"
-      });
+      throw notSupported("Notification: showTrigger needs a process with package identity");
     }
 
     known.live.set(this.token, this);
@@ -236,10 +233,7 @@ export class Notification extends HandlerEventTarget {
   async update(changes: { progress: NotificationProgress }) {
     const isUpdatable = this.currentProgress !== undefined && !this.isClosed;
     if (!isUpdatable) {
-      throw domException({
-        name: DomErrorName.INVALID_STATE,
-        message: "Notification.update needs an open notification made with progress"
-      });
+      throw invalidState("Notification.update needs an open notification made with progress");
     }
 
     const merged = {
@@ -254,10 +248,7 @@ export class Notification extends HandlerEventTarget {
       progress: merged
     });
     if (!isFound) {
-      throw domException({
-        name: DomErrorName.NOT_FOUND,
-        message: "Windows no longer has this notification"
-      });
+      throw notFound("Windows no longer has this notification");
     }
 
     this.currentProgress = merged;

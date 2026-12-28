@@ -25,7 +25,7 @@ import {
   passkeySchema,
   UserVerificationResult
 } from "#src/web-apis/credentials/credentials-authenticator/types.js";
-import { DomErrorName, domException } from "#src/web-apis/events/dom-exception.js";
+import { DomErrorName, domException, invalidState, notAllowed, notSupported } from "#src/web-apis/events/dom-exception.js";
 import { randomBytes } from "node:crypto";
 
 export type {
@@ -116,13 +116,6 @@ function saveEntry({ backend, relyingParty, entry }: {
   });
 }
 
-function notAllowed(message: string) {
-  return domException({
-    name: DomErrorName.NOT_ALLOWED,
-    message
-  });
-}
-
 async function checkUser({ backend, message }: {
   backend: CredentialsBackend;
   message: string | undefined;
@@ -160,18 +153,12 @@ export async function makeCredential({ context, options, verification }: {
   const algorithms = options.pubKeyCredParams.map(parameter => parameter.alg);
   const isAlgorithmSupported = algorithms.length === 0 || algorithms.includes(COSE_RS256);
   if (!isAlgorithmSupported) {
-    throw domException({
-      name: DomErrorName.NOT_SUPPORTED,
-      message: "Only RS256 (-257) keys can be made on Windows"
-    });
+    throw notSupported("Only RS256 (-257) keys can be made on Windows");
   }
 
   const isRoaming = options.authenticatorSelection?.authenticatorAttachment === "cross-platform";
   if (isRoaming) {
-    throw domException({
-      name: DomErrorName.NOT_SUPPORTED,
-      message: "Only the platform authenticator is available"
-    });
+    throw notSupported("Only the platform authenticator is available");
   }
 
   const known = new Set(entriesOf({
@@ -180,10 +167,7 @@ export async function makeCredential({ context, options, verification }: {
   }).map(entry => entry.credentialId));
   const isExcluded = options.excludeCredentials?.some(excluded => known.has(base64urlOf(bytesOfSource(excluded.id))));
   if (isExcluded) {
-    throw domException({
-      name: DomErrorName.INVALID_STATE,
-      message: "A credential for this account already exists"
-    });
+    throw invalidState("A credential for this account already exists");
   }
 
   const isAvailable = await backend.keys.isAvailable();

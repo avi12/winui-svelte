@@ -1,5 +1,5 @@
 import { SystemErrorCode } from "#src/runtime/system-error-code.js";
-import { DomErrorName, domException } from "#src/web-apis/events/dom-exception.js";
+import { DomErrorName, notFound } from "#src/web-apis/events/dom-exception.js";
 import path from "node:path";
 
 export const PERMISSION_GRANTED = "granted";
@@ -30,10 +30,7 @@ export function translated(error: unknown) {
   const message = isError ? error.message : String(error);
   const isMissing = code === SystemErrorCode.NOT_FOUND;
   if (isMissing) {
-    return domException({
-      name: DomErrorName.NOT_FOUND,
-      message
-    });
+    return notFound(message);
   }
 
   const isOccupied = code === SystemErrorCode.EXISTS || code === SystemErrorCode.NOT_EMPTY;

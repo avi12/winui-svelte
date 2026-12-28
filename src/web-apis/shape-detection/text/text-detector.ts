@@ -2,7 +2,7 @@ import { detectedTextOf } from "./detected-text.ts";
 import { installDOMRectReadOnly } from "#src/web-apis/shape-detection/dom-rect-read-only.js";
 import type { OcrBox } from "./text-geometry.ts";
 import { availableOcrLanguages, isOcrLanguageSupported, recognizePixels } from "./text-recognizer.ts";
-import { DomErrorName, domException } from "#src/web-apis/events/dom-exception.js";
+import { notSupported } from "#src/web-apis/events/dom-exception.js";
 import { swapRedBlue } from "#src/web-apis/images/image-pixels.js";
 import type { ImageBitmapSource } from "#src/web-apis/images/images.js";
 import { imageDataOf } from "#src/web-apis/images/images.js";
@@ -72,10 +72,7 @@ export class TextDetector {
     const isNamedInstalled = this.languages?.some(isOcrLanguageSupported) ?? true;
     const isSupported = isAnyInstalled && (!isNamed || isNamedInstalled);
     if (!isSupported) {
-      throw domException({
-        name: DomErrorName.NOT_SUPPORTED,
-        message: "No OCR recognizer is installed for the requested languages (Settings, Time and language)"
-      });
+      throw notSupported("No OCR recognizer is installed for the requested languages (Settings, Time and language)");
     }
   }
 

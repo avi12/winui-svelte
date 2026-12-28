@@ -1,4 +1,4 @@
-import { DomErrorName, domException } from "#src/web-apis/events/dom-exception.js";
+import { installedOrThrow, invalidState } from "#src/web-apis/events/dom-exception.js";
 import { HandlerEventTarget } from "#src/web-apis/events/event-handlers.js";
 import type { WindowPageBackend } from "#src/web-apis/window/page/backend.js";
 import { type PageBackend, type PageSnapshot, type PageWindow, WindowState } from "#src/web-apis/window/page/types.js";
@@ -65,14 +65,11 @@ export function setDefaultBackend(value: WindowPageBackend | undefined) {
 }
 
 function requireContext() {
-  if (!context) {
-    throw domException({
-      name: DomErrorName.INVALID_STATE,
-      message: "The page is not installed: call installPage() first"
-    });
-  }
-
-  return context;
+  return installedOrThrow({
+    value: context,
+    subject: "The page",
+    installer: "installPage"
+  });
 }
 
 /**
@@ -88,10 +85,7 @@ export function usePageWindow(handle: PageWindow) {
   requireContext();
 
   if (!defaultBackend) {
-    throw domException({
-      name: DomErrorName.INVALID_STATE,
-      message: "The page API was installed with a backend of its own: it has no window to follow"
-    });
+    throw invalidState("The page API was installed with a backend of its own: it has no window to follow");
   }
 
   return defaultBackend.attach(handle);

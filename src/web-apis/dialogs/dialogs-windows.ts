@@ -1,6 +1,6 @@
 import { DialogResult } from "./dialog-types.ts";
 import type { DialogButton, DialogHost, DialogRequest, DialogSpec } from "./dialog-types.ts";
-import { DomErrorName, domException } from "#src/web-apis/events/dom-exception.js";
+import { invalidState } from "#src/web-apis/events/dom-exception.js";
 import { boxed } from "#src/renderer/host/values/values.js";
 import type { WindowHandle } from "#src/window/host/window-handle.js";
 import {
@@ -89,10 +89,7 @@ export class WindowDialogHost implements DialogHost {
     const target = this.windows.at(-1);
     const hasNoWindow = target === undefined;
     if (hasNoWindow) {
-      throw domException({
-        name: DomErrorName.INVALID_STATE,
-        message: "No window to open a dialog in: give one to useDialogWindow"
-      });
+      throw invalidState("No window to open a dialog in: give one to useDialogWindow");
     }
 
     const dialog = new ContentDialog();

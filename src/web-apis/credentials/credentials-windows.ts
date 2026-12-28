@@ -1,6 +1,6 @@
 import { UserVerificationResult } from "./credentials-authenticator.ts";
 import type { CredentialsBackend, CredentialVault, PlatformKeyStore } from "./credentials-authenticator.ts";
-import { DomErrorName, domException } from "#src/web-apis/events/dom-exception.js";
+import { notAllowed } from "#src/web-apis/events/dom-exception.js";
 import { bufferOf, bytesOf } from "#src/winrt/winrt-buffers.js";
 import { addressOf, bind, POINTER } from "#src/win32/win32-calls.js";
 import { KeyCredentialCreationOption } from "#winui/windows/security/credentials/KeyCredentialCreationOption";
@@ -80,10 +80,7 @@ function requireSuccess({ status, action }: {
 }) {
   const isSuccess = status === KeyCredentialStatus.Success;
   if (!isSuccess) {
-    throw domException({
-      name: DomErrorName.NOT_ALLOWED,
-      message: `Windows Hello could not ${action} (status ${status})`
-    });
+    throw notAllowed(`Windows Hello could not ${action} (status ${status})`);
   }
 }
 

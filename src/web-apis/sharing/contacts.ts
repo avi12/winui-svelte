@@ -1,4 +1,4 @@
-import { DomErrorName, domException } from "#src/web-apis/events/dom-exception.js";
+import { installedOrThrow, invalidState, notSupported } from "#src/web-apis/events/dom-exception.js";
 import { defineNavigatorProperty, defineProperty } from "#src/web-apis/install.js";
 import type { Contact } from "#winui/windows/application-model/contacts/Contact";
 import { ContactPicker } from "#winui/windows/application-model/contacts/ContactPicker";
@@ -142,10 +142,7 @@ export function windowsContactChooser() {
         const contact = await picker.pickContactAsync();
         return contact ? [pickedOf(contact)] : [];
       } catch (error) {
-        throw domException({
-          name: DomErrorName.NOT_SUPPORTED,
-          message: `The Windows contact picker could not open: ${String(error)}`
-        });
+        throw notSupported(`The Windows contact picker could not open: ${String(error)}`);
       }
     }
   } satisfies ContactChooser;
@@ -159,14 +156,12 @@ interface InstalledContacts {
 let installed: InstalledContacts | undefined;
 
 function requireInstalled() {
-  if (!installed) {
-    throw domException({
-      name: DomErrorName.INVALID_STATE,
-      message: "Contacts are not installed: call installContacts() first"
-    });
-  }
-
-  return installed;
+  return installedOrThrow({
+    value: installed,
+    subject: "Contacts",
+    isPlural: true,
+    installer: "installContacts"
+  });
 }
 
 function isContactProperty(value: string): value is ContactProperty {
@@ -233,20 +228,14 @@ export class ContactsManager {
     const known = requireInstalled();
     const wanted = validatedProperties(properties);
     if (known.isOpen) {
-      throw domException({
-        name: DomErrorName.INVALID_STATE,
-        message: "A contact picker is already open"
-      });
+      throw invalidState("A contact picker is already open");
     }
 
     known.isOpen = true;
     try {
       const isSupported = await known.chooser.isSupported();
       if (!isSupported) {
-        throw domException({
-          name: DomErrorName.NOT_SUPPORTED,
-          message: "There is no contact picker on this device"
-        });
+        throw notSupported("There is no contact picker on this device");
       }
 
       const picked = await known.chooser.choose({

@@ -1,5 +1,5 @@
 import type { PickerOwner } from "#src/data-transfer/services/pickers.js";
-import { DomErrorName, domException } from "#src/web-apis/events/dom-exception.js";
+import { invalidState } from "#src/web-apis/events/dom-exception.js";
 import {
   FileSystemDirectoryHandle,
   FileSystemFileHandle,
@@ -63,10 +63,7 @@ export interface FileSystemInstallOptions {
 }
 
 function noWindow() {
-  return domException({
-    name: DomErrorName.INVALID_STATE,
-    message: "installFileSystem was given no owner: pass the window the dialogs open over"
-  });
+  return invalidState("installFileSystem was given no owner: pass the window the dialogs open over");
 }
 
 /**

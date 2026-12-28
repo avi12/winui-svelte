@@ -3,7 +3,7 @@ import { DialogButton, DialogResult } from "./dialog-types.ts";
 import type { DialogHost, DialogOptions } from "./dialog-types.ts";
 import { WindowDialogHost } from "./dialogs-windows.ts";
 import type { DialogWindow } from "./dialogs-windows.ts";
-import { DomErrorName, domException } from "#src/web-apis/events/dom-exception.js";
+import { DomErrorName, domException, invalidState } from "#src/web-apis/events/dom-exception.js";
 import { defineProperty } from "#src/web-apis/install.js";
 import { dialogQueue } from "#src/components/hand-written/overlay/overlay-queue.js";
 import { NoticeButton, NoticeButtons, NoticeIcon, showNotice } from "#src/notice/notice.js";
@@ -103,10 +103,7 @@ async function showIn({ options, context }: {
   const { host } = context;
   const hasWindow = host.hasWindow();
   if (!hasWindow) {
-    throw domException({
-      name: DomErrorName.INVALID_STATE,
-      message: "No window to open a dialog in: give one to useDialogWindow"
-    });
+    throw invalidState("No window to open a dialog in: give one to useDialogWindow");
   }
 
   const spec = specOf({
@@ -263,10 +260,7 @@ export function useDialogWindow(handle: DialogWindow) {
   const { host } = currentContext();
   const isWindowHost = host instanceof WindowDialogHost;
   if (!isWindowHost) {
-    throw domException({
-      name: DomErrorName.INVALID_STATE,
-      message: "The dialogs were installed with a host of their own: they have no windows to follow"
-    });
+    throw invalidState("The dialogs were installed with a host of their own: they have no windows to follow");
   }
 
   return host.attach(handle);

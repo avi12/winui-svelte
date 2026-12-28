@@ -2,7 +2,7 @@ import type { EffectTiming } from "#src/renderer/host/animation/animation-timing
 import { type ElementAnimationHandle, PlayState } from "#src/renderer/host/animation/element-animation.js";
 import { context, requireContext } from "#src/web-apis/animation/animations/context.js";
 import type { KeyframeEffect } from "#src/web-apis/animation/animations/keyframe-effect.js";
-import { DomErrorName, domException } from "#src/web-apis/events/dom-exception.js";
+import { DomErrorName, domException, invalidState } from "#src/web-apis/events/dom-exception.js";
 import { HandlerEventTarget } from "#src/web-apis/events/event-handlers.js";
 
 let lastOrder = 0;
@@ -221,10 +221,7 @@ export class Animation extends HandlerEventTarget {
     const target = effect?.target;
     const isUnplayable = effect === null || target == null;
     if (isUnplayable) {
-      throw domException({
-        name: DomErrorName.INVALID_STATE,
-        message: "The animation has no effect on an element"
-      });
+      throw invalidState("The animation has no effect on an element");
     }
 
     const handle = requireContext().nativeAnimate.call(target, effect.getKeyframes(), {

@@ -14,7 +14,7 @@ import { ElementNode } from "#src/renderer/tree/dom.js";
 import { Animation, AnimationPlaybackEvent } from "#src/web-apis/animation/animations/animation.js";
 import { type AnimationsContext, isNativeAnimate, setContext } from "#src/web-apis/animation/animations/context.js";
 import { KeyframeEffect, type KeyframeEffectOptions } from "#src/web-apis/animation/animations/keyframe-effect.js";
-import { DomErrorName, domException } from "#src/web-apis/events/dom-exception.js";
+import { invalidState } from "#src/web-apis/events/dom-exception.js";
 import { defineDocumentProperty, defineProperty } from "#src/web-apis/install.js";
 import type { UIElement } from "#src/winui.js";
 
@@ -63,10 +63,7 @@ function controlOf(node: object) {
   const control = read(read(node, "native"), "control");
   const isControl = isRecord(control) && isElementControl(control);
   if (!isControl) {
-    throw domException({
-      name: DomErrorName.INVALID_STATE,
-      message: "The element has no WinUI control yet"
-    });
+    throw invalidState("The element has no WinUI control yet");
   }
 
   return control;

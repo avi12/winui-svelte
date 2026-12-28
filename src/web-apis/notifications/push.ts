@@ -1,4 +1,4 @@
-import { DomErrorName, domException } from "#src/web-apis/events/dom-exception.js";
+import { DomErrorName, domException, installedOrThrow, notSupported } from "#src/web-apis/events/dom-exception.js";
 import { HandlerEventTarget } from "#src/web-apis/events/event-handlers.js";
 import { defineNavigatorProperty, defineProperty } from "#src/web-apis/install.js";
 import {
@@ -75,15 +75,10 @@ interface PushContext {
 let context: PushContext | undefined;
 
 function requireContext() {
-  const known = context;
-  const isInstalled = known !== undefined;
-  if (isInstalled) {
-    return known;
-  }
-
-  throw domException({
-    name: DomErrorName.INVALID_STATE,
-    message: "Push is not installed: call installPush() first"
+  return installedOrThrow({
+    value: context,
+    subject: "Push",
+    installer: "installPush"
   });
 }
 
@@ -157,10 +152,7 @@ export class PushManager extends HandlerEventTarget {
     const known = requireContext();
     const isUsable = known.backend.isSupported();
     if (!isUsable) {
-      throw domException({
-        name: DomErrorName.NOT_SUPPORTED,
-        message: "Windows push notifications need an app with package identity"
-      });
+      throw notSupported("Windows push notifications need an app with package identity");
     }
 
     const { subscription: existing } = known;
@@ -172,10 +164,7 @@ export class PushManager extends HandlerEventTarget {
     const remoteId = options.remoteId ?? known.remoteId;
     const hasRemoteId = remoteId !== undefined;
     if (!hasRemoteId) {
-      throw domException({
-        name: DomErrorName.NOT_SUPPORTED,
-        message: "subscribe needs the Azure app id: pass remoteId or give it to installPush"
-      });
+      throw notSupported("subscribe needs the Azure app id: pass remoteId or give it to installPush");
     }
 
     ensureRegistered(known);

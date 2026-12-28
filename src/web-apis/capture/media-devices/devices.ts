@@ -22,7 +22,7 @@ import {
   OverconstrainedError
 } from "#src/web-apis/capture/media-devices/types.js";
 import { DisplayCapture, framesPerSecondOf } from "#src/web-apis/capture/screen-capture.js";
-import { DomErrorName, domException } from "#src/web-apis/events/dom-exception.js";
+import { notAllowed, notFound } from "#src/web-apis/events/dom-exception.js";
 import { HandlerEventTarget } from "#src/web-apis/events/event-handlers.js";
 import { PermissionStateName as PermissionState } from "#src/web-apis/system/permissions.js";
 
@@ -193,10 +193,7 @@ export class MediaDevices extends HandlerEventTarget {
     });
     const isCanceled = surface === undefined;
     if (isCanceled) {
-      throw domException({
-        name: DomErrorName.NOT_ALLOWED,
-        message: "Permission denied"
-      });
+      throw notAllowed("Permission denied");
     }
 
     const stream = new MediaStream();
@@ -251,10 +248,7 @@ export class MediaDevices extends HandlerEventTarget {
     const isMicrophoneDenied = isAudioWanted && microphoneState === PermissionState.DENIED;
     const isDenied = isCameraDenied || isMicrophoneDenied;
     if (isDenied) {
-      throw domException({
-        name: DomErrorName.NOT_ALLOWED,
-        message: "Permission denied"
-      });
+      throw notAllowed("Permission denied");
     }
   }
 
@@ -269,10 +263,7 @@ export class MediaDevices extends HandlerEventTarget {
     });
     const isMissingFirst = first === undefined;
     if (isMissingFirst) {
-      throw domException({
-        name: DomErrorName.NOT_FOUND,
-        message: "Requested device not found"
-      });
+      throw notFound("Requested device not found");
     }
 
     return first;
@@ -289,10 +280,7 @@ export class MediaDevices extends HandlerEventTarget {
     });
     const hasCamera = candidates.length > 0;
     if (!hasCamera) {
-      throw domException({
-        name: DomErrorName.NOT_FOUND,
-        message: "Requested device not found"
-      });
+      throw notFound("Requested device not found");
     }
 
     let blocking = "width";
@@ -327,10 +315,7 @@ export class MediaDevices extends HandlerEventTarget {
       const message = error instanceof Error ? error.message : String(error);
       const isDenied = /80070005|access is denied|denied/iu.test(message);
       if (isDenied) {
-        throw domException({
-          name: DomErrorName.NOT_ALLOWED,
-          message: "Permission denied"
-        });
+        throw notAllowed("Permission denied");
       }
 
       throw notReadable(`Could not start the device: ${message}`);

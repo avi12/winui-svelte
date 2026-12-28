@@ -1,4 +1,4 @@
-import { DomErrorName, domException } from "#src/web-apis/events/dom-exception.js";
+import { invalidState } from "#src/web-apis/events/dom-exception.js";
 import { type ImageCodec, ImageMimeType } from "#src/web-apis/images/image-types.js";
 import { readCanvas } from "#src/web-apis/images/images/bitmap.js";
 import { activeCodec } from "#src/web-apis/images/images/codec.js";
@@ -122,10 +122,7 @@ export const canvasEncoders = {
       quality: options.quality
     });
     if (!blob) {
-      throw domException({
-        name: DomErrorName.INVALID_STATE,
-        message: "The canvas has no pixels"
-      });
+      throw invalidState("The canvas has no pixels");
     }
 
     return blob;

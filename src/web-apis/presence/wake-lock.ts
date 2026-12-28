@@ -1,4 +1,4 @@
-import { DomErrorName, domException } from "#src/web-apis/events/dom-exception.js";
+import { notAllowed } from "#src/web-apis/events/dom-exception.js";
 import { HandlerEventTarget } from "#src/web-apis/events/event-handlers.js";
 import { DisplayRequest } from "#src/web-apis/hardware/hardware-bindings.js";
 import { defineNavigatorProperty, defineProperty } from "#src/web-apis/install.js";
@@ -168,10 +168,7 @@ export class WakeLock {
     }
 
     if (!this.visibility.isVisible()) {
-      throw domException({
-        name: DomErrorName.NOT_ALLOWED,
-        message: "Wake Lock permission request denied: the page is not visible"
-      });
+      throw notAllowed("Wake Lock permission request denied: the page is not visible");
     }
 
     const sentinel: WakeLockSentinel = new WakeLockSentinel({

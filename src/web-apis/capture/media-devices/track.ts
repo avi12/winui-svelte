@@ -19,7 +19,7 @@ import {
   OverconstrainedError
 } from "#src/web-apis/capture/media-devices/types.js";
 import { CropTarget, type DisplayCapture } from "#src/web-apis/capture/screen-capture.js";
-import { DomErrorName, domException } from "#src/web-apis/events/dom-exception.js";
+import { DomErrorName, invalidState, notSupported } from "#src/web-apis/events/dom-exception.js";
 import { HandlerEventTarget } from "#src/web-apis/events/event-handlers.js";
 
 /**
@@ -161,20 +161,14 @@ export class MediaStreamTrack extends HandlerEventTarget {
     const isEnded = this.state !== TrackState.LIVE;
     if (isEnded) {
       return Promise.reject(
-        domException({
-          name: DomErrorName.INVALID_STATE,
-          message: "The track has ended"
-        })
+        invalidState("The track has ended")
       );
     }
 
     const isScreen = display !== undefined;
     if (!isScreen) {
       return Promise.reject(
-        domException({
-          name: DomErrorName.NOT_SUPPORTED,
-          message: "Only a screen track can be cropped"
-        })
+        notSupported("Only a screen track can be cropped")
       );
     }
 

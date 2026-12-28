@@ -2,7 +2,7 @@ import { mediaTypeOf } from "#src/data-transfer/package/mime.js";
 import { FileKind, type NativeFile, nativeFileAt } from "#src/data-transfer/package/native-file.js";
 import type { ProgressOperation, ProgressOperationOptions } from "#src/progress/operations/progress-operation.js";
 import { trackOperation } from "#src/progress/operations/track-operation.js";
-import { DomErrorName, domException } from "#src/web-apis/events/dom-exception.js";
+import { DomErrorName, notFound } from "#src/web-apis/events/dom-exception.js";
 import { readInChunks } from "#src/web-apis/files/file-read.js";
 import {
   assertEntryName,
@@ -306,10 +306,7 @@ export class FileSystemDirectoryHandle extends FileSystemHandle {
     const isPresent = existsSync(location);
     const isForbidden = !isPresent && !shouldCreate;
     if (isForbidden) {
-      throw domException({
-        name: DomErrorName.NOT_FOUND,
-        message: `A requested file or directory could not be found: ${path.basename(location)}`
-      });
+      throw notFound(`A requested file or directory could not be found: ${path.basename(location)}`);
     }
 
     if (!isPresent) {

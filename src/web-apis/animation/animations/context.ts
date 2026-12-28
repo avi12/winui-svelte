@@ -2,7 +2,7 @@ import type { AnimateOptions, ElementAnimationHandle } from "#src/renderer/host/
 import type { Keyframe } from "#src/renderer/host/animation/keyframes.js";
 import type { createAnimationList } from "#src/web-apis/animation/animation-list.js";
 import type { Animation } from "#src/web-apis/animation/animations/animation.js";
-import { DomErrorName, domException } from "#src/web-apis/events/dom-exception.js";
+import { installedOrThrow } from "#src/web-apis/events/dom-exception.js";
 
 type NativeAnimate = (this: object, keyframes: Keyframe[], options: AnimateOptions) => ElementAnimationHandle;
 
@@ -28,14 +28,12 @@ export function setContext(value: AnimationsContext | undefined) {
  *
  */
 export function requireContext() {
-  if (!context) {
-    throw domException({
-      name: DomErrorName.INVALID_STATE,
-      message: "Animations are not installed: call installAnimations() first"
-    });
-  }
-
-  return context;
+  return installedOrThrow({
+    value: context,
+    subject: "Animations",
+    isPlural: true,
+    installer: "installAnimations"
+  });
 }
 
 /**

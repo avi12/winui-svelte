@@ -1,4 +1,4 @@
-import { DomErrorName, domException } from "#src/web-apis/events/dom-exception.js";
+import { notSupported } from "#src/web-apis/events/dom-exception.js";
 import { HandlerEventTarget } from "#src/web-apis/events/event-handlers.js";
 import { defineNavigatorProperty, defineProperty } from "#src/web-apis/install.js";
 import { listenToSource } from "#src/web-apis/events/source-events.js";
@@ -226,10 +226,7 @@ export function installBattery(options: BatteryInstallOptions = {}) {
     } catch (error) {
       const message = error instanceof Error ? error.message : String(error);
       return Promise.reject(
-        domException({
-          name: DomErrorName.NOT_SUPPORTED,
-          message
-        })
+        notSupported(message)
       );
     }
   }

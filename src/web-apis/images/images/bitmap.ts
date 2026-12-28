@@ -1,4 +1,4 @@
-import { DomErrorName, domException } from "#src/web-apis/events/dom-exception.js";
+import { invalidState } from "#src/web-apis/events/dom-exception.js";
 import { croppedImage, flippedVertically, premultipliedBgra, resizedImage } from "#src/web-apis/images/image-pixels.js";
 import { ImageOrientation, ResizeQuality } from "#src/web-apis/images/image-types.js";
 import { activeCodec, type BlobSource, isBlobSource } from "#src/web-apis/images/images/codec.js";
@@ -89,10 +89,7 @@ export class ImageBitmap {
    */
   toImageData() {
     if (!this.pixels) {
-      throw domException({
-        name: DomErrorName.INVALID_STATE,
-        message: "The ImageBitmap is closed"
-      });
+      throw invalidState("The ImageBitmap is closed");
     }
 
     return this.pixels;
@@ -117,19 +114,13 @@ export class ImageBitmap {
 export function readCanvas(canvas: CanvasElement) {
   const isEmpty = canvas.width === 0 || canvas.height === 0;
   if (isEmpty) {
-    throw domException({
-      name: DomErrorName.INVALID_STATE,
-      message: "The canvas has no pixels"
-    });
+    throw invalidState("The canvas has no pixels");
   }
 
   const context = canvas.getContext(CANVAS_KIND);
   const isUnavailable = context === null;
   if (isUnavailable) {
-    throw domException({
-      name: DomErrorName.INVALID_STATE,
-      message: "The canvas has no 2d context"
-    });
+    throw invalidState("The canvas has no 2d context");
   }
 
   return context.getImageData(0, 0, canvas.width, canvas.height);
@@ -143,10 +134,7 @@ async function decodeBlob({ blob, isOrientationApplied }: {
   const isTypeKnown = blob.type !== "";
   const isTypeRefused = isTypeKnown && !codec.canDecode(blob.type);
   if (isTypeRefused) {
-    throw domException({
-      name: DomErrorName.INVALID_STATE,
-      message: `${OPEN_FAILED}: no codec reads ${blob.type}`
-    });
+    throw invalidState(`${OPEN_FAILED}: no codec reads ${blob.type}`);
   }
 
   try {
@@ -156,10 +144,7 @@ async function decodeBlob({ blob, isOrientationApplied }: {
       isOrientationApplied
     });
   } catch (error: unknown) {
-    throw domException({
-      name: DomErrorName.INVALID_STATE,
-      message: `${OPEN_FAILED}: ${error instanceof Error ? error.message : String(error)}`
-    });
+    throw invalidState(`${OPEN_FAILED}: ${error instanceof Error ? error.message : String(error)}`);
   }
 }
 
@@ -226,10 +211,7 @@ function sizeOfResize({ image, options }: {
   const height = resizeHeight ?? Math.round(width / aspect);
   const isValid = Number.isInteger(width) && Number.isInteger(height) && width > 0 && height > 0;
   if (!isValid) {
-    throw domException({
-      name: DomErrorName.INVALID_STATE,
-      message: "resizeWidth and resizeHeight must be positive integers"
-    });
+    throw invalidState("resizeWidth and resizeHeight must be positive integers");
   }
 
   return {

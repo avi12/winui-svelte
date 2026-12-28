@@ -6,7 +6,7 @@ import type { LinkedAnimation } from "#src/css/translate/scroll/scroll-link.js";
 import { nativeControl } from "#src/renderer/host/control.js";
 import { type KeyframeInput, normalizeKeyframes } from "#src/web-apis/animation/keyframe-input.js";
 import type { ScrollTimeline, ScrollTimelineLink } from "#src/web-apis/animation/scroll-timeline/timelines.js";
-import { DomErrorName, domException } from "#src/web-apis/events/dom-exception.js";
+import { invalidState, notSupported } from "#src/web-apis/events/dom-exception.js";
 import { isFrameworkElement } from "#src/win2d/element/element-guard.js";
 import { linkScroll } from "#src/win2d/hosts/scroll-link.js";
 import { releaseProjected } from "#winui/lifetime";
@@ -54,13 +54,6 @@ export class ScrollLinkedAnimation {
     this.unlink?.();
     this.unlink = null;
   }
-}
-
-function notSupported(message: string) {
-  return domException({
-    name: DomErrorName.NOT_SUPPORTED,
-    message
-  });
 }
 
 function kebab(property: string) {
@@ -187,10 +180,7 @@ export function animateOnTimeline({ node, keyframes, options, timeline }: {
   const link = timeline.nativeLink();
   const isLinkable = isFrameworkElement(target) && link !== null;
   if (!isLinkable) {
-    throw domException({
-      name: DomErrorName.INVALID_STATE,
-      message: "The element and the timeline's scroll viewer must be in a window"
-    });
+    throw invalidState("The element and the timeline's scroll viewer must be in a window");
   }
 
   const animation = linkedAnimationOf({

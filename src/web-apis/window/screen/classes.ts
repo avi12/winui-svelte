@@ -1,5 +1,5 @@
 import type { DisplayAreaInfo, DisplayMonitorInfo, DisplaySource } from "#src/devices/display/display.js";
-import { DomErrorName, domException } from "#src/web-apis/events/dom-exception.js";
+import { notSupported } from "#src/web-apis/events/dom-exception.js";
 import { HandlerEventTarget } from "#src/web-apis/events/event-handlers.js";
 
 export const BASE_DPI = 96;
@@ -93,10 +93,7 @@ export class ScreenOrientation extends HandlerEventTarget {
    * @returns Never; Windows desktop displays cannot be locked, so it rejects `NotSupportedError`.
    */
   async lock() {
-    throw domException({
-      name: DomErrorName.NOT_SUPPORTED,
-      message: "Orientation lock is not supported on this display"
-    });
+    throw notSupported("Orientation lock is not supported on this display");
   }
 
   unlock() {}

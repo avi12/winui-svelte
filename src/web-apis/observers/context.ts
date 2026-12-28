@@ -1,3 +1,4 @@
+import { installedOrThrow } from "#src/web-apis/events/dom-exception.js";
 import type { MutationObserver } from "./mutation.ts";
 import type { ObservedBox, ObservedControl, ObserverTimer } from "./geometry.ts";
 import type { TreeRenderer } from "#src/renderer/tree/dom.js";
@@ -25,9 +26,10 @@ export function setContext(next?: ObserversContext) {
 
 /** The installed context; throws before `installObservers()`. */
 export function requireContext() {
-  if (!context) {
-    throw new DOMException("the observers are not installed: call installObservers() first", "InvalidStateError");
-  }
-
-  return context;
+  return installedOrThrow({
+    value: context,
+    subject: "the observers",
+    isPlural: true,
+    installer: "installObservers"
+  });
 }

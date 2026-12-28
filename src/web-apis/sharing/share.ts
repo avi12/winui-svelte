@@ -1,4 +1,4 @@
-import { DomErrorName, domException } from "#src/web-apis/events/dom-exception.js";
+import { notAllowed } from "#src/web-apis/events/dom-exception.js";
 import { defineNavigatorProperty } from "#src/web-apis/install.js";
 import type { NativeFile } from "#src/data-transfer/package/native-file.js";
 import { nativeFileAt } from "#src/data-transfer/package/native-file.js";
@@ -179,10 +179,7 @@ export class Sharer {
     } catch (error) {
       const isUnavailable = error instanceof ShareUnavailableError;
       if (isUnavailable) {
-        throw domException({
-          name: DomErrorName.NOT_ALLOWED,
-          message: error.message
-        });
+        throw notAllowed(error.message);
       }
 
       throw error;

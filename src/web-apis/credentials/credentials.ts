@@ -18,7 +18,7 @@ import {
   requireInstalled,
   setInstalled
 } from "#src/web-apis/credentials/credentials/context.js";
-import { DomErrorName, domException } from "#src/web-apis/events/dom-exception.js";
+import { notSupported } from "#src/web-apis/events/dom-exception.js";
 import { defineNavigatorProperty, defineProperty } from "#src/web-apis/install.js";
 
 export type { CredentialsExtras, CredentialsInstallOptions } from "#src/web-apis/credentials/credentials/context.js";
@@ -121,10 +121,7 @@ export class CredentialsContainer {
     options.signal?.throwIfAborted();
     const isConditional = options.mediation === CONDITIONAL_MEDIATION;
     if (isConditional) {
-      throw domException({
-        name: DomErrorName.NOT_SUPPORTED,
-        message: "Conditional mediation is not available"
-      });
+      throw notSupported("Conditional mediation is not available");
     }
 
     if (options.publicKey) {
@@ -155,10 +152,7 @@ export class CredentialsContainer {
     const known = requireInstalled();
     const isPublicKey = credential instanceof PublicKeyCredential;
     if (isPublicKey) {
-      throw domException({
-        name: DomErrorName.NOT_SUPPORTED,
-        message: "A public key credential is stored by creating it"
-      });
+      throw notSupported("A public key credential is stored by creating it");
     }
 
     if (!(credential instanceof PasswordCredential)) {
@@ -210,10 +204,7 @@ export class CredentialsContainer {
       return isCredential ? data : new PasswordCredential(data);
     }
 
-    throw domException({
-      name: DomErrorName.NOT_SUPPORTED,
-      message: "Only password and publicKey credentials can be created"
-    });
+    throw notSupported("Only password and publicKey credentials can be created");
   }
 
   /** The next silent `get` returns nothing until the user has been asked again. */

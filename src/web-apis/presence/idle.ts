@@ -1,4 +1,4 @@
-import { DomErrorName, domException } from "#src/web-apis/events/dom-exception.js";
+import { installedOrThrow, notAllowed } from "#src/web-apis/events/dom-exception.js";
 import { HandlerEventTarget } from "#src/web-apis/events/event-handlers.js";
 import { defineProperty } from "#src/web-apis/install.js";
 import { announcePermissionChange, PermissionName, PermissionStateName, registerPermission } from "#src/web-apis/system/permissions.js";
@@ -73,14 +73,11 @@ interface IdleContext {
 let context: IdleContext | undefined;
 
 function requireContext() {
-  if (!context) {
-    throw domException({
-      name: DomErrorName.INVALID_STATE,
-      message: "IdleDetector is not installed: call installIdleDetector() first"
-    });
-  }
-
-  return context;
+  return installedOrThrow({
+    value: context,
+    subject: "IdleDetector",
+    installer: "installIdleDetector"
+  });
 }
 
 /**
@@ -158,10 +155,7 @@ export class IdleDetector extends HandlerEventTarget {
     signal?.throwIfAborted();
     const isDenied = known.permission !== PermissionStateName.GRANTED;
     if (isDenied) {
-      throw domException({
-        name: DomErrorName.NOT_ALLOWED,
-        message: "Idle detection permission denied"
-      });
+      throw notAllowed("Idle detection permission denied");
     }
 
     const update = () => this.update({

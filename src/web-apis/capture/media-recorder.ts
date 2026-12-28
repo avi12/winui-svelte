@@ -1,4 +1,4 @@
-import { DomErrorName, domException } from "#src/web-apis/events/dom-exception.js";
+import { invalidState, notSupported } from "#src/web-apis/events/dom-exception.js";
 import { HandlerEventTarget } from "#src/web-apis/events/event-handlers.js";
 import { defineProperty } from "#src/web-apis/install.js";
 import type { MediaStream } from "./media-devices.ts";
@@ -106,10 +106,7 @@ export class MediaRecorder extends HandlerEventTarget {
     this.videoQuality = options.videoQuality ?? "auto";
     const isSupported = backend.isTypeSupported(this.mimeType);
     if (!isSupported) {
-      throw domException({
-        name: DomErrorName.NOT_SUPPORTED,
-        message: `MIME type ${this.mimeType} is not supported`
-      });
+      throw notSupported(`MIME type ${this.mimeType} is not supported`);
     }
   }
 
@@ -196,10 +193,7 @@ export class MediaRecorder extends HandlerEventTarget {
   start(_timeslice?: number) {
     const isIdle = this.currentState === RecordingState.INACTIVE;
     if (!isIdle) {
-      throw domException({
-        name: DomErrorName.INVALID_STATE,
-        message: "The MediaRecorder's state is not 'inactive'"
-      });
+      throw invalidState("The MediaRecorder's state is not 'inactive'");
     }
 
     this.currentState = RecordingState.RECORDING;
@@ -278,10 +272,7 @@ export class MediaRecorder extends HandlerEventTarget {
   requestData() {
     const isIdle = this.currentState === RecordingState.INACTIVE;
     if (isIdle) {
-      throw domException({
-        name: DomErrorName.INVALID_STATE,
-        message: "The MediaRecorder's state is 'inactive'"
-      });
+      throw invalidState("The MediaRecorder's state is 'inactive'");
     }
   }
 
@@ -293,10 +284,7 @@ export class MediaRecorder extends HandlerEventTarget {
     const message = error instanceof Error ? error.message : String(error);
     this.dispatchEvent(
       new MediaRecorderErrorEvent("error", {
-        error: domException({
-          name: DomErrorName.NOT_SUPPORTED,
-          message
-        })
+        error: notSupported(message)
       })
     );
   }

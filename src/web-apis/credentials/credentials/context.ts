@@ -3,7 +3,7 @@ import type {
   AuthenticatorContext,
   CredentialsBackend
 } from "#src/web-apis/credentials/credentials-authenticator.js";
-import { DomErrorName, domException } from "#src/web-apis/events/dom-exception.js";
+import { installedOrThrow } from "#src/web-apis/events/dom-exception.js";
 
 export const DEFAULT_ORIGIN = "https://localhost";
 
@@ -49,12 +49,10 @@ export function setInstalled(value: InstalledCredentials | undefined) {
  *
  */
 export function requireInstalled() {
-  if (!installed) {
-    throw domException({
-      name: DomErrorName.INVALID_STATE,
-      message: "Credentials are not installed: call installCredentials() first"
-    });
-  }
-
-  return installed;
+  return installedOrThrow({
+    value: installed,
+    subject: "Credentials",
+    isPlural: true,
+    installer: "installCredentials"
+  });
 }

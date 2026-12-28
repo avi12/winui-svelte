@@ -1,5 +1,5 @@
 import type { Delivery } from "#src/devices/live/delivery.js";
-import { DomErrorName } from "#src/web-apis/events/dom-exception.js";
+import { DomErrorName, installedOrThrow } from "#src/web-apis/events/dom-exception.js";
 import { HandlerEventTarget } from "#src/web-apis/events/event-handlers.js";
 import { listenToSource } from "#src/web-apis/events/source-events.js";
 import {
@@ -41,11 +41,12 @@ export function setContext(value: SensorContext | undefined) {
 }
 
 function requireContext() {
-  if (!context) {
-    throw new DOMException("Sensors are not installed: call installSensors() first", "InvalidStateError");
-  }
-
-  return context;
+  return installedOrThrow({
+    value: context,
+    subject: "Sensors",
+    isPlural: true,
+    installer: "installSensors"
+  });
 }
 
 /** The base of the sensor classes: `start`, `stop`, `activated`, `hasReading`, `timestamp` and the events. */

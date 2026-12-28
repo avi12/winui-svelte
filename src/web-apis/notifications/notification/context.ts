@@ -1,5 +1,5 @@
 import type { NotificationBackend, NotificationIdentity } from "#src/app/notifications/notify.js";
-import { DomErrorName, domException } from "#src/web-apis/events/dom-exception.js";
+import { installedOrThrow } from "#src/web-apis/events/dom-exception.js";
 import type { Notification } from "#src/web-apis/notifications/notification/instance.js";
 import { type NotificationInit, NotificationPermission } from "#src/web-apis/notifications/notification/types.js";
 import path from "node:path";
@@ -57,14 +57,11 @@ export function setContext(value: NotificationContext | undefined) {
  *
  */
 export function requireContext() {
-  if (!context) {
-    throw domException({
-      name: DomErrorName.INVALID_STATE,
-      message: "Notification is not installed: call installNotification() first"
-    });
-  }
-
-  return context;
+  return installedOrThrow({
+    value: context,
+    subject: "Notification",
+    installer: "installNotification"
+  });
 }
 
 function addressOf(reference: string) {

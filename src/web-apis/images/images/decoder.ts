@@ -1,4 +1,4 @@
-import { DomErrorName, domException } from "#src/web-apis/events/dom-exception.js";
+import { invalidState, notSupported } from "#src/web-apis/events/dom-exception.js";
 import type { ImageCodec } from "#src/web-apis/images/image-types.js";
 import { ImageBitmap, OPEN_FAILED } from "#src/web-apis/images/images/bitmap.js";
 import { activeCodec } from "#src/web-apis/images/images/codec.js";
@@ -116,10 +116,7 @@ export class ImageDecoder {
     const codec = activeCodec();
     const isSupported = codec.canDecode(init.type);
     if (!isSupported) {
-      throw domException({
-        name: DomErrorName.NOT_SUPPORTED,
-        message: `No codec reads ${init.type}`
-      });
+      throw notSupported(`No codec reads ${init.type}`);
     }
 
     this.type = init.type;
@@ -146,18 +143,12 @@ export class ImageDecoder {
    */
   async decode(options: ImageDecodeOptions = {}) {
     if (this.isClosed) {
-      throw domException({
-        name: DomErrorName.INVALID_STATE,
-        message: "The ImageDecoder is closed"
-      });
+      throw invalidState("The ImageDecoder is closed");
     }
 
     const frameIndex = options.frameIndex ?? 0;
     const session = await this.session.catch((error: unknown) => {
-      throw domException({
-        name: DomErrorName.INVALID_STATE,
-        message: `${OPEN_FAILED}: ${error instanceof Error ? error.message : String(error)}`
-      });
+      throw invalidState(`${OPEN_FAILED}: ${error instanceof Error ? error.message : String(error)}`);
     });
     const isInRange = Number.isInteger(frameIndex) && frameIndex >= 0 && frameIndex < session.frameCount;
     if (!isInRange) {

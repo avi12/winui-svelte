@@ -1,5 +1,5 @@
 import { BadgeGlyph } from "./badge-glyph.ts";
-import { DomErrorName, domException } from "#src/web-apis/events/dom-exception.js";
+import { notSupported } from "#src/web-apis/events/dom-exception.js";
 import { defineNavigatorProperty } from "#src/web-apis/install.js";
 import { BadgeNotificationGlyph } from "#winui/microsoft/windows/badge-notifications/BadgeNotificationGlyph";
 import { BadgeNotificationManager } from "#winui/microsoft/windows/badge-notifications/BadgeNotificationManager";
@@ -91,10 +91,7 @@ function run(action: () => void) {
   try {
     action();
   } catch (error) {
-    throw domException({
-      name: DomErrorName.NOT_SUPPORTED,
-      message: `the badge could not be set: ${error instanceof Error ? error.message : String(error)}`
-    });
+    throw notSupported(`the badge could not be set: ${error instanceof Error ? error.message : String(error)}`);
   }
 }
 
