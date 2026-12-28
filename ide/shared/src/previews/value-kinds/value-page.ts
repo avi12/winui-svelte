@@ -3,6 +3,7 @@ import { imageOf } from "winui-svelte-ide/previews/preview.ts";
 import { attributeKindOf } from "winui-svelte-ide/previews/value-kinds/attribute-kinds.ts";
 import { valueSvg } from "winui-svelte-ide/previews/value-kinds/value-drawings.ts";
 import { valueKindDoc } from "winui-svelte-ide/previews/value-kinds/value-kind-docs.ts";
+import { isOffsetIn } from "winui-svelte-ide/editing/offset-range.ts";
 
 /**
  * The page of the value under the offset of a prop whose type looks like something (an alignment, a stretch, a pen cap or
@@ -14,7 +15,11 @@ export function valuePageAt({ text, offset, foreground }: {
   offset: number;
   foreground: string;
 }) {
-  const found = scanAttributes(text).find(attribute => attribute.valueStart <= offset && offset <= attribute.valueEnd);
+  const found = scanAttributes(text).find(attribute => isOffsetIn({
+    start: attribute.valueStart,
+    end: attribute.valueEnd,
+    offset
+  }));
   if (found === undefined) {
     return undefined;
   }

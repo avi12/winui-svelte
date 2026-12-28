@@ -16,6 +16,7 @@ import {
   workspace
 } from "vscode";
 import type { Position, TextDocument } from "vscode";
+import { isOffsetIn } from "winui-svelte-ide/editing/offset-range.ts";
 
 const DEFAULT_WIDTH = 1024;
 const DEFAULT_HEIGHT = 768;
@@ -65,7 +66,11 @@ export function hover({ document, position, previews }: {
   previews: CssPreview[];
 }) {
   const offset = document.offsetAt(position);
-  const here = previews.filter(preview => preview.start <= offset && offset <= preview.end);
+  const here = previews.filter(preview => isOffsetIn({
+    start: preview.start,
+    end: preview.end,
+    offset
+  }));
   const [first] = here;
   const hasNoFirst = first === undefined;
   if (hasNoFirst) {

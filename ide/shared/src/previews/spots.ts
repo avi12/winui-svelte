@@ -17,6 +17,7 @@ import { isWinuiFile } from "winui-svelte-ide/editing/winui-project.ts";
 import { enumMembersOf, identifiersOf } from "./expressions/expression-names.ts";
 import { literalsOf } from "./expressions/string-literals.ts";
 import { MemberEnum } from "winui-svelte-ide/completions/member-context.ts";
+import { isOffsetIn } from "winui-svelte-ide/editing/offset-range.ts";
 
 export { SpotKind } from "./spots/spot-types.ts";
 export type { Spot } from "./spots/spot-types.ts";
@@ -348,7 +349,11 @@ export function spotAt({ spots, offset }: {
   spots: Spot[];
   offset: number;
 }) {
-  return spots.find(spot => spot.start <= offset && offset <= spot.end);
+  return spots.find(spot => isOffsetIn({
+    start: spot.start,
+    end: spot.end,
+    offset
+  }));
 }
 
 /**

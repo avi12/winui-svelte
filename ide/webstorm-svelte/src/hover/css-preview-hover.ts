@@ -8,6 +8,7 @@ import { symbolAt, SymbolKind } from "intellij-svelte/language";
 import { markdownToHtml } from "#src/language/markdown-html.ts";
 import type { WinuiSettings } from "#src/settings/settings-schema.ts";
 import { assumedEnvironment, enabledCssFeatures } from "#src/settings/settings-values.ts";
+import { isOffsetIn } from "winui-svelte-ide/editing/offset-range.ts";
 
 const tables = previewTables();
 const PARAGRAPH_BREAK = "\n\n";
@@ -89,7 +90,11 @@ export function cssPreviewHover({
     tables,
     foreground
   });
-  const here = previews.filter(preview => preview.start - shift <= offset && offset <= preview.end - shift);
+  const here = previews.filter(preview => isOffsetIn({
+    start: preview.start - shift,
+    end: preview.end - shift,
+    offset
+  }));
   const [first] = here;
   const link = mdnLink({
      text,

@@ -6,6 +6,7 @@ import { imageOf } from "winui-svelte-ide/previews/preview.ts";
 import { Setting, SVELTE_LANGUAGE } from "@/utils/ids.ts";
 import { Hover, Range, workspace } from "vscode";
 import type { Position, TextDocument } from "vscode";
+import { isOffsetIn } from "winui-svelte-ide/editing/offset-range.ts";
 
 export const STYLE_LANGUAGES = ["css", "scss", "less", SVELTE_LANGUAGE];
 const DRAWING_SCALE = 4;
@@ -37,8 +38,11 @@ export async function hover({ document, position }: { document: TextDocument; po
     scale: DRAWING_SCALE,
   }).find(
     (item) =>
-      item.start <= offset &&
-      offset <= item.end &&
+      isOffsetIn({
+        start: item.start,
+        end: item.end,
+        offset
+      }) &&
       !(isSvelte && DRAWN_ELSEWHERE.has(item.property)),
   );
   if (picture === undefined) {

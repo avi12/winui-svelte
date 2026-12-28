@@ -1,6 +1,7 @@
 
 import { classHosts, classNamesOf } from "#src/references/class-hosts.ts";
 import { styleClasses } from "#src/references/style-classes.ts";
+import { isOffsetIn } from "winui-svelte-ide/editing/offset-range.ts";
 
 const SELECTOR_DOT = ".";
 
@@ -51,12 +52,20 @@ export function componentClassReferences({ text, path }: { text: string; path: s
 
 /** The class names the file's `<style>` has rules for, offered where the caret is in the class value of a component. */
 export function componentClassCompletion({ text, offset }: { text: string; offset: number }) {
-  const host = classHosts(text).find(({ start, end }) => start <= offset && offset <= end);
+  const host = classHosts(text).find(({ start, end }) => isOffsetIn({
+    start,
+    end,
+    offset
+  }));
   if (host === undefined) {
     return [];
   }
 
-  const written = classNamesOf(host).find(({ start, end }) => start <= offset && offset <= end);
+  const written = classNamesOf(host).find(({ start, end }) => isOffsetIn({
+    start,
+    end,
+    offset
+  }));
   const replaceStart = written?.start ?? offset;
   const replaceEnd = written?.end ?? offset;
   return [...new Set(styleClasses(text).map(({ name }) => name))].map(name => ({

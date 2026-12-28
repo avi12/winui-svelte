@@ -1,3 +1,5 @@
+import { isOffsetIn } from "winui-svelte-ide/editing/offset-range.ts";
+
 const VAR_CALL = /var\(\s*(--[\w-]*)/gu;
 
 /**
@@ -20,7 +22,11 @@ export function referenceAt({ text, offset }: {
     const property = call[1] ?? "";
     const end = call.index + call[0].length;
     const start = end - property.length;
-    const isAtName = start <= offset && offset <= end;
+    const isAtName = isOffsetIn({
+      start,
+      end,
+      offset
+    });
     if (isAtName) {
       return {
         start,

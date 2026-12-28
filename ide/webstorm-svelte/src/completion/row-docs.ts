@@ -6,6 +6,7 @@ import { propLinks } from "winui-svelte-ide/symbol-docs/web-types-docs.ts";
 
 import { escapeHtml } from "#src/language/markdown-html.ts";
 import { componentNameOf } from "winui-svelte-ide/previews/value-kinds/attribute-kinds.ts";
+import { isOffsetIn } from "winui-svelte-ide/editing/offset-range.ts";
 
 interface DocLink {
   label: string;
@@ -21,7 +22,11 @@ const WINUI_DEFAULT_FONT = "Segoe UI Variable";
 
 /** The component and prop of the attribute value the caret is in, or undefined outside one. */
 export function valueAttributeAt({ text, offset }: { text: string; offset: number }) {
-  const found = scanAttributes(text).find(attribute => attribute.valueStart <= offset && offset <= attribute.valueEnd);
+  const found = scanAttributes(text).find(attribute => isOffsetIn({
+    start: attribute.valueStart,
+    end: attribute.valueEnd,
+    offset
+  }));
   return found === undefined
     ? undefined
     : {
