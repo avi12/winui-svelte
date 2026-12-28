@@ -37,6 +37,22 @@ export function currentProgramCommand() {
  *
  * @param argument - The text.
  * @returns The text, quoted when it needs it.
+ */
+export function quoteUncheckedArgument(argument: string) {
+  const isPlain = argument.length > 0 && !NEEDS_QUOTES_PATTERN.test(argument);
+  if (isPlain) {
+    return argument;
+  }
+
+  const escaped = argument.replace(/(\\*)"/gu, "$1$1\\\"").replace(/(\\+)$/u, "$1$1");
+  return `"${escaped}"`;
+}
+
+/**
+ * Quotes one argument like `quoteUncheckedArgument`, and refuses a control character.
+ *
+ * @param argument - The text.
+ * @returns The text, quoted when it needs it.
  * @throws {Error} When it holds a control character, which a registry value cannot carry.
  */
 export function quoteArgument(argument: string) {
@@ -45,13 +61,7 @@ export function quoteArgument(argument: string) {
     throw new Error("a command line cannot hold a control character");
   }
 
-  const isPlain = argument.length > 0 && !NEEDS_QUOTES_PATTERN.test(argument);
-  if (isPlain) {
-    return argument;
-  }
-
-  const escaped = argument.replace(/(\\*)"/gu, "$1$1\\\"").replace(/(\\+)$/u, "$1$1");
-  return `"${escaped}"`;
+  return quoteUncheckedArgument(argument);
 }
 
 function quotedProgram(program: string) {

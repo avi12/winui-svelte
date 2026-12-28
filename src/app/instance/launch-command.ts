@@ -1,28 +1,12 @@
+import { quoteUncheckedArgument } from "#src/app/activation/arguments/command.js";
 import { isSingleExecutableApp } from "#src/runtime/runtime-engine.js";
 
 const SPACE = " ";
-const QUOTE = "\"";
-const BACKSLASH = "\\";
-const NEEDS_QUOTES = /[\s"]/u;
-const TRAILING_BACKSLASHES = /(\\*)$/u;
-const BACKSLASHES_BEFORE_QUOTE = /(\\*)"/gu;
 
 /** The program and the arguments that start this app again. */
 export interface LaunchCommand {
   readonly executable: string;
   readonly arguments: readonly string[];
-}
-
-function quoteArgument(argument: string) {
-  const isPlain = argument.length > 0 && !NEEDS_QUOTES.test(argument);
-  if (isPlain) {
-    return argument;
-  }
-
-  const escaped = argument
-    .replace(BACKSLASHES_BEFORE_QUOTE, (_match, backslashes: string) => `${backslashes}${backslashes}${BACKSLASH}${QUOTE}`)
-    .replace(TRAILING_BACKSLASHES, (_match, backslashes: string) => `${backslashes}${backslashes}`);
-  return `${QUOTE}${escaped}${QUOTE}`;
 }
 
 /**
@@ -33,7 +17,7 @@ function quoteArgument(argument: string) {
  * @returns The command line.
  */
 export function joinCommandLine(argumentList: readonly string[]) {
-  return argumentList.map(quoteArgument).join(SPACE);
+  return argumentList.map(quoteUncheckedArgument).join(SPACE);
 }
 
 /**
