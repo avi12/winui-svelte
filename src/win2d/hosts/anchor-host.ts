@@ -1,13 +1,13 @@
+import { placedWriters } from "./placed-writers.ts";
 import { parentCanvasOf } from "./parent-canvas.ts";
-import { isFrameworkElement } from "#src/win2d/element/element-guard.js";
-import { anchorPin, AnchorProperty } from "#src/css/translate/anchor/anchor-lifecycle.js";
+import { requireFrameworkElement } from "#src/win2d/element/element-guard.js";
+import { anchorPin } from "#src/css/translate/anchor/anchor-lifecycle.js";
 import type { AnchorSurface } from "#src/css/translate/anchor/anchor-lifecycle.js";
 import type { AnchorHost } from "#src/css/translate/anchor/anchor-properties.js";
 import type { Anchor } from "#src/css/translate/anchor/anchor-write.js";
 import { keepElementPinned } from "#src/win2d/element/pinned-element.js";
 import { releaseProjected } from "#winui/lifetime";
-import { Canvas } from "#winui/microsoft/ui/xaml/controls/Canvas";
-import { FrameworkElement } from "#winui/microsoft/ui/xaml/FrameworkElement";
+import type { FrameworkElement } from "#winui/microsoft/ui/xaml/FrameworkElement";
 
 // What `right` and `bottom` mean in a window: a canvas places by Canvas.Left and
 // Canvas.Top only, so both are computed from the sizes and written again when
@@ -19,22 +19,7 @@ function surfaceOf({ element, canvas }: {
   element: FrameworkElement;
   canvas: FrameworkElement;
 }) {
-  const properties = {
-    [AnchorProperty.LEFT]: Canvas.leftProperty,
-    [AnchorProperty.TOP]: Canvas.topProperty,
-    [AnchorProperty.WIDTH]: FrameworkElement.widthProperty,
-    [AnchorProperty.HEIGHT]: FrameworkElement.heightProperty
-  };
-  const writers = {
-    [AnchorProperty.LEFT]: (value: number) => Canvas.setLeft(element, value),
-    [AnchorProperty.TOP]: (value: number) => Canvas.setTop(element, value),
-    [AnchorProperty.WIDTH](value: number) {
-      element.width = value;
-    },
-    [AnchorProperty.HEIGHT](value: number) {
-      element.height = value;
-    }
-  };
+  const writers = placedWriters(element);
   return {
     measure() {
       const { left, top, right, bottom } = element.margin;
@@ -50,8 +35,13 @@ function surfaceOf({ element, canvas }: {
         }
       };
     },
-    write: ({ property, value }) => writers[property](value),
-    clear: property => element.clearValue(properties[property]),
+    write: ({ property, value }) => writers.get(property)?.write(value),
+    clear(property) {
+      const writer = writers.get(property);
+      if (writer !== undefined) {
+        element.clearValue(writer.dependency);
+      }
+    },
     onSizeChanged(handler) {
       const stops = [canvas, element].map(target => target.onSizeChanged(handler));
       return () => {
@@ -84,14 +74,15 @@ function attach({ element, anchor }: {
 /** What the CSS runtime anchors elements to their canvas with in a window. */
 export const nativeAnchorHost = {
   anchor({ control, anchor }) {
-    if (!isFrameworkElement(control)) {
-      throw new TypeError("right and bottom apply to a FrameworkElement");
-    }
+    const element = requireFrameworkElement({
+      value: control,
+      applies: "right and bottom apply"
+    });
 
     return keepElementPinned({
-      control,
+      control: element,
       attach: () => attach({
-        element: control,
+        element,
         anchor
       })
     });

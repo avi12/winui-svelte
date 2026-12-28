@@ -1,17 +1,17 @@
 import { parentCanvasOf } from "./parent-canvas.ts";
-import { anchoredPin, PlacedProperty } from "#src/css/translate/anchor/anchored/anchored-lifecycle.js";
+import { placedWriters } from "./placed-writers.ts";
+import { anchoredPin } from "#src/css/translate/anchor/anchored/anchored-lifecycle.js";
 import type { AnchoredSurface } from "#src/css/translate/anchor/anchored/anchored-lifecycle.js";
 import type { AnchoredBox } from "#src/css/translate/anchor/anchored/anchored-box.js";
 import type { Rectangle } from "#src/css/translate/anchor/anchored/anchored-geometry.js";
 import { createAnchorRegistry } from "#src/css/translate/anchor/anchored/anchor-registry.js";
 import type { AnchoredHost } from "#src/css/translate/anchor/anchored/anchored-properties.js";
-import { isFrameworkElement, parentElementOf } from "#src/win2d/element/element-guard.js";
+import { isFrameworkElement, parentElementOf, requireFrameworkElement } from "#src/win2d/element/element-guard.js";
 import { keepElementPinned } from "#src/win2d/element/pinned-element.js";
 import { nearestScrollViewer } from "./scroll-host.ts";
 import { identityOf } from "#src/winrt/native-identity.js";
 import { projectAs, releaseProjected } from "#winui/lifetime";
-import { Canvas } from "#winui/microsoft/ui/xaml/controls/Canvas";
-import { FrameworkElement } from "#winui/microsoft/ui/xaml/FrameworkElement";
+import type { FrameworkElement } from "#winui/microsoft/ui/xaml/FrameworkElement";
 import { VisualTreeHelper } from "#winui/microsoft/ui/xaml/media/VisualTreeHelper";
 import { UIElement } from "#winui/microsoft/ui/xaml/UIElement";
 
@@ -82,58 +82,6 @@ function isInView({ element, origin }: {
   return isShown;
 }
 
-function writersOf(element: FrameworkElement) {
-  return new Map<PlacedProperty, {
-    readonly dependency: Parameters<FrameworkElement["clearValue"]>[0];
-    write(value: number): void;
-  }>([
-    [PlacedProperty.LEFT, {
-      dependency: Canvas.leftProperty,
-      write: value => Canvas.setLeft(element, value)
-    }],
-    [PlacedProperty.TOP, {
-      dependency: Canvas.topProperty,
-      write: value => Canvas.setTop(element, value)
-    }],
-    [PlacedProperty.WIDTH, {
-      dependency: FrameworkElement.widthProperty,
-      write(value) {
-        element.width = value;
-      }
-    }],
-    [PlacedProperty.HEIGHT, {
-      dependency: FrameworkElement.heightProperty,
-      write(value) {
-        element.height = value;
-      }
-    }],
-    [PlacedProperty.MIN_WIDTH, {
-      dependency: FrameworkElement.minWidthProperty,
-      write(value) {
-        element.minWidth = value;
-      }
-    }],
-    [PlacedProperty.MIN_HEIGHT, {
-      dependency: FrameworkElement.minHeightProperty,
-      write(value) {
-        element.minHeight = value;
-      }
-    }],
-    [PlacedProperty.MAX_WIDTH, {
-      dependency: FrameworkElement.maxWidthProperty,
-      write(value) {
-        element.maxWidth = value;
-      }
-    }],
-    [PlacedProperty.MAX_HEIGHT, {
-      dependency: FrameworkElement.maxHeightProperty,
-      write(value) {
-        element.maxHeight = value;
-      }
-    }]
-  ]);
-}
-
 // The anchors the box names, each heard as it scrolls; the names are looked up again when an anchor comes or goes.
 function watchAnchors({ element, handler }: {
   element: FrameworkElement;
@@ -168,7 +116,7 @@ function surfaceOf({ element, canvas }: {
   element: FrameworkElement;
   canvas: FrameworkElement;
 }) {
-  const writers = writersOf(element);
+  const writers = placedWriters(element);
   let onMoved: (() => void) | null = null;
   const watcher = watchAnchors({
     element,
@@ -278,14 +226,15 @@ export const nativeAnchoredHost = {
     names
   }),
   place({ control, box }) {
-    if (!isFrameworkElement(control)) {
-      throw new TypeError("position-area and anchor() apply to a FrameworkElement");
-    }
+    const element = requireFrameworkElement({
+      value: control,
+      applies: "position-area and anchor() apply"
+    });
 
     return keepElementPinned({
-      control,
+      control: element,
       attach: () => attach({
-        element: control,
+        element,
         box
       })
     });
