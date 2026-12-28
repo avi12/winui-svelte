@@ -75,7 +75,7 @@ class ConversionTest {
   @Test
   fun `a flag becomes pointer events`() {
     assertEquals("style:pointer-events=\"none\"", rewrite("isHitTestVisible", PropValue.Flag(false)))
-    assertEquals("style:pointer-events=\"auto\"", rewrite("isHitTestVisible", PropValue.Flag(true)))
+    assertEquals("style:pointer-events=\"all\"", rewrite("isHitTestVisible", PropValue.Flag(true)))
   }
 
   @Test
