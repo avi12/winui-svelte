@@ -7,11 +7,6 @@ use std::process::{Command, ExitStatus, Stdio};
 use std::thread::sleep;
 use std::time::{Duration, Instant};
 
-/// Set to `1` on the first start after an install
-pub const FIRST_RUN_ENV: &str = protocol::ENV_FIRST_RUN;
-/// Set to `1` on a start that replaces a running copy of the app (an update
-/// applied, or the app restarting itself)
-pub const RESTARTED_ENV: &str = protocol::ENV_RESTARTED;
 const FLAG_ON: &str = "1";
 const POLL_INTERVAL: Duration = Duration::from_millis(50);
 
@@ -63,8 +58,8 @@ impl LaunchFlags {
     pub fn from_environment() -> Self {
         let is_on = |name: &str| std::env::var_os(name).is_some_and(|value| value == FLAG_ON);
         Self {
-            is_first_run: is_on(FIRST_RUN_ENV),
-            is_restarted: is_on(RESTARTED_ENV),
+            is_first_run: is_on(protocol::ENV_FIRST_RUN),
+            is_restarted: is_on(protocol::ENV_RESTARTED),
         }
     }
 
@@ -72,8 +67,8 @@ impl LaunchFlags {
     /// parent that had it into a child that should not
     pub fn apply_to(self, command: &mut Command) {
         for (name, is_set) in [
-            (FIRST_RUN_ENV, self.is_first_run),
-            (RESTARTED_ENV, self.is_restarted),
+            (protocol::ENV_FIRST_RUN, self.is_first_run),
+            (protocol::ENV_RESTARTED, self.is_restarted),
         ] {
             if is_set {
                 command.env(name, FLAG_ON);
@@ -214,11 +209,11 @@ mod tests {
         let environment: Vec<_> = command.get_envs().collect();
         let first_run = environment
             .iter()
-            .find(|(name, _)| *name == FIRST_RUN_ENV)
+            .find(|(name, _)| *name == protocol::ENV_FIRST_RUN)
             .unwrap();
         let restarted = environment
             .iter()
-            .find(|(name, _)| *name == RESTARTED_ENV)
+            .find(|(name, _)| *name == protocol::ENV_RESTARTED)
             .unwrap();
         assert_eq!(first_run.1, Some(std::ffi::OsStr::new("1")));
         assert_eq!(restarted.1, None);

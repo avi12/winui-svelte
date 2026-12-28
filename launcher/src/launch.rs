@@ -1,10 +1,10 @@
 use crate::application::Application;
 use crate::layout::{app_folder, install_root_of, newest_runnable, STAGING_SUFFIX};
 use crate::lifecycle::LaunchFlags;
+use crate::protocol::{ENV_APP_DIRECTORY, ENV_INSTALL_ROOT};
 use crate::system::process::ExitPolicy;
 use crate::system::retry::{remove_directory_all_with_retry, rename_with_retry, Backoff};
 use crate::version::Version;
-use crate::{APP_DIRECTORY_ENV, INSTALL_ROOT_ENV};
 use std::io;
 use std::path::{Path, PathBuf};
 use std::process::{Child, Command};
@@ -71,8 +71,8 @@ impl<A: Application> Launcher<A> {
         command
             .args(arguments)
             .current_dir(&folder)
-            .env(INSTALL_ROOT_ENV, &self.root)
-            .env(APP_DIRECTORY_ENV, &folder)
+            .env(ENV_INSTALL_ROOT, &self.root)
+            .env(ENV_APP_DIRECTORY, &folder)
             .envs(self.application.environment());
         flags.apply_to(&mut command);
         command.spawn()
