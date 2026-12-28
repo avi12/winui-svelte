@@ -2,6 +2,7 @@ package dev.winui.svelte.color
 
 import dev.winui.svelte.convert.mapping.ConversionKind
 import dev.winui.svelte.convert.mapping.ConversionTable
+import dev.winui.svelte.convert.value.CssSplit
 
 internal data class ColorSpot(
   val offset: Int,
@@ -36,25 +37,10 @@ internal object ColorSpots {
       return emptyList()
     }
 
-    return declarationsOf(
-      value
-    ).filter { (property, _) -> table.isColorProperty(property) }.mapNotNull { (_, spot) -> spot }
-  }
-
-  private fun declarationsOf(style: String): List<Pair<String, ColorSpot?>> {
-    var start = 0
-    return style.split(";").mapNotNull { declaration ->
-      val declarationStart = start
-      start += declaration.length + 1
-      val colon = declaration.indexOf(':')
-      val hasColon = colon != -1
-      if (!hasColon) {
-        return@mapNotNull null
-      }
-
-      val property = declaration.substring(0, colon).trim().lowercase()
-      property to spotOf(declaration.substring(colon + 1), declarationStart + colon + 1)
-    }
+    return CssSplit
+      .declarations(value)
+      .filter { table.isColorProperty(it.property) }
+      .mapNotNull { spotOf(it.value, it.valueOffset) }
   }
 
   private fun spotOf(

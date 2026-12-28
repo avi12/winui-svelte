@@ -1,5 +1,7 @@
 package dev.winui.svelte.preview
 
+import dev.winui.svelte.convert.value.CssSplit
+
 private class Block(
   val isRule: Boolean,
   val media: List<String>,
@@ -185,11 +187,8 @@ internal object CssDeclarations {
     groups: Groups
   ): List<CssDeclaration> {
     val block = Block(true, emptyList(), "", key)
-    var cursor = 0
-    return value.split(";").mapNotNull { statement ->
-      val offset = base + cursor
-      cursor += statement.length + 1
-      declarationOf(statement, offset, block, groups)?.copy(source = DeclarationSource.STYLE)
+    return CssSplit.statements(value).mapNotNull { (statement, offset) ->
+      declarationOf(statement, base + offset, block, groups)?.copy(source = DeclarationSource.STYLE)
     }
   }
 

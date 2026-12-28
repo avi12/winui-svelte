@@ -1,5 +1,12 @@
 package dev.winui.svelte.convert.value
 
+/** One declaration of a list: its lowercase [property], its [value] as written and where that starts. */
+internal class CssDeclarationPart(
+  val property: String,
+  val value: String,
+  val valueOffset: Int
+)
+
 internal object CssSplit {
   private const val OPEN = '('
   private const val CLOSE = ')'
@@ -7,6 +14,30 @@ internal object CssSplit {
 
   /** The parts of a CSS value between commas, leaving alone every comma inside parentheses; each part is trimmed. */
   fun commas(text: String) = split(text) { it == ',' }.map { it.trim() }
+
+  /** The statements of a declaration list between semicolons, with their offsets; one inside parentheses stays. */
+  fun statements(text: String): List<Pair<String, Int>> {
+    var offset = 0
+    return split(text) { it == ';' }.map { statement ->
+      (statement to offset).also { offset += statement.length + 1 }
+    }
+  }
+
+  /** The declarations of a list: the lowercase property, the value as written and where that starts in [text]. */
+  fun declarations(text: String) =
+    statements(text).mapNotNull { (statement, offset) ->
+      val colon = statement.indexOf(':')
+      val hasColon = colon != -1
+      if (!hasColon) {
+        return@mapNotNull null
+      }
+
+      CssDeclarationPart(
+        property = statement.substring(0, colon).trim().lowercase(),
+        value = statement.substring(colon + 1),
+        valueOffset = offset + colon + 1
+      )
+    }
 
   /** The words of a CSS value between whitespace, leaving alone every space inside parentheses. */
   fun words(text: String) = split(text) { it.isWhitespace() }.filter { it.isNotEmpty() }
