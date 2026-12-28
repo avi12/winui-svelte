@@ -3,7 +3,7 @@ import type { DisplayBounds, DisplayInfoFlags, DisplayUnitInfo } from "./system-
 import type { PixelRectangle } from "#src/devices/display/display.js";
 import { listenIfAllowed } from "#src/devices/live/subscription.js";
 import type { Unsubscribe } from "#src/devices/live/subscription.js";
-import { ChromeEvent } from "#src/downloads/chrome-event.js";
+import { ChromeEvent } from "#src/chrome/chrome-event.js";
 import { z } from "zod";
 
 const BASE_DPI = 96;

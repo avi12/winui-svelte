@@ -1,3 +1,5 @@
+import { rethrowLater } from "#src/runtime/rethrow-later.js";
+
 /** Chrome's `chrome.events.Event`: listeners are added and removed, never replaced. */
 export class ChromeEvent<Listener extends (...parameters: never[]) => void> {
   protected readonly listeners = new Set<Listener>();
@@ -33,9 +35,7 @@ export class ChromeEvent<Listener extends (...parameters: never[]) => void> {
       try {
         listener(...parameters);
       } catch (error) {
-        queueMicrotask(() => {
-          throw error;
-        });
+        rethrowLater(error);
       }
     }
   }

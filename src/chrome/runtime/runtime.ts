@@ -12,7 +12,7 @@ import { RuntimeUpdates } from "./updates.ts";
 import type { RuntimeUpdateSource } from "./updates.ts";
 import { relaunch } from "#src/app/restart/relaunch.js";
 import { onStartup } from "#src/app/schedule/events.js";
-import { ChromeEvent } from "#src/downloads/chrome-event.js";
+import { ChromeEvent } from "#src/chrome/chrome-event.js";
 import type { Json } from "#src/messaging/json.js";
 import type { Transport } from "#src/state/transports/transport.js";
 import type { StoreBackend } from "#src/store/types.js";

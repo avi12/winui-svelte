@@ -1,3 +1,4 @@
+import { parseOrThrow } from "#src/chrome/parse-or-throw.js";
 import { NotificationTemplateType } from "./notification-types.ts";
 import { z } from "zod";
 
@@ -39,18 +40,17 @@ const requiredByType = new Map<string, "imageUrl" | "items" | "progress">([
   [NotificationTemplateType.PROGRESS, "progress"]
 ]);
 
-function parseOrThrow(input: unknown) {
-  const result = optionsSchema.safeParse(input);
-  if (!result.success) {
-    throw new Error(result.error.issues.map(issue => `${issue.path.join(".")}: ${issue.message}`).join("; "));
-  }
-
-  return result.data;
+function parseOptions(input: unknown) {
+  return parseOrThrow({
+    schema: optionsSchema,
+    input,
+    isPathShown: true
+  });
 }
 
 /** The options of an `update`, checked: every member is optional. */
 export function parseChanges(input: unknown) {
-  return parseOrThrow(input);
+  return parseOptions(input);
 }
 
 /**
@@ -58,7 +58,7 @@ export function parseChanges(input: unknown) {
  * `message` are required, and so is the member the template reads.
  */
 export function parseComplete(input: unknown) {
-  const options = parseOrThrow(input);
+  const options = parseOptions(input);
   const { type, title, message } = options;
   const isMissing = type === undefined || title === undefined || message === undefined;
   if (isMissing) {

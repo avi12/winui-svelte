@@ -7,7 +7,7 @@ import {
   SYNC_QUOTA
 } from "./storage-types.ts";
 import type { StorageChanges, StorageQuota } from "./storage-types.ts";
-import { ChromeEvent } from "#src/downloads/chrome-event.js";
+import { ChromeEvent } from "#src/chrome/chrome-event.js";
 import { appDataFolder, AppDataLocation } from "#src/web-apis/files/app-data-folder.js";
 import type { AppDataEnvironment } from "#src/web-apis/files/app-data-folder.js";
 import { atomicFile } from "#src/web-apis/files/atomic-file.js";

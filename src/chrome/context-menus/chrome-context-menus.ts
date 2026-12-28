@@ -3,7 +3,7 @@ import type { ContextMenuEntry } from "./context-menu-entry.ts";
 import { parseCreate, parseUpdate } from "./context-menu-schema.ts";
 import { ContextItemType, ContextType } from "./context-menu-types.ts";
 import type { ContextMenuSurface, CreateProperties, OnClickData, UpdateProperties } from "./context-menu-types.ts";
-import { ChromeEvent } from "#src/downloads/chrome-event.js";
+import { ChromeEvent } from "#src/chrome/chrome-event.js";
 import type { MenuItem } from "#src/tray/menu/types.js";
 
 const ID_PREFIX = "contextMenu-";

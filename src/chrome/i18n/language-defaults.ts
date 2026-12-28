@@ -1,3 +1,5 @@
+import { type Callable, isCallable } from "#src/ecmascript/values.js";
+
 const INTL_CONSTRUCTORS = [
   "Collator",
   "DateTimeFormat",
@@ -12,12 +14,6 @@ const LOCALE_METHODS = [
   [Number.prototype, ["toLocaleString"]],
   [BigInt.prototype, ["toLocaleString"]]
 ] as const;
-
-type Callable = (...args: unknown[]) => unknown;
-
-function isCallable(value: unknown): value is Callable {
-  return typeof value === "function";
-}
 
 /** The language source `installLanguageDefaults` reads; `ChromeI18n` is one. */
 export interface LanguageSource {

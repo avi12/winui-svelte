@@ -14,7 +14,7 @@ import type {
   SetTitleDetails,
   TabDetails
 } from "./action-types.ts";
-import { ChromeEvent } from "#src/downloads/chrome-event.js";
+import { ChromeEvent } from "#src/chrome/chrome-event.js";
 import type { TrayIconImage } from "#src/tray/tray-core.js";
 
 // The most a tray tooltip holds: NOTIFYICONDATA's szTip is 128 UTF-16 units

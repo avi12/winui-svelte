@@ -3,7 +3,7 @@ import type { CompleteNotificationOptions } from "./notification-mapping.ts";
 import { parseChanges, parseComplete } from "./notification-schema.ts";
 import { NotificationPermissionLevel } from "./notification-types.ts";
 import type { ChromeNotificationOptions } from "./notification-types.ts";
-import { ChromeEvent } from "#src/downloads/chrome-event.js";
+import { ChromeEvent } from "#src/chrome/chrome-event.js";
 import { DomErrorName } from "#src/web-apis/events/dom-exception.js";
 import { Notification, NotificationClickEvent, NotificationPermission } from "#src/web-apis/notifications/notification.js";
 

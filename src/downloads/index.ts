@@ -1,4 +1,4 @@
-export { ChromeEvent } from "./chrome-event.ts";
+export { ChromeEvent } from "#src/chrome/chrome-event.js";
 export type { DownloadsOptions } from "./chrome-downloads.ts";
 export { Downloads } from "./chrome-downloads.ts";
 export type {

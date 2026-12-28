@@ -3,7 +3,7 @@ import type { ChromeWindowSurface } from "./window-surface.ts";
 import { WINDOW_ID_CURRENT, WINDOW_ID_NONE, WindowState, WindowType } from "./window-types.ts";
 import type { ChromeWindow, CreateWindowData, GetWindowInfo, UpdateWindowInfo } from "./window-types.ts";
 import { parseOrThrow } from "#src/chrome/parse-or-throw.js";
-import { ChromeEvent } from "#src/downloads/chrome-event.js";
+import { ChromeEvent } from "#src/chrome/chrome-event.js";
 import type { WindowBounds } from "#src/window/placement/anchor.js";
 
 /** What `ChromeWindows` takes. */

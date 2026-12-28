@@ -13,7 +13,7 @@ import type {
   StorageQuota,
   StoredItems
 } from "./storage-types.ts";
-import { ChromeEvent } from "#src/downloads/chrome-event.js";
+import { ChromeEvent } from "#src/chrome/chrome-event.js";
 import type { StorageFile } from "#src/web-apis/files/atomic-file.js";
 
 const READ_ONLY_MESSAGE = "This is a read-only store.";

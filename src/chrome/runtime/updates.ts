@@ -1,4 +1,4 @@
-import { ChromeEvent } from "#src/downloads/chrome-event.js";
+import { ChromeEvent } from "#src/chrome/chrome-event.js";
 import { PackageUpdateState } from "#src/store/states.js";
 import type { StoreBackend, UpdateCheck } from "#src/store/types.js";
 import { Updater } from "#src/updater/updater.js";

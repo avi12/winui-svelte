@@ -8,7 +8,7 @@ import {
 } from "./permission-table.ts";
 import type { Permissions } from "./permission-types.ts";
 import { launchUri } from "#src/data-transfer/services/launcher.js";
-import { ChromeEvent } from "#src/downloads/chrome-event.js";
+import { ChromeEvent } from "#src/chrome/chrome-event.js";
 import type { AppDataEnvironment, AppDataLocation } from "#src/web-apis/files/app-data-folder.js";
 import type { StorageFile } from "#src/web-apis/files/atomic-file.js";
 import { appDataFile } from "#src/web-apis/files/atomic-file.js";

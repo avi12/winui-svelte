@@ -1,4 +1,4 @@
-import { ChromeEvent } from "./chrome-event.ts";
+import { ChromeEvent } from "#src/chrome/chrome-event.js";
 import { selectItems } from "./download-query.ts";
 import {
   deltaOf,

@@ -1,4 +1,4 @@
-import { ChromeEvent } from "#src/downloads/chrome-event.js";
+import { ChromeEvent } from "#src/chrome/chrome-event.js";
 import type { Json } from "#src/messaging/json.js";
 
 /** Who opened a port or sent a message: the other context's runtime id. */
