@@ -1,4 +1,5 @@
-import { DomErrorName, domException } from "#src/web-apis/events/dom-exception.js";
+import { DomErrorName, domException, invalidState } from "#src/web-apis/events/dom-exception.js";
+import { delay } from "#src/web-apis/events/delay.js";
 import { defineDocumentProperty, defineProperty } from "#src/web-apis/install.js";
 import type { ConnectedAnimationHost } from "#src/renderer/host/transition/connected-animation.js";
 import { connectElement } from "#src/renderer/host/transition/connected-animation.js";
@@ -58,12 +59,6 @@ declare global {
   }
 }
 
-function settleOneTurn() {
-  return new Promise<void>(resolve => {
-    setTimeout(resolve, 0);
-  });
-}
-
 function abortedError() {
   return domException({
     name: DomErrorName.ABORT,
@@ -101,10 +96,7 @@ function namedElements() {
 }
 
 function sharedNameError(name: string) {
-  return domException({
-    name: DomErrorName.INVALID_STATE,
-    message: `two elements have the view-transition-name ${name}`
-  });
+  return invalidState(`two elements have the view-transition-name ${name}`);
 }
 
 /** One run of a transition: the promises it settles and the animations it started. */
@@ -370,7 +362,7 @@ function startWith(context: TransitionContext) {
  * @returns A function that removes them again.
  */
 export function installViewTransitions(options: ViewTransitionsInstallOptions = {}) {
-  const { connectedAnimations, settle = settleOneTurn } = options;
+  const { connectedAnimations, settle = () => delay({ milliseconds: 0 }) } = options;
   const context: TransitionContext = {
     service: () => connectedAnimations ?? ConnectedAnimationService.getForCurrentView(),
     settle,

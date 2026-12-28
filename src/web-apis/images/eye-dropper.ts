@@ -1,4 +1,5 @@
-import { DomErrorName, domException } from "#src/web-apis/events/dom-exception.js";
+import { DomErrorName, domException, installedOrThrow, invalidState } from "#src/web-apis/events/dom-exception.js";
+import { delay } from "#src/web-apis/events/delay.js";
 import { defineProperty } from "#src/web-apis/install.js";
 import { createCursorReader } from "#src/tray/native.js";
 import { createScreenPixelReader } from "#src/web-apis/native.js";
@@ -53,12 +54,6 @@ export interface ColorSelectionOptions {
   readonly signal?: AbortSignal;
 }
 
-function delay(milliseconds: number) {
-  return new Promise(resolve => {
-    setTimeout(resolve, milliseconds);
-  });
-}
-
 /**
  * The real picker: waits for the next left button press anywhere on the
  * screen and reads the pixel under the cursor; Escape cancels. It only reads
@@ -101,7 +96,7 @@ export function windowsScreenPicker() {
           }
         }
 
-        await delay(POLL_MILLISECONDS);
+        await delay({ milliseconds: POLL_MILLISECONDS });
       }
     }
   } satisfies ScreenPicker;
@@ -129,19 +124,13 @@ export class EyeDropper {
    * another `open` waits.
    */
   async open(options: ColorSelectionOptions = {}) {
-    if (!installed) {
-      throw domException({
-        name: DomErrorName.INVALID_STATE,
-        message: "EyeDropper is not installed: call installEyeDropper() first"
-      });
-    }
-
-    const state = installed;
+    const state = installedOrThrow({
+      value: installed,
+      subject: "EyeDropper",
+      installer: "installEyeDropper"
+    });
     if (state.isOpen) {
-      throw domException({
-        name: DomErrorName.INVALID_STATE,
-        message: "An EyeDropper is already open"
-      });
+      throw invalidState("An EyeDropper is already open");
     }
 
     options.signal?.throwIfAborted();
