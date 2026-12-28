@@ -7,14 +7,14 @@ import type { Anchor } from "./anchor-write.ts";
 import type { StickyPin } from "#src/css/translate/sticky/sticky-lifecycle.js";
 
 /** The properties an anchor writes. */
-export const AnchorProperty = {
+const AnchorProperty = {
   LEFT: "left",
   TOP: "top",
   WIDTH: "width",
   HEIGHT: "height"
 } as const;
 /** One of the properties an anchor writes. */
-export type AnchorProperty = typeof AnchorProperty[keyof typeof AnchorProperty];
+type AnchorProperty = typeof AnchorProperty[keyof typeof AnchorProperty];
 
 /** A width and a height in px. */
 interface Extent {
