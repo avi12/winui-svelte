@@ -15,7 +15,7 @@ export const BACKGROUND_PARTS = "background";
  * @param options - The entry's `parts` and `main`.
  */
 export function trackBackground({ parts, main }: {
-  readonly parts: readonly Part[];
+  readonly parts: () => readonly Part[];
   readonly main: ((...args: never[]) => unknown) | undefined;
 }) {
   const registry = partsRegistry();
@@ -23,7 +23,7 @@ export function trackBackground({ parts, main }: {
   if (group !== undefined) {
     updateParts({
       group,
-      parts: () => parts
+      parts
     });
   }
 

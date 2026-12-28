@@ -210,7 +210,7 @@ test("a part that is gone stops, and what stop returns reaches the next start", 
   ]);
 });
 
-test("a start that throws is reported, leaves its dependents down and recovers at the next save", async () => {
+test("a start that throws is reported, the last working definitions run again and the next save recovers", async () => {
   const events: string[] = [];
   const lines: string[] = [];
   await begin([fake({
@@ -236,7 +236,7 @@ test("a start that throws is reported, leaves its dependents down and recovers a
        uses: ["storage"] 
     })
   ]);
-  assert.deepEqual(listParts().map(part => part.status), [PartStatus.STOPPED, PartStatus.STOPPED]);
+  assert.deepEqual(listParts().map(part => part.status), [PartStatus.RUNNING, PartStatus.RUNNING]);
   assert.ok(lines.some(line => line.includes("storage threw while it started: storage failed")));
   events.length = 0;
   await save([
@@ -392,4 +392,69 @@ test("stop is told why: a restart, a removal and a part run by name", async () =
   reasons.length = 0;
   assert.equal(await runPendingPart("migrations"), PendingPartOutcome.RAN);
   assert.deepEqual(reasons, ["migrations:restart"]);
+});
+
+test("a part whose new start throws runs its last working definition again", async () => {
+  const events: string[] = [];
+  await begin([fake({
+    name: "window",
+    events,
+    text: "good"
+  })]);
+  events.length = 0;
+  await save([fake({
+    name: "window",
+    events,
+    text: "broken",
+    isFailing: true
+  })]);
+  assert.deepEqual(events, ["stop window", "start window previous=undefined", "start window previous=undefined"]);
+  assert.equal(listParts().find(({ name }) => name === "window")?.status, PartStatus.RUNNING);
+  // Fixed at the next save: the part restarts with the new definition
+  events.length = 0;
+  await save([fake({
+    name: "window",
+    events,
+    text: "fixed"
+  })]);
+  assert.deepEqual(startedNames(events), ["window"]);
+});
+
+test("a save of the module that declared a part restarts it though its start reads the same", async () => {
+  const events: string[] = [];
+  const first = fake({
+    name: "window",
+    events
+  });
+  await begin([first]);
+  events.length = 0;
+  const { partModule } = await import("./part-module.ts");
+  const module = partModule(first);
+  assert.ok(module);
+  await runParts({
+    name: GROUP,
+    parts: () => [fake({
+      name: "window",
+      events
+    })]
+  });
+  commitSwap({ modules: [module] });
+  await groupOf().queue;
+  assert.deepEqual(startedNames(events), ["window"]);
+});
+
+test("a swap that restarts no part says which part keeps its old top-level code", async () => {
+  const events: string[] = [];
+  const lines: string[] = [];
+  await runParts({
+    name: GROUP,
+    parts: () => [fake({
+      name: "window",
+      events
+    })],
+    report: line => lines.push(line)
+  });
+  commitSwap({ modules: ["C:/app/factory.ts"] });
+  await groupOf().queue;
+  assert.ok(lines.some(line => line.includes("window") && line.includes("no part")));
 });

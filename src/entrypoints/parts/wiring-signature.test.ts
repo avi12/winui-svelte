@@ -3,6 +3,8 @@ import { wiringSignature } from "./wiring-signature.ts";
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
+globalThis.__WINUI_DEV__ = true;
+
 // The signature of a part whose `start` has this text once the hot swap rewrote it
 function signatureOf({ text, uses = [] }: {
   readonly text: string;

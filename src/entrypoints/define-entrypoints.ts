@@ -34,8 +34,12 @@ export interface WindowEntrypoint extends WindowConfig {
 
 /** What `defineBackground` takes. */
 export interface BackgroundOptions {
-  /** The pieces of the app built once at start; they start in order, and a save restarts only the ones it changed. */
-  readonly parts?: readonly Part[];
+  /**
+   * The pieces of the app built once at start; they start in order, and a save restarts only the ones it changed.
+   * Give a function (`parts: () => [storage, tray]`) when the parts are declared in other modules: it is read again
+   * at every save, so a part whose module changed is the new one.
+   */
+  readonly parts?: readonly Part[] | (() => readonly Part[]);
   /** Runs once, after the parts started. A save that changes it does not run it again. */
   main?(context: BackgroundContext): void | Promise<void>;
 }
@@ -49,9 +53,13 @@ export interface BackgroundOptions {
  * @returns The declaration the CLI reads.
  */
 export function defineBackground({ parts = [], main }: BackgroundOptions) {
+  function readParts() {
+    return typeof parts === "function" ? parts() : parts;
+  }
+
   if (__WINUI_DEV__) {
     trackBackground({
-      parts,
+      parts: readParts,
       main
     });
   }
@@ -61,7 +69,7 @@ export function defineBackground({ parts = [], main }: BackgroundOptions) {
     async main(context: BackgroundContext) {
       await runParts({
         name: BACKGROUND_PARTS,
-        parts: () => parts,
+        parts: readParts,
         ...context
       });
       await main?.(context);

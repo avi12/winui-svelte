@@ -20,6 +20,8 @@ export interface PartGroup {
   readonly running: Map<string, RunningPart>;
   /** What the last `stop` of a part returned, until its next `start` takes it as `previous`. */
   readonly carried: Map<string, unknown>;
+  /** The last definition of each part that started, to start again when a newer one throws. */
+  readonly lastWorking: Map<string, Part>;
   /** The parts only a person may start (or restart), with why. */
   readonly pending: Map<string, string>;
   /** Syncs run one at a time: each waits for this. */

@@ -5,7 +5,9 @@ import { PartRerun } from "./define-part.ts";
 import { PendingPartOutcome } from "#src/dev/kernel/protocol.js";
 import { partsRegistry } from "./part-group.ts";
 import { orderedParts, startPart, stopPart } from "./part-lifecycle.ts";
+import { comparableModule, partModule } from "./part-module.ts";
 import { wiringSignature } from "./wiring-signature.ts";
+import type { DevSwapReport } from "#src/dev/runtime/swap-report.js";
 import { onDevSwap } from "#src/dev/runtime/swap-report.js";
 
 /** Where a part stands, as `listParts` tells it. */
@@ -65,8 +67,9 @@ function markPending({ group, name, reason }: {
 
 // A part restarts when its wiring changed or a part it uses restarts; an ASKED
 // one is only marked pending, and the parts that use it keep running as they are
-function planOf({ group, parts, mayRun, forced }: {
+function planOf({ group, parts, mayRun, forced, changedModules }: {
   readonly group: PartGroup;
+  readonly changedModules: ReadonlySet<string>;
   readonly parts: readonly Part[];
   readonly mayRun: (name: string) => boolean;
   readonly forced: string | undefined;
@@ -82,7 +85,10 @@ function planOf({ group, parts, mayRun, forced }: {
   for (const part of parts) {
     const running = group.running.get(part.name);
     const isUsingRestarted = (part.uses ?? []).some(use => starts.has(use));
-    const isChanged = running !== undefined && (part.name === forced || wiringSignature(part) !== running.signature);
+    const module = partModule(part);
+    const isModuleSaved = module !== undefined && changedModules.has(module);
+    const isChanged = running !== undefined
+      && (part.name === forced || isModuleSaved || wiringSignature(part) !== running.signature);
     const isAffected = running === undefined || isChanged || isUsingRestarted;
     if (!isAffected) {
       group.pending.delete(part.name);
@@ -160,26 +166,60 @@ async function startAll({ group, parts, starts }: {
       continue;
     }
 
-    try {
-      const value = await startPart({
-        group,
-        part
-      });
-      group.running.set(part.name, {
-        part,
-        value,
-        signature: wiringSignature(part)
-      });
-      group.pending.delete(part.name);
-      group.say(`part ${part.name} started`);
-    } catch (error) {
-      group.say(`part ${part.name} threw while it started: ${messageOf(error)}`);
+    const isStarted = await tryStart({
+      group,
+      part,
+      signature: wiringSignature(part)
+    });
+    if (isStarted) {
+      continue;
+    }
+
+    // A part whose new start throws stays up on the last definition that worked, and is tried again at the next save
+    const worked = group.lastWorking.get(part.name);
+    if (worked === undefined || worked === part) {
+      continue;
+    }
+
+    const isRestored = await tryStart({
+      group,
+      part: worked,
+      signature: ""
+    });
+    if (isRestored) {
+      group.say(`part ${part.name} runs its last working definition again; save to try the new one`);
     }
   }
 }
 
-async function reconcile({ group, mayRun, forced }: {
+async function tryStart({ group, part, signature }: {
   readonly group: PartGroup;
+  readonly part: Part;
+  readonly signature: string;
+}) {
+  try {
+    const value = await startPart({
+      group,
+      part
+    });
+    group.running.set(part.name, {
+      part,
+      value,
+      signature
+    });
+    group.lastWorking.set(part.name, part);
+    group.pending.delete(part.name);
+    group.say(`part ${part.name} started`);
+    return true;
+  } catch (error) {
+    group.say(`part ${part.name} threw while it started: ${messageOf(error)}`);
+    return false;
+  }
+}
+
+async function reconcile({ group, mayRun, forced, changedModules = new Set() }: {
+  readonly group: PartGroup;
+  readonly changedModules?: ReadonlySet<string>;
   readonly mayRun: (name: string) => boolean;
   readonly forced?: string;
 }) {
@@ -195,7 +235,8 @@ async function reconcile({ group, mayRun, forced }: {
     group,
     parts,
     mayRun,
-    forced
+    forced,
+    changedModules
   });
   await stopAll({
     group,
@@ -207,6 +248,7 @@ async function reconcile({ group, mayRun, forced }: {
     parts,
     starts
   });
+  return starts.size;
 }
 
 function enqueue({ group, task }: {
@@ -249,13 +291,28 @@ export function startParts(group: PartGroup) {
  * @param group - The group.
  * @returns Resolves when the sync is done.
  */
-function syncParts(group: PartGroup) {
+function syncParts({ group, report }: {
+  readonly group: PartGroup;
+  readonly report: DevSwapReport;
+}) {
+  const changedModules = new Set(report.modules.map(comparableModule));
   return enqueue({
     group,
-    task: () => reconcile({
-      group,
-      mayRun: () => false
-    })
+    async task() {
+      const restarted = await reconcile({
+        group,
+        mayRun: () => false,
+        changedModules
+      });
+      const isUnapplied = restarted === 0 && report.modules.length > 0 && group.running.size > 0;
+      if (isUnapplied) {
+        group.say(
+          `swapped ${report.modules.length} module(s); no part of ${group.name} restarted, so a new top-level statement `
+          + `in a module a part calls has not run: save the file of the part (${[...group.running.keys()].join(", ")}) `
+          + "or start the app again"
+        );
+      }
+    }
   });
 }
 
@@ -267,8 +324,11 @@ function syncParts(group: PartGroup) {
  */
 export function watchParts(group: PartGroup) {
   group.unwatch?.();
-  group.unwatch = onDevSwap(() => {
-    void syncParts(group);
+  group.unwatch = onDevSwap(report => {
+    void syncParts({
+      group,
+      report
+    });
   });
 }
 

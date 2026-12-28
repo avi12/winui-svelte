@@ -52,6 +52,7 @@ should return the module's current list
 | A `const` of the module | Closures read the new value; a `start` that read it is not run again |
 | The statements of `start` or `stop`, a comment among them included | That part and every part that uses it, in reverse order down and in order up |
 | `uses` or `rerun` of a part | The same |
+| The module a part is declared in | That part, even when `start` reads the same |
 | An import, or a part next to it | Nothing; a new part starts |
 | A part removed from the list | It stops |
 | `main` of `defineBackground` | Nothing, and the swap report says `main` changed and was not run again |
@@ -61,6 +62,26 @@ The wiring signature that decides this is the text of `start` and `stop`, plus
 The numbers in the names the hot swap makes up (`__vite_ssr_import_0__`,
 `__winuiScope1`, `__winuiCopy1`) and the `site` of a closure do not count, so
 adding an import or a sibling part above a part is no edit of it
+
+## Parts declared in other modules
+
+A list written as an array (`parts: [storage, tray]`) holds the objects the
+entry file made, and a save of `parts/window.ts` does not evaluate the entry
+again, so the array keeps the old part
+Give `parts` as a function and it is read again at every swap, through the
+live bindings of the imports
+
+```ts
+import { storage } from "./parts/storage.ts";
+import { tray } from "./parts/tray.ts";
+
+export default defineBackground({ parts: () => [storage, tray] });
+```
+
+A save of the module that declares a part restarts that part
+A new top-level statement in a module a part only calls is swapped in, and
+nothing runs it: when a swap restarts no part, the dev log says so and names
+the parts; save the part's own file, or start the app again
 
 What the signature cannot see:
 
@@ -163,9 +184,10 @@ A list that breaks this is refused whole, and the running parts stay as they are
 
 ## When a part fails
 
-A `start` that throws leaves that part down and its dependents with it; the
-error goes to the dev log, and the next save starts every part that is down,
-whichever file you save
+A `start` that throws is logged, and the part runs the last definition that
+worked again, with the parts that use it; the next save tries the new one
+(the first start of a part has no earlier definition, so it stays down until a
+save starts it)
 A `stop` that throws is logged, and the part starts again anyway, with no
 `previous`
 Saves are applied one at a time

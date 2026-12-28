@@ -53,6 +53,7 @@ export async function runParts({ name, parts, args = [], isDev = __WINUI_DEV__, 
     definitions: parts,
     running: new Map(),
     carried: new Map(),
+    lastWorking: new Map(),
     pending: new Map(),
     queue: Promise.resolve(),
     say: report

@@ -63,3 +63,22 @@ test("defineBackground starts its parts before main, and takes new parts at a sw
   await partsRegistry().groups.get(BACKGROUND_PARTS)?.queue;
   assert.deepEqual(events, ["storage", "main", "tray"]);
 });
+
+test("defineBackground takes parts as a function that is read again at each swap, so a part from another module is the new one", async () => {
+  const events: string[] = [];
+  let storage = recording({
+    name: "storage",
+    events
+  });
+  const options = { parts: () => [storage] };
+  await defineBackground(options).main(CONTEXT);
+  assert.deepEqual(events, ["storage"]);
+
+  storage = definePart({
+    name: "storage",
+    start: () => events.push("storage v2")
+  });
+  commitSwap({ modules: [] });
+  await partsRegistry().groups.get(BACKGROUND_PARTS)?.queue;
+  assert.deepEqual(events, ["storage", "storage v2"]);
+});

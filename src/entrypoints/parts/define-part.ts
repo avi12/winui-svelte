@@ -1,3 +1,5 @@
+import { rememberPartModule } from "./part-module.ts";
+
 /** When the dev server may run a part again, and when only a person may. */
 export const PartRerun = {
   /** A save that changes the part's wiring stops it and starts it again. */
@@ -79,5 +81,9 @@ export function definePart<TValue, TUses extends UsedValues = UsedValues>(option
     ...options,
     kind: "part"
   };
+  if (__WINUI_DEV__) {
+    rememberPartModule(part);
+  }
+
   return part;
 }
