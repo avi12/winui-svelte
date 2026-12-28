@@ -1,4 +1,3 @@
-import path from "node:path";
 import { FileKind, findProjectFiles } from "intellij-svelte/ide";
 
 import { isTypedProp } from "winui-svelte-ide/convert/typed-prop.ts";
@@ -12,13 +11,10 @@ import type { ResolvedPicture } from "winui-svelte-ide/pictures/picture-resolve.
 
 import { pictureHtml } from "#src/hover/picture-html.ts";
 import { remotePictures } from "#src/pictures/remote-pictures.ts";
+import { isOffsetIn } from "winui-svelte-ide/editing/offset-range.ts";
+import { relativePicturePath } from "winui-svelte-ide/pictures/picture-paths.ts";
 
 const ABOVE_PLATFORM = 100;
-
-function relativeFrom({ document, file }: { document: string; file: string }) {
-  const relative = path.relative(path.dirname(document), file).replaceAll("\\", "/");
-  return relative.startsWith(".") ? relative : `./${relative}`;
-}
 
 const STRING_LITERAL = /(["'`])([^"'`$]*)?/gu;
 
@@ -32,7 +28,11 @@ function stringRangeIn({ found, offset }: { found: AttributeValue; offset: numbe
         end: start + (literal[2] ?? "").length
       };
     })
-    .find(range => range.start <= offset && offset <= range.end);
+    .find(range => isOffsetIn({
+      start: range.start,
+      end: range.end,
+      offset
+    }));
 }
 
 function isPictureProp({ found, text, path: file }: { found: AttributeValue; text: string; path: string }) {
@@ -51,9 +51,17 @@ function isPictureProp({ found, text, path: file }: { found: AttributeValue; tex
  * (`icon="|"`) or a string of its expression (`icon={cond ? "|" : x}`). A plain string, or any other prop, has none.
  */
 async function pictureValueAt({ text, path: file, offset }: { text: string; path: string; offset: number }) {
-  const plain = scanAttributes(text).filter(found => found.valueStart <= offset && offset <= found.valueEnd);
+  const plain = scanAttributes(text).filter(found => isOffsetIn({
+    start: found.valueStart,
+    end: found.valueEnd,
+    offset
+  }));
   const expressions = scanExpressionAttributes(text).filter(
-    found => found.valueStart <= offset && offset <= found.valueEnd
+    found => isOffsetIn({
+      start: found.valueStart,
+      end: found.valueEnd,
+      offset
+    })
   );
   for (const found of [...plain, ...expressions]) {
     const isExpression = expressions.includes(found);
@@ -130,7 +138,7 @@ export async function pictureCompletion({ text, path: document, offset }: { text
   });
   return Promise.all(
     files.map(async file => {
-      const value = relativeFrom({
+      const value = relativePicturePath({
         document,
         file
       });

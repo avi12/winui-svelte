@@ -6,6 +6,7 @@ import { pictureTables } from "winui-svelte-ide/picture-sources/picture-spec.ts"
 import { expressionSpots, keySpots, plainSpots, uniqueSpots, Variant } from "winui-svelte-ide/picture-sources/picture-spots.ts";
 import { isTypedProp } from "winui-svelte-ide/convert/typed-prop.ts";
 import { isWinuiFile, projectRootOf } from "winui-svelte-ide/editing/winui-project.ts";
+import { isOffsetIn } from "winui-svelte-ide/editing/offset-range.ts";
 
 type Remote = Parameters<typeof loadPicture>[0]["remote"];
 
@@ -128,5 +129,14 @@ export function hoverGroup({ resolved, target }: {
   }).map(entry => ({
     entry,
     theme: entry.spot.variant === Variant.ANY ? "" : ` (for the ${entry.spot.variant} taskbar)`
+  }));
+}
+
+/** The resolved picture whose spot the offset is in, or undefined. */
+export function pictureAt({ pictures, offset }: { pictures: ResolvedPicture[]; offset: number }) {
+  return pictures.find(({ spot }) => isOffsetIn({
+    start: spot.start,
+    end: spot.end,
+    offset
   }));
 }

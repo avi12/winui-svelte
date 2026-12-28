@@ -1,4 +1,5 @@
 import { pictureTables } from "winui-svelte-ide/picture-sources/picture-spec.ts";
+import path from "node:path";
 
 export const PictureKind = {
   LOCAL: "local",
@@ -172,4 +173,10 @@ export function pictureTargetOf({ value, file, root }: {
       root
     })
   };
+}
+
+/** The `./`-prefixed, forward-slash path from a document's folder to a file. */
+export function relativePicturePath({ document, file }: { document: string; file: string }) {
+  const relative = path.relative(path.dirname(document), file).replaceAll("\\", "/");
+  return relative.startsWith(".") ? relative : `./${relative}`;
 }

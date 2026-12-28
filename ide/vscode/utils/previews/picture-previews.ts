@@ -1,6 +1,6 @@
 import { inlinePictureSvg, pictureCaption, PLACEHOLDER_SVG } from "winui-svelte-ide/pictures/picture-image.ts";
 import { PictureState } from "winui-svelte-ide/pictures/picture-load.ts";
-import { backgroundOf, hoverGroup } from "winui-svelte-ide/pictures/picture-resolve.ts";
+import { backgroundOf, hoverGroup, pictureAt } from "winui-svelte-ide/pictures/picture-resolve.ts";
 import type { ResolvedPicture } from "winui-svelte-ide/pictures/picture-resolve.ts";
 import { pictureTables } from "winui-svelte-ide/picture-sources/picture-spec.ts";
 import { imageUri } from "./image-uri.ts";
@@ -134,7 +134,10 @@ export function pictureHover({ document, position, resolved }: {
   resolved: Resolved;
 }) {
   const offset = document.offsetAt(position);
-  const found = resolved.find(entry => entry.spot.start <= offset && offset <= entry.spot.end);
+  const found = pictureAt({
+    pictures: resolved,
+    offset
+  });
   const hasNoPicture = found === undefined;
   if (hasNoPicture) {
     return undefined;

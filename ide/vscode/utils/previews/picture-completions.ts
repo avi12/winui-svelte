@@ -1,8 +1,9 @@
 import { CompletionItem, CompletionItemKind, MarkdownString, Range, workspace } from "vscode";
 import type { CompletionItemProvider, TextDocument } from "vscode";
 import type { ResolvedPicture } from "winui-svelte-ide/pictures/picture-resolve.ts";
-import path from "node:path";
 import { MOST_PICTURE_FILES, pictureGlob, skippedGlob } from "winui-svelte-ide/project/project-files.ts";
+import { pictureAt } from "winui-svelte-ide/pictures/picture-resolve.ts";
+import { relativePicturePath } from "winui-svelte-ide/pictures/picture-paths.ts";
 
 const documents = new WeakMap<CompletionItem, TextDocument>();
 const QUOTES = ["\"", "'", "`"];
@@ -12,14 +13,6 @@ interface Source {
   pictures: (document: TextDocument) => Promise<ResolvedPicture[]>;
   /** The hover text of one picture value, with its image. */
   describe: (request: { document: TextDocument; value: string }) => Promise<string>;
-}
-
-function relativeFrom({ document, file }: {
-  document: TextDocument;
-  file: string;
-}) {
-  const relative = path.relative(path.dirname(document.uri.fsPath), file).replaceAll("\\", "/");
-  return relative.startsWith(".") ? relative : `./${relative}`;
 }
 
 /** The characters that open the list inside a quoted picture value. */
@@ -33,7 +26,10 @@ export function pictureCompletionProvider({ pictures, describe }: Source) {
   return {
       async provideCompletionItems(document, position) {
         const offset = document.offsetAt(position);
-        const found = (await pictures(document)).find(({ spot }) => spot.start <= offset && offset <= spot.end);
+        const found = pictureAt({
+          pictures: await pictures(document),
+          offset
+        });
         if (found === undefined) {
           return undefined;
         }
@@ -47,8 +43,8 @@ export function pictureCompletionProvider({ pictures, describe }: Source) {
         const range = new Range(start, end);
         const files = await workspace.findFiles(pictureGlob(), skippedGlob(), MOST_PICTURE_FILES);
         return files.map(uri => {
-          const value = relativeFrom({
-            document,
+          const value = relativePicturePath({
+            document: document.uri.fsPath,
             file: uri.fsPath
           });
           const item = new CompletionItem(value, CompletionItemKind.File);
