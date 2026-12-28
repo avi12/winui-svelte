@@ -5,7 +5,6 @@ const WS_POPUP = 0x80000000;
 const WM_NULL = 0;
 const ASFW_ANY = 0xFFFFFFFF;
 const WM_CANCELMODE = 0x1F;
-const PM_REMOVE = 1;
 const MESSAGE_BYTES = 48;
 const MESSAGE_ALIGNMENT = 8;
 const MENU_TIMEOUT_MILLISECONDS = 60_000;
@@ -16,7 +15,6 @@ interface MenuThreadData {
   readonly windowStyle: number;
   readonly nullMessage: number;
   readonly anyProcess: number;
-  readonly removeFromQueue: number;
   readonly messageBytes: number;
   readonly messageAlignment: number;
 }
@@ -142,7 +140,7 @@ function runMenuThread(data: MenuThreadData) {
   // turn answers them.
   const messagePointer = unsafe.pointer(message.pointer().address);
   const noFlags = win32.u32(0);
-  const removeFromQueue = win32.u32(data.removeFromQueue);
+  const removeFromQueue = win32.u32(1);
   function takeQueue() {
     return win32.toNumber(peekMessage.invoke([messagePointer, none, noFlags, noFlags, removeFromQueue]).returnValue) !== 0;
   }
@@ -194,7 +192,6 @@ function spawnNative() {
     windowStyle: WS_POPUP,
     nullMessage: WM_NULL,
     anyProcess: ASFW_ANY,
-    removeFromQueue: PM_REMOVE,
     messageBytes: MESSAGE_BYTES,
     messageAlignment: MESSAGE_ALIGNMENT
   };
