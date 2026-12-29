@@ -96,7 +96,7 @@ interface Started {
  */
 export async function startHostKernel(options: HostKernelOptions) {
   const { root, environment = process.env } = options;
-  const board = createSwitchboard();
+  const board = createSwitchboard({ say });
   const moduleUrl = generationUrl({
     root,
     generationFile: options.generationFile

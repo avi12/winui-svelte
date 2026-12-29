@@ -8,6 +8,7 @@ import type { MessagePort } from "node:worker_threads";
 import { MessageChannel } from "node:worker_threads";
 
 const SETTLE_MILLISECONDS = 30;
+const RESEND_MILLISECONDS = 40;
 
 function settle() {
   return new Promise(resolve => setTimeout(resolve, SETTLE_MILLISECONDS));
@@ -203,4 +204,38 @@ test("a client added once a generation serves is attached at once, and one that 
   await settle();
   assert.equal(board.count(), 0);
   board.close();
+});
+
+test("a request that has had no answer for the limit is sent again, and the answer to either is taken once", async () => {
+  const said: string[] = [];
+  const board = createSwitchboard({
+    say: line => said.push(line),
+    resendMilliseconds: RESEND_MILLISECONDS
+  });
+  const dropper = fakeGeneration({
+    name: "dropper",
+    isHolding: true
+  });
+  board.switchTo(dropper.backend);
+  const channel = new MessageChannel();
+  board.addClient({
+    port: channel.port1,
+    environment: ClientKind.WINDOW
+  });
+  const answers: unknown[] = [];
+  channel.port2.on("message", message => answers.push(message));
+  channel.port2.postMessage(request("a"));
+  await new Promise(resolve => setTimeout(resolve, RESEND_MILLISECONDS * 2));
+  assert.ok(said.length >= 1, said.join("\n"));
+  assert.match(said[0] ?? "", /its request a in/u);
+  // The generation got the request twice, and its two answers reach the runner as one
+  assert.deepEqual(dropper.received.slice(0, 2), ["a", "a"]);
+  for (const answer of dropper.held) {
+    answer();
+  }
+
+  await settle();
+  assert.equal(answers.length, 1);
+  board.close();
+  channel.port2.close();
 });
