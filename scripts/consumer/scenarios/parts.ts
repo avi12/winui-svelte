@@ -191,8 +191,9 @@ export const partsSwap: Scenario = {
 
       await saved({
         edits: [["return { opened: \"two\" }", "throw new Error(\"no disk\")"]],
-        shown: /part storage threw while it started: no disk/u,
-        started: ["storage"]
+        // The failed start logs its own line before it throws; the last working one runs again with tray, which uses it
+        shown: /part storage threw while it started: no disk[^]*part storage runs its last working definition again/u,
+        started: ["storage", "storage", "tray"]
       });
       await saved({
         edits: [["throw new Error(\"no disk\")", "return { opened: \"three\" }"]],
