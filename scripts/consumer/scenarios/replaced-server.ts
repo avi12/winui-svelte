@@ -1,5 +1,7 @@
 import { Runtime } from "#scripts/consumer/consumer-app.ts";
+import type { ConsumerApp } from "#scripts/consumer/consumer-app.ts";
 import { startDev } from "./dev-run.ts";
+import type { DevProcess } from "./dev-run.ts";
 import { helloFile, writeHello } from "./hello.ts";
 import { BACKGROUND_FILE, LABEL_FILE, labelModule } from "./label.ts";
 import type { Scenario } from "./scenario.ts";
@@ -73,35 +75,67 @@ export default defineBackground({
 `;
 }
 
+// Starts the app, waits until its window and its part run, and stops it once `run` ends
+async function whileRunning({ app, runtime, run }: {
+  readonly app: ConsumerApp;
+  readonly runtime: Runtime;
+  readonly run: (dev: DevProcess) => Promise<void>;
+}) {
+  writeHello(app);
+  app.write({
+    file: "vite.config.ts",
+    text: helloFile("vite.config.ts")
+  });
+  app.write({
+    file: "main.ts",
+    text: helloFile("main.ts")
+  });
+  const dev = startDev({
+    app,
+    runtime,
+    files: {
+      [CONFIG_FILE]: WINUI_CONFIG,
+      [WORKER_FILE]: WORKER,
+      [LABEL_FILE]: labelModule("one"),
+      [BACKGROUND_FILE]: background(0)
+    }
+  });
+  try {
+    await dev.shows(/storage begins round0/u);
+    await dev.shows(/title /u);
+    await sleep(SETTLE_MILLISECONDS);
+    await run(dev);
+  } finally {
+    dev.stop();
+  }
+}
+
+async function expectSaveApplied({ app, dev, round }: {
+  readonly app: ConsumerApp;
+  readonly dev: DevProcess;
+  readonly round: number;
+}) {
+  const saved = performance.now();
+  app.write({
+    file: BACKGROUND_FILE,
+    text: background(round)
+  });
+  await dev.shows(new RegExp(`storage begins round${round}`, "u"));
+  const milliseconds = performance.now() - saved;
+  if (milliseconds > SAVE_LIMIT_MILLISECONDS) {
+    throw new Error(`round ${round}: the save was applied after ${(milliseconds / MILLISECONDS_PER_SECOND).toFixed(1)} s`);
+  }
+}
+
 /** 0.3.0 held a save for about two minutes after two replacements of the server within a second. */
 export const savesAfterReplacements: Scenario = {
   name: "a part saved after two quick replacements of the dev server is applied at once",
   // Under Bun a background runs its bundle, which a save does not reach
   runtimes: [Runtime.NODE],
-  async run({ app, runtime }) {
-    writeHello(app);
-    app.write({
-      file: "vite.config.ts",
-      text: helloFile("vite.config.ts")
-    });
-    app.write({
-      file: "main.ts",
-      text: helloFile("main.ts")
-    });
-    const dev = startDev({
-      app,
-      runtime,
-      files: {
-        [CONFIG_FILE]: WINUI_CONFIG,
-        [WORKER_FILE]: WORKER,
-        [LABEL_FILE]: labelModule("one"),
-        [BACKGROUND_FILE]: background(0)
-      }
-    });
-    try {
-      await dev.shows(/storage begins round0/u);
-      await dev.shows(/title /u);
-      await sleep(SETTLE_MILLISECONDS);
+  run: ({ app, runtime }) => whileRunning({
+    app,
+    runtime,
+    async run(dev) {
       for (let round = 1; round <= ROUNDS; round++) {
         app.write({
           file: BUSY_FILE,
@@ -123,19 +157,46 @@ export const savesAfterReplacements: Scenario = {
           throw new Error(`round ${round}: the server was not replaced:\n${dev.matches(/^.*$/gmu).slice(-30).join("\n")}`);
         }
 
-        const saved = performance.now();
-        app.write({
-          file: BACKGROUND_FILE,
-          text: background(round)
+        await expectSaveApplied({
+          app,
+          dev,
+          round
         });
-        await dev.shows(new RegExp(`storage begins round${round}`, "u"));
-        const milliseconds = performance.now() - saved;
-        if (milliseconds > SAVE_LIMIT_MILLISECONDS) {
-          throw new Error(`round ${round}: the save was applied after ${(milliseconds / MILLISECONDS_PER_SECOND).toFixed(1)} s`);
-        }
       }
-    } finally {
-      dev.stop();
     }
-  }
+  })
+};
+
+const FIRST_GAP_MILLISECONDS = 1500;
+const SECOND_GAP_MILLISECONDS = 2000;
+const SPACED_ROUNDS = 3;
+
+/** A save that lands while the second of two replacements waits for the threads (PC Wellbeing's timing: 1.5 s, then 2 s) was held until the next change of the config. */
+export const savesBetweenSpacedReplacements: Scenario = {
+  name: "a part saved while the second replacement of the dev server waits is applied at once",
+  runtimes: [Runtime.NODE],
+  run: ({ app, runtime }) => whileRunning({
+    app,
+    runtime,
+    async run(dev) {
+      for (let round = 1; round <= SPACED_ROUNDS; round++) {
+        app.write({
+          file: CONFIG_FILE,
+          text: `${WINUI_CONFIG}${"\n".repeat(round * 2 + 1)}`
+        });
+        await sleep(FIRST_GAP_MILLISECONDS);
+        app.write({
+          file: CONFIG_FILE,
+          text: `${WINUI_CONFIG}${"\n".repeat(round * 2 + 2)}`
+        });
+        await sleep(SECOND_GAP_MILLISECONDS);
+        await expectSaveApplied({
+          app,
+          dev,
+          round
+        });
+        await sleep(SETTLE_MILLISECONDS);
+      }
+    }
+  })
 };
