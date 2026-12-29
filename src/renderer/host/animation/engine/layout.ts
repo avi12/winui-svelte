@@ -2,6 +2,7 @@ import { PoseField } from "#src/renderer/host/animation/keyframes.js";
 import type { Layer, MotionControl, MotionNode, MotionState } from "./motion-types.ts";
 import type { createFrames } from "./frames.ts";
 import { controlOf, numberOf, strokeThicknessOf } from "./field-access.ts";
+import { duringForcedLayout } from "#src/renderer/host/forced-layout.js";
 import { read } from "#src/renderer/host/values/reflect.js";
 import { addLayer, boxStyleOf, removeLayer, render } from "./pose-layers.ts";
 import { isCallable, NO_TRANSFORM } from "./motion-types.ts";
@@ -156,7 +157,7 @@ export function createMeasures(stateFor: (node: MotionNode) => MotionState) {
     // this tick has no size until WinUI's next one, so slide's intro would grow it to 0
     const updateLayout = control === null ? undefined : read(control, "updateLayout");
     if (isCallable(updateLayout)) {
-      updateLayout.call(control);
+      duringForcedLayout(() => updateLayout.call(control));
     }
 
     const isInFlow = state.flowLayer === null && flowAxisOf(node) !== null;

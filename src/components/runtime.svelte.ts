@@ -8,6 +8,7 @@ import { followedLinker } from "#src/dev/component-swap/link-slot.js";
 import type { AttachedModules } from "#src/components/generated/attached/owners.js";
 import type { Snippet } from "svelte";
 import { isValue } from "#src/components/xaml/linker-values.js";
+import { writeOutsideForcedLayout } from "#src/renderer/host/forced-layout.js";
 import { isStructureSyncing } from "#src/renderer/host/structure-sync.js";
 import { tick, untrack } from "svelte";
 
@@ -398,19 +399,21 @@ export class Linker {
       return;
     }
 
-    const current = read();
-    const isChanged = current !== bound[key];
-    if (isChanged) {
-      bound[key] = current;
-      // The app has had its say on the change (its setter, its handlers):
-      // when the prop does not hold what the control shows, the app refused it.
-      void tick().then(() => {
-        const isRefused = this.isLinked && bound[key] !== read();
-        if (isRefused) {
-          restore();
-        }
-      });
-    }
+    writeOutsideForcedLayout(() => {
+      const current = read();
+      const isChanged = current !== bound[key];
+      if (isChanged) {
+        bound[key] = current;
+        // The app has had its say on the change (its setter, its handlers):
+        // when the prop does not hold what the control shows, the app refused it.
+        void tick().then(() => {
+          const isRefused = this.isLinked && bound[key] !== read();
+          if (isRefused) {
+            restore();
+          }
+        });
+      }
+    });
   }
 
   private write({ origin, action }: {

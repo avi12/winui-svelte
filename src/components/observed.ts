@@ -1,4 +1,5 @@
 import type { Linker } from "./runtime.svelte.ts";
+import { writeOutsideForcedLayout } from "#src/renderer/host/forced-layout.js";
 
 // State the app only reads. A function of its own rather than a Linker method,
 // so an app that uses no control with observed state does not bundle it.
@@ -16,11 +17,13 @@ export function observe<Bound extends object, Key extends keyof Bound>({ link, b
   subscribers: readonly ((handler: () => void) => () => void)[];
 }) {
   function publish() {
-    const current = read();
-    const isChanged = current !== bound[key];
-    if (isChanged) {
-      bound[key] = current;
-    }
+    writeOutsideForcedLayout(() => {
+      const current = read();
+      const isChanged = current !== bound[key];
+      if (isChanged) {
+        bound[key] = current;
+      }
+    });
   }
 
   publish();
