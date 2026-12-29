@@ -1,6 +1,6 @@
 import type { Part } from "./define-part.ts";
 import { PartStopReason } from "./define-part.ts";
-import type { FollowedSnapshot, PartGroup } from "./part-group.ts";
+import type { FollowedSnapshot, PartGroup, RunningPart } from "./part-group.ts";
 import { PartRerun } from "./define-part.ts";
 import { PendingPartOutcome } from "#src/dev/kernel/protocol.js";
 import { partsRegistry } from "./part-group.ts";
@@ -80,15 +80,103 @@ function markPending({ group, name, reason }: {
   readonly reason: string;
 }) {
   if (group.pending.get(name) === reason) {
-    return;
+    return false;
   }
 
   group.pending.set(name, reason);
   group.say(`part ${name} is pending (${reason}): run it with \`winui part ${name}\` or start the app again`);
+  return true;
+}
+
+function markPendingPart({ group, part, isRunning, isChanged }: {
+  readonly group: PartGroup;
+  readonly part: Part;
+  readonly isRunning: boolean;
+  readonly isChanged: boolean;
+}) {
+  return markPending({
+    group,
+    name: part.name,
+    reason: pendingReason({
+      isRunning,
+      isChanged
+    })
+  });
+}
+
+function isPartChanged({ part, running, forced, changedModules }: {
+  readonly part: Part;
+  readonly running: RunningPart | undefined;
+  readonly forced: string | undefined;
+  readonly changedModules: ReadonlySet<string>;
+}) {
+  if (running === undefined) {
+    return false;
+  }
+
+  const module = partModule(part);
+  const isModuleSaved = module !== undefined && changedModules.has(module);
+  return part.name === forced || isModuleSaved || wiringSignature(part) !== running.signature
+    || isFollowedChanged({
+      part,
+      before: running.followed
+    });
+}
+
+// Plans one part: it restarts, is marked pending (an ASKED one), or is left alone
+function planPart({ group, part, mayRun, forced, changedModules, plan }: {
+  readonly group: PartGroup;
+  readonly part: Part;
+  readonly changedModules: ReadonlySet<string>;
+  readonly mayRun: (name: string) => boolean;
+  readonly forced: string | undefined;
+  readonly plan: {
+    readonly stops: Set<string>;
+    readonly starts: Set<string>;
+    readonly pended: Set<string>;
+  };
+}) {
+  const running = group.running.get(part.name);
+  const isUsingRestarted = (part.uses ?? []).some(use => plan.starts.has(use));
+  const isChanged = isPartChanged({
+    part,
+    running,
+    forced,
+    changedModules
+  });
+  const isAffected = running === undefined || isChanged || isUsingRestarted;
+  if (!isAffected) {
+    group.pending.delete(part.name);
+    return;
+  }
+
+  if (!isAllowed({
+    part,
+    mayRun
+  })) {
+    const isNewlyPending = markPendingPart({
+      group,
+      part,
+      isRunning: running !== undefined,
+      isChanged
+    });
+    if (isNewlyPending) {
+      plan.pended.add(part.name);
+    }
+
+    return;
+  }
+
+  plan.starts.add(part.name);
+
+  if (running !== undefined) {
+    plan.stops.add(part.name);
+  }
 }
 
 // A part restarts when its wiring changed or a part it uses restarts; an ASKED
 // one is only marked pending, and the parts that use it keep running as they are
+// `pended` holds the parts this save made pending; one that waited before it is not counted again
 function planOf({ group, parts, mayRun, forced, changedModules }: {
   readonly group: PartGroup;
   readonly changedModules: ReadonlySet<string>;
@@ -99,7 +187,6 @@ function planOf({ group, parts, mayRun, forced, changedModules }: {
   const names = new Set(parts.map(part => part.name));
   const stops = new Set([...group.running.keys()].filter(name => !names.has(name)));
   const starts = new Set<string>();
-  // The parts a save reached that wait to be asked for (marked pending now, or already)
   const pended = new Set<string>();
   for (const name of stops) {
     group.pending.delete(name);
@@ -107,43 +194,18 @@ function planOf({ group, parts, mayRun, forced, changedModules }: {
   }
 
   for (const part of parts) {
-    const running = group.running.get(part.name);
-    const isUsingRestarted = (part.uses ?? []).some(use => starts.has(use));
-    const module = partModule(part);
-    const isModuleSaved = module !== undefined && changedModules.has(module);
-    const isChanged = running !== undefined
-      && (part.name === forced || isModuleSaved || wiringSignature(part) !== running.signature
-        || isFollowedChanged({
-          part,
-          before: running.followed
-        }));
-    const isAffected = running === undefined || isChanged || isUsingRestarted;
-    if (!isAffected) {
-      group.pending.delete(part.name);
-      continue;
-    }
-
-    if (!isAllowed({
+    planPart({
+      group,
       part,
-      mayRun
-    })) {
-      pended.add(part.name);
-      markPending({
-        group,
-        name: part.name,
-        reason: pendingReason({
-          isRunning: running !== undefined,
-          isChanged
-        })
-      });
-      continue;
-    }
-
-    starts.add(part.name);
-
-    if (running !== undefined) {
-      stops.add(part.name);
-    }
+      mayRun,
+      forced,
+      changedModules,
+      plan: {
+        stops,
+        starts,
+        pended
+      }
+    });
   }
 
   return {

@@ -612,3 +612,30 @@ test("a save that reached no part still says that no part restarted", async () =
   });
   assert.ok(lines.some(line => line.includes("no part of")), lines.join("\n"));
 });
+
+test("a part that was pending before a save that reached no part does not hide that no part restarted", async () => {
+  const events: string[] = [];
+  const asked = fake({
+    name: "migrations",
+    events,
+    rerun: PartRerun.ASKED
+  });
+  const storage = () => fake({
+    name: "storage",
+    events
+  });
+  await begin([storage()]);
+  const lines: string[] = [];
+  groupOf().say = line => lines.push(line);
+  await saveModule({
+    parts: [storage(), asked],
+    module: "/src/migrations.ts"
+  });
+  assert.ok(lines.some(line => line.includes("part migrations is pending (not started)")), lines.join("\n"));
+  lines.length = 0;
+  await saveModule({
+    parts: [storage(), asked],
+    module: "/src/other.ts"
+  });
+  assert.ok(lines.some(line => line.includes("no part of")), lines.join("\n"));
+});
