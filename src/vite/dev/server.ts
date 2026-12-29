@@ -18,6 +18,7 @@ import { heldLine } from "./live/dependencies/swap-policy.ts";
 import { SwapEventKind } from "./swap/state/swap-state.ts";
 import { urlVersions } from "./live/url-versions.ts";
 import { missedWritesPlugin } from "./live/missed-writes.ts";
+import { analyzedWritesPlugin } from "./live/analyzed-writes.ts";
 import { movedDependenciesPlugin } from "./live/moved-dependencies.ts";
 import { packageBuildPlugin, packageBuilt } from "./live/package-build.ts";
 import { externalVersions } from "./live/external-versions.ts";
@@ -276,6 +277,7 @@ export async function startModuleServer(options: ModuleServerOptions) {
       stampLoadedPlugin(stamps),
       settledReadPlugin(),
       missedWritesPlugin(),
+      analyzedWritesPlugin(),
       movedDependenciesPlugin(),
       missingImportsPlugin(),
       cause.plugin,
