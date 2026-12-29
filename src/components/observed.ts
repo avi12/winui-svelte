@@ -28,7 +28,7 @@ export function observe<Bound extends object, Key extends keyof Bound>({ link, b
   }
 
   const guardedPublish = guarded({
-    origin: "change of observed state",
+    origin: "observed state",
     callback: publish
   });
   publish();

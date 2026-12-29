@@ -32,7 +32,7 @@ export function writeOutsideForcedLayout(write: () => void) {
   }
 
   const guardedWrite = guarded({
-    origin: "write of a bound prop after a forced layout",
+    origin: "layout write",
     callback: write
   });
   queueMicrotask(guardedWrite);
