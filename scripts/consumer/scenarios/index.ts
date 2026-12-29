@@ -6,7 +6,7 @@ import { installs } from "./install.ts";
 import { serverFileTakenLive } from "./server.ts";
 import { overlayStaysOpen } from "./overlay.ts";
 import { partsSwap } from "./parts.ts";
-import { savesAfterReplacements, savesBetweenSpacedReplacements } from "./replaced-server.ts";
+import { savesAfterRandomReplacements, savesAfterReplacements, savesBetweenSpacedReplacements } from "./replaced-server.ts";
 import { scaffoldedApp } from "./scaffold.ts";
 import type { Scenario } from "./scenario.ts";
 import { everyModule } from "./serve-modules.ts";
@@ -24,6 +24,7 @@ export const SCENARIOS: readonly Scenario[] = [
   partsSwap,
   savesAfterReplacements,
   savesBetweenSpacedReplacements,
+  savesAfterRandomReplacements,
   overlayStaysOpen,
   workerSwap,
   windowWorkerSwap,

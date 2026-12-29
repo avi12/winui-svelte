@@ -200,3 +200,58 @@ export const savesBetweenSpacedReplacements: Scenario = {
     }
   })
 };
+
+const BULK_FILES = 3000;
+const BULK_FOLDER = "bulk";
+const RANDOM_ROUNDS = 15;
+const RANDOM_CONFIG_SAVES = 3;
+const MIN_GAP_MILLISECONDS = 300;
+const GAP_SPREAD_MILLISECONDS = 3200;
+const SEED = 11;
+const LCG_MULTIPLIER = 1_103_515_245;
+const LCG_INCREMENT = 12_345;
+const LCG_MODULUS = 2 ** 31;
+
+// The same gaps on every run, so a failure can be run again
+function gaps() {
+  let state = SEED;
+  return () => {
+    state = (state * LCG_MULTIPLIER + LCG_INCREMENT) % LCG_MODULUS;
+    return MIN_GAP_MILLISECONDS + state % GAP_SPREAD_MILLISECONDS;
+  };
+}
+
+/** The watcher of each new server is blind while it scans a big folder, and its `ready` says nothing of it: a save after any number of replacements was lost. */
+export const savesAfterRandomReplacements: Scenario = {
+  name: "a part saved after config saves at random gaps, in a big app folder, is applied",
+  runtimes: [Runtime.NODE],
+  run: ({ app, runtime }) => whileRunning({
+    app,
+    runtime,
+    async run(dev) {
+      for (let i = 0; i < BULK_FILES; i++) {
+        app.write({
+          file: `${BULK_FOLDER}/file-${i}.txt`,
+          text: `${i}\n`
+        });
+      }
+
+      const nextGap = gaps();
+      for (let round = 1; round <= RANDOM_ROUNDS; round++) {
+        for (let save = 1; save <= RANDOM_CONFIG_SAVES; save++) {
+          app.write({
+            file: CONFIG_FILE,
+            text: `${WINUI_CONFIG}${"\n".repeat(round * RANDOM_CONFIG_SAVES + save)}`
+          });
+          await sleep(nextGap());
+        }
+
+        await expectSaveApplied({
+          app,
+          dev,
+          round
+        });
+      }
+    }
+  })
+};
