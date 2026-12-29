@@ -2,76 +2,151 @@ import { readdirSync, statSync } from "node:fs";
 import path from "node:path";
 
 const CONFIG_FILE_PATTERN = /^winui\.config\.[cm]?[jt]s$/u;
+const LOOK_MILLISECONDS = 500;
+// The watcher of a new server says nothing of a file for a while (it scans a folder of 40,000 files for tens of seconds, and its `ready` cannot be trusted); this is how long the server looks itself
+const BLIND_MILLISECONDS = 30_000;
+const WATCHED_EVENTS = ["change", "add", "unlink"] as const;
 
 /** What a file held when a server generation last knew it: when it was written, and its size. */
 export type FileStamps = Readonly<Record<string, string>>;
 
-/** The minimum of a file watcher that `catchUp` needs. */
+/** The minimum of a file watcher that `watch` needs. */
 interface Watcher {
   readonly emit: (event: string, ...details: string[]) => unknown;
+  readonly on: (event: string, listener: (file: string) => void) => unknown;
   readonly once: (event: "ready", listener: () => void) => unknown;
 }
 
-function stampOf(file: string) {
+/**
+ * When a file was last written, and its size.
+ *
+ * @param file - The file.
+ * @returns The stamp, or undefined once the file is gone.
+ */
+export function stampOf(file: string) {
   const stats = statSync(file, { throwIfNoEntry: false });
   return stats === undefined ? undefined : `${stats.mtimeMs} ${stats.size}`;
 }
 
 /**
- * The stamps of the files a replacing server generation must not lose a write
- * to: the app's config file and every file in the module graphs.
+ * What one server generation knows of its files' writes: the stamps it
+ * inherited, those of the files it loads, and the writes its watcher told it
+ * of. The next generation is handed all of it, so a write that nobody told of
+ * (the watcher of each generation is blind for a while after it starts) is
+ * still found by whichever generation follows, however many replace each
+ * other before the watcher has seen the file.
  *
- * @param root - The app's folder.
- * @param files - The files the server loaded.
- * @returns The stamp of each file that exists.
+ * @param inherited - The stamps the generation before this one handed over.
+ * @returns `noteLoaded` (a file the server loads), `take` (the hand-over) and `watch` (looks for writes the watcher misses) and `stop`.
  */
-export function takeStamps({ root, files }: {
-  readonly root: string;
-  readonly files: Iterable<string>;
-}) {
-  const configFiles = readdirSync(root).filter(name => CONFIG_FILE_PATTERN.test(name)).map(name => path.join(root, name));
-  const stamps: Record<string, string> = {};
-  for (const file of [...configFiles, ...files]) {
-    const stamp = stampOf(file);
+export function createStamps({ inherited = {} }: {
+  readonly inherited?: FileStamps | undefined;
+} = {}) {
+  const known = new Map(Object.entries(inherited));
+  const stopper: { stop: () => void } = { stop() {} };
+
+  // A stamp already known wins over a new stat: a write nobody told of is then still seen next time
+  function learn(file: string) {
+    const resolved = path.resolve(file);
+    if (known.has(resolved)) {
+      return;
+    }
+
+    const stamp = stampOf(resolved);
     if (stamp !== undefined) {
-      stamps[path.resolve(file)] = stamp;
+      known.set(resolved, stamp);
     }
   }
 
-  return stamps;
-}
+  function record({ file, stamp }: {
+    readonly file: string;
+    readonly stamp: string | undefined;
+  }) {
+    if (stamp === undefined) {
+      known.delete(file);
+      return;
+    }
 
-/**
- * Tells the watcher's listeners of each file written, or removed, since
- * `stamps` was taken. A new watcher is still scanning the app's folder for a
- * long while after it exists (tens of seconds with 40,000 files), and says
- * nothing of a write that happens meanwhile; so this looks once at once and
- * again when the watcher is ready, by comparing, not by waiting only.
- *
- * @param watcher - The new server's watcher.
- * @param stamps - What the replaced server's files held.
- * @returns Nothing; the files are looked at now and when the watcher is ready.
- */
-export function catchUp({ watcher, stamps }: {
-  readonly watcher: Watcher;
-  readonly stamps: FileStamps;
-}) {
-  const pending = new Map(Object.entries(stamps));
-  function compare() {
-    for (const [file, before] of pending) {
-      const now = stampOf(file);
-      if (now === before) {
-        continue;
+    known.set(file, stamp);
+  }
+
+  return {
+    /**
+     * Stamps a file as the server loads it, before it reads it, so a write
+     * made while the watcher is still blind is seen against this stamp.
+     */
+    noteLoaded(file: string) {
+      learn(file);
+    },
+    /**
+     * The stamps of the files a replacing server generation must not lose a
+     * write to: the app's config file, every file in the module graphs and
+     * every file this generation inherited or was told of.
+     */
+    take({ root, files }: {
+      readonly root: string;
+      readonly files: Iterable<string>;
+    }) {
+      const configFiles = readdirSync(root).filter(name => CONFIG_FILE_PATTERN.test(name)).map(name => path.join(root, name));
+      for (const file of [...configFiles, ...files]) {
+        learn(file);
       }
 
-      pending.delete(file);
-      const event = now === undefined ? "unlink" : "change";
-      watcher.emit(event, file);
-      // chokidar says `all` itself, after the event; a listener of `all` is told the same way
-      watcher.emit("all", event, file);
-    }
-  }
+      return Object.fromEntries(known);
+    },
+    /**
+     * Tells the watcher's listeners of each known file written, or removed,
+     * since it was stamped: now, and every half second until the watcher can
+     * be trusted to have seen the app's folder (a time, since `ready` is
+     * not a sign of it). Writes the watcher does tell of update the stamps.
+     *
+     * The looking stops by itself, and never keeps the process alive.
+     */
+    watch(watcher: Watcher) {
+      for (const event of WATCHED_EVENTS) {
+        watcher.on(event, file => {
+          const resolved = path.resolve(file);
+          if (known.has(resolved)) {
+            record({
+              file: resolved,
+              stamp: stampOf(resolved)
+            });
+          }
+        });
+      }
 
-  compare();
-  watcher.once("ready", compare);
+      function compare() {
+        for (const [file, before] of known) {
+          const now = stampOf(file);
+          if (now === before) {
+            continue;
+          }
+
+          record({
+            file,
+            stamp: now
+          });
+          const event = now === undefined ? "unlink" : "change";
+          watcher.emit(event, file);
+          // chokidar says `all` itself, after the event; a listener of `all` is told the same way
+          watcher.emit("all", event, file);
+        }
+      }
+
+      compare();
+      const looks = setInterval(compare, LOOK_MILLISECONDS);
+      const end = setTimeout(() => clearInterval(looks), BLIND_MILLISECONDS);
+      looks.unref();
+      end.unref();
+      watcher.once("ready", compare);
+      stopper.stop = () => {
+        clearInterval(looks);
+        clearTimeout(end);
+      };
+    },
+    /** Stops the looking at once, when the server closes. */
+    stop() {
+      stopper.stop();
+    }
+  };
 }

@@ -1,4 +1,4 @@
-import { statSync } from "node:fs";
+import { stampOf } from "#src/dev/server/file-stamps.js";
 import type { Plugin } from "vite";
 
 /**
@@ -12,12 +12,6 @@ import type { Plugin } from "vite";
 const MISSED_WRITES_PLUGIN_NAME = "winui-svelte:missed-writes";
 // Past the watcher's 50 ms, with room for a busy thread
 const LOOK_AGAIN_MILLISECONDS = 100;
-
-// When a file was last written, and its size; undefined once it is gone.
-function stampOf(file: string) {
-  const stats = statSync(file, { throwIfNoEntry: false });
-  return stats === undefined ? undefined : `${stats.mtimeMs} ${stats.size}`;
-}
 
 /** Tells the server of a file written again too soon after a change for the watcher to say so. */
 export function missedWritesPlugin() {

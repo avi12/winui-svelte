@@ -2,7 +2,6 @@ import type { FromGeneration, GenerationData, ToGeneration } from "#src/dev/kern
 import { GenerationEvent, KernelCommand } from "#src/dev/kernel/protocol.js";
 import { devRunSetup, moduleServerConfig } from "#src/dev/workers/publish-config.js";
 import { startModuleServer } from "#src/vite/dev/server.js";
-import { catchUp } from "./file-stamps.ts";
 import type { ServerSnapshot } from "./snapshot.ts";
 import type { watchOwnFiles } from "./self-watch.ts";
 import path from "node:path";
@@ -113,12 +112,7 @@ export async function serve({ data, line, post, own }: ServeOptions) {
   });
 
   // The watcher is still scanning, and says nothing of what was written since the server before this one knew a file
-  if (inherited !== undefined) {
-    catchUp({
-      watcher: server.watcher,
-      stamps: inherited.stamps
-    });
-  }
+  server.watchStamps();
 
   async function stop() {
     await server.close();

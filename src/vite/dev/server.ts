@@ -3,7 +3,8 @@ import { runnerChannel, runnerClients } from "./hot-channel.ts";
 import { createInstallTransaction } from "./live/dependencies/install-transaction.ts";
 import { ClientKind } from "#src/dev/kernel/protocol.js";
 import type { ServerSnapshot } from "#src/dev/server/snapshot.js";
-import { takeStamps } from "#src/dev/server/file-stamps.js";
+import { createStamps } from "#src/dev/server/file-stamps.js";
+import { stampLoadedPlugin } from "./live/stamp-loaded.ts";
 import { restoreServerState, serverState } from "#src/dev/server/snapshot.js";
 import { createInstallGate } from "./live/dependencies/install-gate.ts";
 import { noteDeclared, settleInstall } from "./live/dependencies/install-wait.ts";
@@ -251,6 +252,7 @@ export async function startModuleServer(options: ModuleServerOptions) {
     });
   }
 
+  const stamps = createStamps({ inherited: options.inherited?.stamps });
   const versioned = urlVersions({
     externals,
     isNative
@@ -271,6 +273,7 @@ export async function startModuleServer(options: ModuleServerOptions) {
       }
     },
     plugins: [
+      stampLoadedPlugin(stamps),
       settledReadPlugin(),
       missedWritesPlugin(),
       movedDependenciesPlugin(),
@@ -365,6 +368,7 @@ export async function startModuleServer(options: ModuleServerOptions) {
   function closeAll() {
     const close = server.close.bind(server);
     server.close = async () => {
+      stamps.stop();
       closing.abort();
       stopHeldCopies();
       withdrawLink();
@@ -393,10 +397,12 @@ export async function startModuleServer(options: ModuleServerOptions) {
     },
     /** Has every thread take what this server answers (a replaced server's first act), all or none. */
     revalidate: applyEverywhere,
+    /** Looks for the writes the server's watcher is too late for (a new watcher is blind for a while), telling the watcher's listeners of each. */
+    watchStamps: () => stamps.watch(server.watcher),
     /** What the next server needs to go on from this one. */
     snapshot: () => serverState({
       externals,
-      stamps: takeStamps({
+      stamps: stamps.take({
         root: options.root,
         files: Object.values(server.environments).flatMap(({ moduleGraph }) => [...moduleGraph.fileToModulesMap.keys()])
       })

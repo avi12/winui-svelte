@@ -1,78 +1,177 @@
-import { catchUp, takeStamps } from "./file-stamps.ts";
+import { createStamps } from "./file-stamps.ts";
 import assert from "node:assert/strict";
 import { EventEmitter } from "node:events";
 import { appendFileSync, mkdtempSync, rmSync, unlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { test } from "node:test";
+import type { TestContext } from "node:test";
 
-function watched() {
+const LOOK_MILLISECONDS = 500;
+const BLIND_MILLISECONDS = 30_000;
+
+function app(context: TestContext) {
   const root = mkdtempSync(path.join(tmpdir(), "winui-stamps-"));
+  context.after(() => rmSync(root, {
+    recursive: true,
+    force: true
+  }));
   const graphFile = path.join(root, "part.ts");
+  const configFile = path.join(root, "winui.config.ts");
   writeFileSync(graphFile, "export const a = 1;\n");
-  writeFileSync(path.join(root, "winui.config.ts"), "export default {};\n");
-  const watcher = new EventEmitter();
-  const told: string[] = [];
-  watcher.on("all", (event: string, file: string) => told.push(`${event} ${path.basename(file)}`));
+  writeFileSync(configFile, "export default {};\n");
   return {
     root,
     graphFile,
-    watcher,
-    told,
-    stamps: takeStamps({
-      root,
-      files: [graphFile]
-    })
+    configFile
   };
 }
 
-test("the stamps hold the config file and the graph files", () => {
-  const { root, stamps } = watched();
-  try {
-    assert.deepEqual(Object.keys(stamps).map(file => path.basename(file)).toSorted((first, second) => first.localeCompare(second)), ["part.ts", "winui.config.ts"]);
-  } finally {
-    rmSync(root, {
-      recursive: true,
-      force: true
-    });
-  }
+// A generation's watcher that is silent about every file, and whose `ready` came long ago and said nothing
+function silentGeneration({ inherited }: { readonly inherited?: Readonly<Record<string, string>> | undefined } = {}) {
+  const watcher = new EventEmitter();
+  const told: string[] = [];
+  watcher.on("all", (event: string, file: string) => told.push(`${event} ${path.basename(file)}`));
+  const stamps = createStamps({ inherited });
+  return {
+    stamps,
+    watcher,
+    told
+  };
+}
+
+test("the stamps hold the config file and the graph files", context => {
+  const { root, graphFile } = app(context);
+  const stamps = createStamps().take({
+    root,
+    files: [graphFile]
+  });
+  assert.deepEqual(Object.keys(stamps).map(file => path.basename(file)).toSorted((first, second) => first.localeCompare(second)), ["part.ts", "winui.config.ts"]);
 });
 
-test("a file written, or removed, before the watcher is ready is told of when it is, once", () => {
-  const { root, graphFile, watcher, told, stamps } = watched();
-  try {
-    catchUp({
-      watcher,
-      stamps
-    });
-    assert.deepEqual(told, []);
-    appendFileSync(path.join(root, "winui.config.ts"), "\n");
-    unlinkSync(graphFile);
-    watcher.emit("ready");
-    watcher.emit("ready");
-    assert.deepEqual(Array.from<string>(told).toSorted((first, second) => first.localeCompare(second)), ["change winui.config.ts", "unlink part.ts"]);
-  } finally {
-    rmSync(root, {
-      recursive: true,
-      force: true
-    });
-  }
+test("a file written before the server took over is told of at once, and not again", context => {
+  context.mock.timers.enable({ apis: ["setInterval", "setTimeout"] });
+  const { root, graphFile } = app(context);
+  const inherited = createStamps().take({
+    root,
+    files: [graphFile]
+  });
+  appendFileSync(graphFile, "export const b = 2;\n");
+  const { stamps, watcher, told } = silentGeneration({ inherited });
+  stamps.watch(watcher);
+  watcher.emit("ready");
+  context.mock.timers.tick(LOOK_MILLISECONDS * 4);
+  assert.deepEqual(told, ["change part.ts"]);
 });
 
-test("a file written before the server took over is told of at once, and not again at ready", () => {
-  const { root, graphFile, watcher, told, stamps } = watched();
-  try {
-    appendFileSync(graphFile, "export const b = 2;\n");
-    catchUp({
-      watcher,
-      stamps
-    });
-    watcher.emit("ready");
-    assert.deepEqual(told, ["change part.ts"]);
-  } finally {
-    rmSync(root, {
-      recursive: true,
-      force: true
-    });
-  }
+test("a file removed while the watcher is blind is told of as removed", context => {
+  context.mock.timers.enable({ apis: ["setInterval", "setTimeout"] });
+  const { root, graphFile } = app(context);
+  const { stamps, watcher, told } = silentGeneration({
+    inherited: createStamps().take({
+      root,
+      files: [graphFile]
+    })
+  });
+  stamps.watch(watcher);
+  unlinkSync(graphFile);
+  context.mock.timers.tick(LOOK_MILLISECONDS);
+  assert.deepEqual(told, ["unlink part.ts"]);
+});
+
+test("a write the watcher never tells of, with ready already emitted, is found by looking", context => {
+  context.mock.timers.enable({ apis: ["setInterval", "setTimeout"] });
+  const { root, graphFile, configFile } = app(context);
+  const { stamps, watcher, told } = silentGeneration({
+    inherited: createStamps().take({
+      root,
+      files: [graphFile]
+    })
+  });
+  stamps.watch(watcher);
+  context.mock.timers.tick(LOOK_MILLISECONDS * 2);
+  assert.deepEqual(told, []);
+  appendFileSync(configFile, "\n");
+  context.mock.timers.tick(LOOK_MILLISECONDS);
+  assert.deepEqual(told, ["change winui.config.ts"]);
+});
+
+test("a write told of by nobody survives two replacements in a row, with no module requested between them", context => {
+  context.mock.timers.enable({ apis: ["setInterval", "setTimeout"] });
+  const { root, graphFile, configFile } = app(context);
+  const first = createStamps();
+  const handedFirst = first.take({
+    root,
+    files: [graphFile]
+  });
+  // The second generation has loaded nothing yet when its own successor is asked for the stamps
+  const second = silentGeneration({ inherited: handedFirst });
+  second.stamps.watch(second.watcher);
+  appendFileSync(configFile, "\n");
+  const handedSecond = second.stamps.take({
+    root,
+    files: []
+  });
+  const third = silentGeneration({ inherited: handedSecond });
+  third.stamps.watch(third.watcher);
+  assert.deepEqual(third.told, ["change winui.config.ts"]);
+});
+
+test("a file written after it was loaded and before the server was replaced is told of by the next one", context => {
+  context.mock.timers.enable({ apis: ["setInterval", "setTimeout"] });
+  const { root, graphFile } = app(context);
+  const first = createStamps();
+  first.noteLoaded(graphFile);
+  appendFileSync(graphFile, "export const b = 2;\n");
+  first.noteLoaded(graphFile);
+  const second = silentGeneration({
+    inherited: first.take({
+      root,
+      files: []
+    })
+  });
+  second.stamps.watch(second.watcher);
+  assert.deepEqual(second.told, ["change part.ts"]);
+});
+
+test("a write the watcher did tell of is not told of again", context => {
+  context.mock.timers.enable({ apis: ["setInterval", "setTimeout"] });
+  const { root, graphFile } = app(context);
+  const { stamps, watcher, told } = silentGeneration({
+    inherited: createStamps().take({
+      root,
+      files: [graphFile]
+    })
+  });
+  stamps.watch(watcher);
+  appendFileSync(graphFile, "export const b = 2;\n");
+  watcher.emit("change", graphFile);
+  context.mock.timers.tick(LOOK_MILLISECONDS * 4);
+  assert.deepEqual(told, []);
+});
+
+test("the looking stops after the blind time, and when told to", context => {
+  context.mock.timers.enable({ apis: ["setInterval", "setTimeout"] });
+  const { root, graphFile, configFile } = app(context);
+  const inherited = createStamps().take({
+    root,
+    files: [graphFile]
+  });
+  const late = silentGeneration({ inherited });
+  late.stamps.watch(late.watcher);
+  context.mock.timers.tick(BLIND_MILLISECONDS + LOOK_MILLISECONDS);
+  appendFileSync(configFile, "\n");
+  context.mock.timers.tick(LOOK_MILLISECONDS * 4);
+  assert.deepEqual(late.told, []);
+  const closed = silentGeneration({
+    inherited: createStamps().take({
+      root,
+      files: [graphFile]
+    })
+  });
+  closed.stamps.watch(closed.watcher);
+  closed.stamps.stop();
+  appendFileSync(graphFile, "export const c = 3;\n");
+  context.mock.timers.tick(LOOK_MILLISECONDS * 4);
+  assert.deepEqual(closed.told, []);
 });
