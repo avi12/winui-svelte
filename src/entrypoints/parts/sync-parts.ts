@@ -99,6 +99,8 @@ function planOf({ group, parts, mayRun, forced, changedModules }: {
   const names = new Set(parts.map(part => part.name));
   const stops = new Set([...group.running.keys()].filter(name => !names.has(name)));
   const starts = new Set<string>();
+  // The parts a save reached that wait to be asked for (marked pending now, or already)
+  const pended = new Set<string>();
   for (const name of stops) {
     group.pending.delete(name);
     group.carried.delete(name);
@@ -125,6 +127,7 @@ function planOf({ group, parts, mayRun, forced, changedModules }: {
       part,
       mayRun
     })) {
+      pended.add(part.name);
       markPending({
         group,
         name: part.name,
@@ -145,7 +148,8 @@ function planOf({ group, parts, mayRun, forced, changedModules }: {
 
   return {
     stops,
-    starts
+    starts,
+    pended
   };
 }
 
@@ -258,7 +262,7 @@ async function reconcile({ group, mayRun, forced, changedModules = new Set() }: 
     return;
   }
 
-  const { stops, starts } = planOf({
+  const { stops, starts, pended } = planOf({
     group,
     parts,
     mayRun,
@@ -275,7 +279,10 @@ async function reconcile({ group, mayRun, forced, changedModules = new Set() }: 
     parts,
     starts
   });
-  return starts.size;
+  return {
+    restarted: starts.size,
+    pended: pended.size
+  };
 }
 
 function enqueue({ group, task }: {
@@ -328,12 +335,13 @@ function syncParts({ group, report }: {
   return enqueue({
     group,
     async task() {
-      const restarted = await reconcile({
+      const outcome = await reconcile({
         group,
         mayRun: () => false,
         changedModules
       });
-      const isUnapplied = restarted === 0 && report.modules.length > 0 && group.running.size > 0;
+      // A part that went pending already said what is left to do: it is asked for, and its start runs the new code
+      const isUnapplied = outcome?.restarted === 0 && outcome.pended === 0 && report.modules.length > 0 && group.running.size > 0;
       if (isUnapplied) {
         group.say(
           `swapped ${report.modules.length} module(s); no part of ${group.name} restarted, so a new top-level statement `

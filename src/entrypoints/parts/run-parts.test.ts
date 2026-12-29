@@ -563,3 +563,52 @@ test("a swap that restarts no part says which part keeps its old top-level code"
   await groupOf().queue;
   assert.ok(lines.some(line => line.includes("window") && line.includes("no part")));
 });
+
+async function saveModule({ parts, module }: {
+  readonly parts: readonly Part[];
+  readonly module: string;
+}) {
+  await runParts({
+    name: GROUP,
+    parts: () => parts
+  });
+  commitSwap({ modules: [module] });
+  await groupOf().queue;
+}
+
+test("a save that made an ASKED part pending does not also say that no part restarted", async () => {
+  const events: string[] = [];
+  const asked = (text: string) => fake({
+    name: "migrations",
+    events,
+    rerun: PartRerun.ASKED,
+    text
+  });
+  await begin([asked("v1")]);
+  const lines: string[] = [];
+  groupOf().say = line => lines.push(line);
+  await saveModule({
+    parts: [asked("v2")],
+    module: "/src/migrations.ts"
+  });
+  assert.ok(lines.some(line => line.includes("part migrations is pending")), lines.join("\n"));
+  assert.ok(!lines.some(line => line.includes("no part of")), lines.join("\n"));
+});
+
+test("a save that reached no part still says that no part restarted", async () => {
+  const events: string[] = [];
+  await begin([fake({
+    name: "storage",
+    events
+  })]);
+  const lines: string[] = [];
+  groupOf().say = line => lines.push(line);
+  await saveModule({
+    parts: [fake({
+      name: "storage",
+      events
+    })],
+    module: "/src/other.ts"
+  });
+  assert.ok(lines.some(line => line.includes("no part of")), lines.join("\n"));
+});
