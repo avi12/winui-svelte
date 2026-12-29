@@ -2,7 +2,7 @@ import type { Part } from "./define-part.ts";
 
 const modules = new WeakMap<Part, string>();
 const STACK_FILE = /(file:\/\/\/[^\s()]+?|[A-Za-z]:[\\/][^\s()]+?)(?::\d+){2}\)?\s*$/u;
-const SKIPPED_FRAMES = 3;
+const OWN_FILE = /\/entrypoints\/parts\/(?:define-part|part-module)\.[cm]?[jt]s$/u;
 
 /**
  * The same file, written the same way: a `file:` URL or a path, forward
@@ -25,8 +25,8 @@ export function comparableModule(location: string) {
  * @param part - The part just defined.
  */
 export function rememberPartModule(part: Part) {
-  const frames = (new Error().stack ?? "").split("\n").slice(SKIPPED_FRAMES);
-  const found = frames.map(frame => STACK_FILE.exec(frame)?.[1]).find(file => file !== undefined);
+  const frames = (new Error().stack ?? "").split("\n");
+  const found = frames.map(frame => STACK_FILE.exec(frame)?.[1]).find(file => file !== undefined && !OWN_FILE.test(comparableModule(file)));
   if (found !== undefined) {
     modules.set(part, comparableModule(found));
   }
