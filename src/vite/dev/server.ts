@@ -3,6 +3,7 @@ import { runnerChannel, runnerClients } from "./hot-channel.ts";
 import { createInstallTransaction } from "./live/dependencies/install-transaction.ts";
 import { ClientKind } from "#src/dev/kernel/protocol.js";
 import type { ServerSnapshot } from "#src/dev/server/snapshot.js";
+import { deliveredWritesPlugin } from "./live/delivered-writes.ts";
 import { createStamps } from "#src/dev/server/file-stamps.js";
 import { stampLoadedPlugin } from "./live/stamp-loaded.ts";
 import { restoreServerState, serverState } from "#src/dev/server/snapshot.js";
@@ -275,6 +276,7 @@ export async function startModuleServer(options: ModuleServerOptions) {
     },
     plugins: [
       stampLoadedPlugin(stamps),
+      deliveredWritesPlugin(stamps),
       settledReadPlugin(),
       missedWritesPlugin(),
       analyzedWritesPlugin(),

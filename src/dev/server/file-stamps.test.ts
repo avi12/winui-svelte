@@ -1,4 +1,4 @@
-import { createStamps } from "./file-stamps.ts";
+import { createStamps, stampOf } from "./file-stamps.ts";
 import assert from "node:assert/strict";
 import { EventEmitter } from "node:events";
 import { appendFileSync, mkdirSync, mkdtempSync, rmSync, unlinkSync, writeFileSync } from "node:fs";
@@ -9,6 +9,7 @@ import type { TestContext } from "node:test";
 
 const LOOK_MILLISECONDS = 500;
 const BLIND_MILLISECONDS = 30_000;
+const DELIVERY_LIMIT_MILLISECONDS = 15_000;
 
 function app(context: TestContext) {
   const root = mkdtempSync(path.join(tmpdir(), "winui-stamps-"));
@@ -193,4 +194,77 @@ test("a file a package manager writes again under node_modules is not told of as
   appendFileSync(installedFile, "export const b = 2;\n");
   context.mock.timers.tick(LOOK_MILLISECONDS * 4);
   assert.deepEqual(told, []);
+});
+
+// A generation whose watcher told of a write, replaced before the update of it was delivered to the runners
+function replacedBeforeDelivery(context: TestContext) {
+  context.mock.timers.enable({ apis: ["setInterval", "setTimeout"] });
+  const { root, graphFile, configFile } = app(context);
+  const { stamps, watcher } = silentGeneration({
+    inherited: createStamps().take({
+      root,
+      files: [graphFile]
+    })
+  });
+  stamps.watch(watcher);
+  appendFileSync(graphFile, "export const b = 2;\n");
+  watcher.emit("change", graphFile);
+  return {
+    root,
+    graphFile,
+    configFile,
+    stamps,
+    handedOver: () => stamps.take({
+      root,
+      files: [graphFile]
+    })
+  };
+}
+
+test("a write whose update was not delivered before the server was replaced is told of again by the next one", context => {
+  const { graphFile, handedOver } = replacedBeforeDelivery(context);
+  const next = silentGeneration({ inherited: handedOver() });
+  next.stamps.watch(next.watcher);
+  assert.deepEqual(next.told, [`change ${path.basename(graphFile)}`]);
+});
+
+test("a write whose update was delivered is not told of again by the next server", context => {
+  const { graphFile, stamps, handedOver } = replacedBeforeDelivery(context);
+  stamps.delivered({
+    file: graphFile,
+    stamp: stampOf(graphFile)
+  });
+  const next = silentGeneration({ inherited: handedOver() });
+  next.stamps.watch(next.watcher);
+  assert.deepEqual(next.told, []);
+});
+
+test("a write nobody reported delivered counts as delivered after a while", context => {
+  const { handedOver } = replacedBeforeDelivery(context);
+  context.mock.timers.tick(DELIVERY_LIMIT_MILLISECONDS);
+  const next = silentGeneration({ inherited: handedOver() });
+  next.stamps.watch(next.watcher);
+  assert.deepEqual(next.told, []);
+});
+
+test("a write of the config file is handed over at once, since the replacement it asks for is its delivery", context => {
+  context.mock.timers.enable({ apis: ["setInterval", "setTimeout"] });
+  const { root, graphFile, configFile } = app(context);
+  const { stamps, watcher } = silentGeneration({
+    inherited: createStamps().take({
+      root,
+      files: [graphFile]
+    })
+  });
+  stamps.watch(watcher);
+  appendFileSync(configFile, "\n");
+  watcher.emit("change", configFile);
+  const next = silentGeneration({
+    inherited: stamps.take({
+      root,
+      files: [graphFile]
+    })
+  });
+  next.stamps.watch(next.watcher);
+  assert.deepEqual(next.told, []);
 });

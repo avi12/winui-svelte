@@ -7,6 +7,8 @@ const LOOK_MILLISECONDS = 500;
 const BLIND_MILLISECONDS = 30_000;
 const WATCHED_EVENTS = ["change", "add", "unlink"] as const;
 const INSTALLED_FOLDER = "node_modules";
+// A write the server was told of, whose update nobody reported done, counts as delivered after this long (a file no update is worked out for)
+const DELIVERY_LIMIT_MILLISECONDS = 15_000;
 
 /** What a file held when a server generation last knew it: when it was written, and its size. */
 export type FileStamps = Readonly<Record<string, string>>;
@@ -37,6 +39,10 @@ export function stampOf(file: string) {
  * still found by whichever generation follows, however many replace each
  * other before the watcher has seen the file.
  *
+ * A write counts as known to the next generation only once its update was
+ * delivered to the runners (`delivered`): a server replaced while it still
+ * works out the update would otherwise hand over a stamp that no one acted on.
+ *
  * @param inherited - The stamps the generation before this one handed over.
  * @returns `noteLoaded` (a file the server loads), `take` (the hand-over) and `watch` (looks for writes the watcher misses) and `stop`.
  */
@@ -44,6 +50,9 @@ export function createStamps({ inherited = {} }: {
   readonly inherited?: FileStamps | undefined;
 } = {}) {
   const known = new Map(Object.entries(inherited));
+  // What the watcher told of since: seen by this generation, not yet delivered, so not handed over
+  const told = new Map<string, string | undefined>();
+  const limits = new Map<string, NodeJS.Timeout>();
   const stopper: { stop: () => void } = { stop() {} };
 
   // A package manager writes the files it installs again with a new time, and the install transaction applies what changed in them; a stamp would tell of every one as a save
@@ -64,7 +73,7 @@ export function createStamps({ inherited = {} }: {
     }
   }
 
-  function record({ file, stamp }: {
+  function commit({ file, stamp }: {
     readonly file: string;
     readonly stamp: string | undefined;
   }) {
@@ -74,6 +83,45 @@ export function createStamps({ inherited = {} }: {
     }
 
     known.set(file, stamp);
+  }
+
+  function deliver({ file, stamp }: {
+    readonly file: string;
+    readonly stamp: string | undefined;
+  }) {
+    commit({
+      file,
+      stamp
+    });
+
+    if (told.has(file) && told.get(file) === stamp) {
+      told.delete(file);
+      clearTimeout(limits.get(file));
+      limits.delete(file);
+    }
+  }
+
+  function record({ file, stamp }: {
+    readonly file: string;
+    readonly stamp: string | undefined;
+  }) {
+    // A write of the config file is delivered by the replacement it asks for, which hands over the stamps once it has them
+    if (CONFIG_FILE_PATTERN.test(path.basename(file))) {
+      commit({
+        file,
+        stamp
+      });
+      return;
+    }
+
+    told.set(file, stamp);
+    clearTimeout(limits.get(file));
+    const limit = setTimeout(() => deliver({
+      file,
+      stamp
+    }), DELIVERY_LIMIT_MILLISECONDS);
+    limit.unref();
+    limits.set(file, limit);
   }
 
   return {
@@ -101,6 +149,25 @@ export function createStamps({ inherited = {} }: {
       return Object.fromEntries(known);
     },
     /**
+     * Notes that the update of a write was delivered to the runners (or that
+     * none was needed): the next generation need not tell of it again.
+     *
+     * @param file - The file.
+     * @param stamp - What it held when its update began (`stampOf`).
+     */
+    delivered({ file, stamp }: {
+      readonly file: string;
+      readonly stamp: string | undefined;
+    }) {
+      const resolved = path.resolve(file);
+      if (known.has(resolved) || told.has(resolved)) {
+        deliver({
+          file: resolved,
+          stamp
+        });
+      }
+    },
+    /**
      * Tells the watcher's listeners of each known file written, or removed,
      * since it was stamped: now, and every half second until the watcher can
      * be trusted to have seen the app's folder (a time, since `ready` is
@@ -112,7 +179,7 @@ export function createStamps({ inherited = {} }: {
       for (const event of WATCHED_EVENTS) {
         watcher.on(event, file => {
           const resolved = path.resolve(file);
-          if (known.has(resolved)) {
+          if (known.has(resolved) || told.has(resolved)) {
             record({
               file: resolved,
               stamp: stampOf(resolved)
@@ -122,7 +189,8 @@ export function createStamps({ inherited = {} }: {
       }
 
       function compare() {
-        for (const [file, before] of known) {
+        for (const file of new Set([...known.keys(), ...told.keys()])) {
+          const before = told.has(file) ? told.get(file) : known.get(file);
           const now = stampOf(file);
           if (now === before) {
             continue;
