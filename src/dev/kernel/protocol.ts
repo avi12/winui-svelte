@@ -11,6 +11,14 @@ import type { MessagePort } from "node:worker_threads";
  */
 export const KERNEL_VERSION = 1;
 
+/**
+ * The longest a wait holds the saves behind it. Past it the wait is dropped,
+ * with a line saying which, and the queue goes on: the threads' answers to a
+ * change, the server's decision on it, an install's hold, and a runner's
+ * request that has had no answer.
+ */
+export const HELD_LIMIT_MILLISECONDS = 15_000;
+
 /** The runners a generation serves: the window's thread or a dev worker. */
 export const ClientKind = {
   WINDOW: "window",

@@ -132,3 +132,16 @@ test("a server that takes over from another numbers its changes apart from the f
   assert.equal(numbers.every(number => number !== undefined && number > 1), true);
   assert.notEqual(numbers[0], numbers[1]);
 });
+
+test("a hold that nobody releases is dropped at the limit, and the changes behind it go on", async () => {
+  const { posted, transaction } = threads({
+    count: 1,
+    answers: [undefined]
+  });
+  transaction.hold();
+  const outcome = await transaction.apply();
+  assert.equal(outcome.isCommitted, true);
+  assert.equal(posted.filter(message => message.event === LiveEvent.REVALIDATE).length, 1);
+  // The queue goes on after it, with the hold gone
+  assert.equal((await transaction.apply()).isCommitted, true);
+});

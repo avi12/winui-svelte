@@ -1,5 +1,6 @@
 import { errorOf } from "#src/vite/compile/diagnostics.js";
 import type { installLiveNode } from "#src/vite/dev/live/node.js";
+import { HELD_LIMIT_MILLISECONDS } from "#src/dev/kernel/protocol.js";
 import { noticeHeld } from "#src/vite/dev/live/dependencies/held-notice.js";
 import { holdNamed } from "#src/vite/dev/swap/change/held-packages.js";
 import type { SwappingModuleRunner } from "#src/vite/hot-swap/swapping-runner.js";
@@ -11,7 +12,6 @@ import type { InstallResult, InstallStart } from "#src/vite/dev/live/dependencie
  * server how its part ended, with the part left undoable, and keeps it or
  * takes it back when the server has heard all the threads.
  */
-const DECISION_LIMIT_MILLISECONDS = 60_000;
 
 /** What `createInstallSwap` takes. */
 export interface InstallSwapOptions {
@@ -37,7 +37,7 @@ export function beginInstall({ start, live, runner }: {
 }
 
 /** Makes the thread's side of the changes the threads take together. */
-export function createInstallSwap({ send, decisionLimitMilliseconds = DECISION_LIMIT_MILLISECONDS }: InstallSwapOptions) {
+export function createInstallSwap({ send, decisionLimitMilliseconds = HELD_LIMIT_MILLISECONDS }: InstallSwapOptions) {
   const waiting = new Map<number, (isCommitted: boolean) => void>();
   // The newest change whose start this thread has heard; a server numbers its changes upward, and a replacement continues the clock
   let newest = 0;
@@ -78,13 +78,17 @@ export function createInstallSwap({ send, decisionLimitMilliseconds = DECISION_L
     }) {
       const decision = Promise.withResolvers<boolean>();
       waiting.set(transaction, decision.resolve);
-      const timer = setTimeout(() => decision.resolve(true), decisionLimitMilliseconds);
+
       // A newer change started while this part was taken: no decision of this one will come, and the newer one waits behind it
       if (transaction < newest) {
         decision.resolve(true);
       }
 
-      const stopNotice = noticeHeld({ waitingFor: `the server's decision on change ${transaction}` });
+      const stopNotice = noticeHeld({
+        waitingFor: `the server's decision on change ${transaction}`,
+        limitMilliseconds: decisionLimitMilliseconds,
+        onLimit: () => decision.resolve(true)
+      });
       const isApplied = outcome === null || outcome.undoneBy === undefined;
       send({
         transaction,
@@ -94,7 +98,6 @@ export function createInstallSwap({ send, decisionLimitMilliseconds = DECISION_L
         }
       });
       const isCommitted = await decision.promise;
-      clearTimeout(timer);
       stopNotice();
       waiting.delete(transaction);
 
