@@ -1,4 +1,5 @@
 import type { Linker } from "./runtime.svelte.ts";
+import { guarded } from "#src/runtime/ui-errors.js";
 import { writeOutsideForcedLayout } from "#src/renderer/host/forced-layout.js";
 
 // State the app only reads. A function of its own rather than a Linker method,
@@ -26,8 +27,12 @@ export function observe<Bound extends object, Key extends keyof Bound>({ link, b
     });
   }
 
+  const guardedPublish = guarded({
+    origin: "change of observed state",
+    callback: publish
+  });
   publish();
   for (const subscribe of subscribers) {
-    link.add(subscribe(publish));
+    link.add(subscribe(guardedPublish));
   }
 }

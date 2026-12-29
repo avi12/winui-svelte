@@ -2,6 +2,8 @@
 // Svelte's effects, and WinUI raises its change events synchronously during it.
 // A bound prop may not be written there, so those writes wait for a microtask.
 
+import { guarded } from "#src/runtime/ui-errors.js";
+
 let depth = 0;
 
 /**
@@ -29,5 +31,9 @@ export function writeOutsideForcedLayout(write: () => void) {
     return;
   }
 
-  queueMicrotask(write);
+  const guardedWrite = guarded({
+    origin: "write of a bound prop after a forced layout",
+    callback: write
+  });
+  queueMicrotask(guardedWrite);
 }

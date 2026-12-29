@@ -27,3 +27,12 @@ test("a throwing layout leaves later writes immediate", () => {
   writeOutsideForcedLayout(() => order.push("written"));
   assert.deepEqual(order, ["written"]);
 });
+
+test("a deferred write that throws is reported, not raised", async () => {
+  duringForcedLayout(() => {
+    writeOutsideForcedLayout(() => {
+      throw new Error("write refused");
+    });
+  });
+  await Promise.resolve();
+});
