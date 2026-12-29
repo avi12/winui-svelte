@@ -54,7 +54,9 @@ test("winui part lists the parts and runs a pending one through the control pipe
   const ran = await partCommand(asking("migrations"));
   assert.equal(ran, "part migrations ran");
   assert.deepEqual(events, ["start migrations"]);
-  await assert.rejects(partCommand(asking("migrations")), /No pending part named migrations/u);
+  assert.equal(await partCommand(asking("migrations")), "part migrations ran (it was not pending)");
+  assert.deepEqual(events, ["start migrations", "start migrations"]);
+  await assert.rejects(partCommand(asking("missing")), /No part named missing/u);
   const elsewhere = {
     root: path.join(root, "other"),
     args: []
