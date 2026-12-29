@@ -3,6 +3,7 @@ import { runnerChannel, runnerClients } from "./hot-channel.ts";
 import { createInstallTransaction } from "./live/dependencies/install-transaction.ts";
 import { ClientKind } from "#src/dev/kernel/protocol.js";
 import type { ServerSnapshot } from "#src/dev/server/snapshot.js";
+import { takeStamps } from "#src/dev/server/file-stamps.js";
 import { restoreServerState, serverState } from "#src/dev/server/snapshot.js";
 import { createInstallGate } from "./live/dependencies/install-gate.ts";
 import { noteDeclared, settleInstall } from "./live/dependencies/install-wait.ts";
@@ -393,6 +394,12 @@ export async function startModuleServer(options: ModuleServerOptions) {
     /** Has every thread take what this server answers (a replaced server's first act), all or none. */
     revalidate: applyEverywhere,
     /** What the next server needs to go on from this one. */
-    snapshot: () => serverState({ externals })
+    snapshot: () => serverState({
+      externals,
+      stamps: takeStamps({
+        root: options.root,
+        files: Object.values(server.environments).flatMap(({ moduleGraph }) => [...moduleGraph.fileToModulesMap.keys()])
+      })
+    })
   });
 }

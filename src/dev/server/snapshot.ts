@@ -6,6 +6,7 @@ import { failedImportsSnapshot, restoreFailedImports } from "#src/vite/dev/swap/
 import { capturedRoots, HELD_ROOT_NAMES } from "./held-roots.ts";
 import { namePackageFolder, packageFolders } from "#src/vite/hot-swap/package-folders.js";
 import { existsSync } from "node:fs";
+import type { FileStamps } from "./file-stamps.ts";
 
 /**
  * What a server generation hands the next one, as plain data: the urls it
@@ -24,6 +25,8 @@ export interface ServerSnapshot {
   readonly failedImports: ReturnType<typeof failedImportsSnapshot>;
   readonly heldRoots: Readonly<Record<string, string>>;
   readonly packageFolders: readonly string[];
+  /** What the files the server loaded held, for the next server to tell of a write its own watcher is too late for. */
+  readonly stamps: FileStamps;
 }
 
 // The folder a held package is read from now: where the threads got it (a replaced one from its copy), else where this generation loaded it
@@ -34,7 +37,10 @@ function heldRootOf(name: string) {
 }
 
 /** What the next server needs to go on from this one. */
-export function serverState({ externals }: { readonly externals: ReturnType<typeof externalVersions> }) {
+export function serverState({ externals, stamps }: {
+  readonly externals: ReturnType<typeof externalVersions>;
+  readonly stamps: FileStamps;
+}) {
   const heldRoots = Object.fromEntries(
                       HELD_ROOT_NAMES.flatMap(name => {
     const root = heldRootOf(name);
@@ -46,7 +52,8 @@ export function serverState({ externals }: { readonly externals: ReturnType<type
     served: servedSnapshot(),
     failedImports: failedImportsSnapshot(),
     heldRoots,
-    packageFolders: packageFolders()
+    packageFolders: packageFolders(),
+    stamps
   } satisfies ServerSnapshot;
 }
 
