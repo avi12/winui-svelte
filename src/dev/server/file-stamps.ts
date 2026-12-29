@@ -6,6 +6,7 @@ const LOOK_MILLISECONDS = 500;
 // The watcher of a new server says nothing of a file for a while (it scans a folder of 40,000 files for tens of seconds, and its `ready` cannot be trusted); this is how long the server looks itself
 const BLIND_MILLISECONDS = 30_000;
 const WATCHED_EVENTS = ["change", "add", "unlink"] as const;
+const INSTALLED_FOLDER = "node_modules";
 
 /** What a file held when a server generation last knew it: when it was written, and its size. */
 export type FileStamps = Readonly<Record<string, string>>;
@@ -45,10 +46,15 @@ export function createStamps({ inherited = {} }: {
   const known = new Map(Object.entries(inherited));
   const stopper: { stop: () => void } = { stop() {} };
 
+  // A package manager writes the files it installs again with a new time, and the install transaction applies what changed in them; a stamp would tell of every one as a save
+  function isInstalled(file: string) {
+    return file.split(path.sep).includes(INSTALLED_FOLDER);
+  }
+
   // A stamp already known wins over a new stat: a write nobody told of is then still seen next time
   function learn(file: string) {
     const resolved = path.resolve(file);
-    if (known.has(resolved)) {
+    if (known.has(resolved) || isInstalled(resolved)) {
       return;
     }
 

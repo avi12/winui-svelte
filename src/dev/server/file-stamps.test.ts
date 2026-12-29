@@ -1,7 +1,7 @@
 import { createStamps } from "./file-stamps.ts";
 import assert from "node:assert/strict";
 import { EventEmitter } from "node:events";
-import { appendFileSync, mkdtempSync, rmSync, unlinkSync, writeFileSync } from "node:fs";
+import { appendFileSync, mkdirSync, mkdtempSync, rmSync, unlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { test } from "node:test";
@@ -174,4 +174,23 @@ test("the looking stops after the blind time, and when told to", context => {
   appendFileSync(graphFile, "export const c = 3;\n");
   context.mock.timers.tick(LOOK_MILLISECONDS * 4);
   assert.deepEqual(closed.told, []);
+});
+
+test("a file a package manager writes again under node_modules is not told of as a save", context => {
+  context.mock.timers.enable({ apis: ["setInterval", "setTimeout"] });
+  const { root } = app(context);
+  const installedFolder = path.join(root, "node_modules", "package");
+  mkdirSync(installedFolder, { recursive: true });
+  const installedFile = path.join(installedFolder, "index.js");
+  writeFileSync(installedFile, "export const a = 1;\n");
+  const { stamps, watcher, told } = silentGeneration({
+    inherited: createStamps().take({
+      root,
+      files: [installedFile]
+    })
+  });
+  stamps.watch(watcher);
+  appendFileSync(installedFile, "export const b = 2;\n");
+  context.mock.timers.tick(LOOK_MILLISECONDS * 4);
+  assert.deepEqual(told, []);
 });
