@@ -18,6 +18,10 @@ function active() {
   return harness;
 }
 
+declare global {
+  var outerLoads: number | undefined;
+}
+
 interface Valued {
   readonly value: () => number;
 }
@@ -39,7 +43,7 @@ test("a write to a file the server has not analyzed yet is evaluated again", asy
   });
   active().write({
     name: "outer.js",
-    code: "import { inner } from \"./inner.js\";\nexport function value() { return inner(); }\n"
+    code: "import { inner } from \"./inner.js\";\nexport function value() { return inner(); }\nglobalThis.outerLoads = (globalThis.outerLoads ?? 0) + 1;\n"
   });
   const module = await active().runner.import<Valued>(path.join(active().root, "outer.js"));
   await active().settle();
@@ -48,7 +52,7 @@ test("a write to a file the server has not analyzed yet is evaluated again", asy
   for (const environment of Object.values(active().server.environments)) {
     for (const node of environment.moduleGraph.getModulesByFile(inner.replaceAll("\\", "/")) ?? []) {
       const unanalyzed: { isSelfAccepting?: boolean | undefined } = node;
-      unanalyzed.isSelfAccepting = undefined;
+      unanalyzed.isSelfAccepting = false;
     }
   }
 
@@ -59,4 +63,5 @@ test("a write to a file the server has not analyzed yet is evaluated again", asy
   }
 
   assert.equal(module.value(), 2);
+  assert.equal(globalThis.outerLoads, 1);
 });

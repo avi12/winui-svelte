@@ -15,7 +15,7 @@ export function analyzedWritesPlugin() {
     name: ANALYZED_WRITES_PLUGIN_NAME,
     enforce: "pre",
     async hotUpdate({ modules }) {
-      const unanalyzed = modules.filter(node => node.isSelfAccepting === undefined && node.id !== null);
+      const unanalyzed = modules.filter(node => node.isSelfAccepting !== true && node.id !== null);
       await Promise.all(unanalyzed.map(node => this.environment.transformRequest(node.url).catch(() => null)));
     }
   };
