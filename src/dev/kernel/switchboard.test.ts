@@ -9,6 +9,9 @@ import { MessageChannel } from "node:worker_threads";
 
 const SETTLE_MILLISECONDS = 30;
 const RESEND_MILLISECONDS = 40;
+// Past the burst window in which the switchboard gathers the lines it says
+const BURST_WAIT_MILLISECONDS = 150;
+const BURST_LIMIT_MILLISECONDS = 300;
 
 function settle() {
   return new Promise(resolve => setTimeout(resolve, SETTLE_MILLISECONDS));
@@ -225,9 +228,9 @@ test("a request that has had no answer for the limit is sent again, and the answ
   const answers: unknown[] = [];
   channel.port2.on("message", message => answers.push(message));
   channel.port2.postMessage(request("a"));
-  await new Promise(resolve => setTimeout(resolve, RESEND_MILLISECONDS * 2));
+  await new Promise(resolve => setTimeout(resolve, RESEND_MILLISECONDS * 2 + BURST_WAIT_MILLISECONDS));
   assert.ok(said.length >= 1, said.join("\n"));
-  assert.match(said[0] ?? "", /its request a in/u);
+  assert.match(said[0] ?? "", /had no answer to \d+ requests? in/u);
   // The generation got the request twice, and its two answers reach the runner as one
   assert.deepEqual(dropper.received.slice(0, 2), ["a", "a"]);
   for (const answer of dropper.held) {
@@ -236,6 +239,65 @@ test("a request that has had no answer for the limit is sent again, and the answ
 
   await settle();
   assert.equal(answers.length, 1);
+  board.close();
+  channel.port2.close();
+});
+
+test("the limit counts from when the generation that serves now got the request", async () => {
+  const said: string[] = [];
+  const limit = 200;
+  const board = createSwitchboard({
+    say: line => said.push(line),
+    resendMilliseconds: limit
+  });
+  const first = fakeGeneration({
+    name: "first",
+    isHolding: true
+  });
+  board.switchTo(first.backend);
+  const channel = new MessageChannel();
+  board.addClient({
+    port: channel.port1,
+    environment: ClientKind.WINDOW
+  });
+  channel.port2.postMessage(request("a"));
+  await new Promise(resolve => setTimeout(resolve, limit * 0.6));
+  const second = fakeGeneration({
+    name: "second",
+    isHolding: true
+  });
+  board.switchTo(second.backend);
+  await new Promise(resolve => setTimeout(resolve, limit * 0.7));
+  assert.deepEqual(said, [], "the second generation has had the request for less than the limit");
+  await new Promise(resolve => setTimeout(resolve, limit * 0.7 + BURST_WAIT_MILLISECONDS));
+  assert.equal(said.length, 1);
+  board.close();
+  channel.port2.close();
+});
+
+test("requests that come due together are told of in one line", async () => {
+  const said: string[] = [];
+  const board = createSwitchboard({
+    say: line => said.push(line),
+    resendMilliseconds: BURST_LIMIT_MILLISECONDS
+  });
+  const holder = fakeGeneration({
+    name: "holder",
+    isHolding: true
+  });
+  board.switchTo(holder.backend);
+  const channel = new MessageChannel();
+  board.addClient({
+    port: channel.port1,
+    environment: ClientKind.WINDOW
+  });
+  for (const id of ["a", "b", "c"]) {
+    channel.port2.postMessage(request(id));
+  }
+
+  await new Promise(resolve => setTimeout(resolve, BURST_LIMIT_MILLISECONDS + BURST_WAIT_MILLISECONDS));
+  assert.equal(said.length, 1, said.join("\n"));
+  assert.match(said[0] ?? "", /had no answer to 3 requests/u);
   board.close();
   channel.port2.close();
 });

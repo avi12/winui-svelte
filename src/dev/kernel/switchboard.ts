@@ -18,6 +18,8 @@ const MILLISECONDS_PER_SECOND = 1000;
 const INVOKE_EVENT = "vite:invoke";
 const REQUEST_PREFIX = "send:";
 const RESPONSE_PREFIX = "response:";
+// Requests that come due together are told of in one line
+const BURST_MILLISECONDS = 100;
 
 /** Where the switchboard hands each runner's line: the generation that serves now. */
 interface SwitchboardBackend {
@@ -29,6 +31,12 @@ interface SwitchboardBackend {
 interface PendingRequest {
   readonly message: unknown;
   timer: NodeJS.Timeout;
+}
+
+/** The requests that came due together, told of in one line. */
+interface ResendBurst {
+  count: number;
+  readonly clientIds: Set<number>;
 }
 
 interface Client {
@@ -77,6 +85,43 @@ export function createSwitchboard({ say = () => undefined, resendMilliseconds = 
   const clients = new Map<number, Client>();
   let backend: SwitchboardBackend | undefined;
   let counter = 0;
+  let burst: ResendBurst | undefined;
+
+  // One line for the requests that come due within `BURST_MILLISECONDS`, not one for each
+  function tellOfResend(client: Client) {
+    if (burst !== undefined) {
+      burst.count += 1;
+      burst.clientIds.add(client.clientId);
+      return;
+    }
+
+    const current = {
+      count: 1,
+      clientIds: new Set([client.clientId])
+    };
+    burst = current;
+    const flush = setTimeout(() => {
+      burst = undefined;
+      const runners = [...current.clientIds].join(", ");
+      const noun = current.count === 1 ? "request" : "requests";
+      say(`runner ${runners} had no answer to ${current.count} ${noun} in ${resendMilliseconds / MILLISECONDS_PER_SECOND} s: they are sent again`);
+    }, BURST_MILLISECONDS);
+    flush.unref();
+  }
+
+  // The limit counts from when the request reached the generation that serves now
+  function armResend({ client, id, pending }: {
+    readonly client: Client;
+    readonly id: string;
+    readonly pending: PendingRequest;
+  }) {
+    clearTimeout(pending.timer);
+    pending.timer = setTimeout(() => resendUnanswered({
+      client,
+      id
+    }), resendMilliseconds);
+    pending.timer.unref();
+  }
 
   function connect(client: Client) {
     if (backend === undefined) {
@@ -113,8 +158,13 @@ export function createSwitchboard({ say = () => undefined, resendMilliseconds = 
       port: generationPort
     });
     // Sent after the line is attached, so the new generation answers each exactly once
-    for (const { message } of client.unanswered.values()) {
-      line.postMessage(message);
+    for (const [id, pending] of client.unanswered) {
+      line.postMessage(pending.message);
+      armResend({
+        client,
+        id,
+        pending
+      });
     }
   }
 
@@ -128,13 +178,13 @@ export function createSwitchboard({ say = () => undefined, resendMilliseconds = 
       return;
     }
 
-    say(`runner ${client.clientId} had no answer to its request ${id} in ${resendMilliseconds / MILLISECONDS_PER_SECOND} s: the request is sent again`);
+    tellOfResend(client);
     client.line?.postMessage(pending.message);
-    pending.timer = setTimeout(() => resendUnanswered({
+    armResend({
       client,
-      id
-    }), resendMilliseconds);
-    pending.timer.unref();
+      id,
+      pending
+    });
   }
 
   function forget(client: Client) {
@@ -169,15 +219,15 @@ export function createSwitchboard({ say = () => undefined, resendMilliseconds = 
         prefix: REQUEST_PREFIX
       });
       if (asked !== undefined) {
-        const timer = setTimeout(() => resendUnanswered({
-          client,
-          id: asked
-        }), resendMilliseconds);
-        timer.unref();
-        clearTimeout(client.unanswered.get(asked)?.timer);
-        client.unanswered.set(asked, {
+        const pending: PendingRequest = {
           message,
-          timer
+          timer: client.unanswered.get(asked)?.timer ?? setTimeout(() => undefined)
+        };
+        client.unanswered.set(asked, pending);
+        armResend({
+          client,
+          id: asked,
+          pending
         });
       }
 
