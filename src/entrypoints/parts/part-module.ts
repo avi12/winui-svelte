@@ -2,7 +2,7 @@ import type { Part } from "./define-part.ts";
 
 const modules = new WeakMap<Part, string>();
 const STACK_FILE = /(file:\/\/\/[^\s()]+?|[A-Za-z]:[\\/][^\s()]+?)(?::\d+){2}\)?\s*$/u;
-const OWN_FILE = /\/entrypoints\/parts\/(?:define-part|part-module)\.[cm]?[jt]s$/u;
+const OWN_FILE = /\/node_modules\/winui-svelte\/|\/entrypoints\/parts\/(?:define-part|part-module)\.[cm]?[jt]s$|\/vite\/hot-swap\/runtime\.[cm]?[jt]s$/u;
 
 /**
  * The same file, written the same way: a `file:` URL or a path, forward
