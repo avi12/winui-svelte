@@ -4,7 +4,7 @@ import { heldFile, isHeldCopy } from "./held-package.ts";
 import { handedFile } from "./handed-packages.ts";
 import type { HandedPackage } from "./handed-packages.ts";
 import { hasManifest, installedRootOf, isInNodeModules, isLinkTo, isSameFolder, lookUp, manifestAt, ownPackageName, requirementsAt } from "./package-identity.ts";
-import { forgetFolders, installed, ownerOf, packageOfId, readRoot, registry, rootOf } from "./package-registry.ts";
+import { forgetFolders, installed, lookUpFrom, ownerOf, packageOfId, readRoot, registry, rootOf } from "./package-registry.ts";
 import type { ServedPackage } from "./package-registry.ts";
 import { namePackageFolder } from "#src/vite/hot-swap/package-folders.js";
 import path from "node:path";
@@ -80,7 +80,7 @@ function moveTo({ served, root }: {
 // Follows a package to where its importers find it now. While one of them
 // still finds it where it was, the new place is a second version beside it.
 function follow(served: ServedPackage) {
-  const places = served.importers.map(({ file }) => lookUp({
+  const places = served.importers.map(({ file }) => lookUpFrom({
     from: knownPlace(file),
     name: served.name
   })).filter(place => place !== null);

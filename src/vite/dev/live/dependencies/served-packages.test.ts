@@ -360,3 +360,44 @@ test("a server in another thread gives the same ids once it was given what this 
     now: inParent(NEW_DEP)
   });
 });
+
+test("a package missing from the app mid-install is not taken as moved to a node_modules above the app", () => {
+  install({
+    folder: "app/node_modules/dep",
+    name: "dep",
+    version: "1.0.0"
+  });
+  install({
+    folder: "node_modules/dep",
+    name: "dep",
+    version: "1.0.0"
+  });
+  assert.equal(servedTo("app/src/index.js")("app/node_modules/dep/index.js"), inParent("app/node_modules/dep/index.js"));
+  remove("app/node_modules/dep");
+  forgetDisk();
+  assert.deepEqual(supersessions(), []);
+  assert.equal(fileNow(inParent("app/node_modules/dep/index.js")), inParent("app/node_modules/dep/index.js"));
+});
+
+test("a node_modules above the app that holds its workspace is where a package moves to", () => {
+  const rootManifest = JSON.stringify({
+    name: "root",
+    version: "1.0.0",
+    workspaces: ["app"]
+  });
+  writeFileSync(inParent("package.json"), rootManifest);
+  install({
+    folder: "app/node_modules/dep",
+    name: "dep",
+    version: "1.0.0"
+  });
+  assert.equal(servedTo("app/src/index.js")("app/node_modules/dep/index.js"), inParent("app/node_modules/dep/index.js"));
+  remove("app/node_modules/dep");
+  install({
+    folder: "node_modules/dep",
+    name: "dep",
+    version: "1.0.0"
+  });
+  forgetDisk();
+  assert.deepEqual(supersessions().map(({ now }) => now), [inParent("node_modules/dep")]);
+});

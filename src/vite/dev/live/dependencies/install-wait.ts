@@ -1,6 +1,7 @@
 import { followWrites, isWhole, waitForInstall } from "./install-settled.ts";
-import { lookUp, modulesFolderOf } from "./package-identity.ts";
-import { registry } from "./package-registry.ts";
+import { hasManifest, modulesFolderOf } from "./package-identity.ts";
+import type { ServedPackage } from "./package-registry.ts";
+import { lookUpFrom, registry } from "./package-registry.ts";
 import { existsSync, readFileSync, statSync } from "node:fs";
 import path from "node:path";
 import { z } from "zod";
@@ -56,13 +57,23 @@ function isDeclaredWhole(manifestFolder: string) {
   const known = declared.get(manifestFolder) ?? "";
   const names = new Set(registry.packages.map(({ name }) => name).filter(name => known.includes(`${JSON.stringify(name)}:`)));
   // By Node's lookup: a workspace has its packages in a folder above
-  return [...names].map(name => lookUp({
+  const isFound = [...names].map(name => lookUpFrom({
     from: path.join(manifestFolder, "package.json"),
     name
   })).every(root => root !== null && isWhole({
     root,
     isQuiet: true
   }));
+  return isFound && registry.packages.filter(({ name }) => names.has(name)).every(isPlaced);
+}
+
+// A served copy that is gone from its folder (a nested one) is found by an importer of its own, else the install is not over
+function isPlaced(served: ServedPackage) {
+  const isThere = hasManifest(served.now);
+  return isThere || served.importers.some(({ file }) => lookUpFrom({
+    from: file,
+    name: served.name
+  }) !== null);
 }
 
 /**

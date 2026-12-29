@@ -2,7 +2,7 @@ import { briefAnswers } from "#src/vite/dev/live/brief-answers.js";
 import { replacedNatives } from "./handed-packages.ts";
 import type { HandedPackage } from "./handed-packages.ts";
 import type { HeldPackage } from "./swap-policy.ts";
-import { hasManifest, installedRootOf, isSameFolder, manifestAt, manifestFolderAbove, modulesFolderOf, namedFolderAbove } from "./package-identity.ts";
+import { hasManifest, installedRootOf, isSameFolder, isWorkspaceRoot, lookUp, manifestAt, manifestFolderAbove, modulesFolderOf, namedFolderAbove } from "./package-identity.ts";
 import type { Requirements } from "./package-identity.ts";
 import { heldFolder, isHeldWhole } from "./held-package.ts";
 import { isHeldName } from "./swap-policy.ts";
@@ -185,4 +185,35 @@ export function readRoot(served: ServedPackage) {
 /** The folder of the manifest a file is under: one importer of a package stands for all of that folder. */
 export function ownerOf(file: string) {
   return manifestFolders.answer(path.dirname(path.normalize(file))) ?? "";
+}
+
+/**
+ * Node's lookup of a package from a file, as the file's app finds it: a
+ * `node_modules` above the app counts only where the app is in a workspace
+ * there, so a folder that happens to be above it (the home folder's) is never
+ * taken as where an install put the package.
+ */
+export function lookUpFrom({ from, name }: {
+  from: string;
+  name: string;
+}) {
+  const file = path.normalize(from);
+  const app = registry.apps.find(folder => isWithin({
+    file,
+    folder
+  }));
+  return lookUp({
+    from,
+    name,
+    isHolder(holder) {
+      const isInApp = app === undefined || isSameFolder({
+        folder: holder,
+        other: app
+      }) || isWithin({
+        file: holder,
+        folder: app
+      });
+      return isInApp || isWorkspaceRoot(holder);
+    }
+  });
 }

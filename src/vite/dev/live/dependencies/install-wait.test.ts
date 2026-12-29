@@ -149,3 +149,52 @@ test("a package whose folder is being replaced is waited for, however long it is
     await removeFolder(folder);
   }
 });
+
+test("a nested package that is gone while the app's own copy is not written yet is an unfinished install, however a folder above the app has one", async () => {
+  const { folder } = appWith({ dep: "1.0.0" });
+  const above = path.join(path.dirname(folder), "node_modules", "dep");
+  mkdirSync(above, { recursive: true });
+  const depManifest = JSON.stringify({
+    name: "dep",
+    version: "1.0.0"
+  });
+  writeFileSync(path.join(above, "package.json"), depManifest);
+  const nested = path.join(folder, "node_modules", "host", "node_modules", "dep");
+  const importer = path.join(folder, "node_modules", "host", "index.js");
+  restore({
+    apps: [folder],
+    handed: [],
+    packages: [
+      {
+        root: nested,
+        name: "dep",
+        version: "1.0.0",
+        now: nested,
+        importers: [{
+          owner: path.dirname(importer),
+          file: importer
+        }]
+      }
+    ]
+  });
+  try {
+    let isSettled = false;
+    const settled = settleInstall({ manifestFolder: folder }).then(() => {
+      isSettled = true;
+    });
+    await sleep(INSTALL_QUIET_MILLISECONDS * 2);
+    assert.equal(isSettled, false);
+    const own = path.join(folder, "node_modules", "dep");
+    mkdirSync(own);
+    writeFileSync(path.join(own, "package.json"), depManifest);
+    await settled;
+  } finally {
+    restore({
+      apps: [],
+      handed: [],
+      packages: []
+    });
+    await removeFolder(path.join(path.dirname(folder), "node_modules"));
+    await removeFolder(folder);
+  }
+});

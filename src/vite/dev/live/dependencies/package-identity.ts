@@ -13,6 +13,8 @@ const manifestSchema = z.object({
   version: z.string()
 });
 
+const workspacesSchema = z.looseObject({ workspaces: z.unknown().refine(value => value != null) });
+
 /** This package's own folder, from source and from the built code alike. */
 export const OWN_PACKAGE_ROOT = path.join(import.meta.dirname, "..", "..", "..", "..", "..");
 
@@ -123,13 +125,15 @@ export function manifestFolderAbove(folder: string) {
 }
 
 /** Node's lookup of the package `name` from a file, whatever its version: the nearest one installed above the file now. */
-export function lookUp({ from, name }: {
+export function lookUp({ from, name, isHolder = () => true }: {
   from: string;
   name: string;
+  /** Whether a folder may hold the package in its `node_modules`; the lookup goes on above one that may not. */
+  isHolder?: (folder: string) => boolean;
 }) {
   const holder = nearestFolder({
     from: path.dirname(from),
-    isWanted: folder => hasManifest(path.join(folder, NODE_MODULES, name))
+    isWanted: folder => hasManifest(path.join(folder, NODE_MODULES, name)) && isHolder(folder)
   });
   return holder === null ? null : realpathSync.native(path.join(holder, NODE_MODULES, name));
 }
@@ -179,4 +183,17 @@ export function modulesFolderOf(root: string) {
   const parts = path.normalize(root).split(path.sep);
   const modulesAt = parts.lastIndexOf(NODE_MODULES);
   return modulesAt < 0 ? undefined : parts.slice(0, modulesAt + 1).join(path.sep);
+}
+
+/** Whether a folder is the root of a workspace: its manifest lists workspaces, or a pnpm workspace file is beside it. */
+export function isWorkspaceRoot(folder: string) {
+  if (existsSync(path.join(folder, "pnpm-workspace.yaml"))) {
+    return true;
+  }
+
+  try {
+    return workspacesSchema.safeParse(JSON.parse(readFileSync(path.join(folder, PACKAGE_MANIFEST), "utf8"))).success;
+  } catch {
+    return false;
+  }
 }
