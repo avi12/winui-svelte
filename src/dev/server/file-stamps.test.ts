@@ -268,3 +268,28 @@ test("a write of the config file is handed over at once, since the replacement i
   next.stamps.watch(next.watcher);
   assert.deepEqual(next.told, []);
 });
+
+test("a manifest write that asked for the replacement is handed over as it was seen, so one made while the next server starts is told of", context => {
+  context.mock.timers.enable({ apis: ["setInterval", "setTimeout"] });
+  const { root, graphFile } = app(context);
+  const manifest = path.join(root, "package.json");
+  writeFileSync(manifest, "{}\n");
+  const { stamps, watcher } = silentGeneration({
+    inherited: createStamps().take({
+      root,
+      files: [graphFile]
+    })
+  });
+  stamps.watch(watcher);
+  appendFileSync(manifest, "\n");
+  watcher.emit("change", manifest);
+  appendFileSync(manifest, "\n");
+  const next = silentGeneration({
+    inherited: stamps.take({
+      root,
+      files: [graphFile]
+    })
+  });
+  next.stamps.watch(next.watcher);
+  assert.deepEqual(next.told, ["change package.json"]);
+});

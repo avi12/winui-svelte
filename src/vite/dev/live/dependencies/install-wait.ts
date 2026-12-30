@@ -1,3 +1,4 @@
+import { DEPENDENCY_FILES } from "./dependency-files.ts";
 import { followWrites, isWhole, waitForInstall } from "./install-settled.ts";
 import { hasManifest, modulesFolderOf } from "./package-identity.ts";
 import type { ServedPackage } from "./package-registry.ts";
@@ -12,8 +13,6 @@ import { z } from "zod";
  * written under the folders they live in for a quiet while.
  */
 const NODE_MODULES = "node_modules";
-/** The files a package manager writes as it finishes, beside the app's manifest. */
-export const LOCKFILES = ["bun.lock", "bun.lockb", "pnpm-lock.yaml", "package-lock.json", "yarn.lock"] as const;
 // Bun writes the lockfile and the manifest at the end of an `add`, in either order
 const SAME_INSTALL_MILLISECONDS = 5000;
 const DEPENDENCY_FIELDS = ["dependencies", "devDependencies", "optionalDependencies", "peerDependencies"] as const;
@@ -47,7 +46,7 @@ function hasDeclarationChanged(manifestFolder: string) {
 
 // Whether the manifest was written by the package manager itself, at the end of its install, rather than by hand before one
 function isInstallWritten(manifestFolder: string) {
-  const [manifest = 0, ...locks] = ["package.json", ...LOCKFILES].map(file => statSync(path.join(manifestFolder, file), { throwIfNoEntry: false })?.mtimeMs ?? 0);
+  const [manifest = 0, ...locks] = [...DEPENDENCY_FILES].map(file => statSync(path.join(manifestFolder, file), { throwIfNoEntry: false })?.mtimeMs ?? 0);
   return Math.max(...locks) > manifest - SAME_INSTALL_MILLISECONDS;
 }
 
