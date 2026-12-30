@@ -4,12 +4,33 @@ import { mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from "nod
 import path from "node:path";
 import type { InlineConfig } from "vite";
 import { MessageChannel } from "node:worker_threads";
+import { z } from "zod";
 
 // A module runner over a folder of its own, to edit a module and await its swap.
 
 const SWAP_DEADLINE_MILLISECONDS = 15_000;
 const WATCH_SETTLE_MILLISECONDS = 500;
 const parent = path.join(import.meta.dirname, "..", "..", ".verify");
+
+const swappedSchema = z.object({
+  files: z.array(z.string())
+});
+
+function normalized(file: string) {
+  return path.resolve(file).replaceAll("\\", "/").toLowerCase();
+}
+
+/**
+ * Whether a swap event reports `file`: a late event of an earlier edit must
+ * not satisfy the wait of the next one.
+ */
+export function swapReports({ data, file }: {
+  data: unknown;
+  file: string;
+}) {
+  const parsed = swappedSchema.safeParse(data);
+  return parsed.success && parsed.data.files.some(reported => normalized(reported) === normalized(file));
+}
 
 export function startSwapHarness(name: string) {
   return startSwapHarnessWith({ name });
@@ -92,7 +113,16 @@ export async function startSwapHarnessWith({ name, config, isNative }: {
         const { runner } = modules;
         if (runner !== heard) {
           heard = runner;
-          runner.hmrClient?.customListenersMap.set(SWAPPED_EVENT, [() => swapped.resolve(null)]);
+          runner.hmrClient?.customListenersMap.set(SWAPPED_EVENT, [
+            (data: unknown) => {
+              if (swapReports({
+                data,
+                file
+              })) {
+                swapped.resolve(null);
+              }
+            }
+          ]);
         }
       }
 

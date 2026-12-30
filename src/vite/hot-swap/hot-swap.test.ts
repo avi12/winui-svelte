@@ -1,5 +1,6 @@
 import { createWindowModuleRunner, LOG_EVENT, SWAPPED_EVENT } from "#src/vite/dev/runner.js";
 import { startModuleServer } from "#src/vite/dev/server.js";
+import { swapReports } from "#test/support/swap-harness.ts";
 import assert from "node:assert/strict";
 import { mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import path from "node:path";
@@ -51,13 +52,20 @@ async function load<TModule>(name: string) {
   return activeRunner().import<TModule>(fileOf(name));
 }
 
-function nextSwap() {
+function nextSwap(file: string) {
   const { hmrClient } = activeRunner();
   assert.ok(hmrClient !== undefined);
   return new Promise<string[]>((resolve, reject) => {
     const timer = setTimeout(() => reject(new Error("no swap arrived")), SWAP_DEADLINE_MILLISECONDS);
     hmrClient.customListenersMap.set(SWAPPED_EVENT, [
       (data: unknown) => {
+        if (!swapReports({
+          data,
+          file
+        })) {
+          return;
+        }
+
         clearTimeout(timer);
         resolve(swappedSchema.parse(data).files);
       }
@@ -69,7 +77,7 @@ async function edit({ name, code }: {
   name: string;
   code: string;
 }) {
-  const swapped = nextSwap();
+  const swapped = nextSwap(fileOf(name));
   write({
     name,
     code
