@@ -1,3 +1,4 @@
+import { DEPENDENCY_FILES } from "#src/vite/dev/live/dependencies/dependency-files.js";
 import { readdirSync, statSync } from "node:fs";
 import path from "node:path";
 
@@ -60,6 +61,12 @@ export function createStamps({ inherited = {} }: {
     return file.split(path.sep).includes(INSTALLED_FOLDER);
   }
 
+  // A write of these asks for the replacement itself, so the stamp seen with it, not the stamp of whenever the hand-over happens, is what the next generation compares with: a write made while it starts would otherwise be taken as part of the file it began with
+  function isRestarting(file: string) {
+    const name = path.basename(file);
+    return CONFIG_FILE_PATTERN.test(name) || DEPENDENCY_FILES.has(name);
+  }
+
   // A stamp already known wins over a new stat: a write nobody told of is then still seen next time
   function learn(file: string) {
     const resolved = path.resolve(file);
@@ -105,8 +112,8 @@ export function createStamps({ inherited = {} }: {
     readonly file: string;
     readonly stamp: string | undefined;
   }) {
-    // A write of the config file is delivered by the replacement it asks for, which hands over the stamps once it has them
-    if (CONFIG_FILE_PATTERN.test(path.basename(file))) {
+    // A write of the config file, or of a file a dependency change is read from, is delivered by the replacement it asks for, which hands over the stamps once it has them
+    if (isRestarting(file)) {
       commit({
         file,
         stamp
@@ -179,7 +186,8 @@ export function createStamps({ inherited = {} }: {
       for (const event of WATCHED_EVENTS) {
         watcher.on(event, file => {
           const resolved = path.resolve(file);
-          if (known.has(resolved) || told.has(resolved)) {
+          const isTold = known.has(resolved) || told.has(resolved) || isRestarting(resolved) && !isInstalled(resolved);
+          if (isTold) {
             record({
               file: resolved,
               stamp: stampOf(resolved)

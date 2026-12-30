@@ -1,4 +1,4 @@
-import { LOCKFILES } from "#src/vite/dev/live/dependencies/install-wait.js";
+import { DEPENDENCY_FILES } from "#src/vite/dev/live/dependencies/dependency-files.js";
 import path from "node:path";
 import { SwapRestartReason } from "#src/vite/dev/swap/state/swap-result.js";
 
@@ -36,7 +36,6 @@ export interface SwapGraph {
   isOwnContract(file: string): boolean;
 }
 
-const DEPENDENCY_FILES = new Set<string>(["package.json", ...LOCKFILES]);
 const ASSET = /\.(?:png|jpe?g|gif|bmp|ico|tiff?|webp|svg)$/iu;
 const NATIVE_ADDON = /\.node$/u;
 const RESOURCE_INDEX = /\.pri$/iu;
