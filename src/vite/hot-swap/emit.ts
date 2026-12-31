@@ -49,15 +49,18 @@ export function namedValue({ name, value }: {
 /**
  * The code that takes the previous evaluation's value when its signature
  * still matches, and evaluates `value` otherwise.
- * @param options The key, the initialiser's signature and its code.
+ * @param options The key, the initialiser's signature, its code and the imports it reads.
  */
-export function keptCall({ key, signature, value }: {
+export function keptCall({ key, signature, value, reads = [] }: {
   key: string;
   signature: string;
   value: string;
+  /** The imported names the initialiser reads: the value is made again once one of them is another value. */
+  reads?: readonly string[];
 }) {
   const quotedKey = quoted(key);
-  const check = `${SWAP}.has({ key: ${quotedKey}, signature: ${quoted(signature)} })`;
+  const readsOption = reads.length === 0 ? "" : `, reads: () => [${reads.join(", ")}]`;
+  const check = `${SWAP}.has({ key: ${quotedKey}, signature: ${quoted(signature)}${readsOption} })`;
   return `${check} ? ${SWAP}.take(${quotedKey}) : ${value}`;
 }
 

@@ -4,7 +4,7 @@ import { BEGIN_PACKAGE_SWAP, BEGIN_SWAP, DEFAULT_KEY, DEFAULT_LOCAL, forwardCall
 import { fieldsMethod } from "./fields.ts";
 import { CLOSURE } from "./closures/emit.ts";
 import type { Declarator, SyntaxNode } from "./syntax.ts";
-import { createSigner } from "./signatures.ts";
+import { createImportReader, createSigner } from "./signatures.ts";
 import { identifierNames, isFunctionLike, isMadeByCall } from "./syntax.ts";
 import type { ESTree } from "vite";
 
@@ -60,12 +60,14 @@ class ModuleRewrite {
   private readonly source: HotSwapSource;
   private readonly disposed: ReadonlySet<string>;
   private readonly signatureOf: ReturnType<typeof createSigner>;
+  private readonly readsOf: ReturnType<typeof createImportReader>;
 
   constructor(source: HotSwapSource) {
     this.source = source;
     this.output = new EditBuffer(source.code);
     this.disposed = disposedNames(source);
     this.signatureOf = createSigner(source);
+    this.readsOf = createImportReader(source.program);
   }
 
   run() {
@@ -82,8 +84,10 @@ class ModuleRewrite {
       ...this.hoisted
     ];
     this.output.prepend(`${preamble.join("\n")}\n`);
+    const imports = this.importsRead();
     const ending = [
       ...this.trailer,
+      ...imports.length === 0 ? [] : [`${SWAP}.readsImports(() => [${imports.join(", ")}]);`],
       `${SWAP}.commit([${this.readers.join(", ")}]);`
     ];
     if (!OWN_HOT_HANDLING.test(this.source.code)) {
@@ -92,6 +96,26 @@ class ModuleRewrite {
 
     this.output.append(`\n${ending.join("\n")}\n`);
     return this.output.result(this.source.id);
+  }
+
+  // The imports a top-level value is made from: the module evaluates again when one swaps
+  private importsRead() {
+    const names = new Set<string>();
+    for (const statement of this.source.program.body) {
+      const declaration = statement.type === "ExportNamedDeclaration" ? statement.declaration : statement;
+      if (declaration?.type !== "VariableDeclaration") {
+        continue;
+      }
+
+      for (const { init } of declaration.declarations) {
+        const isValue = init !== null && !isFunctionLike(init);
+        for (const name of isValue ? this.readsOf(init) : []) {
+          names.add(name);
+        }
+      }
+    }
+
+    return [...names];
   }
 
   private text(node: SyntaxNode) {
@@ -326,6 +350,7 @@ class ModuleRewrite {
     const kept = keptCall({
       key,
       signature: this.signatureOf(init),
+      reads: this.readsOf(init),
       value
     });
     this.output.overwrite({
@@ -346,6 +371,7 @@ class ModuleRewrite {
     const kept = keptCall({
       key: name,
       signature,
+      reads: this.readsOf(init),
       value: init === null ? "undefined" : `(${this.text(init)})`
     });
     if (init === null) {
@@ -410,6 +436,7 @@ class ModuleRewrite {
         value: keptCall({
           key: DEFAULT_KEY,
           signature: this.signatureOf(declaration),
+          reads: this.readsOf(declaration),
           value
         })
       });

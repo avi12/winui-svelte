@@ -57,3 +57,34 @@ export function createSigner({ code, program }: {
     return fingerprint(parts.join("\n"));
   };
 }
+
+const REWRITE_PREFIX = "__winui";
+
+/**
+ * The names a module imports, which an initialiser may read: what a kept value
+ * made from an import must be made again for once that import was swapped.
+ * @param program The module's parsed program.
+ */
+export function createImportReader(program: ESTree.Program) {
+  const imported = new Set<string>();
+  for (const statement of program.body) {
+    if (statement.type !== "ImportDeclaration") {
+      continue;
+    }
+
+    for (const { local } of statement.specifiers) {
+      // What the rewrites import for themselves is made again by each evaluation
+      if (!local.name.startsWith(REWRITE_PREFIX)) {
+        imported.add(local.name);
+      }
+    }
+  }
+
+  return function readsOf(init: SyntaxNode | null) {
+    if (init === null) {
+      return [];
+    }
+
+    return [...identifierNames(init)].filter(name => imported.has(name));
+  };
+}

@@ -10,6 +10,8 @@
  * the new code has finished evaluating; one that throws first is rolled back,
  * so the window goes on with the code it had.
  */
+import { identityOf, noteReadings } from "./derived-reads.ts";
+import type { Reading } from "./derived-reads.ts";
 import { clearDerivedValues, isDerivedValues, noteDerivedValues } from "./derived-values.ts";
 import { lendFields } from "./fields.ts";
 import { tableCopyOf } from "./table-copy.ts";
@@ -200,6 +202,8 @@ export class ModuleSwap {
   private readonly store: Store;
   private readonly previousValues: ReadonlyMap<string, KeptValue>;
   private readonly signatures = new Map<string, string>();
+  private readonly readings: Reading[] = [];
+  private readonly data: object | undefined;
   private readonly held = new Map<string, KeptValue>();
   private readonly changes: Change[] = [];
   private readonly changedKeys = new Set<string>();
@@ -215,6 +219,7 @@ export class ModuleSwap {
     isPackage: boolean;
   }) {
     this.isPackage = isPackage;
+    this.data = hot?.data;
     this.store = storeOf(hot);
     this.previousValues = this.store.values;
 
@@ -227,10 +232,14 @@ export class ModuleSwap {
   }
 
   /** Whether the previous evaluation kept a value under `key`, made by the same source. */
-  has({ key, signature }: {
+  has({ key, signature: made, reads }: {
     key: string;
     signature: string;
+    /** The imports the initialiser reads: a value made from another one is made again. */
+    reads?: () => readonly unknown[];
   }) {
+    const identity = reads === undefined ? "" : identityOf(reads());
+    const signature = reads === undefined ? made : `${made}|${identity}`;
     this.signatures.set(key, signature);
     const previous = this.previousValues.get(key);
     const isChanged = previous !== undefined && previous.signature !== signature;
@@ -239,6 +248,14 @@ export class ModuleSwap {
     }
 
     return previous?.signature === signature;
+  }
+
+  /** Notes the imports the module's top-level values were made from: it evaluates again once one is another value. */
+  readsImports(reads: () => readonly unknown[]) {
+    this.readings.push({
+      reads,
+      identity: identityOf(reads())
+    });
   }
 
   /** The previous evaluation's value under `key`, kept again for the next. */
@@ -395,6 +412,18 @@ export class ModuleSwap {
 
     this.store.values = values;
     this.store.hasEvaluated = true;
+    this.noteReadings();
+  }
+
+  private noteReadings() {
+    if (this.data === undefined) {
+      return;
+    }
+
+    noteReadings({
+      data: this.data,
+      readings: this.readings
+    });
   }
 
   private rollBackUnlessCommitted() {

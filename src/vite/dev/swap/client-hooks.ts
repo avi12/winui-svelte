@@ -1,7 +1,8 @@
 import { guardFailedSwaps } from "#src/vite/dev/failed-swap-guard.js";
 import type { SwapLog } from "#src/vite/dev/swap/swap-log.js";
 import type { SwapResult } from "#src/vite/dev/swap/state/swap-result.js";
-import type { UpdatePayload } from "vite";
+import { DERIVED_ROUNDS, staleModules } from "#src/vite/hot-swap/derived-reads.js";
+import type { Update, UpdatePayload } from "vite";
 import type { HMRLogger, ModuleRunner } from "vite/module-runner";
 
 const BEFORE_UPDATE_EVENT = "vite:beforeUpdate";
@@ -26,6 +27,27 @@ export function swapLogger({ log, reported }: {
   return logger;
 }
 
+// Evaluates again each module made from an import that swapped (a validator built from a schema), which
+// importing it did not do; what that makes another value is taken in turn
+async function evaluateDerived(hmrClient: HmrClient) {
+  
+  for (let round = 0; round < DERIVED_ROUNDS; round++) {
+    const stale = staleModules(new Set(hmrClient.dataMap.values()));
+    const paths = [...hmrClient.dataMap].filter(([, data]) => stale.has(data)).map(([path]) => path);
+    if (paths.length === 0) {
+      return;
+    }
+
+    const updates = paths.map(path => ({
+      type: "js-update",
+      path,
+      acceptedPath: path,
+      timestamp: Date.now()
+    } satisfies Update));
+    await Promise.all(updates.map(update => hmrClient.queueUpdate(update)));
+  }
+}
+
 /** Has Vite's HMR client end each swap in a result, and tell `onApplied` of each applied update. */
 export function hookSwaps({ hmrClient, log, reported, onResult, onApplied }: {
   readonly hmrClient: HmrClient;
@@ -45,9 +67,14 @@ export function hookSwaps({ hmrClient, log, reported, onResult, onApplied }: {
     hmrClient,
     onResult
   });
+  // The tag a runner's own listener carries (`runnerListener`) is copied, so a takeover still drops it
+  const applied = Object.assign(async () => {
+    await evaluateDerived(hmrClient);
+    onApplied();
+  }, onApplied);
   hmrClient.customListenersMap.set(AFTER_UPDATE_EVENT, [
     ...hmrClient.customListenersMap.get(AFTER_UPDATE_EVENT) ?? [],
-    onApplied
+    applied
   ]);
 }
 
