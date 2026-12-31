@@ -1,5 +1,6 @@
 import { briefAnswers } from "#src/vite/dev/live/brief-answers.js";
-import { bindingsDigest } from "./build-manifest.ts";
+import { readFileSync } from "node:fs";
+import { bindingsDigest, readBuildManifest } from "./build-manifest.ts";
 import { heldFile, isHeldCopy } from "./held-package.ts";
 import { handedFile } from "./handed-packages.ts";
 import type { HandedPackage } from "./handed-packages.ts";
@@ -245,6 +246,24 @@ function choose({ root, importer }: {
     ?? first;
 }
 
+function manifestTextAt(root: string) {
+  try {
+    return readFileSync(path.join(root, PACKAGE_MANIFEST), "utf8");
+  } catch {
+    return undefined;
+  }
+}
+
+function isSameBuild({ folder, other }: {
+  folder: string;
+  other: string;
+}) {
+  const builds = [folder, other].map(root => JSON.stringify(readBuildManifest(path.join(root, BUILT_FOLDER_NAME))?.folders));
+  const manifest = manifestTextAt(folder);
+  const isSameManifest = manifest !== undefined && manifest === manifestTextAt(other);
+  return isSameManifest && builds[0] === builds[1];
+}
+
 function isServedFrom(root: string) {
   return registry.packages.some(({ root: first, now }) => [first, now].some(folder => isSameFolder({
     folder,
@@ -275,9 +294,14 @@ function arrive(root: string) {
     link: served.now,
     folder: root
   })));
-  if (same !== undefined) {
+  // The same version with the same files, installed under another folder (a package manager's store re-hashes it for a changed dependency): one package
+  const twin = same ?? namesakes.find(served => served.version === manifest.version && isSameBuild({
+    folder: served.now,
+    other: root
+  }));
+  if (twin !== undefined) {
     moveTo({
-      served: same,
+      served: twin,
       root
     });
     return;

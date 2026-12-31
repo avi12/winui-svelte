@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, realpathSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { afterEach, beforeEach, test } from "node:test";
@@ -400,4 +400,57 @@ test("a node_modules above the app that holds its workspace is where a package m
   });
   forgetDisk();
   assert.deepEqual(supersessions().map(({ now }) => now), [inParent("node_modules/dep")]);
+});
+
+const INSTANCE_A = "app/node_modules/.bun/pkg@1.0.0+a/node_modules/pkg";
+const INSTANCE_B = "app/node_modules/.bun/pkg@1.0.0+b/node_modules/pkg";
+
+function link({ from, to }: {
+  from: string;
+  to: string;
+}) {
+  rmSync(inParent(from), {
+    recursive: true,
+    force: true
+  });
+  mkdirSync(path.dirname(inParent(from)), { recursive: true });
+  symlinkSync(inParent(to), inParent(from), "junction");
+}
+
+test("a reinstall that only re-hashes the instance folder of the same version stays one package", () => {
+  for (const instance of [INSTANCE_A, INSTANCE_B]) {
+    install({
+      folder: instance,
+      name: "pkg",
+      version: "1.0.0"
+    });
+  }
+
+  link({
+    from: "app/node_modules/pkg",
+    to: INSTANCE_A
+  });
+  link({
+    from: "app/node_modules/lib/node_modules/pkg",
+    to: INSTANCE_A
+  });
+  install({
+    folder: "app/node_modules/lib",
+    name: "lib",
+    version: "1.0.0"
+  });
+  const entry = "app/entry.js";
+  const lib = "app/node_modules/lib/index.js";
+  assert.equal(servedTo(entry)(`${INSTANCE_A}/index.js`), inParent(`${INSTANCE_A}/index.js`));
+  assert.equal(servedTo(lib)(`${INSTANCE_A}/index.js`), inParent(`${INSTANCE_A}/index.js`));
+
+  link({
+    from: "app/node_modules/pkg",
+    to: INSTANCE_B
+  });
+  forgetDisk();
+  supersessions();
+  assert.equal(servedTo(entry)(`${INSTANCE_B}/index.js`), inParent(`${INSTANCE_A}/index.js`));
+  assert.equal(servedTo(lib)(`${INSTANCE_B}/index.js`), inParent(`${INSTANCE_A}/index.js`));
+  assert.equal(servedTo(lib)(`${INSTANCE_A}/index.js`), inParent(`${INSTANCE_A}/index.js`));
 });
