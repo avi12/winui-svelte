@@ -1,9 +1,10 @@
 import { rewriteClosures } from "./closures/index.ts";
+import { ownTimers } from "./owned-timers.ts";
 import { lowerPrivateMembers } from "./private-members.ts";
 import { codeFolders, packageFolders } from "./package-folders.ts";
 import { rewriteForHotSwap } from "./transform.ts";
 import path from "node:path";
-import type { Plugin } from "vite";
+import type { ESTree, Plugin } from "vite";
 
 /**
  * The dev server's hot swap for plain modules: every JavaScript or TypeScript
@@ -25,6 +26,7 @@ const QUERY_MARK = "?";
 const PRIVATE_MARK = "#";
 // The runtime module sits beside this file, compiled to .js in dist.
 const RUNTIME_FILE = path.join(import.meta.dirname, `runtime${path.extname(import.meta.filename)}`);
+const OWNED_TIMERS_FILE = path.join(import.meta.dirname, `owned-timers${path.extname(import.meta.filename)}`);
 const CLOSURES_RUNTIME_FILE = path.join(import.meta.dirname, "closures", `runtime${path.extname(import.meta.filename)}`);
 
 function isInside({ file, folder }: {
@@ -100,13 +102,18 @@ function privateMembersPlugin(environment: string) {
   return plugin;
 }
 
-// A pass of its own after the private members and before the swap's rewrite:
-// the functions inside functions become forwarders to bodies the module
-// registers, so a swap gives the closures already made new code.
-function closuresPlugin(environment: string) {
-  const runtimeImport = CLOSURES_RUNTIME_FILE.replaceAll(path.sep, "/");
+// A pass of its own that rewrites every module of the app or package
+function rewritingPlugin({ environment, suffix, rewrite }: {
+  environment: string;
+  suffix: string;
+  rewrite: (options: {
+    code: string;
+    id: string;
+    parse: (code: string) => ESTree.Program;
+  }) => ReturnType<typeof ownTimers> | ReturnType<typeof rewriteClosures>;
+}) {
   const plugin: Plugin = {
-    name: `${HOT_SWAP_PLUGIN_NAME}-closures`,
+    name: `${HOT_SWAP_PLUGIN_NAME}-${suffix}`,
     apply: SERVE_COMMAND,
     enforce: LATE,
     applyToEnvironment: candidate => candidate.name === environment,
@@ -115,15 +122,44 @@ function closuresPlugin(environment: string) {
         return null;
       }
 
-      return rewriteClosures({
+      return rewrite({
         code,
-        program: this.parse(code),
         id,
-        runtimeImport
+        parse: source => this.parse(source)
       });
     }
   };
   return plugin;
+}
+
+// After the private members and before the swap's rewrite: the functions
+// inside functions become forwarders to bodies the module registers, so a
+// swap gives the closures already made new code.
+function closuresPlugin(environment: string) {
+  const runtimeImport = CLOSURES_RUNTIME_FILE.replaceAll(path.sep, "/");
+  return rewritingPlugin({
+    environment,
+    suffix: "closures",
+    rewrite: ({ code, id, parse }) => rewriteClosures({
+      code,
+      program: parse(code),
+      id,
+      runtimeImport
+    })
+  });
+}
+
+// After the closures: a module's timers are cancelled when the module is removed.
+function timersPlugin(environment: string) {
+  const runtimeImport = OWNED_TIMERS_FILE.replaceAll(path.sep, "/");
+  return rewritingPlugin({
+    environment,
+    suffix: "timers",
+    rewrite: ({ code }) => ownTimers({
+      code,
+      runtimeImport
+    })
+  });
 }
 
 /** The hot swap plugins for the module environment named `environment`. */
@@ -149,5 +185,5 @@ export function hotSwap(environment: string) {
       });
     }
   };
-  return [privateMembersPlugin(environment), closuresPlugin(environment), plugin];
+  return [privateMembersPlugin(environment), closuresPlugin(environment), timersPlugin(environment), plugin];
 }
