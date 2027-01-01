@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
-import { spawnSync } from "node:child_process";
-import { existsSync, mkdtempSync, writeFileSync } from "node:fs";
+import { spawn, spawnSync } from "node:child_process";
+import { once } from "node:events";
+import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { test } from "node:test";
@@ -11,6 +12,8 @@ const { install } = await import("./install.ts");
 const KEY = "Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\demo";
 const DELETION_LIMIT_MILLISECONDS = 20_000;
 const POLL_MILLISECONDS = 50;
+// Longer than the first tries of the deletion take.
+const HELD_MILLISECONDS = 3500;
 
 function fakeRegistry() {
   const values = new Map<string, string>();
@@ -60,9 +63,7 @@ test("install writes the Add or remove programs entry and a shortcut", () => {
   assert.deepEqual(shortcuts, ["C:\\Users\\x\\Programs\\Demo.lnk"]);
 });
 
-test("uninstall deletes the install root after the app has exited", async () => {
-  const root = mkdtempSync(path.join(tmpdir(), "winui uninstall "));
-  writeFileSync(path.join(root, "app.txt"), "installed");
+function uninstallIn(root: string) {
   const script = `
     const { uninstall } = await import(${JSON.stringify(new URL("install.ts", import.meta.url).href)});
     uninstall({
@@ -79,12 +80,45 @@ test("uninstall deletes the install root after the app has exited", async () => 
     windowsHide: true
   });
   assert.equal(status, 0, stderr);
-  assert.ok(existsSync(root), "the app's folder is free to close first");
+}
 
+async function deletionOf(root: string) {
   const deadline = Date.now() + DELETION_LIMIT_MILLISECONDS;
   while (existsSync(root) && Date.now() < deadline) {
     await setTimeout(POLL_MILLISECONDS);
   }
 
-  assert.ok(!existsSync(root), "the command outlives the app and deletes the folder");
+  return !existsSync(root);
+}
+
+test("uninstall deletes the install root after the app has exited, whatever its name holds", async () => {
+  const parent = mkdtempSync(path.join(tmpdir(), "winui-uninstall-"));
+  const root = path.join(parent, "a & b (c) %TEMP% !x! ^ d");
+  const neighbour = path.join(parent, "a");
+  for (const folder of [root, neighbour]) {
+    mkdirSync(folder);
+    writeFileSync(path.join(folder, "app.txt"), "installed");
+  }
+
+  uninstallIn(root);
+  assert.ok(await deletionOf(root), "the command outlives the app and deletes the folder");
+  assert.ok(existsSync(neighbour), "and nothing else");
+  rmSync(parent, { recursive: true });
+});
+
+test("uninstall waits for a copy of the app that still runs in the install root", async () => {
+  const root = mkdtempSync(path.join(tmpdir(), "winui-uninstall-"));
+  // A process holds its working folder, as a running version holds its own
+  const running = spawn(process.execPath, ["-e", "process.stdin.resume()"], {
+    cwd: root,
+    stdio: ["pipe", "ignore", "ignore"],
+    windowsHide: true
+  });
+  await once(running, "spawn");
+  uninstallIn(root);
+  await setTimeout(HELD_MILLISECONDS);
+  assert.ok(existsSync(root), "the folder is in use");
+
+  running.stdin.end();
+  assert.ok(await deletionOf(root), "a later try deletes it");
 });

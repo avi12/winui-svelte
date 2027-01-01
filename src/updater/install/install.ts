@@ -9,7 +9,8 @@ import path from "node:path";
 const UNINSTALL_KEY = "Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall";
 const START_MENU_PROGRAMS = "Microsoft\\Windows\\Start Menu\\Programs";
 const SHORTCUT_EXTENSION = ".lnk";
-const DELETE_DELAY_SECONDS = 3;
+// A try each second: a running launcher or version holds its folder until it ends.
+const DELETE_ATTEMPTS = 20;
 
 /** What `install` and `uninstall` share. */
 export interface InstallIdentity {
@@ -113,14 +114,27 @@ export function install(options: InstallOptions) {
 }
 
 /**
- * Runs a command line that outlives this process and shows no console. A
- * detached `cmd.exe` has no console at all, so Windows gives each console
- * program it runs (`ping`) a visible one of its own. This one has a hidden
- * console, and starts a second `cmd.exe` that shares it: Node ends its own
- * children when it exits, but not theirs.
+ * Deletes the shortcut and the install root once the app has let go of them,
+ * from a command that outlives this process and shows no console. A detached
+ * `cmd.exe` has no console at all, so Windows gives each console program it
+ * runs (`ping`, the wait between tries) a visible one of its own. This one has
+ * a hidden console, and starts a second `cmd.exe` that shares it: Node ends
+ * its own children when it exits, but not theirs. The paths go in variables
+ * that only the second expands, after it has read its commands, so no
+ * character in them is taken for one.
  */
-function startHidden(commandLine: string) {
-  spawnSync("cmd.exe", ["/d", "/s", "/c", `"start "" /b cmd.exe /d /s /c "${commandLine}""`], {
+function deleteAfterExit({ root, shortcut }: {
+  root: string;
+  shortcut: string;
+}) {
+  const attempt = "ping -n 2 127.0.0.1 >nul & del /f /q \"!WINUI_SHORTCUT!\" 2>nul & rmdir /s /q \"!WINUI_ROOT!\" 2>nul & if not exist \"!WINUI_ROOT!\" exit";
+  const deletion = `for /l %i in (1,1,${DELETE_ATTEMPTS}) do @(${attempt})`;
+  spawnSync("cmd.exe", ["/d", "/v:off", "/s", "/c", `"start "" /b cmd.exe /d /v:on /s /c "${deletion}""`], {
+    env: {
+      ...process.env,
+      WINUI_ROOT: root,
+      WINUI_SHORTCUT: shortcut
+    },
     stdio: "ignore",
     windowsHide: true,
     windowsVerbatimArguments: true
@@ -135,8 +149,8 @@ export interface UninstallOptions extends InstallIdentity {
 
 /**
  * Takes the app out of Add or remove programs and the Start menu, then
- * deletes the install root from a command that outlives it a few seconds later, so
- * the running launcher and version are free by then. Do the app's own
+ * deletes the install root from a command that outlives it, which tries for
+ * about 20 seconds, so the running launcher and version have time to end. Do the app's own
  * cleanup (startup entry, protocol handlers, native messaging) before this.
  *
  * @param options - The identity and the install root.
@@ -150,5 +164,8 @@ export function uninstall(options: UninstallOptions) {
   const { id, root, registry = createWindowsRegistry() } = options;
   registry.deleteTree(uninstallKey(id));
   const shortcut = shortcutPath(options);
-  startHidden(`ping -n ${DELETE_DELAY_SECONDS} 127.0.0.1 >nul & del /f /q "${shortcut}" & rmdir /s /q "${root}"`);
+  deleteAfterExit({
+    root,
+    shortcut
+  });
 }
