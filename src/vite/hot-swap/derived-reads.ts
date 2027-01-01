@@ -59,7 +59,7 @@ export function identityOf(values: readonly unknown[]) {
 
 function allReadings() {
   const holder: Record<symbol, Readings | undefined> = Object(globalThis);
-  const readings = holder[SLOT] ?? new Map();
+  const readings = holder[SLOT] ?? new Map<object, readonly Reading[]>();
   holder[SLOT] = readings;
   return readings;
 }
