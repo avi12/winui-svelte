@@ -1,6 +1,7 @@
 import { createWindowModuleRunner, SWAPPED_EVENT } from "#src/vite/dev/runner.js";
 import { ClientKind } from "#src/dev/kernel/protocol.js";
 import { startSwapHarness, swapReports } from "#test/support/swap-harness.ts";
+import { randomUUID } from "node:crypto";
 import assert from "node:assert/strict";
 import { mkdirSync, mkdtempSync, realpathSync, rmSync, symlinkSync, unlinkSync, writeFileSync } from "node:fs";
 import path from "node:path";
@@ -35,7 +36,22 @@ after(async () => {
   });
 });
 
-test("an edit of a shared module outside the root makes the background thread build again what it built from the module", async () => {
+const IMPORT_LINE = "import { view, viewSchema } from \"linked-protocol/view\";\n";
+const TAIL = "export const current = () => view();\nexport const accepts = (name: string) => checker.check(name);\n";
+const THROUGH_LOCAL_FUNCTION = "function make() { return [viewSchema].map(schema => ({ check: (name: string) => schema.accepts(name) }))[0]; }\nexport const checker = make();\n";
+const THROUGH_NESTED_LOCAL_FUNCTIONS = "const build = () => ({ check: (name: string) => viewSchema.accepts(name) });\nfunction make() { return build(); }\nexport const checker = make();\n";
+
+for (const [title, useBody] of [
+  ["names the import in its initialiser", "export const checker = [viewSchema].map(schema => ({ check: (name: string) => schema.accepts(name) }))[0];\n"],
+  ["calls a local function that reads the import", THROUGH_LOCAL_FUNCTION],
+  ["calls a local function that calls another that reads the import", THROUGH_NESTED_LOCAL_FUNCTIONS]
+] as const) {
+  test(`an edit of a shared module makes the background thread build again a value whose initialiser ${title}`, async () => {
+    await checkSharedSwap(IMPORT_LINE + useBody + TAIL);
+  });
+}
+
+async function checkSharedSwap(useSource: string) {
   const { root, server } = active();
   mkdirSync(outside, {
     recursive: true
@@ -56,15 +72,16 @@ test("an edit of a shared module outside the root makes the background thread bu
   mkdirSync(path.join(root, "node_modules"), { recursive: true });
   const link = path.join(root, "node_modules", "linked-protocol");
   symlinkSync(path.dirname(shared), link, "junction");
-  writeFileSync(path.join(root, "use.ts"), `import { view, viewSchema } from "linked-protocol/view";\nexport const current = () => view();\nexport const checker = [viewSchema].map(schema => ({ check: (name: string) => schema.accepts(name) }))[0];\nexport const accepts = (name: string) => checker.check(name);\n`);
+  const useFile = path.join(root, `use-${randomUUID()}.ts`);
+  writeFileSync(useFile, useSource);
   const channel = new MessageChannel();
   server.attachClient({
     environment: ClientKind.WORKER,
     port: channel.port1
   });
   const background = createWindowModuleRunner(channel.port2);
-  await active().runner.import(path.join(root, "use.ts"));
-  const backgroundModule = await background.runner.import(path.join(root, "use.ts"));
+  await active().runner.import(useFile);
+  const backgroundModule = await background.runner.import(useFile);
   assert.equal(backgroundModule["current"](), "v1");
   assert.equal(backgroundModule["accepts"]("speaking"), false);
 
@@ -93,4 +110,4 @@ test("an edit of a shared module outside the root makes the background thread bu
   await background.runner.close();
   channel.port1.close();
   channel.port2.close();
-});
+}

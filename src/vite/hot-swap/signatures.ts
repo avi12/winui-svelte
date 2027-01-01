@@ -80,11 +80,55 @@ export function createImportReader(program: ESTree.Program) {
     }
   }
 
+  const localFunctions = functionsByName(program);
+
   return function readsOf(init: SyntaxNode | null) {
     if (init === null) {
       return [];
     }
 
-    return [...identifierNames(init)].filter(name => imported.has(name));
+    const reads = new Set<string>();
+    const visited = new Set<string>();
+    const pending: SyntaxNode[] = [init];
+    for (let node = pending.pop(); node !== undefined; node = pending.pop()) {
+      for (const name of identifierNames(node)) {
+        if (imported.has(name)) {
+          reads.add(name);
+        }
+
+        const body = localFunctions.get(name);
+        const isUnvisitedFunction = body !== undefined && !visited.has(name);
+        if (isUnvisitedFunction) {
+          visited.add(name);
+          pending.push(body);
+        }
+      }
+    }
+
+    return [...reads];
   };
+}
+
+// Top-level functions by name: an initialiser that calls one reads what it reads
+function functionsByName(program: ESTree.Program) {
+  const functions = new Map<string, SyntaxNode>();
+  for (const statement of program.body) {
+    const declaration = statement.type === "ExportNamedDeclaration" ? statement.declaration : statement;
+    if (declaration?.type === "FunctionDeclaration" && declaration.id != null) {
+      functions.set(declaration.id.name, declaration);
+    }
+
+    if (declaration?.type !== "VariableDeclaration") {
+      continue;
+    }
+
+    for (const { id, init } of declaration.declarations) {
+      const isNamedFunction = init !== null && isFunctionLike(init) && id.type === "Identifier";
+      if (isNamedFunction) {
+        functions.set(id.name, init);
+      }
+    }
+  }
+
+  return functions;
 }
