@@ -1578,10 +1578,18 @@ import.meta.hot?.on("winui:swapped", ({ files }) => {
 ```
 
 Keep mutable module state in an object made by a call (it is kept and
-shared) rather than in a `let` an old closure writes; a `const` made by a call
-whose source did not change is kept even when a module it imports changed
-the value it was made from (edit it, or rebuild it on `winui:swapped`); a
-module with top-level `await` sees its own older functions after its first
+shared) rather than in a `let` an old closure writes
+
+A value made from an import, `const checker = makeChecker(schema)`, is made
+again when that import swaps, on its own: nothing else in its module runs again
+It is kept when only a callback reads the import, when the import holds the same
+contents as before, when the module disposes of the value, and when making it
+needs a top-level `await`; the swap's report names one that had to stay
+
+A module the swap removes takes its `setInterval` and `setTimeout` timers with
+it, but not the listeners it added; remove those in `import.meta.hot.dispose`
+
+A module with top-level `await` sees its own older functions after its first
 `await` until it finishes evaluating
 
 Svelte is a published release (peer range `5.51.1 - 5.58.1`), compiled with its own
