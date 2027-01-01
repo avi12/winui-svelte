@@ -1,7 +1,7 @@
 import { rewriteClosures } from "./closures/index.ts";
-import { ownTimers } from "./owned-timers.ts";
 import { lowerPrivateMembers } from "./private-members.ts";
 import { codeFolders, packageFolders } from "./package-folders.ts";
+import { ownTimerCalls } from "./timer-calls.ts";
 import { rewriteForHotSwap } from "./transform.ts";
 import path from "node:path";
 import type { ESTree, Plugin } from "vite";
@@ -102,15 +102,16 @@ function privateMembersPlugin(environment: string) {
   return plugin;
 }
 
-// A pass of its own that rewrites every module of the app or package
+// A pass of its own over the modules of the app and of the package
 function rewritingPlugin({ environment, suffix, rewrite }: {
   environment: string;
   suffix: string;
   rewrite: (options: {
     code: string;
     id: string;
+    isPackage: boolean;
     parse: (code: string) => ESTree.Program;
-  }) => ReturnType<typeof ownTimers> | ReturnType<typeof rewriteClosures>;
+  }) => ReturnType<typeof rewriteClosures>;
 }) {
   const plugin: Plugin = {
     name: `${HOT_SWAP_PLUGIN_NAME}-${suffix}`,
@@ -118,13 +119,15 @@ function rewritingPlugin({ environment, suffix, rewrite }: {
     enforce: LATE,
     applyToEnvironment: candidate => candidate.name === environment,
     transform(code, id) {
-      if (moduleKindOf(id) === undefined) {
+      const kind = moduleKindOf(id);
+      if (kind === undefined) {
         return null;
       }
 
       return rewrite({
         code,
         id,
+        isPackage: kind === ModuleKind.PACKAGE,
         parse: source => this.parse(source)
       });
     }
@@ -132,7 +135,7 @@ function rewritingPlugin({ environment, suffix, rewrite }: {
   return plugin;
 }
 
-// After the private members and before the swap's rewrite: the functions
+// After the private members and the timers, before the swap's rewrite: the functions
 // inside functions become forwarders to bodies the module registers, so a
 // swap gives the closures already made new code.
 function closuresPlugin(environment: string) {
@@ -149,14 +152,18 @@ function closuresPlugin(environment: string) {
   });
 }
 
-// After the closures: a module's timers are cancelled when the module is removed.
+// Before the closures, which move a timer's call out of the promise it is for.
+// The app's modules only: the package's do nothing as they evaluate, so each
+// timer of theirs was started for the app, which may outlive the module.
 function timersPlugin(environment: string) {
   const runtimeImport = OWNED_TIMERS_FILE.replaceAll(path.sep, "/");
   return rewritingPlugin({
     environment,
     suffix: "timers",
-    rewrite: ({ code }) => ownTimers({
+    rewrite: ({ code, id, isPackage, parse }) => isPackage ? null : ownTimerCalls({
       code,
+      parse,
+      id,
       runtimeImport
     })
   });
@@ -185,5 +192,5 @@ export function hotSwap(environment: string) {
       });
     }
   };
-  return [privateMembersPlugin(environment), closuresPlugin(environment), timersPlugin(environment), plugin];
+  return [privateMembersPlugin(environment), timersPlugin(environment), closuresPlugin(environment), plugin];
 }
