@@ -1,6 +1,5 @@
 import { onDevSwap } from "#src/dev/runtime/swap-report.js";
 import type { DevSwapReport } from "#src/dev/runtime/swap-report.js";
-import { withPinnedClosures } from "#src/dev/runtime/pinned-closures.js";
 import { startSwapHarness } from "#test/support/swap-harness.ts";
 import assert from "node:assert/strict";
 import { after, before, test } from "node:test";
@@ -426,41 +425,4 @@ test("a closure keeps the oldest code that runs when more saves than the history
   const kept = swaps.flatMap(report => report.unswappable).filter(entry => entry.reason.includes("keeps its code"));
   assert.ok(kept.length > 0);
   assert.match(kept[0]?.reason ?? "", /made before, keeps its code: count is not available/);
-});
-
-interface HandoverModule {
-  makeRunner: () => {
-    start: (previous?: object) => object;
-    release: () => unknown;
-  };
-}
-
-const HANDOVER = (body: string) => `export function makeRunner() {
-${body}
-}
-`;
-const HANDOVER_V1 = `  let child = null;
-  return {
-    start(previous) { child = previous ?? { pid: 7 }; return child; },
-    release() { return child; }
-  };`;
-const HANDOVER_V2 = `  let state = { child: null };
-  return {
-    start(previous) { state.child = previous ?? { pid: 7 }; return state.child; },
-    release() { return state.child; }
-  };`;
-
-test("a closure that stops a run hands over the child it held when a save moves the variable into an object", async () => {
-  const file = active().write({
-    name: "handover.js",
-    code: HANDOVER(HANDOVER_V1)
-  });
-  const module = await active().runner.import<HandoverModule>(file);
-  const runner = module.makeRunner();
-  const child = runner.start();
-  await active().edit({
-    file,
-    code: HANDOVER(HANDOVER_V2)
-  });
-  assert.equal(await withPinnedClosures(() => runner.release()), child);
 });

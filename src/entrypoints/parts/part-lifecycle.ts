@@ -74,7 +74,12 @@ export async function stopPart({ group, name, reason }: {
     return;
   }
 
-  group.carried.set(name, await withPinnedClosures(() => running.part.stop?.(running.value, { reason })));
+  const { part, value } = running;
+  function stop() {
+    return part.stop?.(value, { reason });
+  }
+
+  group.carried.set(name, await (__WINUI_DEV__ ? withPinnedClosures(stop) : stop()));
 }
 
 /**

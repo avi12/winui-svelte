@@ -1,35 +1,38 @@
-const PINNED_KEY = Symbol.for("winui-svelte:hot-swap:pinned-closures");
+import { AsyncLocalStorage } from "node:async_hooks";
 
-interface Pinning {
-  depth: number;
+// In a `globalThis` slot, which the package's copies in a realm share
+const PINS_KEY = Symbol.for("winui-svelte:hot-swap:pins");
+
+function isPins(value: unknown): value is AsyncLocalStorage<boolean> {
+  return value instanceof AsyncLocalStorage;
 }
 
-function pinning() {
-  const holder: { [PINNED_KEY]?: Pinning } = globalThis;
-  holder[PINNED_KEY] ??= { depth: 0 };
-  return holder[PINNED_KEY];
+function pins() {
+  const existing: unknown = Object.getOwnPropertyDescriptor(globalThis, PINS_KEY)?.value;
+  if (isPins(existing)) {
+    return existing;
+  }
+
+  const created = new AsyncLocalStorage<boolean>();
+  Object.defineProperty(globalThis, PINS_KEY, { value: created });
+  return created;
 }
 
 /**
- * Whether closures are being run on the code they were made with, which a run that stops must do: its closures
- * are not given variables the new code added, so a value the old variables hold is never read from new ones.
+ * Whether the code that runs now is part of a stop (`withPinnedClosures`): the closures it calls are given no
+ * variable a save added, since only the new start would have filled it.
  */
 export function isClosuresPinned() {
-  return pinning().depth > 0;
+  return pins().getStore() === true;
 }
 
 /**
- * Runs `task` with every closure that cannot run the new code as its scope is on the code it had.
+ * Runs `task` with the closures it calls on code that reads only the variables they have. What else runs
+ * meanwhile is not part of the task, however long it takes.
  *
  * @param task - What runs pinned.
  * @returns What `task` returns.
  */
-export async function withPinnedClosures<TResult>(task: () => Promise<TResult> | TResult) {
-  const state = pinning();
-  state.depth += 1;
-  try {
-    return await task();
-  } finally {
-    state.depth -= 1;
-  }
+export function withPinnedClosures<TResult>(task: () => TResult) {
+  return pins().run(true, task);
 }

@@ -115,6 +115,8 @@ const SHAPE_SEPARATOR = ",";
 const HOP_SEPARATOR = ":";
 const PATH_SEPARATOR = ">";
 const scopeInstances = new WeakMap<object, Instances>();
+// The variables a swap made in each scope, which the code that made the scope did not
+const lentNames = new WeakMap<object, Set<string>>();
 const counting = new FinalizationRegistry<{
   slot: Slot;
   shape: string;
@@ -700,9 +702,12 @@ function addLent({ store, target, name, site, visiting }: {
 
   try {
     const made = found.make(target);
+    const lent = lentNames.get(target) ?? new Set();
+    lentNames.set(target, lent);
     for (const [key, value] of Object.entries(made)) {
       if (!(key in target)) {
         target[key] = value;
+        lent.add(key);
       }
     }
 
@@ -722,6 +727,16 @@ function absent(name: string) {
   }];
 }
 
+// Whether a scope has a variable a body reads. To a stop, one a swap made there that nothing
+// has filled since is none: only the new start would have
+function isHeld({ target, name }: {
+  target: ScopeObject;
+  name: string;
+}) {
+  const isUnfilled = isClosuresPinned() && target[name] == null && lentNames.get(target)?.has(name) === true;
+  return name in target && !isUnfilled;
+}
+
 // The first variable a body reads that the scope it would run against lacks and cannot be given
 // (none when it can run), adding the functions and variables the new code declares that the
 // scope lacks. A scope made by the body's own `version` lacks only what it has not come to yet
@@ -738,7 +753,10 @@ function lackOf({ store, site, shape, scope, visiting, version }: {
       scope,
       hops: Number(hops)
     });
-    const isPresent = target !== undefined && (versionOf(target) === version || name in target);
+    const isPresent = target !== undefined && (versionOf(target) === version || isHeld({
+      target,
+      name
+    }));
     if (isPresent) {
       continue;
     }
