@@ -2,6 +2,7 @@ import { ENCLOSING, MADE_BY } from "./emit.ts";
 import { hotStore } from "./hot-store.ts";
 import { publishClosureReport } from "./report.ts";
 import { liveClass } from "#src/vite/hot-swap/live-class.js";
+import { isClosuresPinned } from "#src/dev/runtime/pinned-closures.js";
 import { recordClosureOrigin } from "#src/dev/runtime/closure-origins.js";
 
 /**
@@ -673,18 +674,18 @@ function lackOf({ store, site, shape, scope, visiting }: {
       return name;
     }
 
-    const isPresent = name in target || addDeclared({
+    const isPresent = name in target || (!isClosuresPinned() && addDeclared({
       store,
       target,
       name,
       visiting
-    }) || addLent({
+    })) || (!isClosuresPinned() && addLent({
       store,
       target,
       name,
       site,
       visiting
-    });
+    }));
     if (!isPresent) {
       return name;
     }
@@ -779,7 +780,8 @@ function run({ instance, factory, slot, store, scope, self }: {
 
   const isStale = instance.factory !== factory && instance.tried !== factory;
   if (isStale) {
-    instance.tried = factory;
+    const isPinned = isClosuresPinned();
+    instance.tried = isPinned ? undefined : factory;
     const chosen = runnable({
       factory,
       slot,

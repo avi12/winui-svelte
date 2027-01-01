@@ -1,5 +1,6 @@
 import type { Part, PartStopReason } from "./define-part.ts";
 import type { PartGroup } from "./part-group.ts";
+import { withPinnedClosures } from "#src/dev/runtime/pinned-closures.js";
 
 /**
  * Checks the parts and returns them: names are unique, and a part uses only
@@ -73,7 +74,7 @@ export async function stopPart({ group, name, reason }: {
     return;
   }
 
-  group.carried.set(name, await running.part.stop?.(running.value, { reason }));
+  group.carried.set(name, await withPinnedClosures(() => running.part.stop?.(running.value, { reason })));
 }
 
 /**
