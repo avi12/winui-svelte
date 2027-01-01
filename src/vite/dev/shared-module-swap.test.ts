@@ -8,12 +8,29 @@ import path from "node:path";
 import { after, before, test } from "node:test";
 import { MessageChannel } from "node:worker_threads";
 
-// A module both the window and a background thread import, from a folder
-// outside the app's root (a workspace package), swaps in both threads
+// A module both the window and the background threads import, from a folder
+// outside the app's root (a workspace package), swaps in every thread
 
-const FIRST = "function makeSchema(names: string[]) { return { accepts: (name: string) => names.includes(name) }; }\nexport const viewSchema = makeSchema([\"idle\"]);\nexport function view() { return \"v1\"; }\n";
-const SECOND = "function makeSchema(names: string[]) { return { accepts: (name: string) => names.includes(name) }; }\nexport const viewSchema = makeSchema([\"idle\", \"speaking\"]);\nexport function view() { return \"v2\"; }\n";
+function protocolOf({ version, names }: {
+  version: string;
+  names: readonly string[];
+}) {
+  return `function makeSchema(names: string[]) { return { accepts: (name: string) => names.includes(name) }; }
+export const viewSchema = makeSchema(${JSON.stringify(names)});
+export function view() { return "${version}"; }
+`;
+}
+
+const FIRST = protocolOf({
+  version: "v1",
+  names: ["idle"]
+});
+const SECOND = protocolOf({
+  version: "v2",
+  names: ["idle", "speaking"]
+});
 const DEADLINE_MILLISECONDS = 15_000;
+const RETRY_MILLISECONDS = 1000;
 let harness: Awaited<ReturnType<typeof startSwapHarness>> | null = null;
 let outside = "";
 
@@ -36,78 +53,116 @@ after(async () => {
   });
 });
 
-const IMPORT_LINE = "import { view, viewSchema } from \"linked-protocol/view\";\n";
-const TAIL = "export const current = () => view();\nexport const accepts = (name: string) => checker.check(name);\n";
-const THROUGH_LOCAL_FUNCTION = "function make() { return [viewSchema].map(schema => ({ check: (name: string) => schema.accepts(name) }))[0]; }\nexport const checker = make();\n";
-const THROUGH_NESTED_LOCAL_FUNCTIONS = "const build = () => ({ check: (name: string) => viewSchema.accepts(name) });\nfunction make() { return build(); }\nexport const checker = make();\n";
-
-for (const [title, useBody] of [
-  ["names the import in its initialiser", "export const checker = [viewSchema].map(schema => ({ check: (name: string) => schema.accepts(name) }))[0];\n"],
-  ["calls a local function that reads the import", THROUGH_LOCAL_FUNCTION],
-  ["calls a local function that calls another that reads the import", THROUGH_NESTED_LOCAL_FUNCTIONS]
-] as const) {
-  test(`an edit of a shared module makes the background thread build again a value whose initialiser ${title}`, async () => {
-    await checkSharedSwap(IMPORT_LINE + useBody + TAIL);
-  });
-}
-
-async function checkSharedSwap(useSource: string) {
-  const { root, server } = active();
-  mkdirSync(outside, {
-    recursive: true
-  });
-  const shared = path.join(outside, "protocol", "view.ts");
-  mkdirSync(path.dirname(shared), {
-    recursive: true
-  });
+// A package of its own for each test: the server may still hold the last text of a file a test before edited
+function linkPackage(name: string) {
+  const folder = path.join(outside, name);
+  mkdirSync(folder, { recursive: true });
   const manifest = {
-    name: "linked-protocol",
+    name,
     type: "module",
     exports: {
       "./view": "./view.ts"
     }
   };
-  writeFileSync(path.join(outside, "protocol", "package.json"), JSON.stringify(manifest));
+  writeFileSync(path.join(folder, "package.json"), JSON.stringify(manifest));
+  const shared = path.join(folder, "view.ts");
   writeFileSync(shared, FIRST);
-  mkdirSync(path.join(root, "node_modules"), { recursive: true });
-  const link = path.join(root, "node_modules", "linked-protocol");
-  symlinkSync(path.dirname(shared), link, "junction");
-  const useFile = path.join(root, `use-${randomUUID()}.ts`);
-  writeFileSync(useFile, useSource);
+  const modules = path.join(active().root, "node_modules");
+  mkdirSync(modules, { recursive: true });
+  const link = path.join(modules, name);
+  symlinkSync(folder, link, "junction");
+  return {
+    shared,
+    unlink: () => unlinkSync(link)
+  };
+}
+
+interface Used {
+  readonly current: () => unknown;
+  readonly accepts: (name: string) => boolean;
+}
+
+// A thread as the app's: on a line of its own to the server, in the environment all background threads share
+async function startThread(file: string) {
   const channel = new MessageChannel();
-  server.attachClient({
+  active().server.attachClient({
     environment: ClientKind.WORKER,
     port: channel.port1
   });
-  const background = createWindowModuleRunner(channel.port2);
-  await active().runner.import(useFile);
-  const backgroundModule = await background.runner.import(useFile);
-  assert.equal(backgroundModule["current"](), "v1");
-  assert.equal(backgroundModule["accepts"]("speaking"), false);
-
-  const swapped = Promise.withResolvers<null>();
-  const timer = setTimeout(() => swapped.reject(new Error("the background thread got no swap")), DEADLINE_MILLISECONDS);
-  background.runner.hmrClient?.customListenersMap.set(SWAPPED_EVENT, [
-    (data: unknown) => {
-      if (swapReports({
-        data,
-        file: shared
-      })) {
-        swapped.resolve(null);
-      }
+  const { runner } = createWindowModuleRunner(channel.port2);
+  return {
+    module: await runner.import<Used>(file),
+    swapped: (shared: string) => new Promise<void>(resolve => {
+      runner.hmrClient?.customListenersMap.set(SWAPPED_EVENT, [
+        (data: unknown) => {
+          if (swapReports({
+            data,
+            file: shared
+          })) {
+            resolve();
+          }
+        }
+      ]);
+    }),
+    async close() {
+      await runner.close();
+      channel.port1.close();
+      channel.port2.close();
     }
-  ]);
-  writeFileSync(shared, SECOND);
-  try {
-    await swapped.promise;
-  } finally {
-    clearTimeout(timer);
-  }
-
-  assert.equal(backgroundModule["current"](), "v2");
-  assert.equal(backgroundModule["accepts"]("speaking"), true);
-  unlinkSync(link);
-  await background.runner.close();
-  channel.port1.close();
-  channel.port2.close();
+  };
 }
+
+async function checkSharedSwap({ use, threadCount = 1 }: {
+  use: string;
+  threadCount?: number;
+}) {
+  const name = `linked-${randomUUID()}`;
+  const { shared, unlink } = linkPackage(name);
+  const useFile = active().write({
+    name: `use-${name}.ts`,
+    code: `import { view, viewSchema } from "${name}/view";
+${use}export const current = () => view();
+export const accepts = (name: string) => checker.check(name);
+`
+  });
+  await active().runner.import(useFile);
+  const threads = await Promise.all(Array.from({ length: threadCount }, () => startThread(useFile)));
+  // Written until it is heard: the watcher takes a write in the moment it starts on a file for the file's first text
+  const writing = setInterval(() => writeFileSync(shared, SECOND), RETRY_MILLISECONDS);
+  const deadline = Promise.withResolvers<never>();
+  const timer = setTimeout(() => deadline.reject(new Error("a background thread got no swap")), DEADLINE_MILLISECONDS);
+  try {
+    for (const { module } of threads) {
+      assert.equal(module.current(), "v1");
+      assert.equal(module.accepts("speaking"), false);
+    }
+
+    const swaps = Promise.all(threads.map(({ swapped }) => swapped(shared)));
+    writeFileSync(shared, SECOND);
+    await Promise.race([swaps, deadline.promise]);
+    for (const { module } of threads) {
+      assert.equal(module.current(), "v2");
+      assert.equal(module.accepts("speaking"), true);
+    }
+  } finally {
+    clearInterval(writing);
+    clearTimeout(timer);
+    unlink();
+    await Promise.all(threads.map(thread => thread.close()));
+  }
+}
+
+const IN_ITS_INITIALISER = "export const checker = [viewSchema].map(schema => ({ check: (name: string) => schema.accepts(name) }))[0];\n";
+
+for (const [title, use] of [
+  ["names the import in its initialiser", IN_ITS_INITIALISER],
+  ["calls a local function that reads the import", "function make() { return [viewSchema].map(schema => ({ check: (name: string) => schema.accepts(name) }))[0]; }\nexport const checker = make();\n"],
+  ["calls a local function that calls another that reads the import", "const build = () => ({ check: (name: string) => viewSchema.accepts(name) });\nfunction make() { return build(); }\nexport const checker = make();\n"]
+] as const) {
+  test(`an edit of a shared module makes the background thread build again a value whose initialiser ${title}`, () => checkSharedSwap({ use }));
+}
+
+test("every background thread builds the value again, not only the first to ask the server", () => checkSharedSwap({
+  use: IN_ITS_INITIALISER,
+  threadCount: 3
+}));
