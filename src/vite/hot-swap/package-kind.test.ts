@@ -8,10 +8,11 @@ import { parseAst } from "vite";
 // Which modules the hot swap rewrites as the app's: none of the package's own code, in whichever folder a thread runs it from.
 
 const ENVIRONMENT = "window";
+const SWAP_PLUGIN = "winui-svelte:hot-swap";
 const CODE = "export const answer = 42;\n";
 
 function rewritten(id: string) {
-  const [, , swap] = hotSwap(ENVIRONMENT);
+  const swap = hotSwap(ENVIRONMENT).find(({ name }) => name === SWAP_PLUGIN);
   const transform = swap?.transform;
   if (typeof transform !== "function") {
     throw new TypeError("the swap plugin transforms with a function");
