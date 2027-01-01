@@ -1,8 +1,11 @@
 import { guardFailedSwaps } from "#src/vite/dev/failed-swap-guard.js";
 import type { SwapLog } from "#src/vite/dev/swap/swap-log.js";
 import type { SwapResult } from "#src/vite/dev/swap/state/swap-result.js";
-import { DERIVED_ROUNDS, staleModules } from "#src/vite/hot-swap/derived-reads.js";
-import type { Update, UpdatePayload } from "vite";
+import { remakeDerived, settleReads } from "#src/vite/hot-swap/derived-reads.js";
+import { devRegistry } from "#src/dev/runtime/dev-registry.js";
+import { noteUnswappable } from "#src/dev/runtime/swap-report.js";
+import { errorOf } from "#src/vite/compile/diagnostics.js";
+import type { UpdatePayload } from "vite";
 import type { HMRLogger, ModuleRunner } from "vite/module-runner";
 
 const BEFORE_UPDATE_EVENT = "vite:beforeUpdate";
@@ -27,24 +30,29 @@ export function swapLogger({ log, reported }: {
   return logger;
 }
 
-// Evaluates again each module made from an import that swapped (a validator built from a schema), which
-// importing it did not do; what that makes another value is taken in turn
-async function evaluateDerived(hmrClient: HmrClient) {
-  
-  for (let round = 0; round < DERIVED_ROUNDS; round++) {
-    const stale = staleModules(new Set(hmrClient.dataMap.values()));
-    const paths = [...hmrClient.dataMap].filter(([, data]) => stale.has(data)).map(([path]) => path);
-    if (paths.length === 0) {
-      return;
+// Makes again the values made from what the update changed, and has the swap report name them
+function takeDerived({ hmrClient, log }: {
+  readonly hmrClient: HmrClient;
+  readonly log: SwapLog;
+}) {
+  for (const { subject, isRemade, error } of remakeDerived(hmrClient.dataMap)) {
+    if (isRemade) {
+      devRegistry().keptOutcomes.push({
+        name: subject,
+        isRecreated: true
+      });
+      continue;
     }
 
-    const updates = paths.map(path => ({
-      type: "js-update",
-      path,
-      acceptedPath: path,
-      timestamp: Date.now()
-    } satisfies Update));
-    await Promise.all(updates.map(update => hmrClient.queueUpdate(update)));
+    const failure = error === undefined ? undefined : errorOf(error);
+    if (failure !== undefined) {
+      log(`${subject} could not be made again from an import that changed, so it stays as it was:`, failure);
+    }
+
+    noteUnswappable({
+      subject,
+      reason: failure?.message ?? "made from an import that changed, which takes an edit of its own module"
+    });
   }
 }
 
@@ -68,14 +76,22 @@ export function hookSwaps({ hmrClient, log, reported, onResult, onApplied }: {
     onResult
   });
   // The tag a runner's own listener carries (`runnerListener`) is copied, so a takeover still drops it
-  const applied = Object.assign(async () => {
-    await evaluateDerived(hmrClient);
-    onApplied();
-  }, onApplied);
-  hmrClient.customListenersMap.set(AFTER_UPDATE_EVENT, [
-    ...hmrClient.customListenersMap.get(AFTER_UPDATE_EVENT) ?? [],
-    applied
-  ]);
+  const listeners = [
+    [BEFORE_UPDATE_EVENT, () => settleReads(hmrClient.dataMap)],
+    [AFTER_UPDATE_EVENT, () => {
+      takeDerived({
+        hmrClient,
+        log
+      });
+      onApplied();
+    }]
+  ] as const;
+  for (const [event, listener] of listeners) {
+    hmrClient.customListenersMap.set(event, [
+      ...hmrClient.customListenersMap.get(event) ?? [],
+      Object.assign(listener, onApplied)
+    ]);
+  }
 }
 
 /**

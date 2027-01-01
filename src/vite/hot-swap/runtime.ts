@@ -10,8 +10,8 @@
  * the new code has finished evaluating; one that throws first is rolled back,
  * so the window goes on with the code it had.
  */
-import { identityOf, noteReadings } from "./derived-reads.ts";
-import type { Reading } from "./derived-reads.ts";
+import { isSameReading, noteDerived, noteSwap } from "./derived-reads.ts";
+import type { DerivedValue, Reading } from "./derived-reads.ts";
 import { clearDerivedValues, isDerivedValues, noteDerivedValues } from "./derived-values.ts";
 import { lendFields } from "./fields.ts";
 import { tableCopyOf } from "./table-copy.ts";
@@ -41,8 +41,14 @@ interface Slot {
   members?: MemberRecord;
 }
 
-interface KeptValue {
+// What a value is made from: its initialiser's source, and what that read of the module's imports
+interface Making {
   readonly signature: string;
+  // One an older runtime kept has none
+  readonly made?: readonly Reading[];
+}
+
+interface KeptValue extends Making, Pick<DerivedValue, "isState"> {
   readonly read: () => unknown;
   // The value as its initialiser made it (one an older runtime kept has none).
   readonly copy?: TableCopy | null;
@@ -65,6 +71,9 @@ interface Change {
 // for the module across its evaluations.
 const STORE_KEY = "winui-svelte:hot-swap";
 const CONSTRUCTOR_KEY = "constructor";
+
+// The source of a value whose initialiser threw: the module's next evaluation makes it again
+const UNMADE = "";
 
 function isCallable(value: unknown): value is Callable {
   return typeof value === "function";
@@ -201,8 +210,8 @@ export class ModuleSwap {
   private readonly isPackage: boolean;
   private readonly store: Store;
   private readonly previousValues: ReadonlyMap<string, KeptValue>;
-  private readonly signatures = new Map<string, string>();
-  private readonly readings: Reading[] = [];
+  private readonly makings = new Map<string, Making>();
+  private readonly derivedValues: DerivedValue[] = [];
   private readonly data: object | undefined;
   private readonly held = new Map<string, KeptValue>();
   private readonly changes: Change[] = [];
@@ -232,30 +241,85 @@ export class ModuleSwap {
   }
 
   /** Whether the previous evaluation kept a value under `key`, made by the same source. */
-  has({ key, signature: made, reads }: {
+  has({ key, signature, reads }: {
     key: string;
     signature: string;
     /** The imports the initialiser reads: a value made from another one is made again. */
-    reads?: () => readonly unknown[];
+    reads?: DerivedValue["reads"] | undefined;
   }) {
-    const identity = reads === undefined ? "" : identityOf(reads());
-    const signature = reads === undefined ? made : `${made}|${identity}`;
-    this.signatures.set(key, signature);
+    const now = reads?.() ?? [];
+    this.makings.set(key, {
+      signature,
+      made: now
+    });
     const previous = this.previousValues.get(key);
-    const isChanged = previous !== undefined && previous.signature !== signature;
+    const isSame = previous?.signature === signature && (reads === undefined || isSameReading({
+      made: previous.made ?? now,
+      now
+    }));
+    const isChanged = previous !== undefined && !isSame;
     if (this.isPackage && isChanged) {
       this.changedKeys.add(key);
     }
 
-    return previous?.signature === signature;
+    return isSame;
   }
 
-  /** Notes the imports the module's top-level values were made from: it evaluates again once one is another value. */
-  readsImports(reads: () => readonly unknown[]) {
-    this.readings.push({
+  /**
+   * A value made from imports: kept like any other while they are the same,
+   * and made again in place once one is not (`derived-reads.ts`).
+   */
+  derived({ key, signature, isKept, isPattern, reads, variables, make, assign }: Pick<DerivedValue, "key" | "reads" | "variables"> & {
+    signature: string;
+    /** Whether the module's next evaluation takes the value over. */
+    isKept: boolean;
+    /** Whether the value is taken apart into `variables`, rather than what the one of them holds. */
+    isPattern: boolean;
+    make: () => unknown;
+    assign: (value: unknown) => void;
+  }) {
+    const previous = this.previousValues.get(key);
+    const isHeldState = previous?.isState?.() === true;
+    const isTaken = this.has({
+      key,
+      signature,
+      reads: isHeldState ? undefined : reads
+    }) && isKept;
+    let source = isTaken ? previous?.read() : make();
+    const value = {
+      key,
+      signature,
       reads,
-      identity: identityOf(reads())
+      variables,
+      made: reads(),
+      before: this.derivedValues.at(-1),
+      read: () => isPattern ? source : variables()[0],
+      isState: () => isTaken && isHeldState || !Object.is(value.read(), source),
+      remake() {
+        value.signature = UNMADE;
+        source = make();
+        assign(source);
+        value.signature = signature;
+      }
+    };
+    this.held.set(key, value);
+    this.derivedValues.push(value);
+    return source;
+  }
+
+  /** A value made from imports that its initialiser alone cannot make again: the swap report names it when one swaps. */
+  stays({ key, reads }: Pick<DerivedValue, "key" | "reads">) {
+    this.derivedValues.push({
+      key,
+      reads,
+      made: reads(),
+      before: this.derivedValues.at(-1),
+      variables: () => []
     });
+  }
+
+  private makingOf(key: string) {
+    return this.makings.get(key) ?? { signature: UNMADE };
   }
 
   /** The previous evaluation's value under `key`, kept again for the next. */
@@ -267,7 +331,7 @@ export class ModuleSwap {
     }
 
     this.held.set(key, {
-      signature: this.signatures.get(key) ?? "",
+      ...this.makingOf(key),
       read: () => value,
       ...previous?.copy !== undefined && {
         copy: previous.copy
@@ -304,7 +368,7 @@ export class ModuleSwap {
     }
 
     this.held.set(key, {
-      signature: this.signatures.get(key) ?? "",
+      ...this.makingOf(key),
       read: () => kept,
       copy
     });
@@ -405,24 +469,20 @@ export class ModuleSwap {
       }
 
       values.set(key, {
-        signature: this.signatures.get(key) ?? "",
+        ...this.makingOf(key),
         read
       });
     }
 
-    this.store.values = values;
-    this.store.hasEvaluated = true;
-    this.noteReadings();
-  }
-
-  private noteReadings() {
-    if (this.data === undefined) {
-      return;
+    if (this.store.hasEvaluated) {
+      noteSwap();
     }
 
-    noteReadings({
+    this.store.values = values;
+    this.store.hasEvaluated = true;
+    noteDerived({
       data: this.data,
-      readings: this.readings
+      values: this.derivedValues
     });
   }
 

@@ -1,5 +1,7 @@
 /** The swap handle the rewritten module talks to (`runtime.ts`). */
 export const SWAP = "__winuiSwap";
+// What a value made again is assigned from, which no variable of the module is named
+const VALUE = "__winuiValue";
 /** The local name `beginSwap` is imported under. */
 export const BEGIN_SWAP = "__winuiBeginSwap";
 /** The local name `beginPackageSwap` is imported under. */
@@ -46,6 +48,10 @@ export function namedValue({ name, value }: {
   return `({ ${quoted(name)}: ${value} })[${quoted(name)}]`;
 }
 
+function readsList(reads: readonly string[]) {
+  return `() => [${reads.join(", ")}]`;
+}
+
 /**
  * The code that takes the previous evaluation's value when its signature
  * still matches, and evaluates `value` otherwise.
@@ -59,7 +65,7 @@ export function keptCall({ key, signature, value, reads = [] }: {
   reads?: readonly string[];
 }) {
   const quotedKey = quoted(key);
-  const readsOption = reads.length === 0 ? "" : `, reads: () => [${reads.join(", ")}]`;
+  const readsOption = reads.length === 0 ? "" : `, reads: ${readsList(reads)}`;
   const check = `${SWAP}.has({ key: ${quotedKey}, signature: ${quoted(signature)}${readsOption} })`;
   return `${check} ? ${SWAP}.take(${quotedKey}) : ${value}`;
 }
@@ -73,4 +79,45 @@ export function heldValue({ key, value }: {
   value: string;
 }) {
   return `${SWAP}.hold({ key: ${quoted(key)}, value: ${value} })`;
+}
+
+/**
+ * The code before and after the initialiser of a value made from imports
+ * (`ModuleSwap.derived`), which stays where it is in the source.
+ * @param options The key, the signature, the imports read, and the name or pattern declared.
+ */
+export function derivedParts({ key, signature, reads, isKept, isPattern, target, names }: {
+  key: string;
+  signature: string;
+  reads: readonly string[];
+  isKept: boolean;
+  isPattern: boolean;
+  target: string;
+  /** The variables that `target` names. */
+  names: readonly string[];
+}) {
+  const options = [
+    `key: ${quoted(key)}`,
+    `signature: ${quoted(signature)}`,
+    `isKept: ${isKept}`,
+    `isPattern: ${isPattern}`,
+    `reads: ${readsList(reads)}`,
+    `variables: () => [${names.join(", ")}]`,
+    `assign: ${VALUE} => { (${target} = ${VALUE}); }`
+  ];
+  return {
+    before: `${SWAP}.derived({ ${options.join(", ")}, make: () => (`,
+    after: ") })"
+  };
+}
+
+/**
+ * The code that names a value its initialiser alone cannot make again.
+ * @param options The key and the imports it reads.
+ */
+export function staysCall({ key, reads }: {
+  key: string;
+  reads: readonly string[];
+}) {
+  return `${SWAP}.stays({ key: ${quoted(key)}, reads: ${readsList(reads)} });`;
 }

@@ -1,10 +1,12 @@
 import { disposedNames } from "./disposal.ts";
 import { EditBuffer } from "./edit-buffer.ts";
-import { BEGIN_PACKAGE_SWAP, BEGIN_SWAP, DEFAULT_KEY, DEFAULT_LOCAL, forwardCall, heldValue, keptCall, namedValue, PATTERN_KEY_PREFIX, quoted, SWAP } from "./emit.ts";
+import { BEGIN_PACKAGE_SWAP, BEGIN_SWAP, DEFAULT_KEY, DEFAULT_LOCAL, derivedParts, forwardCall, heldValue, keptCall, namedValue, PATTERN_KEY_PREFIX, quoted, staysCall, SWAP } from "./emit.ts";
+import { createImportReader, isAwaiting } from "./eager-reads.ts";
 import { fieldsMethod } from "./fields.ts";
 import { CLOSURE } from "./closures/emit.ts";
+import { declaredIdentifiers, identifierName } from "./closures/nodes.ts";
 import type { Declarator, SyntaxNode } from "./syntax.ts";
-import { createImportReader, createSigner } from "./signatures.ts";
+import { createSigner } from "./signatures.ts";
 import { identifierNames, isFunctionLike, isMadeByCall } from "./syntax.ts";
 import type { ESTree } from "vite";
 
@@ -19,6 +21,8 @@ import type { ESTree } from "vite";
  *   a call or `new`, keep their value from the previous evaluation, as long
  *   as their initialiser (and the module's own variables it reads) did not
  *   change; literals and everything else evaluate again;
+ * - a top-level value made from imports is made again in place once one of
+ *   them swaps (`derived-reads.ts`), and nothing else of the module is;
  * - re-exports (`export * from`, `export { x } from`) pass through.
  *
  * A module that handles its own updates (`import.meta.hot.accept`,
@@ -84,10 +88,8 @@ class ModuleRewrite {
       ...this.hoisted
     ];
     this.output.prepend(`${preamble.join("\n")}\n`);
-    const imports = this.importsRead();
     const ending = [
       ...this.trailer,
-      ...imports.length === 0 ? [] : [`${SWAP}.readsImports(() => [${imports.join(", ")}]);`],
       `${SWAP}.commit([${this.readers.join(", ")}]);`
     ];
     if (!OWN_HOT_HANDLING.test(this.source.code)) {
@@ -96,26 +98,6 @@ class ModuleRewrite {
 
     this.output.append(`\n${ending.join("\n")}\n`);
     return this.output.result(this.source.id);
-  }
-
-  // The imports a top-level value is made from: the module evaluates again when one swaps
-  private importsRead() {
-    const names = new Set<string>();
-    for (const statement of this.source.program.body) {
-      const declaration = statement.type === "ExportNamedDeclaration" ? statement.declaration : statement;
-      if (declaration?.type !== "VariableDeclaration") {
-        continue;
-      }
-
-      for (const { init } of declaration.declarations) {
-        const isValue = init !== null && !isFunctionLike(init);
-        for (const name of isValue ? this.readsOf(init) : []) {
-          names.add(name);
-        }
-      }
-    }
-
-    return [...names];
   }
 
   private text(node: SyntaxNode) {
@@ -232,16 +214,17 @@ class ModuleRewrite {
     for (const declarator of declaration.declarations) {
       this.rewriteDeclarator({
         declarator,
-        isConstant: declaration.kind === DeclarationKind.CONST
+        declaration
       });
     }
   }
 
-  private rewriteDeclarator({ declarator, isConstant }: {
+  private rewriteDeclarator({ declarator, declaration }: {
     declarator: Declarator;
-    isConstant: boolean;
+    declaration: ESTree.VariableDeclaration;
   }) {
     const { id, init } = declarator;
+    const isConstant = declaration.kind === DeclarationKind.CONST;
     const isFunction = init !== null && isFunctionLike(init);
     if (isFunction) {
       const isForwarded = isConstant && id.type === "Identifier";
@@ -256,7 +239,13 @@ class ModuleRewrite {
     }
 
     const isDisposed = [...identifierNames(id)].some(name => this.disposed.has(name));
-    if (isDisposed) {
+    const isDerived = init !== null && this.derive({
+      init,
+      declarator,
+      declaration,
+      isDisposed
+    });
+    if (isDisposed || isDerived) {
       return;
     }
 
@@ -280,6 +269,61 @@ class ModuleRewrite {
       name: id.name,
       declarator
     });
+  }
+
+  // A value made from imports is made again in place when one swaps, so its `const` gives way to a `let`. Not one its
+  // module disposes of (its effects are the module's to undo), nor one that waits for a promise: the report names those
+  private derive({ init, declarator: { id }, declaration, isDisposed }: {
+    init: ESTree.Expression;
+    declarator: Declarator;
+    declaration: ESTree.VariableDeclaration;
+    isDisposed: boolean;
+  }) {
+    const reads = this.source.isPackage === true ? [] : this.readsOf(init);
+    if (reads.length === 0) {
+      return false;
+    }
+
+    const names = declaredIdentifiers(id).flatMap(node => identifierName(node) ?? []);
+    const isOutOfReach = isDisposed || isAwaiting(init);
+    if (isOutOfReach) {
+      this.trailer.push(
+        staysCall({
+        key: names.join(", "),
+        reads
+      })
+      );
+      return false;
+    }
+
+    const isPattern = id.type !== "Identifier";
+    const isVariable = !isPattern && declaration.kind !== DeclarationKind.CONST;
+    const { before, after } = derivedParts({
+      key: isPattern ? `${PATTERN_KEY_PREFIX}${names.join(",")}` : id.name,
+      signature: this.signatureOf(init),
+      reads,
+      isKept: isVariable || isMadeByCall(init),
+      isPattern,
+      target: this.text(id),
+      names
+    });
+    if (declaration.kind === DeclarationKind.CONST) {
+      this.output.overwrite({
+        start: declaration.start,
+        end: declaration.start + DeclarationKind.CONST.length,
+        text: DeclarationKind.LET
+      });
+    }
+
+    this.output.appendLeft({
+      position: init.start,
+      text: before
+    });
+    this.output.appendLeft({
+      position: init.end,
+      text: after
+    });
+    return true;
   }
 
   private forwardInitialiser({ name, init }: {
@@ -371,7 +415,7 @@ class ModuleRewrite {
     const kept = keptCall({
       key: name,
       signature,
-      reads: this.readsOf(init),
+      reads: init === null ? [] : this.readsOf(init),
       value: init === null ? "undefined" : `(${this.text(init)})`
     });
     if (init === null) {
@@ -426,6 +470,25 @@ class ModuleRewrite {
     }
 
     const isKept = declaration.type !== "TSInterfaceDeclaration" && isMadeByCall(declaration);
+    const reads = this.readsOf(declaration);
+    const isDerived = this.source.isPackage !== true && reads.length > 0 && !isAwaiting(declaration);
+    if (isDerived) {
+      const { before, after } = derivedParts({
+        key: DEFAULT_KEY,
+        signature: this.signatureOf(declaration),
+        reads,
+        isKept,
+        isPattern: false,
+        target: DEFAULT_LOCAL,
+        names: [DEFAULT_LOCAL]
+      });
+      this.replaceDefault({
+        statement,
+        value: `${before}${this.text(declaration)}${after}`
+      });
+      return;
+    }
+
     if (isKept) {
       const value = heldValue({
         key: DEFAULT_KEY,
@@ -436,7 +499,7 @@ class ModuleRewrite {
         value: keptCall({
           key: DEFAULT_KEY,
           signature: this.signatureOf(declaration),
-          reads: this.readsOf(declaration),
+          reads,
           value
         })
       });
@@ -450,7 +513,7 @@ class ModuleRewrite {
     this.output.overwrite({
       start: statement.start,
       end: statement.end,
-      text: `const ${DEFAULT_LOCAL} = ${value};`
+      text: `let ${DEFAULT_LOCAL} = ${value};`
     });
     this.trailer.push(`export { ${DEFAULT_LOCAL} as default };`);
   }
