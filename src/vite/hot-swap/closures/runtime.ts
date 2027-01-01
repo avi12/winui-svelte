@@ -76,8 +76,8 @@ interface Pending {
 interface Instance {
   factory: Factory | undefined;
   // The newest factory already weighed for it, so a kept closure is not weighed at every call
-  tried?: Factory;
-  // The code the closure was made with, which its scope can always run
+  tried?: Factory | undefined;
+  // The code the closure was made with, until it has run: its scope can always run that, and the code it ran last
   base?: Factory | undefined;
   callable: Callable;
 }
@@ -199,7 +199,7 @@ export class ClosureModule {
   private isCommitted = false;
   // Puts back what this evaluation defined, for one that commits after a top-level `await`
   private applyAgain: (() => void) | undefined;
-  private readonly lentBefore: readonly Lent[];
+  private lentBefore: readonly Lent[];
   private readonly lent: Lent[] = [];
   // The declarations before this evaluation, put back if it rolls back
   private declaredBefore: Map<string, Declared[]> | undefined;
@@ -385,6 +385,12 @@ export class ClosureModule {
     this.isCommitted = true;
     this.store.version = this.version;
     this.applyAgain?.();
+    const sites = this.pending.length;
+    // Nothing rolls back from here, and what an evaluation holds of the one before keeps every one of them
+    this.pending.length = 0;
+    this.lentBefore = [];
+    this.declaredBefore = undefined;
+    this.applyAgain = undefined;
 
     if (!this.store.hasEvaluated) {
       this.store.hasEvaluated = true;
@@ -406,7 +412,7 @@ export class ClosureModule {
     });
     publishClosureReport({
       file: this.file,
-      sites: this.pending.length,
+      sites,
       repointed,
       kept: this.kept,
       unswappable: this.unswappable.map(([site, reason]) => ({
@@ -801,6 +807,7 @@ function run({ instance, factory, slot, store, scope, self }: {
     if (chosen !== instance.factory) {
       instance.callable = chosen(scope, self);
       instance.factory = chosen;
+      instance.base = undefined;
     }
   }
 
