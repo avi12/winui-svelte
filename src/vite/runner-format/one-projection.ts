@@ -11,29 +11,26 @@ import { fileURLToPath, pathToFileURL } from "node:url";
  * the checkout, while the rest of the thread has the one beside the bundle: an
  * object made by one is no `DynWinRtValue` to the other.
  */
-const PROJECTION = path.join("node_modules", "@microsoft", "dynwinrt");
+const PROJECTION = "@microsoft/dynwinrt";
+const PROJECTION_FOLDER = `${path.sep}${path.join("node_modules", PROJECTION)}${path.sep}`;
 const FILE_SCHEME = "file:";
 const RESOLVE_FILENAME = "_resolveFilename";
 
-function shippedUrlOf({ folder, url }: {
-  readonly folder: string;
-  readonly url: string;
-}) {
-  const file = url.startsWith(FILE_SCHEME) ? fileURLToPath(url) : "";
-  const start = file.lastIndexOf(`${path.sep}${PROJECTION}${path.sep}`);
-  if (start === -1) {
+// Node's own answer, from wherever above the bundle the copy is, and spelt as the bundle's import of it: a module is known by its path
+function shippedFolder(folder: string) {
+  try {
+    return path.dirname(nodeModule.createRequire(path.join(folder, "bundle.js")).resolve(`${PROJECTION}/package.json`));
+  } catch {
     return undefined;
   }
-
-  const shipped = path.join(folder, file.slice(start));
-  return existsSync(shipped) ? pathToFileURL(shipped).href : undefined;
 }
 
 /**
  * Makes every later import and `require` of the projection in this thread load
  * the file `pinnedTo` names for it, whichever file asks: `module.registerHooks`
  * under Node, and `Module._resolveFilename` under Bun, which only a `require`
- * goes through (an `import` there still loads the copy beside its importer).
+ * goes through: an `import` there loads the entry file of the copy beside its
+ * importer, and that file requires the classes and the addon of the one to load.
  *
  * @param pinnedTo - Gives, for a file of a copy of the projection, the file of the one to load; undefined leaves it.
  */
@@ -79,11 +76,14 @@ function pinResolvedFilename(pinnedTo: (file: string) => string | undefined) {
  * @param folder - The folder of the bundle.
  */
 export function keepShippedProjection(folder: string) {
+  const shipped = shippedFolder(folder);
+  if (shipped === undefined) {
+    return;
+  }
+
   pinProjection(file => {
-    const shipped = shippedUrlOf({
-      folder,
-      url: pathToFileURL(file).href
-    });
-    return shipped === undefined ? undefined : fileURLToPath(shipped);
+    const start = file.lastIndexOf(PROJECTION_FOLDER);
+    const copy = start === -1 ? undefined : path.join(shipped, file.slice(start + PROJECTION_FOLDER.length));
+    return copy !== undefined && existsSync(copy) ? copy : undefined;
   });
 }

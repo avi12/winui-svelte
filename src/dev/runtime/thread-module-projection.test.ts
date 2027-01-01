@@ -1,65 +1,118 @@
+import { startDev } from "#src/dev/start-dev.js";
+import { devRunFilePath } from "#src/dev/workers/dev-run-file.js";
+import { buildApp } from "#src/vite/build.js";
 import { removeFolder } from "#test/support/remove-folder.ts";
+import { DynWinRtValue } from "@microsoft/dynwinrt";
 import assert from "node:assert/strict";
-import { spawnSync } from "node:child_process";
-import { mkdirSync, mkdtempSync, realpathSync, writeFileSync } from "node:fs";
+import { execFile } from "node:child_process";
+import { existsSync, mkdirSync, mkdtempSync, realpathSync, symlinkSync, unlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { test } from "node:test";
-import { pathToFileURL } from "node:url";
+import { setTimeout as sleep } from "node:timers/promises";
+import { promisify } from "node:util";
 
-// A thread of an installed app, in the default thread format, served by a dev
-// run: code the dev run serves resolves the projection beside the bundle, not
-// the checkout's.
+// An app built in the default thread format, started while a dev run serves
+// its source from a checkout with a copy of the projection of its own. The
+// thread loads the bundle's: the Windows App SDK is started in the addon of one
+// copy, by another thread, and every other copy says it is not initialized.
+// What the dev run serves asks for the projection by an import, and through a
+// CommonJS file as the bindings are.
 
-const PROJECTION = path.join("node_modules", "@microsoft", "dynwinrt");
-const SOURCE = pathToFileURL(path.join(import.meta.dirname, "thread-module.ts")).href;
+const APP_ID = "projection-demo";
+const REPOSITORY = path.join(import.meta.dirname, "..", "..", "..");
+const RUNTIME = path.join(import.meta.dirname, "index.ts").replaceAll("\\", "/");
+const LINKS = ["winui-svelte", "svelte"];
+const DEADLINE_MILLISECONDS = 60_000;
+const POLL_MILLISECONDS = 100;
 
-function copyIn(folder: string) {
-  const root = path.join(folder, PROJECTION);
-  mkdirSync(root, { recursive: true });
-  writeFileSync(
-    path.join(root, "package.json"), JSON.stringify({
-    name: "@microsoft/dynwinrt",
-    version: "1.0.0",
-    main: "index.js"
-  })
-  );
-  writeFileSync(path.join(root, "index.js"), `module.exports = { origin: ${JSON.stringify(folder)} };\n`);
+const ENTRY = `import { loadThreadModule } from ${JSON.stringify(RUNTIME)};
+const thread = await loadThreadModule({ thread: "ui", bundled: async () => undefined });
+const names = thread?.projections.map(projection => projection.name);
+process.stdout.write(JSON.stringify({ names, isOne: new Set(thread?.projections).size === 1 }), () => process.exit(0));
+`;
+const FILES = {
+  "package.json": `{ "name": "${APP_ID}", "type": "module" }\n`,
+  "winui.config.ts": "export default { dev: { threads: { ui: \"threads/ui.ts\" } } };\n",
+  "host.ts": ENTRY,
+  "threads/ui.ts": "import { DynWinRtValue } from \"@microsoft/dynwinrt\";\nimport { required } from \"fixture-binding\";\nexport const projections = [DynWinRtValue, required];\n",
+  "node_modules/fixture-binding/package.json": "{ \"name\": \"fixture-binding\", \"version\": \"1.0.0\", \"main\": \"index.cjs\" }\n",
+  "node_modules/fixture-binding/index.cjs": "exports.required = require(\"@microsoft/dynwinrt\").DynWinRtValue;\n",
+  // The checkout's copy, laid out as the package is: a file for each subpath over the one that loads the addon
+  "node_modules/@microsoft/dynwinrt/package.json": "{ \"name\": \"@microsoft/dynwinrt\", \"version\": \"1.0.0\", \"main\": \"dist/winrt.js\" }\n",
+  "node_modules/@microsoft/dynwinrt/dist/winrt.js": "exports.DynWinRtValue = require(\"./index.js\").DynWinRtValue;\n",
+  "node_modules/@microsoft/dynwinrt/dist/index.js": "exports.DynWinRtValue = class CheckoutValue {};\n"
+};
+
+function appFolder() {
+  const root = realpathSync.native(mkdtempSync(path.join(tmpdir(), "winui-thread-projection-")));
+  for (const [file, text] of Object.entries(FILES)) {
+    mkdirSync(path.dirname(path.join(root, file)), { recursive: true });
+    writeFileSync(path.join(root, file), text);
+  }
+
+  for (const name of LINKS) {
+    const target = name === "winui-svelte" ? REPOSITORY : realpathSync.native(path.join(REPOSITORY, "node_modules", name));
+    symlinkSync(target, path.join(root, "node_modules", name), "junction");
+  }
+
+  return root;
 }
 
-test("a dev-served thread in the default format resolves the projection of the bundle", async () => {
-  const base = realpathSync.native(mkdtempSync(path.join(tmpdir(), "winui-thread-projection-")));
+test("code a dev run serves to an app built in the default format gets the projection of the bundle", async () => {
+  const root = appFolder();
+  const saved = process.env["LOCALAPPDATA"];
+  process.env["LOCALAPPDATA"] = path.join(root, "local");
+  const stop = new AbortController();
+  let run: Promise<number> | undefined;
   try {
-    const bundle = path.join(base, "bundle");
-    const checkout = path.join(base, "checkout");
-    copyIn(bundle);
-    copyIn(checkout);
-    writeFileSync(path.join(checkout, "asks.cjs"), "module.exports = require(\"@microsoft/dynwinrt\").origin;\n");
-    const script = path.join(base, "run.mjs");
-    writeFileSync(
-      script, `import { loadThreadModule } from ${JSON.stringify(SOURCE)};
-import { createRequire } from "node:module";
-// The pipe does not exist, so loading never ends; the thread has pinned the projection before it asks
-void loadThreadModule({ thread: "ui", folder: ${JSON.stringify(bundle)}, bundled: async () => ({}) }).catch(() => undefined);
-await new Promise(resolve => setTimeout(resolve, 2000));
-const required = createRequire(${JSON.stringify(path.join(checkout, "x.cjs"))})("./asks.cjs");
-console.log(JSON.stringify({ required }));
-process.exit(0);
-`
-    );
-    const run = spawnSync(process.execPath, [script], {
-      encoding: "utf8",
-      windowsHide: true,
-      timeout: 30_000,
-      env: {
-        ...process.env,
-        WINUI_DEV_THREADS: JSON.stringify({ ui: path.join(checkout, "ui.ts") }),
-        WINUI_DEV_MODULE_SERVER: "\\\\.\\pipe\\winui-no-such-pipe"
+    const outDirectory = path.join(root, "out");
+    const host = path.join(root, "host.ts");
+    await buildApp({
+      root,
+      outDirectory,
+      appId: APP_ID,
+      // An entry in a folder of its own finds the projection above it
+      entries: {
+        host,
+        "threads/host": host
       }
     });
-    assert.equal(run.status, 0, run.stderr);
-    assert.deepEqual(JSON.parse(run.stdout.trim().split("\n").at(-1) ?? ""), { required: bundle });
+    run = startDev({
+      root,
+      attach: true,
+      signal: stop.signal
+    });
+    const runFile = devRunFilePath({ appId: APP_ID });
+    const deadline = Date.now() + DEADLINE_MILLISECONDS;
+    while (!existsSync(runFile) && Date.now() < deadline) {
+      await sleep(POLL_MILLISECONDS);
+    }
+
+    for (const entry of ["host.js", "threads/host.js"]) {
+      const { stdout } = await promisify(execFile)(process.execPath, [path.join(outDirectory, entry)], {
+        windowsHide: true,
+        timeout: DEADLINE_MILLISECONDS
+      });
+      assert.deepEqual(JSON.parse(stdout), {
+        names: [DynWinRtValue.name, DynWinRtValue.name],
+        isOne: true
+      }, entry);
+    }
   } finally {
-    await removeFolder(base);
+    stop.abort();
+    await run;
+
+    if (saved === undefined) {
+      delete process.env["LOCALAPPDATA"];
+    } else {
+      process.env["LOCALAPPDATA"] = saved;
+    }
+
+    for (const name of LINKS) {
+      unlinkSync(path.join(root, "node_modules", name));
+    }
+
+    await removeFolder(root);
   }
 });

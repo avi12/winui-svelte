@@ -17,9 +17,6 @@ export interface LoadThreadModuleOptions<TModule> {
 
   /** Loads the thread's bundled code, as a production run does: `() => import("./window-thread.js")`. */
   readonly bundled: () => Promise<TModule>;
-
-  /** The folder of the bundle, whose `node_modules` holds the projection the host loaded; this file's folder by default. */
-  readonly folder?: string;
 }
 
 /**
@@ -48,7 +45,7 @@ export interface LoadThreadModuleOptions<TModule> {
  * @param options - The thread and how to load its bundle.
  * @returns The thread's module.
  */
-export async function loadThreadModule<TModule>({ thread, bundled, folder = path.dirname(fileURLToPath(import.meta.url)) }: LoadThreadModuleOptions<TModule>) {
+export async function loadThreadModule<TModule>({ thread, bundled }: LoadThreadModuleOptions<TModule>) {
   // A build of the default format drops this branch
   const isRunnerFormat = typeof __WINUI_THREAD_FORMAT__ === "string" && __WINUI_THREAD_FORMAT__ === ThreadFormat.RUNNER;
   if (isRunnerFormat) {
@@ -56,7 +53,7 @@ export async function loadThreadModule<TModule>({ thread, bundled, folder = path
     return loadSwappableThread({
       thread,
       // The bundle's folder, where the build wrote the runner format
-      folder,
+      folder: path.dirname(fileURLToPath(import.meta.url)),
       bundled
     });
   }
@@ -83,8 +80,8 @@ export async function loadThreadModule<TModule>({ thread, bundled, folder = path
     import("#src/vite/dev/workers/followed-runner.js"),
     import("#src/vite/runner-format/one-projection.js")
   ]);
-  // The host decides: code the dev run serves must see the projection the bundle loaded, not the checkout's
-  keepShippedProjection(folder);
+  // Code the dev run serves must see the projection the host started the Windows App SDK with, not the checkout's
+  keepShippedProjection(path.dirname(fileURLToPath(import.meta.url)));
   const { line, switchTo } = follow.switchableLine(follow.pipeLine(source.pipe));
   const { runner, revalidate } = createLineModuleRunner({ line });
   // A run that ends leaves the thread its code; one that starts later takes it over in place
