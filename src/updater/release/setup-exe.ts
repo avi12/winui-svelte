@@ -58,6 +58,7 @@ export async function buildSetupExes({ crateDirectory, binaryName, feedUrl, name
   for (const { file, pinnedVersion } of builds) {
     await runFile("cargo", ["build", "--release"], {
       cwd: crateDirectory,
+      windowsHide: true,
       env: {
         ...process.env,
         [SETUP_ENV.FEED_URL]: feedUrl,

@@ -18,7 +18,7 @@ export async function zipFolder({ folder, zip }: {
   folder: string;
   zip: string;
 }) {
-  await run(tarExecutable(), ["-a", "-c", "-f", zip, "-C", folder, "."]);
+  await run(tarExecutable(), ["-a", "-c", "-f", zip, "-C", folder, "."], { windowsHide: true });
 }
 
 /**
@@ -30,5 +30,5 @@ export async function unzipTo({ zip, folder }: {
   zip: string;
   folder: string;
 }) {
-  await run(tarExecutable(), ["-x", "-f", zip, "-C", folder]);
+  await run(tarExecutable(), ["-x", "-f", zip, "-C", folder], { windowsHide: true });
 }
