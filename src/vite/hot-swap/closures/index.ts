@@ -1,6 +1,7 @@
 import { Access } from "./access.ts";
 import { analyse } from "./analysis.ts";
 import { COMMIT, member, preamble, SELF } from "./emit.ts";
+import { functionVariables } from "./function-variables.ts";
 import { Plan } from "./plan.ts";
 import type { Site } from "./plan.ts";
 import { ScopeEdits } from "./scope-edits.ts";
@@ -126,7 +127,8 @@ export function rewriteClosures(source: ClosureSource) {
     preamble({
     runtimeImport: source.runtimeImport,
     file: source.id,
-    unswappable: plan.sites.flatMap(site => site.reason === undefined ? [] : [[site.id, site.reason] as const])
+    unswappable: plan.sites.flatMap(site => site.reason === undefined ? [] : [[site.id, site.reason] as const]),
+    functions: functionVariables(plan)
   })
   );
   output.append(COMMIT);

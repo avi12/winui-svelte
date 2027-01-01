@@ -1,3 +1,4 @@
+import type { FunctionVariables } from "./replaced-variables.ts";
 import { quoted } from "#src/vite/hot-swap/emit.js";
 
 /** The handle the rewritten module talks to (`runtime.ts`). */
@@ -126,14 +127,15 @@ export function scopeCreation({ id, enclosing }: {
 }
 
 /** The lines every rewritten module starts with. */
-export function preamble({ runtimeImport, file, unswappable }: {
+export function preamble({ runtimeImport, file, unswappable, functions }: {
   runtimeImport: string;
   file: string;
   unswappable: readonly (readonly [string, string])[];
+  functions: readonly FunctionVariables[];
 }) {
   return [
     `import { openClosures as ${OPEN_CLOSURES} } from ${quoted(runtimeImport)};`,
-    `const ${CLOSURE} = ${OPEN_CLOSURES}({ hot: import.meta.hot, file: ${quoted(file)}, unswappable: ${JSON.stringify(unswappable)} });\n`
+    `const ${CLOSURE} = ${OPEN_CLOSURES}({ hot: import.meta.hot, file: ${quoted(file)}, unswappable: ${JSON.stringify(unswappable)}, functions: ${JSON.stringify(functions)} });\n`
   ].join("\n");
 }
 

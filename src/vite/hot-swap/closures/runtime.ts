@@ -1,5 +1,7 @@
 import { ENCLOSING, MADE_BY } from "./emit.ts";
 import { hotStore } from "./hot-store.ts";
+import { noteVariables, replacedIn } from "./replaced-variables.ts";
+import type { FunctionVariables, VariableHistory } from "./replaced-variables.ts";
 import { publishClosureReport } from "./report.ts";
 import { liveClass } from "#src/vite/hot-swap/live-class.js";
 import { isClosuresPinned } from "#src/dev/runtime/pinned-closures.js";
@@ -61,6 +63,8 @@ interface Store {
   lent?: readonly Lent[];
   // The function declarations of its last evaluation, by name
   declared?: ReadonlyMap<string, readonly Declared[]>;
+  // The variables of its functions, and which took the place of which
+  variables?: VariableHistory;
   // The instances of functions made where no scope object exists.
   readonly shared: Instances;
   hasEvaluated: boolean;
@@ -204,6 +208,7 @@ export class ClosureModule {
   private readonly store: Store;
   private readonly file: string;
   private readonly unswappable: readonly (readonly [string, string])[];
+  private readonly functions: readonly FunctionVariables[];
   // The bodies of this evaluation, which the scopes it makes can run
   private readonly own = new Map<string, Factory>();
   private readonly pending: Pending[] = [];
@@ -222,15 +227,18 @@ export class ClosureModule {
   // What the store held before this evaluation, put back if it rolls back
   private before: Pick<Store, "lent" | "declared">;
 
-  constructor({ hot, file, unswappable }: {
+  constructor({ hot, file, unswappable, functions = [] }: {
     hot: HotContext | undefined;
     file: string;
     unswappable: readonly (readonly [string, string])[];
+    // Left out by a module an older version of the rewrite changed
+    functions?: readonly FunctionVariables[];
   }) {
     this.store = storeOf(hot);
     this.file = file;
     this.store.file = file;
     this.unswappable = unswappable;
+    this.functions = functions;
     this.version = (this.store.begun ?? this.store.version ?? 0) + 1;
     this.store.begun = this.version;
     const { lent = [], declared = new Map<string, Declared[]>() } = this.store;
@@ -402,6 +410,11 @@ export class ClosureModule {
     this.isCommitted = true;
     this.store.version = this.version;
     this.applyAgain?.();
+    this.store.variables ??= new Map();
+    noteVariables({
+      history: this.store.variables,
+      functions: this.functions
+    });
     const sites = this.pending.length;
     // Nothing rolls back from here, and what an evaluation holds of the one before keeps every one of them
     this.pending.length = 0;
@@ -661,6 +674,19 @@ function addLent({ store, target, name, site, visiting }: {
   }
 
   visiting.add(id);
+  const replaced = replacedIn({
+    history: store.variables,
+    owner: found.owner,
+    name,
+    scope: target
+  });
+  if (replaced !== undefined) {
+    return [{
+      name,
+      why: `took the place of ${replaced}, whose value it would begin without`
+    }];
+  }
+
   const lacks: readonly Lack[] = lackOf({
     store,
     site: id,
@@ -877,6 +903,7 @@ export function openClosures(options: {
   hot: HotContext | undefined;
   file: string;
   unswappable: readonly (readonly [string, string])[];
+  functions?: readonly FunctionVariables[];
 }) {
   // A swap of this runtime keeps serving swaps (`live-class.ts`).
   const closureModule = liveClass({
