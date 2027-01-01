@@ -3,7 +3,7 @@ import type { RegistryBackend } from "#src/app/activation/protocols/registry.js"
 import type { ShellBackend } from "#src/app/shell/backend.js";
 import { createShortcut } from "#src/app/shell/files/shortcut.js";
 import { hasPackage } from "#src/store/packages/identity.js";
-import { spawn } from "node:child_process";
+import { spawnSync } from "node:child_process";
 import path from "node:path";
 
 const UNINSTALL_KEY = "Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall";
@@ -112,6 +112,21 @@ export function install(options: InstallOptions) {
   });
 }
 
+/**
+ * Runs a command line that outlives this process and shows no console. A
+ * detached `cmd.exe` has no console at all, so Windows gives each console
+ * program it runs (`ping`) a visible one of its own. This one has a hidden
+ * console, and starts a second `cmd.exe` that shares it: Node ends its own
+ * children when it exits, but not theirs.
+ */
+function startHidden(commandLine: string) {
+  spawnSync("cmd.exe", ["/d", "/s", "/c", `"start "" /b cmd.exe /d /s /c "${commandLine}""`], {
+    stdio: "ignore",
+    windowsHide: true,
+    windowsVerbatimArguments: true
+  });
+}
+
 /** What `uninstall` takes. */
 export interface UninstallOptions extends InstallIdentity {
   /** The install root to delete, as given to `install`. */
@@ -120,7 +135,7 @@ export interface UninstallOptions extends InstallIdentity {
 
 /**
  * Takes the app out of Add or remove programs and the Start menu, then
- * deletes the install root from a detached command a few seconds later, so
+ * deletes the install root from a command that outlives it a few seconds later, so
  * the running launcher and version are free by then. Do the app's own
  * cleanup (startup entry, protocol handlers, native messaging) before this.
  *
@@ -135,12 +150,5 @@ export function uninstall(options: UninstallOptions) {
   const { id, root, registry = createWindowsRegistry() } = options;
   registry.deleteTree(uninstallKey(id));
   const shortcut = shortcutPath(options);
-  const deletion = `ping -n ${DELETE_DELAY_SECONDS} 127.0.0.1 >nul & del /f /q "${shortcut}" & rmdir /s /q "${root}"`;
-  const child = spawn("cmd.exe", ["/d", "/s", "/c", deletion], {
-    detached: true,
-    stdio: "ignore",
-    windowsHide: true,
-    windowsVerbatimArguments: true
-  });
-  child.unref();
+  startHidden(`ping -n ${DELETE_DELAY_SECONDS} 127.0.0.1 >nul & del /f /q "${shortcut}" & rmdir /s /q "${root}"`);
 }
