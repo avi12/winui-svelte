@@ -15,7 +15,8 @@ await runOnUiThread(async () => {
   });
 });
 `;
-const WINDOW_HOST = `import path from "node:path";
+/** The main thread of a built app: the SDK, and the window's thread. */
+export const WINDOW_HOST = `import path from "node:path";
 import { Worker } from "node:worker_threads";
 import { initWindowsAppSdk } from "winui-svelte/bootstrap";
 
@@ -79,7 +80,8 @@ export const productionBuild: Scenario = {
   })
 };
 
-const SWAPPABLE_WINDOW_THREAD = `import { loadThreadModule } from "winui-svelte/dev/runtime";
+/** A window's thread whose code a dev run can take over. */
+export const SWAPPABLE_WINDOW_THREAD = `import { loadThreadModule } from "winui-svelte/dev/runtime";
 import { runOnUiThread } from "winui-svelte/thread";
 
 await runOnUiThread(async () => {
@@ -90,7 +92,8 @@ await runOnUiThread(async () => {
   await thread.open();
 });
 `;
-const UI_THREAD = `import { createWindow, runWindow } from "winui-svelte/window";
+/** The code of that thread: the window of App.svelte. */
+export const UI_THREAD = `import { createWindow, runWindow } from "winui-svelte/window";
 import component from "./App.svelte";
 
 export function open() {

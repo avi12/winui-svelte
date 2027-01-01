@@ -1,3 +1,4 @@
+import { attachedBuild } from "./attach.ts";
 import { helpAsked, mainOnce, threadModule } from "./background.ts";
 import { productionBuild, swappableBuild } from "./build.ts";
 import { configFilesKeepTheApp, importedXamlSwaps } from "./config.ts";
@@ -18,6 +19,7 @@ export const SCENARIOS: readonly Scenario[] = [
   everyModule,
   productionBuild,
   swappableBuild,
+  attachedBuild,
   scaffoldedApp,
   helpAsked,
   mainOnce,
