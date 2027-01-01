@@ -1,4 +1,5 @@
-import { createWindowModuleRunner, LOG_EVENT, SWAPPED_EVENT } from "#src/vite/dev/runner.js";
+import { onDevSwap } from "#src/dev/runtime/swap-report.js";
+import { createWindowModuleRunner, LOG_EVENT } from "#src/vite/dev/runner.js";
 import { startModuleServer } from "#src/vite/dev/server.js";
 import { mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import path from "node:path";
@@ -20,6 +21,13 @@ function normalized(file: string) {
   return path.resolve(file).replaceAll("\\", "/").toLowerCase();
 }
 
+function includesFile({ files, file }: {
+  files: readonly string[];
+  file: string;
+}) {
+  return files.some(reported => normalized(reported) === normalized(file));
+}
+
 /**
  * Whether a swap event reports `file`: a late event of an earlier edit must
  * not satisfy the wait of the next one.
@@ -29,7 +37,10 @@ export function swapReports({ data, file }: {
   file: string;
 }) {
   const parsed = swappedSchema.safeParse(data);
-  return parsed.success && parsed.data.files.some(reported => normalized(reported) === normalized(file));
+  return parsed.success && includesFile({
+    files: parsed.data.files,
+    file
+  });
 }
 
 export function startSwapHarness(name: string) {
@@ -107,32 +118,22 @@ export async function startSwapHarnessWith({ name, config, isNative }: {
     }) {
       const swapped = Promise.withResolvers<null>();
       const timer = setTimeout(() => swapped.reject(new Error("no swap arrived")), SWAP_DEADLINE_MILLISECONDS);
-      let heard: object | undefined;
-      // A rebuilt module graph has a new runner, which may be the one that takes this edit
-      function hear() {
-        const { runner } = modules;
-        if (runner !== heard) {
-          heard = runner;
-          runner.hmrClient?.customListenersMap.set(SWAPPED_EVENT, [
-            (data: unknown) => {
-              if (swapReports({
-                data,
-                file
-              })) {
-                swapped.resolve(null);
-              }
-            }
-          ]);
+      // The thread's own report, not the runner's event: a rebuild replaces the
+      // runner, and the report of the save it took may come before anything
+      // listens to the new one
+      const forget = onDevSwap(({ modules: files }) => {
+        if (includesFile({
+          files,
+          file
+        })) {
+          swapped.resolve(null);
         }
-      }
-
-      hear();
-      const follow = setInterval(hear, 1);
+      });
       writeFileSync(file, code);
       try {
         await swapped.promise;
       } finally {
-        clearInterval(follow);
+        forget();
         clearTimeout(timer);
       }
     },

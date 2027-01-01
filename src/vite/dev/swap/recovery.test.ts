@@ -13,6 +13,7 @@ import type { Plugin } from "vite";
 // state the modules hold is kept and the next save of an app module applies.
 
 const RUNTIME_FILE = path.join(import.meta.dirname, "..", "..", "hot-swap", "runtime.ts").replaceAll(path.sep, "/");
+const heardSwaps: string[] = [];
 const REBUILT = /the module graph was rebuilt in place/u;
 let runtimeTail: string | undefined;
 let harness: Awaited<ReturnType<typeof startSwapHarnessWith>> | null = null;
@@ -31,14 +32,19 @@ const runtimePlugin: Plugin = {
   }
 };
 
-// The server compiles the runtime again, as a rebuild of the package makes it.
-function rebuildRuntime(tail: string | undefined) {
-  runtimeTail = tail;
+// Has the server compile a file again when it is next asked for it
+function forgetCompiled(file: string) {
   for (const environment of Object.values(active().server.environments)) {
-    for (const node of environment.moduleGraph.getModulesByFile(RUNTIME_FILE) ?? []) {
+    for (const node of environment.moduleGraph.getModulesByFile(file.replaceAll(path.sep, "/")) ?? []) {
       environment.moduleGraph.invalidateModule(node);
     }
   }
+}
+
+// The server compiles the runtime again, as a rebuild of the package makes it.
+function rebuildRuntime(tail: string | undefined) {
+  runtimeTail = tail;
+  forgetCompiled(RUNTIME_FILE);
 }
 
 function runtimeUrl() {
@@ -75,7 +81,7 @@ async function startApp(name: string) {
     name: `${name}/lib/animate.js`,
     code: "import { requireContext } from \"./context.js\";\nexport function animate() { return requireContext(); }\n"
   });
-  const appCode = (word: string) => `import { animate } from "./${name}/lib/animate.js";\nimport { setContext } from "./${name}/lib/context.js";\nexport function label() { return "${word}"; }\nexport { animate };\nexport function install(value) { setContext(value); }\n`;
+  const appCode = (word: string) => `import { animate } from "./${name}/lib/animate.js";\nimport { setContext } from "./${name}/lib/context.js";\nexport function label() { return "${word}"; }\nexport { animate };\nexport function install(value) { setContext(value); }\nimport.meta.hot?.on("winui:swapped", ({ files }) => globalThis.heardSwaps.push(...files));\n`;
   const file = active().write({
     name: `${name}-app.js`,
     code: appCode("one")
@@ -97,6 +103,7 @@ async function startApp(name: string) {
 }
 
 before(async () => {
+  Object.assign(globalThis, { heardSwaps });
   harness = await startSwapHarnessWith({
     name: "recovery",
     config: {
@@ -159,6 +166,23 @@ test("a file loaded as two modules rebuilds the graph from one copy, keeping the
   assert.deepEqual(duplicateModules(active().runner), []);
   assert.equal(app.label(), "five");
   assert.equal(app.animate(), context);
+});
+
+test("a save that a revalidation takes while it rebuilds the graph is reported once it applied", async () => {
+  const { app, context, save } = await startApp("revalidated");
+  await active().runner.import(path.join(active().root, "revalidated", "src", "context.ts"));
+  assert.notDeepEqual(duplicateModules(active().runner), []);
+
+  heardSwaps.length = 0;
+  const saved = save("seven");
+  const file = path.join(active().root, "revalidated-app.js");
+  forgetCompiled(file);
+  await Promise.all([saved, active().revalidate()]);
+
+  assert.deepEqual(duplicateModules(active().runner), []);
+  assert.equal(app.label(), "seven");
+  assert.equal(app.animate(), context);
+  assert.ok(heardSwaps.includes(file), "the app's own listener hears of it too");
 });
 
 test("a rebuild of the package with a half written file in it is taken once finished, from one copy", async () => {
