@@ -1,5 +1,6 @@
 import { MADE_BY } from "./emit.ts";
 import { openClosures } from "./runtime.ts";
+import { isBun } from "#src/runtime/runtime-engine.js";
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { setFlagsFromString } from "node:v8";
@@ -60,7 +61,7 @@ function evaluate({ hot, version }: {
   };
 }
 
-test("the code of earlier saves is let go while a closure made by each of them lives on", async () => {
+test("the code of earlier saves is let go while a closure made by each of them lives on", { skip: isBun() && "Bun has no gc to call through V8" }, async () => {
   const hot = {
      data: {} 
   };
