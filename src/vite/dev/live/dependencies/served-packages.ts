@@ -1,5 +1,4 @@
 import { briefAnswers } from "#src/vite/dev/live/brief-answers.js";
-import { readFileSync } from "node:fs";
 import { bindingsDigest, readBuildManifest } from "./build-manifest.ts";
 import { heldFile, isHeldCopy } from "./held-package.ts";
 import { handedFile } from "./handed-packages.ts";
@@ -23,6 +22,8 @@ const EVERY_PACKAGE = "*";
 
 // Pairs of a package and an importer already looked at; looked at again once something moved
 const seenImporters = new Set<string>();
+// Other folders of the same version that stand for a package until the next install, by their path in lower case
+const twins = new Map<string, ServedPackage>();
 
 const relocated = briefAnswers(() => {
   supersessions();
@@ -38,6 +39,7 @@ export function snapshot() {
 /** Drops what is remembered of the disk, which an install made out of date. */
 export function forgetDisk() {
   forgetFolders();
+  twins.clear();
   relocated.forget();
 }
 
@@ -62,6 +64,16 @@ function knownPlace(file: string) {
 
   const relative = path.relative(served.root, file);
   return isInNodeModules(relative) ? file : path.join(served.now, relative);
+}
+
+function isIn({ served, folder }: {
+  served: ServedPackage;
+  folder: string;
+}) {
+  return twins.get(folder.toLowerCase()) === served || isSameFolder({
+    folder: served.now,
+    other: folder
+  });
 }
 
 function moveTo({ served, root }: {
@@ -198,9 +210,9 @@ function remember({ served, file }: {
     from: knownPlace(file),
     name: served.name
   });
-  const isFinder = place !== null && isSameFolder({
-    folder: place,
-    other: served.now
+  const isFinder = place !== null && isIn({
+    served,
+    folder: place
   });
   if (!isFinder) {
     return;
@@ -225,9 +237,9 @@ function choose({ root, importer }: {
   root: string;
   importer: string | undefined;
 }) {
-  const candidates = registry.packages.filter(served => isSameFolder({
-    folder: served.now,
-    other: root
+  const candidates = registry.packages.filter(served => isIn({
+    served,
+    folder: root
   }));
   const first = candidates.find(served => isSameFolder({
     folder: served.root,
@@ -246,34 +258,32 @@ function choose({ root, importer }: {
     ?? first;
 }
 
-function manifestTextAt(root: string) {
-  try {
-    return readFileSync(path.join(root, PACKAGE_MANIFEST), "utf8");
-  } catch {
-    return undefined;
-  }
-}
-
+// By what the build says it made: the files of a copy are too many to compare
 function isSameBuild({ folder, other }: {
   folder: string;
   other: string;
 }) {
-  const builds = [folder, other].map(root => JSON.stringify(readBuildManifest(path.join(root, BUILT_FOLDER_NAME))?.folders));
-  const manifest = manifestTextAt(folder);
-  const isSameManifest = manifest !== undefined && manifest === manifestTextAt(other);
-  return isSameManifest && builds[0] === builds[1];
+  const [build, otherBuild] = [folder, other].map(root => readBuildManifest(path.join(root, BUILT_FOLDER_NAME)));
+  return build !== undefined && JSON.stringify(build) === JSON.stringify(otherBuild);
 }
 
 function isServedFrom(root: string) {
-  return registry.packages.some(({ root: first, now }) => [first, now].some(folder => isSameFolder({
-    folder,
+  return registry.packages.some(served => isIn({
+    served,
+    folder: root
+  }) || isSameFolder({
+    folder: served.root,
     other: root
-  })));
+  }));
 }
 
 // Takes in the package of a folder none was served from: one that its
-// importers find here now, the same version gone from where it was, or a new one.
-function arrive(root: string) {
+// importers find here now, the same version gone from where it was, another
+// instance of it in a package manager's store, or a new one.
+function arrive({ root, importer }: {
+  root: string;
+  importer: string | undefined;
+}) {
   const manifest = manifestAt(root);
   if (manifest === null) {
     return;
@@ -289,21 +299,32 @@ function arrive(root: string) {
     return;
   }
 
+  const sameVersion = namesakes.filter(served => served.version === manifest.version);
   // Gone from there, or there only as a link to here (a store the package manager links in)
-  const same = namesakes.find(served => served.version === manifest.version && (!hasManifest(served.now) || isLinkTo({
+  const gone = sameVersion.find(served => !hasManifest(served.now) || isLinkTo({
     link: served.now,
     folder: root
-  })));
-  // The same version with the same files, installed under another folder (a package manager's store re-hashes it for a changed dependency): one package
-  const twin = same ?? namesakes.find(served => served.version === manifest.version && isSameBuild({
+  }));
+  // An importer that held it finds it here, while another (often one an install left behind in the store) finds it there
+  const owner = importer === undefined ? undefined : ownerOf(importer);
+  const reinstalled = gone ?? sameVersion.find(served => served.importers.some(known => known.owner === owner));
+  if (reinstalled !== undefined) {
+    twins.set(reinstalled.now.toLowerCase(), reinstalled);
+    moveTo({
+      served: reinstalled,
+      root
+    });
+    return;
+  }
+
+  // A thread runs one copy of this package, which reads on from the folder it was first found in
+  const isOwn = manifest.name === ownPackageName();
+  const twin = isOwn && sameVersion.find(served => isSameBuild({
     folder: served.now,
     other: root
   }));
-  if (twin !== undefined) {
-    moveTo({
-      served: twin,
-      root
-    });
+  if (twin) {
+    twins.set(root.toLowerCase(), twin);
     return;
   }
 
@@ -313,7 +334,7 @@ function arrive(root: string) {
     version: manifest.version,
     now: root,
     importers: [],
-    ...manifest.name === ownPackageName() && {
+    ...isOwn && {
       requirements: requirementsAt(root),
       bindings: bindingsDigest(path.join(root, BUILT_FOLDER_NAME))
     }
@@ -335,7 +356,10 @@ export function servedId({ file, importer }: {
   }
 
   if (!isServedFrom(root)) {
-    arrive(root);
+    arrive({
+      root,
+      importer
+    });
   }
 
   const served = choose({

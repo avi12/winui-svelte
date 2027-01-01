@@ -404,6 +404,7 @@ test("a node_modules above the app that holds its workspace is where a package m
 
 const INSTANCE_A = "app/node_modules/.bun/pkg@1.0.0+a/node_modules/pkg";
 const INSTANCE_B = "app/node_modules/.bun/pkg@1.0.0+b/node_modules/pkg";
+const INSTANCE_C = "app/node_modules/.bun/pkg@1.0.0+c/node_modules/pkg";
 
 function link({ from, to }: {
   from: string;
@@ -418,7 +419,7 @@ function link({ from, to }: {
 }
 
 test("a reinstall that only re-hashes the instance folder of the same version stays one package", () => {
-  for (const instance of [INSTANCE_A, INSTANCE_B]) {
+  for (const instance of [INSTANCE_A, INSTANCE_B, INSTANCE_C]) {
     install({
       folder: instance,
       name: "pkg",
@@ -453,4 +454,18 @@ test("a reinstall that only re-hashes the instance folder of the same version st
   assert.equal(servedTo(entry)(`${INSTANCE_B}/index.js`), inParent(`${INSTANCE_A}/index.js`));
   assert.equal(servedTo(lib)(`${INSTANCE_B}/index.js`), inParent(`${INSTANCE_A}/index.js`));
   assert.equal(servedTo(lib)(`${INSTANCE_A}/index.js`), inParent(`${INSTANCE_A}/index.js`));
+  assert.equal(fileNow(inParent(`${INSTANCE_A}/index.js`)), inParent(`${INSTANCE_B}/index.js`));
+
+  // The other importer's own instance: the files are read from one folder, whichever importer asks next
+  link({
+    from: "app/node_modules/lib/node_modules/pkg",
+    to: INSTANCE_C
+  });
+  forgetDisk();
+  supersessions();
+  const places = [[lib, INSTANCE_C], [entry, INSTANCE_B], [lib, INSTANCE_C]].map(([importer = "", instance = ""]) => {
+    assert.equal(servedTo(importer)(`${instance}/index.js`), inParent(`${INSTANCE_A}/index.js`));
+    return fileNow(inParent(`${INSTANCE_A}/index.js`));
+  });
+  assert.equal(new Set(places).size, 1);
 });
