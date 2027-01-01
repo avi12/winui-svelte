@@ -310,3 +310,119 @@ test("a closure made before a swap calls an inner function the swap added, again
   assert.equal(made.view(), "v2:a:3");
   assert.equal(module.createInsights("b").view(), "v2:b:1");
 });
+
+interface SignInModule {
+  start: () => void;
+  press: (name: string) => string;
+}
+
+const SIGN_IN = (body: string, key: string) => `const handlers = (globalThis.${key} ??= []);
+export function press(name) { return handlers.find(entry => entry.name === name).run(); }
+export function start() {
+  let a = "a";
+${body}
+}
+`;
+
+const FIRST_SAVE = `  handlers.push({ name: "open", run: () => "v1 " + a });
+  handlers.push({ name: "cancel", run: () => { a += "!"; return "v1c " + a; } });`;
+const SECOND_SAVE = `  let emptying = false;
+  async function drain() { emptying = true; return a; }
+  handlers.push({ name: "open", run: () => { if (emptying) { return "busy"; } drain(); return "v2 " + a + emptying; } });
+  handlers.push({ name: "cancel", run: () => { emptying = false; a += "?"; return "v2c " + a + emptying; } });`;
+const THIRD_SAVE = `  handlers.push({ name: "open", run: () => "v3 " + a });
+  handlers.push({ name: "cancel", run: () => { a += "#"; return "v3c " + a; } });`;
+
+for (const [title, isPressed] of [["pressed between saves", true], ["saved back to back", false]] as const) {
+  test(`a closure never runs code its scope cannot supply after a later save drops the variable (${title})`, async () => {
+    const file = active().write({
+      name: `sign-in-${isPressed}.js`,
+      code: SIGN_IN(FIRST_SAVE, `signIn${isPressed}`)
+    });
+    const module = await active().runner.import<SignInModule>(file);
+    module.start();
+    const press = (name: string) => module.press(name);
+    await active().edit({
+      file,
+      code: SIGN_IN(SECOND_SAVE, `signIn${isPressed}`)
+    });
+
+    if (isPressed) {
+      assert.match(press("open"), /^v2 /);
+    }
+
+    await active().edit({
+      file,
+      code: SIGN_IN(THIRD_SAVE, `signIn${isPressed}`)
+    });
+    assert.match(press("open"), /^v3 /);
+    assert.match(press("cancel"), /^v3c /);
+  });
+}
+
+const MOVED = (key: string, body: string, outside = "") => `const handlers = (globalThis.${key} ??= []);
+export function press(name) { return handlers.find(entry => entry.name === name).run(); }
+${outside}
+export function start() {
+  let a = "a";
+${body}
+}
+`;
+
+test("a function the swap made and a later save moved out of the scope is not run from the old scope", async () => {
+  const key = "signInMoved";
+  const file = active().write({
+    name: "sign-in-moved.js",
+    code: MOVED(key, `  handlers.push({ name: "open", run: () => "v1 " + a });`)
+  });
+  const module = await active().runner.import<SignInModule>(file);
+  module.start();
+  await active().edit({
+    file,
+    code: MOVED(
+            key, `  let emptying = false;
+  function drain() { emptying = true; return a; }
+  handlers.push({ name: "open", run: () => { const before = emptying; drain(); return "v2 " + a + before + emptying; } });`
+          )
+  });
+  assert.equal(module.press("open"), "v2 afalsetrue");
+  await active().edit({
+    file,
+    code: MOVED(key, `  handlers.push({ name: "open", run: () => "v3 " + drain(a) });`, "function drain(value) { return value + \"!\"; }")
+  });
+  assert.equal(module.press("open"), "v3 a!");
+});
+
+test("a closure keeps the oldest code that runs when more saves than the history holds cannot be run by its scope", async () => {
+  const version = (number: number) => `export function start(...names) {
+  const count = arguments.length;
+  return { read: () => "v${number} " + count };
+}
+`;
+  const file = active().write({
+    name: "history.js",
+    code: `export function start(...names) {\n  return { read: () => "v1" };\n}\n`
+  });
+  const module = await active().runner.import<{
+    start: (...names: string[]) => {
+      read: () => string;
+    };
+  }>(file);
+  const made = module.start("a", "b");
+  for (let iVersion = 2; iVersion <= 9; iVersion++) {
+    await active().edit({
+      file,
+      code: version(iVersion)
+    });
+  }
+
+  assert.equal(made.read(), "v1");
+  assert.equal(module.start("a", "b").read(), "v9 2");
+  await active().edit({
+    file,
+    code: version(10)
+  });
+  const kept = swaps.flatMap(report => report.unswappable).filter(entry => entry.reason.includes("keeps its code"));
+  assert.ok(kept.length > 0);
+  assert.match(kept[0]?.reason ?? "", /made before, keeps its code: count is not available/);
+});

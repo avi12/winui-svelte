@@ -49,6 +49,8 @@ interface Lent {
 
 interface Store {
   readonly slots: Map<string, Slot>;
+  // The module's file, which a report of a closure kept on its code names
+  file?: string;
   // How many times the module evaluated (a store from before has not counted)
   version?: number;
   // The variables of the module's functions as its last evaluation lends them
@@ -74,6 +76,8 @@ interface Instance {
   factory: Factory | undefined;
   // The newest factory already weighed for it, so a kept closure is not weighed at every call
   tried?: Factory;
+  // The code the closure was made with, which its scope can always run
+  base?: Factory | undefined;
   callable: Callable;
 }
 
@@ -206,6 +210,7 @@ export class ClosureModule {
   }) {
     this.store = storeOf(hot);
     this.file = file;
+    this.store.file = file;
     this.unswappable = unswappable;
     this.version = (this.store.version ?? 0) + 1;
     this.lentBefore = this.store.lent ?? [];
@@ -304,11 +309,12 @@ export class ClosureModule {
       throw new Error(`closure site ${site} was not defined`);
     }
 
+    const { factories } = slot;
     const instance: Instance = {
       factory: undefined,
+      base: factories.get(shape),
       callable: unmade
     };
-    const { factories } = slot;
     const { store } = this;
     const known = slot;
     function forwarder(...parameters: unknown[]) {
@@ -517,6 +523,7 @@ function callSite({ store, site, shape, scope }: {
 
   const instance = existing ?? {
     factory: undefined,
+    base: factory,
     callable: unmade
   };
   if (existing === undefined) {
@@ -559,13 +566,13 @@ function addDeclared({ store, target, name, visiting }: {
   }
 
   visiting.add(declared.site);
-  const isReady = canRun({
+  const isReady = lackOf({
     store,
     site: declared.site,
     shape: declared.shape,
     scope: target,
     visiting
-  });
+  }) === undefined;
   if (!isReady) {
     return false;
   }
@@ -626,13 +633,13 @@ function addLent({ store, target, name, site, visiting }: {
   }
 
   visiting.add(id);
-  const isReady = canRun({
+  const isReady = lackOf({
     store,
     site: id,
     shape: found.shape,
     scope: target,
     visiting
-  });
+  }) === undefined;
   if (!isReady) {
     return false;
   }
@@ -647,9 +654,10 @@ function addLent({ store, target, name, site, visiting }: {
   return true;
 }
 
-// Whether every variable a body reads is in the scope it would run against, adding the
-// functions and variables the new code declares that the scope lacks
-function canRun({ store, site, shape, scope, visiting }: {
+// The first variable a body reads that the scope it would run against lacks and cannot be given
+// (undefined when it can run), adding the functions and variables the new code declares that the
+// scope lacks
+function lackOf({ store, site, shape, scope, visiting }: {
   store: Store;
   site: string;
   shape: string;
@@ -662,7 +670,7 @@ function canRun({ store, site, shape, scope, visiting }: {
       hops: Number(hops)
     });
     if (target === undefined) {
-      return false;
+      return name;
     }
 
     const isPresent = name in target || addDeclared({
@@ -678,37 +686,72 @@ function canRun({ store, site, shape, scope, visiting }: {
       visiting
     });
     if (!isPresent) {
-      return false;
+      return name;
     }
   }
 
-  return true;
+  return undefined;
 }
 
 // The newest factory whose variables the scope has: a closure made before a swap that
-// added a variable keeps the code it had rather than read the variable as undefined
-function runnable({ factory, slot, store, scope }: {
+// added a variable keeps the code it had rather than read the variable as undefined. The
+// code the closure last ran and the code it was made with come after the history, which is
+// bounded, so that a closure is never left on code its scope cannot run
+function runnable({ factory, slot, store, scope, instance }: {
   factory: Factory;
   slot: Slot;
   store: Store;
   scope: unknown;
+  instance: Instance;
 }) {
-  const candidates = [factory, ...[...withHistory(slot).history].reverse()];
+  const earlier = [instance.factory, instance.base].filter(candidate => candidate !== undefined);
+  const candidates = [factory, ...[...withHistory(slot).history].reverse(), ...earlier];
   for (const candidate of candidates) {
     const shape = factoryShapes.get(candidate);
-    const isReady = shape === undefined || canRun({
+    const isReady = shape === undefined || lackOf({
       store,
       site: slot.id,
       shape,
       scope,
       visiting: new Set()
-    });
+    }) === undefined;
     if (isReady) {
       return candidate;
     }
   }
 
-  return factory;
+  return instance.factory ?? instance.base ?? factory;
+}
+
+// Says which variable keeps a closure on the code it had, once for each code it could not take
+function reportKept({ factory, slot, store, scope }: {
+  factory: Factory;
+  slot: Slot;
+  store: Store;
+  scope: unknown;
+}) {
+  const shape = factoryShapes.get(factory);
+  const lacking = shape === undefined ? undefined : lackOf({
+    store,
+    site: slot.id,
+    shape,
+    scope,
+    visiting: new Set()
+  });
+  if (lacking === undefined) {
+    return;
+  }
+
+  publishClosureReport({
+    file: store.file ?? "",
+    sites: 0,
+    repointed: [],
+    kept: [{
+      site: slot.id,
+      reason: `made before, keeps its code: ${lacking} is not available; make the object again to run the new code`
+    }],
+    unswappable: []
+  });
 }
 
 // The code a closure already runs for the newest factory, when it has been weighed
@@ -741,8 +784,18 @@ function run({ instance, factory, slot, store, scope, self }: {
       factory,
       slot,
       store,
-      scope
+      scope,
+      instance
     });
+    if (chosen !== factory) {
+      reportKept({
+        factory,
+        slot,
+        store,
+        scope
+      });
+    }
+
     if (chosen !== instance.factory) {
       instance.callable = chosen(scope, self);
       instance.factory = chosen;
