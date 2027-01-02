@@ -86,9 +86,10 @@ async function load<TRead = unknown>({ use, schema = schemaOf("idle"), others = 
     name: "use",
     source: use
   });
+  // Under Bun the watcher can tell of a file just written while it loads, and a module of a cycle then evaluates twice
+  await settle();
   const used = await runner.import<Used<TRead>>(useFile);
   const host = await runner.import<{ readLog: () => readonly string[] }>(hostFile);
-  await settle();
   return {
     read: () => used.read(),
     log: () => host.readLog(),
