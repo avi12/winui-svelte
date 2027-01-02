@@ -130,3 +130,29 @@ test("a thread that asks for a changed module after another had it compiled stil
     });
   }
 });
+
+// 0.2.6 and earlier: the code of the module that takes the change says nothing of it, and only the first to ask was told.
+// A window that compared its modules with a new server was the first itself, so the save made meanwhile never showed
+test("a module whose import changed is taken by a thread that asks after another, though its own code is the same", async () => {
+  const { first, second, save, slowDown } = active();
+  save({
+    file: "note.txt",
+    text: "1"
+  });
+  const file = save({
+    file: "reader.js",
+    text: "import note from \"./note.txt?raw\";\nexport function value() { return Number(note); }\n"
+  });
+  const modules = await Promise.all([first.load(file), second.load(file)]);
+  await slowDown();
+  for (const value of [2, 3]) {
+    save({
+      file: "note.txt",
+      text: String(value)
+    });
+    await settle({
+      modules,
+      value
+    });
+  }
+});

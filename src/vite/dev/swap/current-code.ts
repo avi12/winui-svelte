@@ -30,6 +30,8 @@ interface CompiledModule {
   readonly code: string;
   readonly file?: string | null;
   readonly invalidate?: boolean;
+  /** When a save last changed the module or what it imports, 0 for none since the server started (`ModuleEnvironment.fetchModule`). */
+  readonly changedAt?: number;
 }
 
 /** Whether the server's answer is a module it compiled, rather than an external one or "keep what you have". */
@@ -41,6 +43,45 @@ function isOptions(value: unknown): value is RevalidationOptions {
   return typeof value === "object" && value !== null;
 }
 
+// The server says `invalidate` to the first that asks only, be it another thread or this one as it compared its modules
+// with a new server; and code that names a changed import by the same url is the same code
+function isCurrent({ answer, held }: {
+  readonly answer: CompiledModule;
+  readonly held: CompiledModule;
+}) {
+  const isImportChanged = (answer.changedAt ?? 0) > (held.changedAt ?? 0);
+  return !isImportChanged && isSameCode({
+    code: answer.code,
+    held: held.code
+  });
+}
+
+/** What the runner is told of a module, beside what it was given of it last. */
+function answerBeside({ answer, held, isCached }: {
+  readonly answer: CompiledModule;
+  readonly held: CompiledModule | undefined;
+  /** Whether the runner has the module, and can be told to keep it. */
+  readonly isCached: boolean;
+}) {
+  const isNew = answer.invalidate === true || held === undefined;
+  if (isNew) {
+    return answer;
+  }
+
+  const isKept = isCurrent({
+    answer,
+    held
+  });
+  if (!isKept) {
+    return {
+      ...answer,
+      invalidate: true
+    };
+  }
+
+  return isCached ? { cache: true } : answer;
+}
+
 /** Has `runner` compare what the server answers with what it was last given, on every module it asks for. */
 export function takeCurrentCode(runner: ModuleRunner) {
   const connected: unknown = runner;
@@ -49,7 +90,7 @@ export function takeCurrentCode(runner: ModuleRunner) {
   }
 
   // By module id. Not what the runner runs: a module whose new code failed keeps the old, and is not tried at each import
-  const given = new Map<string, string>();
+  const given = new Map<string, CompiledModule>();
   const { transport } = connected;
   const invoke = transport.invoke.bind(transport);
   transport.invoke = async (name, data) => {
@@ -68,24 +109,12 @@ export function takeCurrentCode(runner: ModuleRunner) {
     }
 
     const evaluated: unknown = runner.evaluatedModules.getModuleById(answer.id)?.meta;
-    const held = given.get(answer.id) ?? (isCompiled(evaluated) ? evaluated.code : undefined);
-    given.set(answer.id, answer.code);
-    const isNew = answer.invalidate === true || held === undefined;
-    if (isNew) {
-      return answer;
-    }
-
-    const isCurrent = isSameCode({
-      code: answer.code,
-      held
+    const held = given.get(answer.id) ?? (isCompiled(evaluated) ? evaluated : undefined);
+    given.set(answer.id, answer);
+    return answerBeside({
+      answer,
+      held,
+      isCached: options.cached === true
     });
-    if (!isCurrent) {
-      return {
-        ...answer,
-        invalidate: true
-      };
-    }
-
-    return options.cached === true ? { cache: true } : answer;
   };
 }

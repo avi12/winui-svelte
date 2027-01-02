@@ -184,6 +184,8 @@ class ModuleEnvironment extends DevEnvironment {
       };
     }
 
+    // Read before the compile: a save made during it is then newer than what this answer says
+    const changedAt = resolved === null ? 0 : this.moduleGraph.getModuleById(resolved.id)?.lastHMRTimestamp ?? 0;
     // The runner only learns that a fetch failed; the developer needs the file
     // and line, here on the host's stderr.
     try {
@@ -193,7 +195,10 @@ class ModuleEnvironment extends DevEnvironment {
         options
       });
       if (!("externalize" in fetched)) {
-        return fetched;
+        return {
+          ...fetched,
+          changedAt
+        };
       }
 
       const stable = stableExternal({
