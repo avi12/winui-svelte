@@ -112,6 +112,8 @@ const PACKAGE_FOLDER = "package";
 const SWAP_LINE = /\[vite\] swapped (?<count>\d+) module/u;
 const SERVE_ERROR = "[vite] Error";
 const ATTACHED = "dev: attached to";
+// The thread on the main thread and the one in the worker
+const THREAD_COUNT = 2;
 // Long enough for each thread to find the run and compare what it serves
 const TAKEOVER_MILLISECONDS = 4000;
 
@@ -252,6 +254,11 @@ function countsOf(reply: string | undefined) {
   };
 }
 
+// How many modules each swap the dev run told of had, in order
+function swapCounts(output: readonly string[]) {
+  return output.flatMap(text => SWAP_LINE.exec(text)?.groups?.["count"] ?? []);
+}
+
 test("a thread started from a runner-format build is taken over by a dev run that starts later, keeping its state", async () => {
   const root = appFolder();
   const outDirectory = path.join(root, "out");
@@ -326,8 +333,10 @@ test("a thread started from a runner-format build is taken over by a dev run tha
       app.stdin.write("go\n");
       return SWAPPED.test(replies.at(-1) ?? "");
     });
+    // Each thread runs the new code a moment before the dev run prints that it swapped
+    await until(() => swapCounts(output).length >= THREAD_COUNT);
     assert.deepEqual(output.filter(text => text.includes(SERVE_ERROR)), []);
-    assert.deepEqual(output.flatMap(text => SWAP_LINE.exec(text)?.groups?.["count"] ?? []), ["1", "1"]);
+    assert.deepEqual(swapCounts(output), ["1", "1"]);
     const swapped = countsOf(replies.at(-1));
     // The same threads, each counter kept, the new code
     assert.equal(swapped.main > 1, true);
