@@ -258,12 +258,17 @@ export async function startHostKernel(options: HostKernelOptions) {
     return replacing;
   }
 
-  current = await launch(undefined);
-  await current.generation.ready;
-  await applying;
-  current.generation.attached(board.switchTo(current.generation));
-
   const closers: (() => Promise<void> | void)[] = [];
+  async function closeLines() {
+    for (const closer of closers) {
+      await closer();
+    }
+
+    board.close();
+  }
+
+  // Open before the generation tells what the run file says: an app that reads the file connects at once, and only once
+  // (what it asks before a generation serves, the switchboard keeps)
   if (options.pipe !== undefined) {
     const pipeModule = await import("#src/vite/dev/workers/module-pipe.js");
     closers.push(
@@ -273,6 +278,18 @@ export async function startHostKernel(options: HostKernelOptions) {
       })
     );
   }
+
+  try {
+    current = await launch(undefined);
+    await current.generation.ready;
+    await applying;
+  } catch (error) {
+    unpublish?.();
+    await closeLines();
+    throw error;
+  }
+
+  current.generation.attached(board.switchTo(current.generation));
 
   const { publishWorkerLink } = await import("#src/vite/dev/workers/link.js");
   closers.push(publishWorkerLink(() => board.openLink(ClientKind.WORKER)));
@@ -293,12 +310,9 @@ export async function startHostKernel(options: HostKernelOptions) {
     async close() {
       isClosed = true;
       await replacing?.catch(() => undefined);
-      for (const closer of closers) {
-        await closer();
-      }
-
-      board.close();
+      // The file goes first, so that no app reads the name of a pipe that is closed
       unpublish?.();
+      await closeLines();
       await current?.generation.stop();
     }
   };

@@ -79,6 +79,7 @@
     "src/dev/server/fixtures/failing-replacement.ts",
     // A generation the kernel tests start by its file, which throws after it serves once
     "src/dev/server/fixtures/dying-generation.ts",
+    "src/dev/server/fixtures/late-ready.ts",
     // A background the quit test starts as a process of its own
     "src/entrypoints/parts/fixtures/quit-child.ts",
     "src/dev/test-support/link-child.ts",
